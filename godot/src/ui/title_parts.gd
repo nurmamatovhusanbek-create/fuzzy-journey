@@ -23,6 +23,8 @@ class Orrery extends Control:
 	var dim := 1.0                          # 0.35 while a panel is open
 	var wide := true                        # wide layout: ring far from the globe with era years, no dimming disc (the menu is beside the globe, not on it)
 	var open := 0.0
+	var ring_k := -1.0                      # the ring's radius in globe radii while a title stage sets it (the first stage's big corner globe, the morph between stages); -1 = this layout's own
+	var era_a := 1.0                        # how much of the era years show: none on the first stage, rising as the morph ends
 	var eras: Array = []                    # [[id, "1804", "Napoleonic Era"], ...] sorted by year
 	var cur_era := ""
 	var top_f := -1.0                       # which era sits at the top of the ring (a float while the ring turns); -1 = take it from cur_era
@@ -40,7 +42,8 @@ class Orrery extends Control:
 		var r := RandomNumberGenerator.new(); r.seed = 20260611
 		for i in 170:
 			stars.append(Vector2(r.randf(), r.randf())); star_a.append(0.12 + r.randf() * r.randf() * 0.7)
-	func ring_scale() -> float: return 1.34 if wide else 1.052
+	func native_scale() -> float: return 1.34 if wide else 1.052          # the second stage's own ring radius, in globe radii
+	func ring_scale() -> float: return ring_k if ring_k > 0.0 else native_scale()
 	func _era_index(id: String) -> int:
 		for i in eras.size():
 			if eras[i][0] == id: return i
@@ -82,7 +85,7 @@ class Orrery extends Control:
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if best >= 0 else Control.CURSOR_ARROW
 		elif best >= 0:
 			accept_event(); era_clicked.emit(String(eras[best][0]))
-	func _globe_c() -> Vector2: return map.global_position - global_position + map.size * 0.5
+	func _globe_c() -> Vector2: return map.global_position - global_position + map.view_centre()
 	func _draw() -> void:
 		if map == null: return
 		var c := _globe_c()
@@ -119,8 +122,8 @@ class Orrery extends Control:
 			var long := i % 6 == 0
 			var r1: float = r_in + R * ((0.06 if long else 0.034) if wide else (0.04 if long else 0.02))
 			draw_line(c + d * r_in, c + d * r1, TBTokens.with_a(gold if long else lo, (0.9 if long else 0.55) * a), 2.0 if long else 1.0, true)
-		if wide and not eras.is_empty():
-			_draw_eras(c, R, rs, a)
+		if wide:
+			if not eras.is_empty() and era_a > 0.01: _draw_eras(c, R, rs, a * era_a)
 		else:
 			for q in 4:                                                        # N / E / S / W lubber marks
 				var ang2 := q * PI * 0.5 - PI * 0.5
@@ -359,19 +362,3 @@ class Campaign extends Control:
 		var sf := TBKit.body_i()
 		draw_string(sf, Vector2(tx, roundf(y0 + 70.0 * u)), line1, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line1, TBKit.fs(12.5 * u), maxw), TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
 		draw_string(sf, Vector2(tx, roundf(y0 + 88.0 * u)), line2, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line2, TBKit.fs(12.5 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
-
-## the first stage's sky: the dark ground and the fixed star field (the same stars as the second stage's)
-class TitleSky extends Control:
-	var stars := PackedVector2Array()
-	var star_a := PackedFloat32Array()
-	func _init() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var r := RandomNumberGenerator.new(); r.seed = 20260611
-		for i in 170:
-			stars.append(Vector2(r.randf(), r.randf())); star_a.append(0.12 + r.randf() * r.randf() * 0.7)
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), TBTokens.c("table"))
-		var sc: float = maxf(1.0, size.y / 720.0 * 0.8)
-		for i in stars.size():
-			var p := Vector2(stars[i].x * size.x, stars[i].y * size.y)
-			draw_rect(Rect2(p, Vector2(sc, sc) * (1.4 if star_a[i] > 0.6 else 1.0)), TBTokens.with_a(TBTokens.BZ_IVORY, star_a[i] * 0.8))

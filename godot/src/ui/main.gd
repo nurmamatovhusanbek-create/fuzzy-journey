@@ -20,6 +20,9 @@ var _turn_thread: Thread
 var _busy := false
 var _log_idx := 0
 var _spin := true
+var _spin_rate := 0.12                          # radians a second the title globe turns at
+const SPIN_STAGE1 := 0.035                      # the first stage's quiet turn (2 degrees a second)
+const SPIN_STAGE2 := 0.12
 var _wars_seen := {}                              # wars (pairs of nations) whose first battle has already pulled the camera out: later battles of the same war leave the zoom alone
 var _title_col: Control = null                  # the wordmark and menu column of the title stage on screen (its entrance)
 var _no_intro := false                          # the morph from the first stage brings the second one in itself
@@ -306,7 +309,7 @@ var ring: TBMapRing
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
-	map.grid_k = 1.0
+	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
 	if g != null and g.human_id > 0:                                    # wars already running when the game starts or loads have had their first battle
 		for n in range(1, g.N1):
@@ -324,6 +327,7 @@ func _fit_title_globe() -> void:
 	var tools_h: float = float(K.touch())
 	map.set_mode(0)
 	map._fly = {}
+	map.centre_off = Vector2.ZERO; map.calm = true
 	var base: float = minf(vs.x, vs.y) * 0.44
 	var r_max: float = ((vs.y * 0.5 - tools_h - 10.0) / 1.103) if not portrait else minf((vs.x - 28.0) * 0.5 / 1.103, (vs.y - tools_h * 2.0 - 30.0) * 0.5 / 1.103)
 	if short: r_max = maxf(r_max, 120.0)
@@ -365,8 +369,8 @@ func _title_wordmark(v: VBoxContainer, wide: bool, short: bool, portrait: bool, 
 		var tag := K.caps(T.call("tagline"), int(11.0 * u) if wide else 12, TBTokens.c("smoke")); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER; tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tag.custom_minimum_size.x = 40; tag.add_theme_constant_override("outline_size", 3); tag.add_theme_color_override("font_outline_color", TBTokens.ca("table", 0.9)); v.add_child(tag)
 
-func show_menu() -> void:
-	mode = "menu"; _front = false; map.visible = true; _spin = true; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
+func show_menu(reuse: TP_.Orrery = null) -> void:
+	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = SPIN_STAGE2; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
 	TBFx.apply(cfg)
 	map.outline_nation(-1)
 	map.set_mode(0)                                           # the title is always the globe inside its ring, whatever view the game uses
@@ -384,7 +388,8 @@ func show_menu() -> void:
 	hud.visible = false; panel.visible = false; _clear_overlay(); map.labels.visible = false
 	var am := TBSave.meta("auto")
 	var has_save: bool = not am.is_empty()
-	var orr := TP_.Orrery.new(); orr.map = map; orr.wide = wide
+	var orr: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()                # the morph from the first stage hands over its own ring: one ring, one globe, never a swap
+	orr.map = map; orr.wide = wide; orr.eras.clear(); orr.ring_k = -1.0; orr.era_a = 1.0
 	var order: Array = TBNewGame.ERAS.duplicate()
 	order.sort_custom(func(a: String, b: String) -> bool: return TBNewGame.ERA_YEAR[a] < TBNewGame.ERA_YEAR[b])
 	for id in order:
@@ -392,7 +397,8 @@ func show_menu() -> void:
 		orr.eras.append([id, ("%d BC" % -yy) if yy < 0 else str(yy), T.call("era_" + id)])
 	orr.cur_era = String(am.get("era", cfg.get("era", "modern"))) if has_save else String(cfg.get("era", "modern"))
 	orr.top_f = float(orr._era_index(orr.cur_era))
-	_overlay.add_child(orr); _bezel = orr
+	if reuse == null: _overlay.add_child(orr)
+	_bezel = orr
 	# layout: [ scrolling column (wordmark + menu) ] over [ tools row ]; the column scrolls instead of covering anything
 	var frame := VBoxContainer.new(); frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_theme_constant_override("separation", 0)
@@ -494,7 +500,7 @@ func show_menu() -> void:
 	tools.add_child(ls)
 	frame.add_child(tools)
 	if wide:                                                                                       # back to the first stage
-		var back := MP_.ToolChip.new("", "‹  " + String(T.call("back")), show_front)
+		var back := MP_.ToolChip.new("", "‹  " + String(T.call("back")), _front_back)
 		back.position = Vector2(12.0, 6.0); _overlay.add_child(back)
 	var vtxt := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges().trim_prefix("v")
 	var ver := K.label("v" + (vtxt if vtxt != "" else "dev"), 12, TBTokens.c("smoke"))
@@ -507,21 +513,38 @@ func show_menu() -> void:
 
 # ================================================================================================================================ the first title stage
 var _front := false                               # the first stage is up
-var _front_globe: TBTitleGlobe
 var _morph: Tween
 
+## the way in: the globe fades up and spins fast, then slows to its quiet turn (nothing when effects are off)
+func _front_intro() -> void:
+	if not TBFx.on(TBFx.LIGHT) or not is_inside_tree() or _no_intro: return
+	map.modulate.a = 0.0; _spin_rate = SPIN_STAGE1 + 1.1
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(map, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_spin_rate", SPIN_STAGE1, 2.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 ## Stage 1: Play, Settings, How to play and Honours beside a big slowly turning globe in the lower right corner, with the golden era ring around it. Play morphs it into the second stage (show_menu).
-func show_front() -> void:
+func show_front(reuse: TP_.Orrery = null) -> void:
 	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
 	if not _title_layout(vs) or TBFx.level < TBFx.LIGHT and false: show_menu(); return        # a window the wide layout does not fit goes straight to the second stage
-	mode = "menu"; _front = true; _spin = false; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
+	mode = "menu"; _front = true; _spin = true; _spin_rate = SPIN_STAGE1; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
 	TBFx.apply(cfg)
-	map.outline_nation(-1); map.visible = false
+	map.outline_nation(-1); map.visible = true; map.modulate.a = 1.0
+	if not TBLenses.dark_land:
+		TBLenses.dark_land = true
+		if map.lenses != null: map.lenses.refresh_nations(); map.repaint_all()
 	hud.visible = false; panel.visible = false; _clear_overlay(); map.labels.visible = false
 	var u: float = vs.y / 720.0
-	var sky := TP_.TitleSky.new(); _overlay.add_child(sky)
-	_front_globe = TBTitleGlobe.new(); _overlay.add_child(_front_globe)
-	_front_globe.set_pose(Vector2(vs.x * 0.945, vs.y * 1.028), vs.y * 0.958); _front_globe.ring_k = 1.2
+	# the same live globe as the second stage and the game, only placed in the lower right corner and bigger, nothing on it to pick; the ring around it is the second stage's ring
+	map.set_mode(0); map._fly = {}; map.calm = true; map.grid_k = 0.38
+	map.lat0 = 0.21; map.centre_off = Vector2(vs.x * 0.945 - vs.x * 0.5, vs.y * 1.028 - vs.y * 0.5)
+	map.zoom = vs.y * 0.958 / (minf(maxf(map.size.x, 2.0), maxf(map.size.y, 2.0)) * 0.44) if map.size.x > 2.0 else 2.0
+	map._push_view()
+	var orr1: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()               # the morph back from the second stage hands over its ring
+	orr1.map = map; orr1.wide = true; orr1.ring_k = 1.2; orr1.era_a = 0.0
+	if reuse == null: _overlay.add_child(orr1)
+	_bezel = orr1
+	_front_intro()
 	var frame := VBoxContainer.new(); frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_theme_constant_override("separation", 0)
 	frame.offset_left = 12; frame.offset_right = -12; frame.offset_top = 6; frame.offset_bottom = -6
@@ -556,7 +579,6 @@ func show_front() -> void:
 	_title_cur = play
 	_title_sel_start.call_deferred()
 	_title_intro.call_deferred()
-	if _front_globe != null: _front_globe.intro()
 	var spacer := Control.new(); spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL; frame.add_child(spacer)
 	var ls := MP_.LangSwitch.new(String(cfg["lang"]))
 	ls.chosen.connect(func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_front())
@@ -596,63 +618,67 @@ func _morph_split(n: Node, col: Node, keep: Array, fade: Array) -> void:
 		for c in n.get_children(): _morph_split(c, col, keep, fade)
 	else: fade.append(n)
 
-## Play: ONE movement. The globe leaves the corner and grows into the second stage's ring on a single curve (it never waits); the old rows fade as the new ones rise;
-## the wordmark, which both stages carry in the same place, never leaves (the old one goes only when the new one is whole, pixel for pixel); the live globe takes over from the
-## title globe only once the two coincide, and the second stage's ring fades in exactly then. Linear time, each part eased on its own span.
-func _front_play() -> void:
-	if not _front or _morph != null: return
-	if not TBFx.on(TBFx.LIGHT) or _front_globe == null or not is_instance_valid(_front_globe): _front = false; show_menu(); return
+## Play (and Back, the same movement the other way): ONE movement, ONE globe. The live globe (the same one the second stage and the game use) leaves the corner and grows into the second
+## stage's ring on a single curve; its ring is the second stage's ring too (it only gains the era years at the end), so nothing is swapped or blended: there is no second picture to
+## match. The old rows fade as the new ones rise; the wordmark, which both stages carry in the same place, never leaves (the old one goes only when the new one is whole, pixel for
+## pixel). Linear time, each part eased on its own span.
+func _front_play() -> void: _title_morph(false)
+## the second stage backs out to the first: the globe goes home to the corner
+func _front_back() -> void: _title_morph(true)
+
+func _title_morph(to_front: bool) -> void:
+	if _front == to_front or _morph != null: return
+	var orr: TP_.Orrery = _bezel as TP_.Orrery
+	if not TBFx.on(TBFx.LIGHT) or orr == null or not is_instance_valid(orr):                 # no effects: a plain cut
+		if to_front: show_front()
+		else: _front = false; show_menu()
+		return
 	var ghost := Control.new(); ghost.set_anchors_preset(Control.PRESET_FULL_RECT); ghost.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(ghost)
-	var gl: TBTitleGlobe = _front_globe
 	var old_col: Control = _title_col
-	var sky: Control = null; var ui: Array = []
+	var ui: Array = []
 	for c in _overlay.get_children():
 		c.reparent(ghost)
-		if c is TP_.TitleSky: sky = c
-		elif c != gl and not (c is TP_.SelFrame): ui.append(c)
+		if c == orr: continue
 		elif c is TP_.SelFrame: c.visible = false
+		else: ui.append(c)
 	var wm_keep: Array = []; var fade_old: Array = []
 	for n in ui: _morph_split(n, old_col, wm_keep, fade_old)
-	_front = false
+	# where the title stands now ...
+	var z0: float = map.zoom; var o0: Vector2 = map.centre_off; var la0: float = map.lat0; var k0: float = orr.ring_scale(); var rate0: float = _spin_rate; var e0: float = orr.era_a
+	var lon_now: float = map.lon0
 	_no_intro = true
-	show_menu()                                                                # builds the second stage (and its globe) under the ghost
+	if to_front: show_front(orr)                                               # builds the other stage's words (the ring is handed over, the globe is the same one)
+	else: show_menu(orr)
 	_no_intro = false
-	map.modulate.a = 0.0; _overlay.modulate.a = 0.0
-	var orr: TP_.Orrery = _bezel as TP_.Orrery
-	if orr != null: orr.modulate.a = 0.0
-	var c0: Vector2 = gl.centre; var r0: float = gl.radius; var k0: float = gl.ring_k
-	var turn0: float = gl.turn
+	# ... and where the other stage wants it
+	var z1: float = map.zoom; var o1: Vector2 = map.centre_off; var la1: float = map.lat0; var k1: float = orr.ring_scale(); var rate1: float = _spin_rate; var e1: float = orr.era_a
+	map.lon0 = lon_now; map.zoom = z0; map.centre_off = o0; map.lat0 = la0; _spin_rate = rate0; map._push_view()   # back to the pose the morph starts from
+	orr.ring_k = k0; orr.era_a = e0
+	_overlay.modulate.a = 0.0
 	var secs: float = 1.8 if TBFx.on(TBFx.FULL) else 1.1
 	var done := func():
+		map.zoom = z1; map.centre_off = o1; map.lat0 = la1; _spin_rate = rate1; map._push_view()
+		if is_instance_valid(orr):
+			orr.ring_k = (1.2 if to_front else -1.0); orr.era_a = e1
+			orr.reparent(_overlay); _overlay.move_child(orr, 0); orr.queue_redraw()
+		_overlay.modulate.a = 1.0
 		ghost.queue_free(); _morph = null
-		map.modulate.a = 1.0; _overlay.modulate.a = 1.0
-		if orr != null and is_instance_valid(orr): orr.modulate.a = 1.0
-		TBTitleGlobe.release()
 		if _title_cur != null and is_instance_valid(_title_cur): _sel_restart()
 	_morph = create_tween()
 	_morph.tween_method(func(s: float):
 		var e: float = TBFx.smooth(s / 0.72)                                       # the globe: one eased curve over the first 72 %, then it simply rests in place
-		var tc: Vector2 = orr._globe_c() if orr != null else size * 0.5
-		var tr: float = map.radius_px()
-		gl.set_pose(c0.lerp(tc, e), lerpf(r0, tr, e))
-		gl.ring_k = lerpf(k0, orr.ring_scale() if orr != null else 1.34, e)
-		var dl: float = fposmod(map.lon0 - turn0 + PI, TAU) - PI
-		gl.turn = turn0 + dl * e; gl.spin = false
-		gl.queue_redraw()
-		if gl._ring != null: gl._ring.queue_redraw()
+		map.zoom = lerpf(z0, z1, e); map.centre_off = o0.lerp(o1, e); map.lat0 = lerpf(la0, la1, e)
+		_spin_rate = lerpf(rate0, rate1, e)
+		orr.ring_k = lerpf(k0, k1, e)
+		orr.era_a = lerpf(e0, e1, TBFx.smooth(((s - 0.55) / 0.40) if not to_front else (s / 0.30)))    # the era years come up once the ring is nearly home, and go as it leaves
+		map._push_view(); orr.queue_redraw()
 		var out: float = 1.0 - TBFx.smooth(s / 0.36)                                # the old rows go while the globe is already on its way
 		for n in fade_old:
 			if is_instance_valid(n): (n as CanvasItem).modulate.a = out
 		var wm_a: float = 1.0 if s < 0.8 else 0.0                                  # the wordmark: the old one stays until the new one is whole
 		for n in wm_keep:
 			if is_instance_valid(n): (n as CanvasItem).modulate.a = wm_a
-		_overlay.modulate.a = TBFx.smooth((s - 0.26) / 0.52)                       # the second stage's words rise as the old ones go, complete at 78 %
-		var swap: float = TBFx.smooth((s - 0.62) / 0.33)                           # the live globe replaces the title globe where they coincide
-		map.modulate.a = 1.0 if s >= 0.6 else 0.0                                   # the live globe waits whole under the (still larger) title globe, which then dissolves over it: a straight blend, no dip
-		if orr != null: orr.modulate.a = swap
-		gl.fade = 1.0 - swap; gl.ring_a = 1.0 - swap
-		if sky != null: sky.modulate.a = 1.0 - swap
-		gl.material.set_shader_parameter("alpha", 1.0 - swap), 0.0, 1.0, secs)
+		_overlay.modulate.a = TBFx.smooth((s - 0.26) / 0.52), 0.0, 1.0, secs)      # the other stage's words rise as the old ones go, complete at 78 %
 	_morph.tween_callback(done)
 
 func _sel_restart() -> void: _title_sel_start.call_deferred()
@@ -690,6 +716,7 @@ func _title_continue() -> void:
 	var z_end: float = 2.2
 	if cfg["view"] != "globe":
 		z_end = (map.size.x / TAU * flat_z / maxf(cos(lat_t), 0.3)) / (0.44 * minf(map.size.x, map.size.y))
+	map.calm = false                                       # the dive closes in on the capital: the province lines show as it gets near (the click block above keeps every pointer off the map)
 	var fade_nodes: Array = []
 	for c in _overlay.get_children():
 		if c != _bezel and c != _dive_block: fade_nodes.append(c)
@@ -1743,7 +1770,7 @@ func _on_back() -> void:
 	match mode:
 		"menu":
 			if not _front and _title_layout(get_viewport_rect().size) and _dive == null:
-				show_front(); return                                    # the second stage backs out to the first
+				_front_back(); return                                   # the second stage backs out to the first
 			if _exit_armed: get_tree().quit(); return
 			_exit_armed = true
 			_title_toast(T.call("press_back_again"))
@@ -1796,7 +1823,7 @@ func _process(delta: float) -> void:
 	_place_tip()
 	if map.labels != null and map.labels.visible != (mode != "menu"): map.labels.visible = mode != "menu"
 	if mode == "menu" and _spin and K.spin_ok():           # Reduce motion: the title globe stays still
-		map.lon0 += delta * 0.12
+		map.lon0 += delta * _spin_rate
 		map._push_view()
 		if is_instance_valid(_bezel): _bezel.queue_redraw()
 

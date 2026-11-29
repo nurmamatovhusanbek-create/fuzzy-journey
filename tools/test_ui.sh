@@ -90,6 +90,8 @@ out=$(TB_NOANIM= timeout 250 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path
 echo "$out" | grep -q "HELD_LAND OK" && echo "ok: tests/held_land.gd" || { echo "FAIL: tests/held_land.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/title_front.gd -- 1280 720 /tmp/tf/f 2>&1)
 echo "$out" | grep -q "TITLE_FRONT OK" && echo "ok: title_front" || { echo "FAIL: title_front"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/title_seamless.gd -- 1280 720 2>&1)
+echo "$out" | grep -q "TITLE_SEAMLESS OK" && echo "ok: title_seamless" || { echo "FAIL: title_seamless"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 # Undo through the interface (Ctrl+Z, the end of the turn closes the stack)
 out=$(TB_NOANIM=1 timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/undo_ui.gd -- 1280 720 2>&1)
 echo "$out" | grep -q "UNDO_UI OK" && echo "ok: undo_ui" || { echo "FAIL: undo_ui"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }

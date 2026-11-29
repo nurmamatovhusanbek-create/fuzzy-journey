@@ -33,6 +33,11 @@ var mode := 0                 # 0 globe, 1 flat
 var lon0 := 0.26
 var lat0 := 0.35
 var zoom := 1.0
+var centre_off := Vector2.ZERO          # where the globe stands, as an offset (logical px) from the middle of the view: zero in a game; the first title stage puts it in a corner
+var calm := false:                      # the title: nothing is hovered or picked, no province line shows; the globe is only to look at
+	set(v):
+		calm = v
+		if v: _set_hover(-1)
 var grid_k := 1.0                       # graticule strength (0.35 on the title)
 var selected := -1
 var hover := -1
@@ -263,6 +268,8 @@ func _select_ids_texture() -> void:
 
 # ---------------------------------------------------------------- camera
 func radius_px() -> float: return minf(size.x, size.y) * 0.44 * zoom
+## where the globe's centre is on screen (the view's middle unless a title stage has set `centre_off`)
+func view_centre() -> Vector2: return size * 0.5 + centre_off
 func flat_scale() -> float: return size.x / TAU * zoom
 ## the flat map is a Mercator (as in the Bezel demo): x = lon, y = ln tan(pi/4 + lat/2), so shapes keep their proportions at every latitude
 const MERC_LIM := 1.4844                                    # 85.05 deg, where the Mercator square ends
@@ -295,7 +302,9 @@ const LINES_D2 := 57.29578 / LINES_R1
 func prov_dpp() -> float:
 	var ppr: float = radius_px() if mode == 0 else flat_scale()                        # logical px per radian at the view centre
 	return 57.29578 / maxf(1.0, ppr)
-func prov_lines_alpha() -> float: return clampf((LINES_D1 - prov_dpp()) / (LINES_D1 - LINES_D2), 0.0, 1.0)
+func prov_lines_alpha() -> float:
+	if calm: return 0.0
+	return clampf((LINES_D1 - prov_dpp()) / (LINES_D1 - LINES_D2), 0.0, 1.0)
 ## the rule: army numbers show while the province lines show (a little in, so they never appear on an invisible line), globe and flat, desktop and phone
 func prov_lines_shown() -> bool: return prov_lines_alpha() >= 0.25
 ## the army marker gets smaller as you close in past province scale (full size where the lines are full, 92 % from a radius of 4500 px: smaller than that and the figures cannot be read): in a big province it would cover the province
@@ -314,6 +323,7 @@ func _push_view() -> void:
 		_rect.size = Vector2(vs)
 		_clip.size = Vector2(vs)
 	_mat.set_shader_parameter("rect_size", Vector2(vs))
+	_mat.set_shader_parameter("ctr", view_centre() * rs)
 	_mat.set_shader_parameter("lon0", lon0)
 	_mat.set_shader_parameter("lat0", lat0)
 	_mat.set_shader_parameter("grid_k", grid_k); _mat.set_shader_parameter("slat0", sin(lat0)); _mat.set_shader_parameter("clat0", cos(lat0))
@@ -335,7 +345,7 @@ func _push_view() -> void:
 	_mat.set_shader_parameter("strong", 1 if (TBTokens.is_hc() or TBLenses.cvd != "off") else 0)
 	_mat.set_shader_parameter("px_scale", rs)
 	_mat.set_shader_parameter("tpp_k", rs / maxf(0.1, render_scale))
-	_mat.set_shader_parameter("lines_d1", LINES_D1); _mat.set_shader_parameter("lines_d2", LINES_D2)
+	_mat.set_shader_parameter("lines_d1", 1e-6 if calm else LINES_D1); _mat.set_shader_parameter("lines_d2", 5e-7 if calm else LINES_D2)
 	_mat.set_shader_parameter("hi_owner", _hi_owner)
 	_mat.set_shader_parameter("outline_owner", _outline_owner)
 	_mat.set_shader_parameter("atlas", 1 if atlas_look() else 0)
@@ -513,7 +523,7 @@ func _notification(what: int) -> void:
 func light_province(p: int) -> void: _set_hover(p if p >= 0 and g != null and p < g.P else -1)
 
 func _set_hover(h: int) -> void:
-	if h == hover: return
+	if h == hover or (calm and h != -1): return
 	if TBKit.motion_ok():
 		_hover_prev = hover; _hover_prev_t = _hover_t
 		_hover_t = 0.0
@@ -660,15 +670,16 @@ func pick_at(pos: Vector2) -> int:
 ## returns Vector2(lon, lat) radians or Vector2.INF
 func unproject(pos: Vector2) -> Vector2:
 	if mode == 0:
-		var d := (pos - size * 0.5) / radius_px()
+		var d := (pos - view_centre()) / radius_px()
 		d.y = -d.y
 		var r2 := d.length_squared()
 		if r2 >= 1.0: return Vector2.INF
 		var z := sqrt(1.0 - r2)
 		var s0 := sin(lat0); var c0 := cos(lat0)
 		return Vector2(lon0 + atan2(d.x, z * c0 - d.y * s0), asin(clampf(z * s0 + d.y * c0, -1.0, 1.0)))
-	var lon := lon0 + (pos.x - size.x * 0.5) / flat_scale()
-	var my := merc(lat0) - (pos.y - size.y * 0.5) / flat_scale()
+	var vc := view_centre()
+	var lon := lon0 + (pos.x - vc.x) / flat_scale()
+	var my := merc(lat0) - (pos.y - vc.y) / flat_scale()
 	return Vector2.INF if absf(my) > merc(MERC_LIM) else Vector2(lon, imerc(my))
 
 ## forward projection of lon/lat (degrees) -> screen px; z>0 means visible. Used by overlays.
@@ -678,11 +689,11 @@ func project(lon_deg: float, lat_deg: float) -> Vector3:
 		var dl := lon - lon0
 		var cl := cos(lat); var sl := sin(lat); var s0 := sin(lat0); var c0 := cos(lat0)
 		var x := cl * sin(dl); var y := c0 * sl - s0 * cl * cos(dl); var z := s0 * sl + c0 * cl * cos(dl)
-		var R := radius_px()
-		return Vector3(size.x * 0.5 + R * x, size.y * 0.5 - R * y, z)
+		var R := radius_px(); var vc := view_centre()
+		return Vector3(vc.x + R * x, vc.y - R * y, z)
 	var dl2 := wrapf(lon - lon0, -PI, PI)
-	var s := flat_scale()
-	return Vector3(size.x * 0.5 + dl2 * s, size.y * 0.5 - (merc(lat) - merc(lat0)) * s, 1.0)
+	var s := flat_scale(); var vc2 := view_centre()
+	return Vector3(vc2.x + dl2 * s, vc2.y - (merc(lat) - merc(lat0)) * s, 1.0)
 
 # ---------------------------------------------------------------- input
 ## fingers wobble: on touch devices a tap may move a little before it stops being a tap
@@ -690,7 +701,7 @@ func _tap_slop() -> float: return 16.0 if DisplayServer.is_touchscreen_available
 
 ## touch long-press: after 450 ms of a still finger the tooltip peeks at the province without selecting it
 func _arm_peek(id: int, pos: Vector2) -> void:
-	if not is_inside_tree(): return
+	if not is_inside_tree() or calm: return
 	get_tree().create_timer(0.45).timeout.connect(func():
 		if id == _press_id and _pressed and _drag_moved < _tap_slop() and _touches.size() < 2:
 			_peeked = true
@@ -707,16 +718,17 @@ func _gui_input(event: InputEvent) -> void:
 		if _touches.size() == 2:
 			var ks := _touches.keys()
 			var d: float = (_touches[ks[0]] - _touches[ks[1]]).length()
-			if _pinch_dist > 0.0 and d > 0.0: zoom_by(d / _pinch_dist)
+			if _pinch_dist > 0.0 and d > 0.0 and not calm: zoom_by(d / _pinch_dist)
 			_pinch_dist = d
 		return
 	if _touches.size() >= 2: return          # ignore emulated mouse while pinching
 	if event is InputEventMagnifyGesture:
-		zoom_by(event.factor); return
+		if not calm: zoom_by(event.factor)
+		return
 	if event is InputEventMouseButton:
 		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP: if event.pressed: zoom_by(1.18, true)
-			MOUSE_BUTTON_WHEEL_DOWN: if event.pressed: zoom_by(1.0 / 1.18, true)
+			MOUSE_BUTTON_WHEEL_UP: if event.pressed and not calm: zoom_by(1.18, true)
+			MOUSE_BUTTON_WHEEL_DOWN: if event.pressed and not calm: zoom_by(1.0 / 1.18, true)
 			MOUSE_BUTTON_LEFT:
 				if event.pressed:
 					_press_id += 1; _peeked = false
@@ -724,7 +736,7 @@ func _gui_input(event: InputEvent) -> void:
 					_pressed = true; _drag_moved = 0.0; _vel = Vector2.ZERO; _fly = {}; _zoom_target = -1.0; _vel_us = 0
 				else:
 					if _peeked: province_peeked.emit(-1); _peeked = false
-					elif _pressed and _drag_moved < _tap_slop():
+					elif _pressed and _drag_moved < _tap_slop() and not calm:           # the title's globe is only turned, never picked
 						last_pick_touch = event.device == InputEvent.DEVICE_ID_EMULATION
 						var rk: String = routes.pick_route(event.position) if (routes != null and lenses != null and lenses.mode == "routes") else ""
 						if rk != "": set_route_kind(rk); _vel = Vector2.ZERO               # a route line: light its countries (no province is picked)
@@ -736,7 +748,7 @@ func _gui_input(event: InputEvent) -> void:
 					_last_drag_us = 0
 					_push_view()
 			MOUSE_BUTTON_RIGHT:
-				if event.pressed: last_pick_touch = false; province_picked.emit(pick_at(event.position), true)
+				if event.pressed and not calm: last_pick_touch = false; province_picked.emit(pick_at(event.position), true)
 	elif event is InputEventMouseMotion:
 		if _pressed:
 			_drag_moved += event.relative.length()
@@ -748,7 +760,7 @@ func _gui_input(event: InputEvent) -> void:
 					_vel = _vel.lerp(event.relative / dt, 0.4)
 				_vel_us = now
 				drag_by(event.relative)
-		else:
+		elif not calm:
 			var h := pick_at(event.position)
 			if h != hover:
 				_set_hover(h); province_hovered.emit(h)

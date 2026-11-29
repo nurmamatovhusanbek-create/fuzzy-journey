@@ -28,12 +28,13 @@ func _run() -> void:
 	var btns: Array = []; _walk(main._overlay, btns, func(x): return (x is TBTitleParts.CardBtn or x is TBTitleParts.RowBtn) and (x as Button).is_visible_in_tree())
 	print("buttons: ", btns.size())
 	_check(btns.size() == 4, "four buttons: Play, Settings, How to play, Honours (%d)" % btns.size())
-	var gl: TBTitleGlobe = main._front_globe
-	_check(gl != null and gl.centre.x > w * 0.85 and gl.centre.y > h * 0.9, "the globe stands in the lower right corner (%s)" % str(gl.centre))
+	var mp: TBMapView = main.map
+	_check(mp.visible and mp.calm and mp.view_centre().x > w * 0.85 and mp.view_centre().y > h * 0.9, "the live globe stands in the lower right corner (%s)" % str(mp.view_centre()))
+	_check(mp.pick_at(Vector2(w * 0.8, h * 0.8)) >= -1 and mp.hover == -1, "nothing on it is hovered or picked")
 	root.get_viewport().get_texture().get_image().save_png(pre + "_1front.png")
-	var t0: float = gl.turn
+	var t0: float = mp.lon0
 	await _frames(40)
-	_check(gl.turn != t0 or not TBKit.motion_ok(), "the globe turns slowly (%.4f -> %.4f)" % [t0, gl.turn])
+	_check(mp.lon0 != t0 or not TBKit.motion_ok(), "the globe turns slowly (%.4f -> %.4f)" % [t0, mp.lon0])
 	# the morph
 	main._front_play()
 	_check(main._morph != null, "Play starts the morph")
@@ -46,8 +47,17 @@ func _run() -> void:
 	await _frames(10)
 	_check(main._morph == null and not main._front, "the morph ends on the second stage")
 	_check(is_equal_approx(main.map.modulate.a, 1.0) and is_equal_approx(main._overlay.modulate.a, 1.0), "the second stage is fully shown")
+	_check(main.map.centre_off == Vector2.ZERO and main.map.calm and main._bezel is TBTitleParts.Orrery and main._bezel.get_parent() == main._overlay and main._bezel.era_a == 1.0 and main._bezel.ring_k < 0.0, "the globe stands in the middle, the same ring carries the era years")
 	root.get_viewport().get_texture().get_image().save_png(pre + "_3stage2.png")
-	# Back returns to the first stage; Settings opens over it
+	# Back is the same movement the other way
+	main._front_back()
+	_check(main._morph != null, "Back starts the morph home")
+	await create_timer(secs * 0.5).timeout
+	root.get_viewport().get_texture().get_image().save_png(pre + "_3back.png")
+	await create_timer(secs * 0.7).timeout
+	await _frames(10)
+	_check(main._front and main._morph == null, "Back ends on the first stage")
+	# Settings opens over the first stage
 	main.show_front(); await _frames(12)
 	main._open_menu_hub("settings"); await _frames(20)
 	_check(main._front and TBPanel.any_open(main._overlay), "Settings opens over the first stage")
@@ -64,9 +74,6 @@ func _run() -> void:
 	_check(not main._front, "the second stage is up")
 	main._on_back(); await _frames(12)
 	_check(main._front, "Esc on the second stage returns to the first")
-	# the title texture: memory it holds
-	var mem0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
-	print("texture memory MB: ", snappedf(mem0 / 1048576.0, 0.1))
 	main.show_front(); await _frames(10)
 	_check(main._front, "show_front returns to the first stage")
 	print("TITLE_FRONT OK" if fails == 0 else "TITLE_FRONT FAIL %d" % fails)

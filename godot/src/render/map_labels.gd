@@ -248,7 +248,7 @@ func _draw_alerts() -> void:
 
 ## a curved red arrow from the limb of the globe (in the direction of a place on the far side) to the target on the near side
 func _draw_horizon_arrow(to2: Vector2, far_xy: Vector2, red: Color) -> void:
-	var c := map.size * 0.5
+	var c := map.view_centre()
 	var r: float = map.radius_px()
 	var v := far_xy - c
 	if v.length() < r * 0.12: v = c - to2                              # straight behind the centre: any rim point will do, away from the target
@@ -380,7 +380,7 @@ var _nl_rects: Array = []     # nation label rects drawn this frame (province na
 var _cam_v := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 ## the camera's sines and cosines and the globe's radius, worked out once per layout (a name tries a dozen places, each one a projection)
 func _cam_update() -> void:
-	if map.mode == 0: _cam_v = PackedFloat64Array([cos(map.lat0), sin(map.lat0), cos(map.lon0), sin(map.lon0), map.radius_px(), map.size.x * 0.5, map.size.y * 0.5])
+	if map.mode == 0: _cam_v = PackedFloat64Array([cos(map.lat0), sin(map.lat0), cos(map.lon0), sin(map.lon0), map.radius_px(), map.view_centre().x, map.view_centre().y])
 func _proj_vec(v: Vector3) -> Vector3:
 	if map.mode == 0:
 		return _project_v(v, _cam_v[0], _cam_v[1], _cam_v[3], _cam_v[2], _cam_v[4], _cam_v[5], _cam_v[6])
@@ -680,7 +680,7 @@ func _place_province_names() -> void:
 	var placed: Array = _frame_rects.duplicate()     # markers claim their space first
 	placed.append_array(_nl_rects)
 	var shown := 0
-	var R := map.radius_px(); var cx := map.size.x * 0.5; var cy := map.size.y * 0.5
+	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
 	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var unit_a := _unit
 	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
@@ -758,7 +758,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream, al))
 		if gw > 0.0: _rel_glyph(Vector2(rect.position.x + 3.0 + float(fs) * 0.5, rect.get_center().y), int(e["rel"]), bool(e["mine"]), fs, ha, c)
 	if _pc.is_empty(): return
-	var R := map.radius_px(); var cx := map.size.x * 0.5; var cy := map.size.y * 0.5
+	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
 	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var unit_a := _unit
 	for p in _pc:
@@ -914,7 +914,7 @@ func _draw_layout() -> void:
 	if not pills_fit(): atier = 0                                               # country scale: no army pills at all, a province must be wide enough to carry one
 	var army_mine_only := psz < ARMY_PSZ_ALL                                       # in between only your own, wars, allies and the one you point at
 
-	var R := map.radius_px(); var cx := map.size.x * 0.5; var cy := map.size.y * 0.5
+	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
 	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var sel := map.selected; var hov := map.hover
 	# ---- the order's target marker slides away from the source when the two would leave no visible shaft between them
@@ -1358,7 +1358,7 @@ func _order_path(from: int, to: int) -> int:
 		way.append(to)
 		var poly := PackedVector2Array()
 		for wp in way:
-			var pq: Vector3 = _screen(wp, cos(map.lat0), sin(map.lat0), sin(map.lon0), cos(map.lon0), map.radius_px(), map.size.x * 0.5, map.size.y * 0.5)
+			var pq: Vector3 = _screen(wp, cos(map.lat0), sin(map.lat0), sin(map.lon0), cos(map.lon0), map.radius_px(), map.view_centre().x, map.view_centre().y)
 			if map.mode == 0 and pq.z < 0.05: ok = false
 			poly.append(Vector2(pq.x, pq.y))
 		var total := 0.0

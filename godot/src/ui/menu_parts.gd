@@ -12,7 +12,7 @@ class Bezel extends Control:
 		set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if map == null: return
-		var c := map.global_position - global_position + map.size * 0.5      # the globe's own centre, whatever the overlay insets are
+		var c := map.global_position - global_position + map.view_centre()      # the globe's own centre, whatever the overlay insets are
 		var R := map.radius_px()
 		var spin := -map.lon0
 		var a: float = dim

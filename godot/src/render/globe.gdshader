@@ -8,6 +8,7 @@ uniform sampler2D ids : filter_nearest, repeat_disable;
 uniform sampler2D pal : filter_nearest, repeat_disable;
 uniform sampler2D coast : filter_linear, repeat_enable;      // R16F, half the id texture's size: distance in id texels (at 4096 wide) from a sea texel to the nearest land texel (data/coast.bin.gz)
 uniform vec2 rect_size = vec2(1280.0, 720.0);
+uniform vec2 ctr = vec2(640.0, 360.0);          // where the globe (or the flat map's centre) stands in the buffer: the middle, or off to one side on the title
 uniform vec2 id_size = vec2(2048.0, 1024.0);
 uniform float lon0 = 0.0;
 uniform float lat0 = 0.3;
@@ -48,7 +49,7 @@ uniform vec4 bg_color : source_color = vec4(0.024, 0.039, 0.078, 1.0);
 // pixel -> lon/lat (radians). n = view-space normal on the globe (z toward viewer). false if off-map.
 bool unproject(vec2 p, out float lon, out float lat, out vec3 n) {
 	if (mode == 0) {
-		vec2 d = (p - rect_size * 0.5) / radius;
+		vec2 d = (p - ctr) / radius;
 		d.y = -d.y;
 		float r2 = dot(d, d);
 		if (r2 >= 1.0) return false;
@@ -59,9 +60,9 @@ bool unproject(vec2 p, out float lon, out float lat, out vec3 n) {
 		n = vec3(d, z);
 		return true;
 	}
-	lon = lon0 + (p.x - rect_size.x * 0.5) / flat_scale;
+	lon = lon0 + (p.x - ctr.x) / flat_scale;
 	// Mercator: y = ln tan(pi/4 + lat/2)
-	float my = merc0 - (p.y - rect_size.y * 0.5) / flat_scale;
+	float my = merc0 - (p.y - ctr.y) / flat_scale;
 	lat = 2.0 * atan(exp(my)) - PI * 0.5;
 	n = vec3(0.0, 0.0, 1.0);
 	return abs(my) <= 3.1316;                            // ln tan(pi/4 + 85.05 deg / 2)
@@ -296,7 +297,7 @@ void fragment() {
 	if (!unproject(p, lon, lat, n)) {
 		vec3 c = bg_color.rgb;
 		if (mode == 0 && hc == 0) {
-			float r = length((p - rect_size * 0.5) / radius);
+			float r = length((p - ctr) / radius);
 			float glow = smoothstep(1.14, 1.0, r);
 			c += vec3(0.16, 0.27, 0.46) * glow * 0.5;
 		}
