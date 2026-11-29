@@ -1,5 +1,5 @@
 ## Marching (rules >= 1): an army may be ordered to ANY province it can reach, not only a neighbour, and walks there one province per turn.
-## The route runs over provinces you hold (and allies' land, which an army may cross but not stop in); a sea crossing needs a Port on the shore it leaves from,
+## The route runs over provinces you hold (and allies' land, or land that granted passage, which an army may cross but not stop in); a sea crossing needs a Port on the shore it leaves from,
 ## and between two of your own Ports a fleet crosses any distance (a longer voyage weighs more in the choice of route, but is still one stage).
 ## The order costs one move (an attack, when the target is next door) and is a standing order (g.marches): the army steps at once, then once more at every end of turn,
 ## until it stands in the target (or a battle there is fought), or the way is closed (the land lost, a pact broken), when the order lapses and a notice says so.
@@ -16,10 +16,10 @@ static func voyage_cost(g: TBGame, a: int, b: int) -> int:
 	var d: float = rad_to_deg(TBGame.gc_dist(g.world.lon[a], g.world.lat[a], g.world.lon[b], g.world.lat[b]))
 	return VOYAGE_BASE + int(d / VOYAGE_DEG)
 
-## provinces the army of `from` may stand in on the way: held by n, or an ally's (pass-through only)
+## provinces the army of `from` may stand in on the way: held by n, or an ally's, or a land that granted passage (those two: pass-through only)
 static func _pass(g: TBGame, n: int, p: int) -> bool:
 	var c: int = g.controller(p)
-	return c == n or (c != 0 and g.friendly(n, c))
+	return c == n or (c != 0 and (g.friendly(n, c) or g.has_access(n, c)))
 
 ## Dijkstra over move points from `from` (every cost is a whole number, so the queue is a list of buckets): {province: [cost, prev]} for every province that can be stood in or
 ## crossed, plus (as a third entry `true`) the unheld provinces an attack or a landing could end in
@@ -72,7 +72,7 @@ static func plan(g: TBGame, n: int, from: int, to: int, r_in: Dictionary = {}) -
 	var kind := "move"
 	var err := ""
 	if ct == n: kind = "move"
-	elif ct != 0 and g.friendly(n, ct): err = "friendly"
+	elif ct != 0 and (g.friendly(n, ct) or g.has_access(n, ct)): err = "friendly"
 	elif ct != 0 and g.get_rel(n, ct) != D.REL_WAR: err = "nowar"
 	elif g.discoverable[to] != 0 and g.tech_level[n] < 2 and g.owner[to] == 0: err = "undiscovered"
 	else: kind = "attack"
@@ -105,7 +105,7 @@ static func targets(g: TBGame, n: int, from: int, r_in: Dictionary = {}) -> Dict
 		var ct: int = g.controller(q)
 		var kind := "move"
 		if ct == n: kind = "move"
-		elif ct != 0 and g.friendly(n, ct): continue
+		elif ct != 0 and (g.friendly(n, ct) or g.has_access(n, ct)): continue
 		elif ct != 0 and g.get_rel(n, ct) != D.REL_WAR: continue
 		elif g.discoverable[q] != 0 and g.tech_level[n] < 2 and g.owner[q] == 0: continue
 		else: kind = "attack"

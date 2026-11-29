@@ -109,6 +109,7 @@ func _ready() -> void:
 		else: _open_nations(-1, "war"))
 	panel.nation_requested.connect(_open_nation)
 	panel.terms_requested.connect(func(e: int): _open_terms(e))
+	panel.access_requested.connect(func(o: int): TBModals.access_picker(_overlay, g, o, func(c: Dictionary): _on_command(c)))
 	hud.budget_pressed.connect(func(): if not _toggle_window("treasury"): _open_budget())
 	hud.save_pressed.connect(func(): _open_menu_hub("saves"))
 	hud.settings_pressed.connect(func(): _open_menu_hub("settings"))

@@ -49,6 +49,11 @@ out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --pat
 echo "$out" | grep -q "LINEAGE_UI OK" && echo "ok: tests/lineage_ui.gd" || { echo "FAIL: tests/lineage_ui.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/institutions_ui.gd -- /tmp 2>&1)
 echo "$out" | grep -q "INSTITUTIONS_UI OK" && echo "ok: tests/institutions_ui.gd" || { echo "FAIL: tests/institutions_ui.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+mkdir -p /tmp/tb_acc
+for lg in en ru; do
+  out=$(TB_NOANIM=1 timeout 250 "$XV" -a -s "-screen 0 1280x800x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/access_ui.gd -- /tmp/tb_acc $lg 2>&1)
+  echo "$out" | grep -q "ACCESS_UI OK" && echo "ok: tests/access_ui.gd $lg" || { echo "FAIL: tests/access_ui.gd $lg"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+done
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/estates_ui.gd -- /tmp 2>&1)
 echo "$out" | grep -q "ESTATES_UI OK" && echo "ok: tests/estates_ui.gd" || { echo "FAIL: tests/estates_ui.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 # UI cycle 1: hover lights a country on the map, the Council by minister with severity bars, the Raise bar text in two lines

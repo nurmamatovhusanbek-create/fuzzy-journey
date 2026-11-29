@@ -38,6 +38,7 @@ run "royal marriages" tests/marriage.gd
 run "generals" tests/generals.gd
 run "ultimatums" tests/ultimatum.gd
 run "court requests answered next turn" tests/asks.gd
+run "passage: an army crosses a court's land for the turns it granted, never stops there; asked, answered, ended by time or war, saved" tests/access.gd
 run "marching to any reachable province + fog of war" tests/march.gd
 run "capitals stand where the historical capitals were" tests/capitals.gd
 run "districts: slots, job fill, demolish, AI builds" tests/districts.gd

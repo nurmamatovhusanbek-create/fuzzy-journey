@@ -771,6 +771,57 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	if TBPanel.wants_focus(): cancel.grab_focus.call_deferred()
 	return h
 
+## Passage: ask a court to let your armies cross its land for a number of turns (docs: TBDiplo.access). One window: what it is for, how many turns (the number picker the armies use), what it costs and
+## how likely a court is to agree; an AI court answers next turn, a human one at once. `on_send` gets the plain command, the interface turns it into an ask.
+static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable) -> TBPanel.Handle:
+	var me: int = g.human_id
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("acc_title", {"a": g.dname(n)}), "move", {"w": 520.0})
+	var col := K.vbox(10); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
+	col.add_child(K.para_bz(T.call("acc_body", {"a": g.dname(n)}), 16.0, 1.4))
+	var left: int = g.access_left(me, n)
+	if left > 0: col.add_child(K.chip(T.call("acc_active", {"k": left}), "clock", "info"))
+	col.add_child(K.caps(T.call("acc_turns"), 12))
+	var picker := K.slider_row(T.call("acc_turns"), float(TBDiplo.ACCESS_MIN), float(TBDiplo.ACCESS_MAX), 1.0, float(clampi(maxi(6, left + 1), TBDiplo.ACCESS_MIN, TBDiplo.ACCESS_MAX)),
+		Callable(), func(v: float) -> String: return TBCmdCard.unit(int(round(v)), "u_turn"))
+	col.add_child(picker)
+	var holder := K.vbox(0); holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.add_child(holder)
+	var send := K.button(T.call("acc_send"), Callable(), true)
+	var refresh := func(turns: int):
+		for c in holder.get_children(): c.queue_free()
+		var cn: Dictionary = g.can({"cmd": "access", "n": me, "t": n, "turns": turns})
+		var pc: int = TBAsks.chance(g, me, "access", n, str(turns))
+		var ai: bool = g.human[n] == 0
+		var rows: Array = [[T.call("acc_cost"), "%d ✉" % int(TBDiplo.DP_ACCESS), 0 if bool(cn["ok"]) else -1]]
+		rows.append([T.call("acc_chance"), (T.call("acc_next", {"p": pc}) if ai else T.call("acc_now")), 1 if (not ai or pc >= 50) else 0])
+		holder.add_child(K.fxl(rows))
+		if ai:                                                                                  # why they would or would not: the court's own sum, term by term
+			var vw: Dictionary = TBDipView.access(g, n, me, turns)
+			var why_rows: Array = []
+			for term in vw["terms"]:
+				var pts: int = int(roundf(float(term[1]) * 100.0))
+				if pts != 0: why_rows.append([T.call(String(term[0])), "%s%d" % ["+" if pts > 0 else "−", absi(pts)], 1 if pts > 0 else -1])
+			why_rows.append([T.call("dv_total"), "%d / %d" % [int(roundf(float(vw["score"]) * 100.0)), int(roundf(float(vw["need"]) * 100.0))], 1 if bool(vw["ok"]) else -1])
+			holder.add_child(K.caps(T.call("dv_why"), 12))
+			holder.add_child(K.fxl(why_rows))
+		var why := ""
+		if not bool(cn["ok"]): why = T.call("err_" + String(cn["reason"])) if TBI18n.has_key("err_" + String(cn["reason"])) else String(cn["reason"])
+		elif ai and pc == 0: why = T.call("dvb_" + String(TBAsks.view(g, me, "access", n, str(turns)).get("blocked", "grudge")))
+		if why != "":
+			holder.add_child(K.para_bz("[color=#%s]%s[/color]" % [TBTokens.c("neg").to_html(false), why], 15.0, 1.3))
+			K.disable(send, why)
+		else:
+			send.disabled = false
+	picker.changed.connect(func(v: float): refresh.call(int(round(v))))
+	send.pressed.connect(func():
+		var turns: int = int(round(picker.slider.value))
+		h.close(); on_send.call({"cmd": "access", "n": me, "t": n, "turns": turns}))
+	refresh.call(int(round(picker.slider.value)))
+	var cancel := K.button(T.call("cancel"), func(): h.close())
+	h.actions(cancel, send)
+	h.focus_target = send
+	if TBPanel.wants_focus(): send.grab_focus.call_deferred()
+	return h
+
 ## the demo's battle report (`battleBody`): result medallion, kicker, "Battle of X", a line of flavour and the ledger; one "Onward" button
 ## r = {win, name, my_loss, foe_loss, claimed (bool), left (men that hold the province)}
 static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:

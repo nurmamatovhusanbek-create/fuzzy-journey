@@ -57,6 +57,8 @@ static func alerts(g: TBGame, n: int) -> Array:
 		if rel_o != D.REL_WAR and tl >= 1 and tl <= TREATY_WARN: out.append(_a("truce_end", 1, -1, tl, o))
 		var nl: int = int(g.nap_expiry.get(mini(n, o) * g.N1 + maxi(n, o), 0)) - g.turn
 		if rel_o == D.REL_NAP and nl >= 1 and nl <= TREATY_WARN: out.append(_a("nap_end", 1, -1, nl, o))
+		var al: int = g.access_left(n, o)                                                                       # a passage you asked for runs out
+		if al >= 1 and al <= TREATY_WARN: out.append(_a("access_end", 1, -1, al, o))
 	# opportunities
 	var best_ws := 0; var best_o := 0
 	var wars := 0
@@ -143,7 +145,7 @@ static func class_of(id: String) -> String:
 	match id:
 		"threat", "occupied", "capital_lost", "coalition", "war_declared", "bankrupt": return "war"      # a bankrupt treasury is promoted to class 1
 		"unrest": return "revolt"
-		"truce_end", "nap_end": return "treaty"
+		"truce_end", "nap_end", "access_end": return "treaty"
 		"low_treasury", "attrition": return "supply"
 	return ""
 

@@ -51,6 +51,7 @@ static func check(g: TBGame, c: Dictionary) -> Dictionary:
 		"trade": return _trade(g, n, c, out)
 		"settle": return _settle(g, n, c, out)
 		"embassy": return _embassy(g, n, c, out)
+		"access": return _access(g, n, c, out)
 		"spread": return _spread(g, n, c, out)
 		"muster": return _muster(g, n, c, out)
 		"works": return _works(g, n, c, out)
@@ -352,6 +353,14 @@ static func _embassy(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dicti
 	if why == "rules" or why == "target" or why == "war" or why == "nothing": return _fail(out, why)
 	_need(out, "dp", g.dp[n], TBMissions.EMBASSY_DP, "dp")
 	_need(out, "gold", g.gold[n], float(TBMissions.embassy_gold(g, n)), "gold")
+	return out
+
+static func _access(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:
+	var t: int = int(c.get("t", 0))
+	out["dp"] = int(TBDiplo.DP_ACCESS)
+	var why := TBDiplo.access_why(g, n, t, int(c.get("turns", 6)))
+	if why != "" and why != "dp": return _fail(out, why)
+	_need(out, "dp", g.dp[n], float(TBDiplo.DP_ACCESS), "dp")
 	return out
 
 static func _trade(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:

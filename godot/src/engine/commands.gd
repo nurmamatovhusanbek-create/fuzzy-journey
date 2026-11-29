@@ -16,11 +16,11 @@ static var SCHEMA: Dictionary = {
 	"spy": {"t": "t", "op": "s"}, "eventChoice": {"uid": "u", "i": "k"}, "decide": {"id": "s"}, "doctrine": {"id": "s"},
 	"trade": {"t": "t"}, "marry": {"t": "t"}, "cancelTrade": {"t": "t"}, "ultimatum": {"t": "t", "?p": "pn"}, "appoint": {"?p": "pn"},
 	"ask": {"kind": "s", "t": "t", "?op": "s", "?p": "pn"}, "noop": {},
-	"settle": {"p": "p"}, "embassy": {"t": "t"},
+	"settle": {"p": "p"}, "embassy": {"t": "t"}, "access": {"t": "t", "?turns": "q"},
 	"spread": {"p": "p"}, "muster": {"?pct": "q"}, "works": {"id": "s"}, "release": {"t": "t"},
 }
 static var FLAGS: Array = ["_force", "_ult"]                       # engine-internal switches (the AI and the court answers use them); never accepted from a client
-static var PACT_CMDS: Array = ["ally", "nap", "marry", "trade", "ultimatum", "breakPact", "embassy"]
+static var PACT_CMDS: Array = ["ally", "nap", "marry", "trade", "ultimatum", "breakPact", "embassy", "access"]
 const MAX_ID_LEN := 24
 const MAX_LIST := 64
 
@@ -134,6 +134,7 @@ static func apply(g: TBGame, c: Dictionary) -> Dictionary:
 		"eventChoice": return TBEvents.resolve_choice(g, n, int(c.get("uid", 0)), int(c.get("i", 0)))
 		"settle": return TBMissions.settle(g, n, int(c.get("p", -1)))
 		"embassy": return TBMissions.embassy(g, n, int(c.get("t", 0)))
+		"access": return TBDiplo.access(g, n, int(c.get("t", 0)), int(c.get("turns", 6)), bool(c.get("_force", false)))
 		"spread": return TBMass.spread(g, n, int(c.get("p", -1)))
 		"muster": return TBMass.muster(g, n, int(c.get("pct", TBMass.DEFAULT_PCT)))
 		"works": return TBWorks.buy(g, n, String(c.get("id", "")))

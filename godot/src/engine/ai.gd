@@ -316,6 +316,11 @@ static func accepts_pact(g: TBGame, t: int, p: int, rel: int) -> bool:
 	return s > 0.45
 
 
+## t's court answering a request for passage from p: the sum TBDipView.access shows, against its bar
+static func accepts_access(g: TBGame, t: int, p: int, turns: int) -> bool:
+	return bool(TBDipView.access(g, t, p, turns)["ok"])
+
+
 ## rules >= 2: the AI fills its districts. Each turn it may raise one building (a new type if a slot is free, else a level) in its best province and, when rich,
 ## pay for a development step where the people are there to staff it. Rich courts do both twice, which keeps their gold in use.
 static func _districts(g: TBGame, n: int, own: PackedInt32Array, pers: Dictionary, at_war: bool) -> void:

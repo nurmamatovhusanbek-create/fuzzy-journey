@@ -46,7 +46,7 @@ Every client receives the whole world (armies, treasuries, plans) so a modified 
 * A save is written to a temporary file, **read back and checked**, and only then swapped in; the previous good save is kept as `.bak`. A power cut or full disk can no longer destroy the only save, and a damaged main file falls back to the backup.
 * Files over 48 MB are not read; objects are never decoded.
 * A checksum (SHA-256 of the contents) detects damage and casual edits. It is not a secret and does not stop a determined editor; single-player saves are the player's own. Saves from before the checksum still load.
-* On load every field is checked: wrong types or sizes, an unknown era or difficulty, owners (or occupiers, or capitals) that do not exist or are negative, or broken neighbour tables refuse the whole save (the player sees "unreadable", not a crash later); money that is not a number or absurdly large is repaired.
+* On load every field is checked: wrong types or sizes, an unknown era or difficulty, owners (or occupiers, or capitals) that do not exist or are negative, or broken neighbour tables refuse the whole save (the player sees "unreadable", not a crash later); money that is not a number or absurdly large is repaired. A field in `TBSave.FIELDS_OPTIONAL` (added by a later version, today only `access`, the passages granted) may be absent in an older save and then stays at its empty start value; any other missing field still refuses the save.
 
 ## Settings file
 

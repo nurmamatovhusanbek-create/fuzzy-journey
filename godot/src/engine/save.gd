@@ -3,7 +3,9 @@ class_name TBSave
 extends RefCounted
 
 const VERSION := 2
-static var FIELDS_PACKED: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "era", "regime", "personality", "alive", "human", "cap_lost", "tribute", "capital_of", "overlord", "last_war_turn", "color", "budget", "rel", "truce", "war_score", "war_turns", "grudge", "war_cnt", "ev_last_any", "trade_bonus", "combat_bonus", "combat_turns", "owner", "occupier", "occ_turns", "army", "pop", "dev", "econ", "stab", "happy", "defense", "gen", "terrain", "building", "b_level", "b_lv", "b_building", "b_turns", "capital", "discoverable", "nb_off", "nb", "nb_sea", "r_name", "r_num", "r_born", "r_since", "r_adm", "r_dip", "r_mil", "r_trait", "infamy", "coalition", "core", "dec_until", "trade", "trade_cnt", "realm_done", "doctrine", "reb_age", "reb_from", "own_since", "see_until", "offer_cd", "net_ema", "levy", "morale", "exh", "lost_turn", "siege", "war_pts", "inv_e", "inv_d", "works", "aim_kind", "aim_t", "aim_since", "worth_prev", "proj_kind", "proj_left", "stage", "claim", "inst", "inst_ok", "inst_seen", "est_loy", "est_priv", "reg_last", "unrest"]
+## fields a save written before they existed may lack: they stay at their empty start value (a save is otherwise refused when a field is missing)
+static var FIELDS_OPTIONAL: Array = ["access"]
+static var FIELDS_PACKED: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "era", "regime", "personality", "alive", "human", "cap_lost", "tribute", "capital_of", "overlord", "last_war_turn", "color", "budget", "rel", "truce", "access", "war_score", "war_turns", "grudge", "war_cnt", "ev_last_any", "trade_bonus", "combat_bonus", "combat_turns", "owner", "occupier", "occ_turns", "army", "pop", "dev", "econ", "stab", "happy", "defense", "gen", "terrain", "building", "b_level", "b_lv", "b_building", "b_turns", "capital", "discoverable", "nb_off", "nb", "nb_sea", "r_name", "r_num", "r_born", "r_since", "r_adm", "r_dip", "r_mil", "r_trait", "infamy", "coalition", "core", "dec_until", "trade", "trade_cnt", "realm_done", "doctrine", "reb_age", "reb_from", "own_since", "see_until", "offer_cd", "net_ema", "levy", "morale", "exh", "lost_turn", "siege", "war_pts", "inv_e", "inv_d", "works", "aim_kind", "aim_t", "aim_since", "worth_prev", "proj_kind", "proj_left", "stage", "claim", "inst", "inst_ok", "inst_seen", "est_loy", "est_priv", "reg_last", "unrest"]
 static var FIELDS_SCALAR: Array = ["turn", "year", "month_idx", "era_id", "over", "winner", "victory_kind", "human_id", "rebel", "seed_value", "difficulty", "occ_rev", "nap_expiry", "log", "stats", "pending", "asks", "marches", "ev_fired", "ev_last", "ev_uid", "start_year", "start_month", "infl", "world_y", "econ_goal", "tech_top", "tech_second", "tech_avg", "tech_start_top", "aggr_level", "vic_hold", "scale", "pk"]
 
 ## file name safety: a slot is a short id of letters, digits, "_" and "-" (anything else is dropped), never a path
@@ -142,7 +144,9 @@ static func from_dict(w: TBWorld, d: Dictionary) -> TBGame:
 	var era_pack := TBWorld.load_era("res://data", era_id) if era_id != "modern" else {}
 	var g := TBGame.new(w, era_pack, {"seed": d["seed_value"], "difficulty": d["difficulty"]})
 	for k in FIELDS_PACKED:
-		if not d.has(k): return null                                               # a save written by another version: refused (VERSION)
+		if not d.has(k):
+			if k in FIELDS_OPTIONAL: continue                                      # an additive field of a later version: the start value stands
+			return null                                                            # a save written by another version: refused (VERSION)
 		var cur = g.get(k)
 		if typeof(d[k]) != typeof(cur): return null
 		if k != "nb_off" and k != "nb" and k != "nb_sea" and d[k].size() != cur.size(): return null

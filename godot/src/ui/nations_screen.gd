@@ -640,6 +640,13 @@ static func _actions(v: VBoxContainer, g: TBGame, n: int, ctx: Dictionary, rel: 
 		if not bool(ec["ok"]): eoff = T.call("err_" + String(ec["reason"])) if TBI18n.has_key("err_" + String(ec["reason"])) else String(ec["reason"])
 		add_btn.call(T.call("dip_embassy"), "eye", "%d ✉" % TBMissions.EMBASSY_DP, func(): done.call({"cmd": "embassy", "t": n}), eoff,
 			T.call("dip_embassy_tip", {"g": TBMissions.EMBASSY_GOLD, "k": TBMissions.EMBASSY_GRUDGE, "i": int(TBMissions.EMBASSY_INTEL)}))
+		var acl: int = g.access_left(me, n)
+		var ac := g.can({"cmd": "access", "n": me, "t": n, "turns": TBDiplo.ACCESS_MAX})
+		var aoff := ""
+		if not bool(ac["ok"]) and String(ac["reason"]) != "access_have":                          # a standing grant can always be asked longer (the window says what each length costs)
+			aoff = T.call("err_" + String(ac["reason"])) if TBI18n.has_key("err_" + String(ac["reason"])) else String(ac["reason"])
+		add_btn.call(T.call("dip_access"), "move", T.call("acc_active", {"k": acl}) if acl > 0 else "%d ✉" % TBDiplo.DP_ACCESS,
+			func(): TBModals.access_picker(parent, g, n, done), aoff, T.call("dip_access_tip", {"a": g.dname(n), "c": TBDiplo.DP_ACCESS}))
 		if g.overlord[n] == me:
 			add_btn.call(T.call("dip_release"), "flag", "", func():
 				TBPanel.confirm(parent, T.call("confirm_release_t", {"a": g.dname(n)}), T.call("confirm_release_b"), T.call("release_do"), func(): done.call({"cmd": "release", "t": n}), false, "info"), "", T.call("dip_release_tip"))

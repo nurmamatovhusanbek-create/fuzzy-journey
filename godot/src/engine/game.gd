@@ -58,6 +58,7 @@ var color := PackedInt32Array()
 var budget := PackedByteArray()     # N1*4 : tax, goods, research, invest (%)
 var rel := PackedByteArray()        # N1*N1
 var truce := PackedInt32Array()     # N1*N1 expiry turn
+var access := PackedInt32Array()    # N1*N1: the last turn on which nation a's armies may cross b's land (b granted it); 0 = never. Read through has_access()
 var see_until := PackedInt32Array() # N1*N1: the turn until which nation a sees the armies of nation b (a spy report; rules >= 1, see TBVision)
 var war_score := PackedInt32Array() # N1*N1
 var war_turns := PackedInt32Array() # N1*N1
@@ -244,7 +245,7 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 		a.resize(N1)
 	capital_of.fill(-1); last_war_turn.fill(-99)
 	budget.resize(N1 * 4); rel.resize(N1 * N1); grudge.resize(N1 * N1)
-	truce.resize(N1 * N1); war_score.resize(N1 * N1); war_turns.resize(N1 * N1); see_until.resize(N1 * N1); offer_cd.resize(N1); offer_cd.fill(-99)
+	truce.resize(N1 * N1); access.resize(N1 * N1); war_score.resize(N1 * N1); war_turns.resize(N1 * N1); see_until.resize(N1 * N1); offer_cd.resize(N1); offer_cd.fill(-99)
 	own_start.resize(N1 + 1); own_list.resize(P); war_cnt.resize(N1)
 	intel.resize(N1); intel.fill(5.0)
 	trade.resize(N1 * N1); trade_cnt.resize(N1); doctrine.resize(N1); net_ema.resize(N1)
@@ -596,6 +597,7 @@ func set_rel(a: int, b: int, v: int) -> void:
 		if alive[b] != 0: war_cnt[a] += 1
 		if alive[a] != 0: war_cnt[b] += 1
 	if v == D.REL_WAR:
+		access[a * N1 + b] = 0; access[b * N1 + a] = 0                      # a war ends every passage, both ways
 		if trade[a * N1 + b] != 0: TBTrade.set_deal(self, a, b, false)
 		war_score[a * N1 + b] = 0; war_score[b * N1 + a] = 0
 		war_pts[a * N1 + b] = 0.0; war_pts[b * N1 + a] = 0.0
@@ -614,6 +616,9 @@ func at_war(n: int) -> bool:
 	return war_cnt[n] > 0
 
 func has_truce(a: int, b: int) -> bool: return truce[a * N1 + b] > turn
+## passage (military access, TBDiplo.access): a's armies may cross b's land, but not stop in it, while the grant runs and the two are not at war
+func has_access(a: int, b: int) -> bool: return a != b and access[a * N1 + b] > turn and rel[a * N1 + b] != D.REL_WAR
+func access_left(a: int, b: int) -> int: return maxi(0, access[a * N1 + b] - turn) if has_access(a, b) else 0
 
 func friendly(a: int, b: int) -> bool:
 	if a == b: return true

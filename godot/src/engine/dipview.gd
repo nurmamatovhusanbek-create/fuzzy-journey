@@ -32,6 +32,16 @@ static func pact(g: TBGame, t: int, p: int, rel: int) -> Dictionary:
 		s += float(tm[1]); terms.append(tm)
 	return _res(s, 0.45, terms, blocked)
 
+## t (an AI nation) weighing a request for passage from p for `turns` turns (TBDiplo.access_terms is the sum; the bar is lower than a pact's)
+static func access(g: TBGame, t: int, p: int, turns: int) -> Dictionary:
+	var blocked := ""
+	if g.grudge[t * g.N1 + p] > 20: blocked = "grudge"
+	elif g.get_rel(t, p) == D.REL_WAR: blocked = "war"
+	var terms: Array = TBDiplo.access_terms(g, t, p, turns)
+	var s := 0.0
+	for tm in terms: s += float(tm[1])
+	return _res(s, TBDiplo.ACCESS_NEED, terms, blocked)
+
 ## t weighing a trade deal with p (the sums are TBTrade.weigh: the AI decides with the very same terms)
 static func trade(g: TBGame, t: int, p: int) -> Dictionary:
 	var w := TBTrade.weigh(g, t, p)

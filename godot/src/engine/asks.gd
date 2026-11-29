@@ -2,22 +2,23 @@
 ## One press sends the request: the cost (diplomacy points, or intel for agents) is spent at once, even if the court declines. At the start of the next turn
 ## the court answers: it accepts with the likelihood the button showed (computed from the same sums as TBDipView at that moment, rolled on the game's rng so
 ## every peer agrees), the real command is applied, and an "ans" entry lands in the log (the interface shows it as a flag notice).
-## ask = {n, t, kind, op, p, turn}   kind: nap | ally | marry | peace | trade | ult | spy   op: peace kind | spy op   p: ultimatum province
+## ask = {n, t, kind, op, p, turn}   kind: nap | ally | marry | peace | trade | ult | spy | access   op: peace kind | spy op | the turns of a passage   p: ultimatum province
 class_name TBAsks
 extends RefCounted
 
 const D = preload("res://src/engine/data.gd")
-static var KINDS: Array = ["nap", "ally", "marry", "peace", "trade", "ult", "spy"]
+static var KINDS: Array = ["nap", "ally", "marry", "peace", "trade", "ult", "spy", "access"]
 const REFUSAL_GRUDGE := 5
 
 static func _real(kind: String) -> String:
-	return {"nap": "nap", "ally": "ally", "marry": "marry", "peace": "peace", "trade": "trade", "ult": "ultimatum"}.get(kind, "")
+	return {"nap": "nap", "ally": "ally", "marry": "marry", "peace": "peace", "trade": "trade", "ult": "ultimatum", "access": "access"}.get(kind, "")
 
 ## the engine command an ask stands for
 static func real_cmd(n: int, kind: String, t: int, op: String, p: int) -> Dictionary:
 	var c := {"cmd": _real(kind), "n": n, "t": t}
 	if kind == "peace": c["kind"] = op
 	if kind == "ult": c["p"] = p
+	if kind == "access": c["turns"] = TBDiplo.access_turns(int(op) if op.is_valid_int() else 6)
 	if kind == "spy": c = {"cmd": "spy", "n": n, "t": t, "op": op}
 	return c
 
@@ -28,6 +29,7 @@ static func view(g: TBGame, n: int, kind: String, t: int, op: String) -> Diction
 		"ally", "marry": return TBDipView.pact(g, t, n, D.REL_ALLY)
 		"trade": return TBDipView.trade(g, t, n)
 		"peace": return TBDipView.peace(g, t, n, op if op != "" else "white")
+		"access": return TBDipView.access(g, t, n, int(op) if op.is_valid_int() else 6)
 	return {}
 
 ## the likelihood the button shows, 0 to 100 (0 = the court will not hear it)
@@ -88,6 +90,7 @@ static func wrap(g: TBGame, c: Dictionary) -> Dictionary:
 		"ally": out["kind"] = "ally"
 		"marry": out["kind"] = "marry"
 		"trade": out["kind"] = "trade"
+		"access": out["kind"] = "access"; out["op"] = str(TBDiplo.access_turns(int(c.get("turns", 6))))
 		"ultimatum": out["kind"] = "ult"; out["p"] = int(c.get("p", -1))
 		"peace": out["kind"] = "peace"; out["op"] = String(c.get("kind", "white"))
 		"spy": out["kind"] = "spy"; out["op"] = String(c.get("op", ""))

@@ -14,6 +14,7 @@ signal closed
 signal nation_requested(n: int)
 signal terms_requested(enemy: int)         ## the Terms verb: the peace-terms window for this enemy
 signal share_changed(frac: float)
+signal access_requested(nation: int)       ## the Passage entry of the diplomacy list: the window that asks a court to let your armies cross
 signal amount_requested(kind: String, p: int)      # Recruit / Hire: ask "how many?" before sending the command
 signal select_requested(p: int)
 ## the selected province belongs to another nation: its Actions list for the left panel (o = -1 when none)
@@ -336,7 +337,7 @@ func _build_stats(s: int, cs: Dictionary) -> Control:
 	gr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return gr
 
-const FOREIGN_GLYPH := {"nap": "pact", "ally": "pact", "trade": "trade", "marry": "crown", "breakPact": "release"}
+const FOREIGN_GLYPH := {"nap": "pact", "ally": "pact", "trade": "trade", "marry": "crown", "breakPact": "release", "access": "move"}
 
 func foreign_actions(o: int, s: int) -> Array:
 	var rows: Array = []
@@ -376,6 +377,7 @@ func run_foreign(row: Dictionary) -> void:
 			if _confirm_mode() == "never": command.emit(cmd)
 			else: _brk_target = int(cmd["t"]); rebuild()
 		"terms": terms_requested.emit(int(cmd["t"]))
+		"cmd:access": access_requested.emit(int(cmd["t"]))
 		_: command.emit(cmd)
 
 func _order_mode() -> String:
@@ -778,6 +780,8 @@ func _diplo_items(o: int) -> Array:
 		out.append({"label": T.call("cc_trade"), "can": g.can({"cmd": "trade", "t": o}), "cmd": {"cmd": "trade", "t": o}})
 	if TBDiplo.can_marry(g, me, o):
 		out.append({"label": T.call("cc_marry"), "can": g.can({"cmd": "marry", "t": o}), "cmd": {"cmd": "marry", "t": o}})
+	if rel != D.REL_WAR and not g.friendly(me, o):                                              # allies, kin and a liege cross without asking
+		out.append({"label": T.call("dip_access"), "can": g.can({"cmd": "access", "t": o, "turns": TBDiplo.ACCESS_MAX}), "cmd": {"cmd": "access", "t": o, "turns": 6}})
 	if rel == D.REL_NAP or rel == D.REL_ALLY:
 		out.append({"label": T.call("break_pact"), "can": g.can({"cmd": "breakPact", "t": o}), "cmd": {"cmd": "breakPact", "t": o}, "danger": true})
 	return out
@@ -988,7 +992,11 @@ func _diplo_rows(items: Array) -> Array:
 	for it in items:
 		var cn: Dictionary = it["can"]
 		var det := ("%d %s" % [int(cn["dp"]), T.call("u_dp")]) if int(cn["dp"]) > 0 else ""
-		rows.append({"label": it["label"], "detail": det, "costs": [["envoys", str(int(cn["dp"]))]] if int(cn["dp"]) > 0 else [], "ok": cn["ok"], "why": reason_text(cn) if not cn["ok"] else "", "cmd": it["cmd"], "danger": bool(it.get("danger", false))})
+		var row := {"label": it["label"], "detail": det, "costs": [["envoys", str(int(cn["dp"]))]] if int(cn["dp"]) > 0 else [], "ok": cn["ok"], "why": reason_text(cn) if not cn["ok"] else "", "cmd": it["cmd"], "danger": bool(it.get("danger", false))}
+		if String(it["cmd"]["cmd"]) == "access":
+			var nat: int = int(it["cmd"]["t"])
+			row["action"] = func(): access_requested.emit(nat)                                 # the number of turns is chosen in its own window
+		rows.append(row)
 	return rows
 
 func _open_list(anchor: Control, rows: Array, _s: int, title_text: String = "") -> void:

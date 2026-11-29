@@ -237,6 +237,62 @@ static func pact_terms(g: TBGame, t: int, p: int, rel: int) -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- passage (military access)
+## A court may let the armies of another cross its land for a number of turns. They cross, they never stop there (an army belongs to whoever controls the province it stands
+## in, so an army left in foreign land would change sides): it is how a force cut off by a coast without a port, or by a neighbour's land, gets home or gets across.
+## Allies, kin and a liege or vassal cross anyway (g.friendly). A war between the two ends it at once (TBGame.set_rel); it also ends by itself, `turns` turns after the grant.
+const DP_ACCESS := 1                  # envoys, spent at the request, answered or not
+const ACCESS_MIN := 2
+const ACCESS_MAX := 12
+const ACCESS_LONG := 4                # the court's patience: every turn beyond this weighs on it
+const ACCESS_LONG_TERM := 0.04
+const ACCESS_NEED := 0.35             # less than a pact (0.45): a road, not a bond
+
+static func access_turns(t: int) -> int: return clampi(t, ACCESS_MIN, ACCESS_MAX)
+
+## why n cannot ask t for passage now ("" = it may). Same keys as the other requests (err_<key>)
+static func access_why(g: TBGame, n: int, t: int, turns: int) -> String:
+	if n == t or t <= 0 or t >= g.N1 or g.alive[t] == 0 or t == g.rebel: return "target"
+	if g.get_rel(n, t) == D.REL_WAR: return "war"
+	if g.friendly(n, t): return "allyland"
+	var dw := deal_why(g, n, t, "access")
+	if dw != "": return dw
+	if g.access_left(n, t) >= access_turns(turns): return "access_have"
+	if g.dp[n] < float(DP_ACCESS): return "dp"
+	return ""
+
+## t's court weighing a request for passage from p for `turns` turns: [[key, value], ...] (TBDipView.access adds them up; the AI decides with the very same terms)
+static func access_terms(g: TBGame, t: int, p: int, turns: int) -> Array:
+	var pers: Dictionary = D.PERSONALITIES[g.personality[t]]
+	var out: Array = [["dv_temper", float(pers["dipl"]) * 0.6]]
+	var r := g.get_rel(t, p)
+	if r == D.REL_NAP: out.append(["dv_pact_ties", 0.3])
+	if TBTrade.has(g, t, p): out.append(["dv_trade_ties", 0.15])
+	var inf: float = -maxf(0.0, g.infamy[p] - 12.0) * 0.02
+	if inf != 0.0: out.append(["dv_infamy", inf])
+	var shared := 0
+	for o in range(1, g.N + 1):
+		if g.get_rel(t, o) == D.REL_WAR and g.get_rel(p, o) == D.REL_WAR: shared += 1
+	if shared > 0: out.append(["dv_shared", 0.3 * shared])
+	if g.own_count(p) > g.own_count(t) * 3: out.append(["dv_size", -0.2])
+	var sd: float = STANDING_PACT * float(TBStanding.stars(g, p) - 3)
+	if sd != 0.0: out.append(["dv_standing", sd])
+	out.append_array(loyalty_terms(g, t, p))
+	var lng: float = -ACCESS_LONG_TERM * float(maxi(0, access_turns(turns) - ACCESS_LONG))
+	if lng != 0.0: out.append(["dv_long", lng])
+	return out
+
+## grant (or, when asked, give) n passage through t's land for `turns` turns. `force` = the court has already said yes (a court answering an ask, a test)
+static func access(g: TBGame, n: int, t: int, turns: int, force: bool = false) -> Dictionary:
+	var why := access_why(g, n, t, turns)
+	if why != "": return {"ok": false, "err": why}
+	if g.human[t] == 0 and not force and not TBAI.accepts_access(g, t, n, turns): return {"ok": false, "err": "refused"}
+	var tt := access_turns(turns)
+	g.dp[n] = maxf(0.0, g.dp[n] - float(DP_ACCESS))
+	g.access[n * g.N1 + t] = g.turn + tt
+	g.log.append({"turn": g.turn, "kind": "access", "a": n, "b": t, "k": tt})
+	return {"ok": true, "turns": tt}
+
 # ---------------------------------------------------------------- royal marriages (rules >= 1)
 const DP_MARRY := 3
 
