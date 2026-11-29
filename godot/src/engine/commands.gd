@@ -277,19 +277,7 @@ static func _c_peace(g: TBGame, c: Dictionary) -> Dictionary:
 			if pct > budget_pts: continue
 			budget_pts -= pct; g.cede(p, n); taken += 1
 		g.log.append({"turn": g.turn, "kind": "ceded", "a": n, "b": t, "k": taken})
-	for p in g.owned(t):
-		if g.occupier[p] == n:
-			g.occupier[p] = 0; g.touch(p)
-	for p in g.owned(n):
-		if g.occupier[p] == t:
-			g.occupier[p] = 0; g.touch(p)
-	g.occ_rev += 1
-	g.set_rel(n, t, D.REL_PEACE)
-	var tt: int = 12
-	g.truce[n * g.N1 + t] = g.turn + tt; g.truce[t * g.N1 + n] = g.turn + tt
-	g.dp[n] = maxf(0.0, g.dp[n] - D.DP_PEACE)
-	g.log.append({"turn": g.turn, "kind": "peace", "a": n, "b": t})
-	return {"ok": true}
+	return _end_war(g, n, t)
 
 ## rules 4: the peace table's own command. An empty deal is a white peace (the AI weighs it as ever); anything else is priced by TBPeace and an AI loser accepts up to its limit
 static func _c_peace_deal(g: TBGame, c: Dictionary) -> Dictionary:
@@ -311,6 +299,19 @@ static func _finish_deal(g: TBGame, n: int, t: int, deal: Dictionary, force: boo
 
 ## the common tail of every peace: occupations lapse, the war ends, a truce begins
 static func _end_war(g: TBGame, n: int, t: int) -> Dictionary:
+	_lapse_occupations(g, n, t)
+	g.set_rel(n, t, D.REL_PEACE)
+	var tt: int = 12
+	g.truce[n * g.N1 + t] = g.turn + tt; g.truce[t * g.N1 + n] = g.turn + tt
+	g.dp[n] = maxf(0.0, g.dp[n] - D.DP_PEACE)
+	g.log.append({"turn": g.turn, "kind": "peace", "a": n, "b": t})
+	return {"ok": true}
+
+## the occupations of a war that is ending lapse, and each side's army in the other's land first walks home (TBWar.withdraw): otherwise the men would pass to the land's owner
+static func _lapse_occupations(g: TBGame, n: int, t: int) -> void:
+	for pair in [[n, t], [t, n]]:
+		var w: Dictionary = TBWar.withdraw(g, int(pair[0]), int(pair[1]))
+		if int(w["k"]) > 0: g.log.append({"turn": g.turn, "kind": "withdrew", "a": int(pair[0]), "b": int(pair[1]), "k": int(w["k"]), "men": int(w["men"]), "p": int(w["p"])})
 	for p in g.owned(t):
 		if g.occupier[p] == n:
 			g.occupier[p] = 0; g.siege[p] = 0; g.touch(p)
@@ -318,12 +319,6 @@ static func _end_war(g: TBGame, n: int, t: int) -> Dictionary:
 		if g.occupier[p] == t:
 			g.occupier[p] = 0; g.siege[p] = 0; g.touch(p)
 	g.occ_rev += 1
-	g.set_rel(n, t, D.REL_PEACE)
-	var tt: int = 12
-	g.truce[n * g.N1 + t] = g.turn + tt; g.truce[t * g.N1 + n] = g.turn + tt
-	g.dp[n] = maxf(0.0, g.dp[n] - D.DP_PEACE)
-	g.log.append({"turn": g.turn, "kind": "peace", "a": n, "b": t})
-	return {"ok": true}
 
 ## rules 4: ask an ally to join the war against `e`. Costs DP_CALL; an AI answers at once (by the chance TBWar.call_chance shows), a human gets a prompt.
 static func _c_call_ally(g: TBGame, c: Dictionary) -> Dictionary:

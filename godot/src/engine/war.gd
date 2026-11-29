@@ -97,6 +97,43 @@ static func resist(g: TBGame, p: int) -> bool:
 	return true
 
 
+## a peace ends the occupation, and an army's men belong to whoever controls the province they stand in: left where they stood they would change sides. So before the
+## occupations lapse the army of `a` standing in land of `b` that it holds walks home, to the nearest province of its own (counted in provinces, over any ground; the
+## general goes with it). Returns {k: armies, men, p: where the biggest went}; a nation with no land of its own left keeps its men where they are.
+static func withdraw(g: TBGame, a: int, b: int) -> Dictionary:
+	var out := {"k": 0, "men": 0, "p": -1}
+	if a == 0 or b == 0: return out
+	var best_men := 0
+	for p in g.P:
+		if g.owner[p] != b or g.occupier[p] != a or g.army[p] <= 0: continue
+		var to := _home_for(g, a, p)
+		if to < 0: continue
+		var men: int = g.army[p]
+		g.army[p] = 0
+		g.army[to] += men                                   # no cap here: a peace must not disband anybody
+		TBMarch.cancel_at(g, a, p)
+		if g.gen[p] != 0: TBGenerals.transfer(g, p, to)
+		g.touch(p); g.touch(to)
+		out["k"] = int(out["k"]) + 1; out["men"] = int(out["men"]) + men
+		if men > best_men: best_men = men; out["p"] = to
+	return out
+
+## the nearest province that is `a`'s own land and free of any occupier, by hops from `from` (ties: the order the neighbours are listed in)
+static func _home_for(g: TBGame, a: int, from: int) -> int:
+	var seen := {from: true}
+	var queue: Array = [from]
+	var qi := 0
+	while qi < queue.size():
+		var u: int = queue[qi]; qi += 1
+		for i in range(g.nb_off[u], g.nb_off[u + 1]):
+			var q: int = g.nb[i]
+			if seen.has(q): continue
+			seen[q] = true
+			if g.owner[q] == a and g.occupier[q] == 0: return q
+			queue.append(q)
+	return -1
+
+
 # ---------------------------------------------------------------- calls to arms (docs/WAR_DESIGN.md section 11)
 const CALL_YES := 0.45                 # willingness at which an AI ally joins half the time
 const CALL_SPREAD := 0.20              # ...and always from this much above, never from this much below

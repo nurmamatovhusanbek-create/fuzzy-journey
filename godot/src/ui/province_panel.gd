@@ -996,7 +996,10 @@ func _open_list(anchor: Control, rows: Array, _s: int, title_text: String = "") 
 	if rows.is_empty(): return
 	_popover = Popover.new()
 	add_child(_popover)
-	_popover.setup(rows, anchor.get_global_rect(), _vp, title_text)
+	var env: Dictionary = picker_env.call() if picker_env.is_valid() else {}
+	var ar: Rect2 = env.get("anchor", Rect2())
+	if ar.size.x <= 0.0: ar = anchor.get_global_rect()                  # no ring on the screen: beside the button that was pressed
+	_popover.setup(rows, ar, _vp, title_text, env)
 	_popover.picked.connect(func(i: int):
 		var r: Dictionary = rows[i]
 		if not r["ok"]: flash(String(r["why"])); return
@@ -1048,11 +1051,16 @@ class PopRow extends Button:
 	var ok_row := true
 	var danger_row := false
 	var _hov := false
+	var _why_lines := PackedStringArray()
 	const W := 380.0
+	const WHY_SIZE := 13.5
+	const WHY_STEP := 18.0
 	func setup(label: String, cost_items: Array, reason: String, ok: bool, danger: bool) -> PopRow:
 		name_text = label; costs = cost_items; why = reason; ok_row = ok; danger_row = danger
 		flat = true; focus_mode = Control.FOCUS_ALL; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		custom_minimum_size = Vector2(W, 62.0 if (not ok and reason != "") else 46.0)
+		# the reason sits inside the plate, under the name, and wraps to the plate's width (a long requirement list used to run out of the plate)
+		_why_lines = wrap_lines(reason, TBKit.alegreya(400, true), WHY_SIZE, W - 28.0) if (not ok and reason != "") else PackedStringArray()
+		custom_minimum_size = Vector2(W, 46.0 if _why_lines.is_empty() else 44.0 + WHY_STEP * float(_why_lines.size()))
 		mouse_entered.connect(func(): _hov = true; queue_redraw())
 		mouse_exited.connect(func(): _hov = false; queue_redraw())
 		TBKit.a11y(self, "%s. %s" % [label, reason], "button")
@@ -1067,30 +1075,48 @@ class PopRow extends Button:
 		var ink: Color = TBTokens.BZ_IVORY if ok_row else TBTokens.BZ_DIM
 		var f: Font = TBKit.cinzel(700)
 		var top: float = 23.0 if why == "" or ok_row else 21.0
-		TBBz.text(ci, f, Vector2(14.0, top + 5.0), name_text.to_upper() if TBI18n.lang != "ru" else name_text, 13.5, ink, 13.5 * 0.06)
+		var fb: Font = TBKit.alegreya(700)
+		var cost_w := 0.0
+		for c0 in costs: cost_w += TBBz.tw(fb, String(c0[1]), 15.0) + 29.0
+		# the name is set smaller (never below 10.5) when it and the costs would meet
+		var nm: String = name_text.to_upper() if TBI18n.lang != "ru" else name_text
+		var nsz := 13.5
+		while nsz > 10.5 and TBBz.tw(f, nm, nsz) + float(nm.length()) * nsz * 0.06 > w - 28.0 - cost_w - 6.0: nsz -= 0.5
+		TBBz.text(ci, f, Vector2(14.0, top + 5.0), nm, nsz, ink, nsz * 0.06)
 		# costs, right to left: figure then its icon
 		var x: float = w - 14.0
-		var fb: Font = TBKit.alegreya(700)
 		for i in range(costs.size() - 1, -1, -1):
 			var c: Array = costs[i]
 			var tw: float = fb.get_string_size(String(c[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			TBBz.text(ci, fb, Vector2(x - tw, top + 5.5), String(c[1]), 15.0, ink)
 			TBBzIcons.draw(self, String(c[0]), Vector2(x - tw - 10.0, top), 14.0, TBTokens.with_a(TBTokens.c("brass"), 1.0 if ok_row else 0.5))
 			x -= tw + 10.0 + 7.0 + 12.0
-		if not ok_row and why != "":
-			TBBz.text(ci, TBKit.alegreya(400, true), Vector2(14.0, h - 13.0), why, 13.5, TBTokens.BZ_BAD_TXT)
+		var wf: Font = TBKit.alegreya(400, true)
+		for li in _why_lines.size():
+			TBBz.text(ci, wf, Vector2(14.0, h - 13.0 - WHY_STEP * float(_why_lines.size() - 1 - li)), _why_lines[li], WHY_SIZE, TBTokens.BZ_BAD_TXT)
 		if has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus_at(ci, Rect2(0, 0, w, h), 6.0)
 	static func _outline(w: float, h: float, c: float) -> PackedVector2Array:
 		var p := TBBz.notch(0.5, 0.5, w - 0.5, h - 0.5, c)
 		p.append(p[0])
 		return p
+	## `text` broken into lines no wider than `max_w` at `size` (at the spaces; a single word wider than the line is left whole)
+	static func wrap_lines(text: String, f: Font, size: float, max_w: float) -> PackedStringArray:
+		var out := PackedStringArray()
+		var cur := ""
+		for word in text.split(" ", false):
+			var trial: String = word if cur == "" else cur + " " + word
+			if cur != "" and f.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x > max_w:
+				out.append(cur); cur = word
+			else: cur = trial
+		if cur != "": out.append(cur)
+		return out
 
 class Popover extends PanelContainer:
 	signal picked(i: int)
 	signal closed
 	var _rows: Array = []
 	var _btns: Array = []
-	func setup(rows: Array, anchor: Rect2, vp: Vector2, title_text: String = "") -> void:
+	func setup(rows: Array, anchor: Rect2, vp: Vector2, title_text: String = "", env: Dictionary = {}) -> void:
 		_rows = rows
 		top_level = true
 		z_index = 60
@@ -1114,7 +1140,7 @@ class Popover extends PanelContainer:
 		reset_size()
 		var sz := get_combined_minimum_size()
 		size = sz
-		position = Vector2(clampf(anchor.position.x + anchor.size.x * 0.5 - sz.x * 0.5, 6.0, maxf(6.0, vp.x - sz.x - 6.0)), maxf(6.0, anchor.position.y - sz.y - 6.0))
+		position = TBBuildPicker.beside(anchor, sz, vp, env)
 	func _input(e: InputEvent) -> void:
 		if not visible: return
 		if e is InputEventMouseButton and e.pressed:

@@ -50,6 +50,7 @@ run "morale, war exhaustion, desertion, peace readiness" tests/morale.gd
 run "sieges of fortified provinces, supply reach" tests/siege.gd
 run "war score, peace table, deals" tests/peace.gd
 run "occupation income, resistance, no annexation without a treaty" tests/occupation.gd
+run "a peace sends each side's army in the other's land home (no man changes sides)" tests/withdraw.gd
 run "military works in held land" tests/held_build.gd
 run "Raise troops (levy first, the rest hired)" tests/raise.gd
 run "Disband (half back to the levy pool)" tests/disband.gd

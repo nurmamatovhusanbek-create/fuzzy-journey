@@ -68,6 +68,9 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"rebels": return T.call("e_rebels", {"a": a}) if involves(e, g.human_id) else ""
 		"reconciled": return T.call("e_reconciled", {"a": a, "p": pn}) if involves(e, g.human_id) else ""
 		"rebels_end": return T.call("e_rebels_end", {"a": a, "p": pn}) if involves(e, g.human_id) else ""
+		"withdrew":
+			if not involves(e, g.human_id): return ""
+			return T.call("e_withdrew", {"a": a, "b": b, "men": TBKit.fmt(float(e["men"])), "p": TBI18n.place(g.pname(int(e["p"]))) if int(e.get("p", -1)) >= 0 else ""})
 		"occupied": return T.call("e_occupied", {"a": a, "b": b, "p": pn})
 		"annexed": return T.call("e_annexed", {"a": a, "b": b, "p": pn})
 		"liberated": return T.call("e_liberated", {"a": a, "b": b, "p": pn})
@@ -154,5 +157,5 @@ static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 		"eliminated": return true
 		"event": return e.get("a", 0) == me or e.get("a", 0) == 0
 		"spy": return e.get("b", -1) == me
-		"march_stop", "built": return e.get("a", -1) == me
+		"march_stop", "built", "withdrew": return e.get("a", -1) == me
 	return false

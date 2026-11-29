@@ -59,5 +59,31 @@ func _init() -> void:
 	for r in main.panel._verbs[i2]["rows"]:
 		if (String(r["label"]) == "Buildings" or String(r["label"]) == "Projects") and not bool(r["ok"]): bad += 1
 	_check(i2 >= 0 and bad == 2, "with no gold the Buildings and Projects doors are shut and say why (%d)" % bad)
+	# a project already running here: Projects is shut and says why, in a reason that is longer than the plate. The list opens beside the ring, clear of the HUD, and the reason wraps inside its plate
+	g.gold[me] = 5e6; g.proj_kind[p] = 1; g.proj_left[p] = 3; g.dev[p] = 5; g.tech_level[me] = 0
+	main._select(-1); for i in 4: await process_frame
+	main._select(p); for i in 12: await process_frame
+	var ids3: Array = []
+	for v in main.panel._verbs: ids3.append(String(v["id"]))
+	main.panel._press(ids3.find("improve"))
+	for i in 8: await process_frame
+	var pop = main.panel._popover
+	_check(pop != null, "the list opens with a shut door in it")
+	if pop != null:
+		var pr: Rect2 = pop.get_global_rect()
+		_check(main.get_global_rect().grow(0.5).encloses(pr), "the list is inside the screen (%s)" % str(pr))
+		for k in main.hud.keepouts(): _check(not (k as Rect2).intersects(pr), "the list is clear of a HUD part (%s over %s)" % [str(pr), str(k)])
+		var ring: Rect2 = main.ring.ring_rect()
+		if ring.size.x > 0.0: _check(absf(pr.get_center().y - ring.get_center().y) < 260.0 and (pr.end.x <= ring.position.x + 1.0 or pr.position.x >= ring.end.x - 1.0), "the list stands beside the ring, not in a corner (%s, ring %s)" % [str(pr), str(ring)])
+		var lines := 0
+		for b in pop._btns:
+			var rowb: Control = b
+			for ln in rowb._why_lines:
+				lines += 1
+				_check(TBKit.alegreya(400, true).get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= rowb.size.x - 28.0 + 2.0, "a reason line fits its plate: " + ln)
+			_check(rowb.size.y >= 46.0 and rowb.get_global_rect().end.y <= pr.end.y, "the plate is inside the list")
+		_check(lines >= 2, "the shut door shows its long reason on several lines (%d)" % lines)
+		if OS.get_environment("TB_SHOT") != "": root.get_viewport().get_texture().get_image().save_png(OS.get_environment("TB_SHOT") + "_improve_why.png")
+	main.panel._close_popover()
 	print("IMPROVE_UI ", "OK" if fails == 0 else "FAIL")
 	quit(0 if fails == 0 else 1)
