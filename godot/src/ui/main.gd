@@ -539,7 +539,7 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	# the same live globe as the second stage and the game, only placed in the lower right corner and bigger, nothing on it to pick; the ring around it is the second stage's ring
 	map.set_mode(0); map._fly = {}; map.calm = true; map.grid_k = 0.38
 	map.lat0 = 0.21; map.centre_off = Vector2(vs.x * 0.945 - vs.x * 0.5, vs.y * 1.028 - vs.y * 0.5)
-	map.zoom = vs.y * 0.958 / (minf(maxf(map.size.x, 2.0), maxf(map.size.y, 2.0)) * 0.44) if map.size.x > 2.0 else 2.0
+	map.zoom = vs.y * 0.958 / (minf(vs.x, vs.y) * 0.44)                      # the radius in the screen's own units (the same rule as _fit_title_globe), whether or not the map has been laid out yet
 	map._push_view()
 	var orr1: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()               # the morph back from the second stage hands over its ring
 	orr1.map = map; orr1.wide = true; orr1.ring_k = 1.2; orr1.era_a = 0.0
