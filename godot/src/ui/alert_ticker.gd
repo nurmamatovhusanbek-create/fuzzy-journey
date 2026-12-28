@@ -69,6 +69,9 @@ static func kind_icon(e: Dictionary) -> String:
 
 ## the notice's plate (outer notched hairline plate #7F6A33 / hover #C9A24B, inner #15110d, notch 7 / 6) with its drop shadow; `r` is the plate rect
 static func draw_plate(ci: CanvasItem, r: Rect2, hot: bool, edge_col: Color = Color.TRANSPARENT) -> void:
+	if not TBTokens.is_hc():
+		TBBz.draw_plate(ci.get_canvas_item(), r, 8.0, true, edge_col if edge_col.a > 0.0 else (TBTokens.BZ_HI if hot else Color.TRANSPARENT))
+		return
 	BZ.plate_shadow(ci, r, 7.0, 5.0, 7.0, TBTokens.with_a(Color.BLACK, 0.55))
 	var lo: Color = edge_col if edge_col.a > 0.0 else (BZ.BRASS if hot else BZ.BRASS_LO)
 	if TBTokens.is_hc(): lo = P.tk("brass_lt") if hot else P.tk("rule_dark")
@@ -181,13 +184,9 @@ class AlertRow extends P.Hit:
 	## noticeFlag(): the notice medallion with the answer's colour as its hairline and the court's flag (30, phone 24) in the face
 	func _flag_medallion(c: Vector2, col: Color) -> void:
 		var s: float = med_s()
-		draw_circle(c, 24.0 * s, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45))
-		BZ.grad_disc(self, c, 21.0 * s, [[0.0, TBTokens.BZ_G_A], [0.5, TBTokens.BZ_G_B], [1.0, TBTokens.BZ_G_C]])
-		draw_circle(c, 17.0 * s, TBTokens.c("bar_0"))
-		draw_arc(c, 16.4 * s, 0.0, TAU, 48, col, 0.8 * s, true)
-		BZ.ticks(self, c, 16.0 * s, 24, 2.4 * s, 6, BZ.BRASS, 0.7 * s, 0.0, TAU, true)
+		TBBz.medallion(get_canvas_item(), c, 44.0 * s, [col.darkened(0.55), col.darkened(0.15), col.lightened(0.3)], 0.0)
 		var tex: Texture2D = entry.get("tex") as Texture2D
-		if tex != null: TBFlags.draw_flag_medal(self, tex, c, 24.0 if compact else 30.0)
+		if tex != null: TBFlags.draw_flag_medal(self, tex, c, 29.0 if compact else 34.0)
 
 	func _draw() -> void:
 		var bh: float = base_h()
@@ -208,9 +207,13 @@ class AlertRow extends P.Hit:
 		else:
 			TBAlertTicker.draw_plate(self, pr, hot)
 			var c := Vector2(lx + 1.0, bh * 0.5)
-			TBAlertTicker.medallion(self, c, med_s(), hot)
 			var ic: String = "check" if done else TBAlertTicker.kind_icon(entry)
-			TBBzIcons.draw(self, ic, c, 14.0 if compact else 17.0, kc)
+			if TBTokens.is_hc():
+				TBAlertTicker.medallion(self, c, med_s(), hot)
+				TBBzIcons.draw(self, ic, c, 14.0 if compact else 17.0, kc)
+			else:
+				TBBz.medallion(get_canvas_item(), c, 42.0 * med_s(), TBTokens.enamel("war") if kind == "bad" else (TBTokens.enamel("people") if kind == "good" else TBEmblem.enamel(ic)), 0.8 if hot else 0.0)
+				if not TBEmblem.draw(self, ic, c, 22.0 * med_s(), TBTokens.BZ_IVORY, true): TBBzIcons.draw(self, ic, c, 20.0 * med_s(), TBTokens.BZ_IVORY)
 		var f: Font = font()
 		var z: int = fz()
 		var x: float = lx + 1.0 + pad_l()

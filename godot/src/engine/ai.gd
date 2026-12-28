@@ -124,6 +124,7 @@ static func _nation(g: TBGame, n: int) -> void:
 				hb = own[g.rng.randi_n(own.size())]
 			g.apply({"cmd": "hire", "n": n, "p": hb, "amount": g.au(40.0)})
 	TBLineage.ai_step(g, n)
+	TBPath.ai_step(g, n)
 	TBInstitutions.ai_step(g, n)
 	TBEstates.ai_step(g, n)
 	TBRegimes.ai_step(g, n)

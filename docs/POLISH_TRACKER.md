@@ -105,6 +105,8 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H6 | The sound of the game: a score for five ages (peace and war), title theme, victory and defeat pieces, 30 new cues | done | (same branch) | Sound settings and sliders as before; not an effect | audio, music, alert_cues |
 | H7 | Real flags for 112 states, 1700 to 1947 | done | (same branch) | pictures only | ui_flags.gd |
 | H8 | Money that has to be chosen: armies and far provinces cost what they should, a full purse on turn 1 | done | (same branch) | rules, no effect | upkeep, rules5, run_all, soak, aims, recruit_grid |
+| V1 | The interface in lacquer and enamel: type, colours, shapes, medallions, motion under the hand, every window | done | (same branch) | Off / Reduce motion: the same look, no motion; a still screen draws nothing | the whole UI suite, fx_still, perf_idle, ui_contrast |
+| V2 | The history tree: rules, computer play, the History window | done | (same branch) | the lines draw themselves once when it opens; Off: at once | history_tree, ui_history_tree |
 
 ## 4. Change log with before / after
 
@@ -335,6 +337,26 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Peace table**: a point of war score buys a fifth of a turn's income (was half): the loser's purse is smaller, and gold had vanished from the table.
 * **Still open**: the few giants still pile up four to ten turns of income (before: nine to fourteen), because their orders per turn run out before their gold.
 * Also fixed: a fight between two others in the player's sight was not reported when the winner lies outside it; the war window on low screens lists its consequences in two columns (it had to be scrolled); nation facts stack under their captions at 200 % text.
+
+### V1 · Lacquer and enamel (owner: "interface now looks stiff, dead, unresponsive")
+
+* **Idea**: the instruments on a map table. Panels are sea-ink lacquer with scooped corners; brass marks what can be touched; every field of the game has one enamel (money gold, war red, people green, diplomacy blue, knowledge violet, the state crimson, land olive), so a window is known by its colour before it is read (`TBTokens.ENAMEL`, `ENAMEL_OF`).
+* **Type**: Alegreya Sans for the interface, Alegreya for titles and names, in sentence case, in place of small tracked capitals. Ten sizes (`FS_SCALE`), nothing under 12 (`FS_FLOOR`, was 10.5). `tools/fonts/build.py` makes the subsets (Latin, Cyrillic, Uzbek).
+* **It answers**: `TBLife.follow(node, key, on)` eases a control toward its hover, pressed or selected state and stops drawing when it arrives. Dock, lens bar, tabs, rows, buttons, tiles, the ring and the gauges use it.
+* **Shapes**: `TBBz.medallion / icon_medal / draw_well / row_light / scoop / outline`. The hero line, dock, lens bar, minimap, province ring, dossier, every window and the title screens are drawn with them.
+* **The End Turn dial is untouched**: compared pixel by pixel with the picture before the work, no difference.
+* **High contrast**: the HUD keeps a dark ground in both modes (`TBBz.bar_plate`, `bar_disc`); words made for lacquer go through `TBTokens.ink_for` on paper.
+* Pictures (before left, after right): `docs/screens/lacquer/`.
+
+### V2 · The history tree (owner: "then get to mechanics, history tree")
+
+* **What**: 25 steps for every state. Four branches (state, war, wealth, learning) open into a fork where one way closes the other; a fifth is the nation's own road; a last chapter opens after three finished branches. A step costs 1 to 4 turns of the nation's output and takes 5, 8, 12 or 16 turns, one at a time. Some ask for peace, trade deals, an ally or calm provinces.
+* **What it gives**: lasting shares of income, levy, army strength, research and administration, points of stability; some give gold, envoys, walls or claims on the border at once.
+* **Words**: every step is named after a precedent of the age (before 1500, to 1850, after); 20 states and groups have a road of their own, the rest one of three common ones. `tools/history_tree/spec.txt` -> `build.py` -> `godot/data/history_tree.json`, in three languages.
+* **Rules**: `src/engine/path.gd` (`TBPath`), commands `path` and `pathDrop`, saved and sent over the network. The computer plays by the same rules: 43 of 85 courts were on the tree after 30 turns, the furthest with 4 steps done.
+* **Screen**: `src/ui/path_view.gd`, in the dock and on H. A mark on the dock when nothing is under way and a step could begin. On a narrow screen the step opens as a card.
+* **Still open**: how much the lasting gains shift the balance over a whole campaign has not been measured on many seeds.
+* Pictures: `docs/screens/history_tree/`.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

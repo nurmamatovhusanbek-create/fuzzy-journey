@@ -9,6 +9,8 @@ class RelBar extends Control:
 	func _init(value: float, c: Color) -> void:
 		v = value; col = c
 		custom_minimum_size = Vector2(0, 59); size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE   # the inline svg is 52 tall and sits on its baseline: 7 more units of line box
+	var _k := 1.0
+	func _ready() -> void: TBFx.run(self, 0.5, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:
 		# the scale is as wide as the card: only a card narrower than the demo's 440 units shrinks it (type, ticks and stroke); a wider card stretches the scale itself, ticks and all
 		var s: float = minf(size.x / 440.0, 1.0)
@@ -18,19 +20,25 @@ class RelBar extends Control:
 		var X := func(u: float) -> float: return m + u / 400.0 * L           # u: 0..400 along the scale
 		var P := func(u: float, y: float) -> Vector2: return Vector2(X.call(u), oy + y * s)
 		var ci := get_canvas_item()
-		var track: Color = TBTokens.BZ_PANE_LINE
-		draw_line(P.call(0.0, 22.0), P.call(400.0, 22.0), track, 9.0 * s)
-		draw_circle(P.call(0.0, 22.0), 4.5 * s, track); draw_circle(P.call(400.0, 22.0), 4.5 * s, track)
-		for i in 41:
-			var u: float = float(i) * 10.0
-			var ln: float = 9.0 if i % 10 == 0 else 4.0
-			draw_line(P.call(u, 36.0), P.call(u, 36.0 + ln), TBTokens.c("rule"), maxf(1.0, s))
-		var vu: float = 200.0 + v / 100.0 * 200.0
-		if absf(v) > 0.01: draw_line(P.call(200.0, 22.0), P.call(vu, 22.0), col, 9.0 * s)
-		var tri := PackedVector2Array([P.call(vu, 11.0), P.call(vu, 11.0) + Vector2(7.0 * s, -9.0 * s), P.call(vu, 11.0) + Vector2(-7.0 * s, -9.0 * s)])
-		draw_colored_polygon(tri, TBTokens.BZ_IVORY)
+		var k: float = _k
+		var y0: float = oy + 17.0 * s; var hh: float = 11.0 * s
+		var x0_: float = X.call(0.0); var x1_: float = X.call(400.0); var xm: float = X.call(200.0)
+		if TBTokens.is_hc(): draw_rect(Rect2(x0_, y0, x1_ - x0_, hh), TBTokens.c("paper_2"))
+		else:                                                                  # the track itself runs from enmity to friendship, dimly; the bar lights the part that is true
+			for part in [[x0_, xm, TBTokens.with_a(TBTokens.BZ_BAD, 0.42), TBTokens.BZ_TRACK], [xm, x1_, TBTokens.BZ_TRACK, TBTokens.with_a(TBTokens.BZ_INFO, 0.42)]]:
+				draw_polygon(PackedVector2Array([Vector2(part[0], y0), Vector2(part[1], y0), Vector2(part[1], y0 + hh), Vector2(part[0], y0 + hh)]), PackedColorArray([part[2], part[3], part[3], part[2]]))
+			TBBz.outline(ci, TBBz.scoop(x0_ - 1.0, y0 - 1.0, x1_ + 1.0, y0 + hh + 1.0, 3.0), TBTokens.BZ_TRACK_LINE, 1.0)
+		var vu: float = 200.0 + v * k / 100.0 * 200.0
+		if absf(v) > 0.01:
+			var xv: float = X.call(vu)
+			draw_rect(Rect2(minf(xm, xv), y0, absf(xv - xm), hh), col)
+			if not TBTokens.is_hc(): draw_rect(Rect2(minf(xm, xv), y0, absf(xv - xm), hh * 0.4), TBTokens.with_a(Color.WHITE, 0.22))
+		draw_rect(Rect2(xm - 0.5, y0 - 3.0, 1.0, hh + 6.0), TBTokens.BZ_DIM)
+		var top_: Vector2 = P.call(vu, 14.0)
+		TBBz.disc(ci, top_ + Vector2(0, 8.5 * s), 9.0 * s, top_, TBTokens.BZ_PRI_HA, TBTokens.BZ_LO, 18.0 * s)
+		TBBz.disc(ci, top_ + Vector2(0, 8.5 * s), 5.6 * s, top_, col.lightened(0.2), col.darkened(0.35), 12.0 * s)
 		var f: Font = TBKit.cinzel(500)
-		var sz: float = 9.0 * s
+		var sz: float = 13.0 * s
 		var dim: Color = TBTokens.BZ_DIM
 		TBBz.text(ci, f, P.call(0.0, 51.0), "−100", sz, dim)
 		TBBz.text(ci, f, Vector2(X.call(200.0) - TBBz.tw(f, "0", sz) * 0.5, oy + 51.0 * s), "0", sz, dim)
@@ -45,19 +53,20 @@ class StatCell extends Control:
 		icon = ic; value = val; cap = c
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, _h())
-	func _h() -> float: return 54.0                                # 1 + 7 padding, the 16 unit figure line, a caption line of the body's line height, 7 + 1
+	func _h() -> float: return 62.0                                # 1 + 7 padding, the 16 unit figure line, a caption line of the body's line height, 7 + 1
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var w := size.x; var h := size.y
-		draw_rect(Rect2(0, 0, w, h), TBTokens.BZ_WELL)
-		draw_rect(Rect2(0.5, 0.5, w - 1.0, h - 1.0), TBTokens.BZ_TRACK_LINE, false, 1.0)
-		var cy: float = h * 0.5
-		TBBzIcons.draw(self, icon, Vector2(1.0 + 9.0 + 9.5, cy), 19.0, TBTokens.c("brass"))
-		var x: float = 1.0 + 9.0 + 19.0 + 8.0
-		var fb: Font = TBKit.alegreya(700); var fc: Font = TBKit.cinzel(700)
-		var top: float = cy - 27.0
-		TBBz.text(ci, fb, Vector2(x, top + 20.0), value, 16.0, TBTokens.BZ_IVORY)
-		TBBz.text(ci, fc, Vector2(x, top + 39.5), cap.to_upper() if TBI18n.lang != "ru" else cap, 8.5, TBTokens.BZ_DIM, 8.5 * 0.2)
+		TBBz.draw_well(ci, w, h, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE)
+		var d: float = 38.0 if w >= 116.0 else 0.0
+		if d > 0.0: TBBz.icon_medal(self, icon, Vector2(10.0 + d * 0.5, h * 0.5), d)
+		var x: float = 10.0 + d + (10.0 if d > 0.0 else 2.0)
+		var fb: Font = TBKit.alegreya(800); var fc: Font = TBKit.cinzel(500)
+		var vz := 20.0; var cz := 14.0
+		while vz > 12.0 and TBBz.tw(fb, value, vz) > w - x - 6.0: vz -= 1.0
+		while cz > 10.0 and TBBz.tw(fc, cap, cz) > w - x - 6.0: cz -= 0.5
+		TBBz.text(ci, fb, Vector2(x, roundf(h * 0.5) - 1.0), value, vz, TBTokens.BZ_IVORY if not TBTokens.is_hc() else TBTokens.c("ink_0"))
+		TBBz.text(ci, fc, Vector2(x, roundf(h * 0.5) + 16.0), cap, cz, TBTokens.BZ_DIM if not TBTokens.is_hc() else TBTokens.c("ink_1"))
 
 ## flagMedal(code, size) as a control
 class FlagMedal extends Control:

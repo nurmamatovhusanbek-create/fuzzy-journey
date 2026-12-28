@@ -117,10 +117,10 @@ class Mark extends Control:
 		txt = t; col = c; hollow = hol; ink = ink_c; icon = ico
 		mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		custom_minimum_size = _msize()
-	func _f() -> Font: return TBKit.alegreya(400, true)
+	func _f() -> Font: return TBKit.alegreya(400, true) if icon == "" else TBKit.alegreya(700)
 	func _sz() -> float: return TBKit.fsf(15.5)
 	func _lh() -> float: return roundf(TBBz.ascent(_f(), _sz())) + roundf(TBBz.descent(_f(), _sz()))
-	func _ix() -> float: return 15.0 + (13.0 + 6.0 if icon != "" else 0.0)
+	func _ix() -> float: return 15.0 if icon == "" else 28.0
 	var _lines: PackedStringArray = PackedStringArray()
 	## the room a chip's text may take: the window's width less the dialog's margins (a chip is a single line unless the text is longer than that: a phone in portrait)
 	func _avail() -> float:
@@ -143,7 +143,7 @@ class Mark extends Control:
 		var w := 0.0
 		for l in _lines: w = maxf(w, TBBz.tw(_f(), l, _sz()))
 		var n: int = maxi(1, _lines.size())
-		return Vector2(_ix() + w, (maxf(_lh(), 13.0) if icon != "" else _lh()) * n + 2.0 * float(n - 1))
+		return Vector2(_ix() + w, (maxf(_lh(), 23.0) if icon != "" else _lh()) * n + 2.0 * float(n - 1))
 	func _enter_tree() -> void:
 		var m := _msize()
 		if not m.is_equal_approx(custom_minimum_size): custom_minimum_size = m; queue_redraw()
@@ -154,13 +154,16 @@ class Mark extends Control:
 		var c := Vector2(3.5, (lh * 0.5) if multi else size.y * 0.5)
 		var h: float = 4.95
 		var o := PackedVector2Array([c + Vector2(0, -h), c + Vector2(h, 0), c + Vector2(0, h), c + Vector2(-h, 0)])
-		if not hollow: TBBz.poly(ci, o, col)
+		if icon != "": pass                                                     # an amount: the emblem in its enamel is the mark
+		elif not hollow: TBBz.poly(ci, o, col)
 		else:
 			var hi: float = 4.95 - 1.5 * 1.4142
 			var i := PackedVector2Array([c + Vector2(0, -hi), c + Vector2(hi, 0), c + Vector2(0, hi), c + Vector2(-hi, 0)])
 			for s in 4: TBBz.poly(ci, PackedVector2Array([o[s], o[(s + 1) % 4], i[(s + 1) % 4], i[s]]), col)
 		var tc: Color = ink if ink.a > 0.0 else TBTokens.c("ink_0")
-		if icon != "": TBGlyph.draw_ic(self, icon, Vector2(15.0 + 6.5, c.y), 13.0, tc)
+		if icon != "":
+			TBBz.icon_medal(self, icon, Vector2(11.5, c.y), 22.0)
+			if col.is_equal_approx(TBTokens.c("neg")): tc = col                                  # more than there is
 		for li in maxi(1, _lines.size()):
 			var line: String = _lines[li] if li < _lines.size() else txt
 			var top: float = float(li) * (lh + 2.0)
@@ -195,21 +198,17 @@ class RowBox extends PanelContainer:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if cb.is_valid(): activated.connect(cb)
 		mouse_entered.connect(func(): _hover = true; queue_redraw())
-		mouse_exited.connect(func(): _hover = false; _down = false; queue_redraw())
+		mouse_exited.connect(func(): _hover = false; _down = false; queue_redraw(); TBLife.press(self, false))
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var hot: bool = (_hover or preview_state == "hover") and wash
-		if fill.a > 0.0 and not TBTokens.is_hc(): TBBz.poly(ci, TBBzParts.rrect(0, 0, size.x, size.y, 3.0), fill)
-		if edge.a > 0.0:
-			var ep := TBBzParts.rrect(0.5, 0.5, size.x - 0.5, size.y - 0.5, 2.5)
-			ep.append(ep[0])
-			RenderingServer.canvas_item_add_polyline(ci, ep, PackedColorArray([edge]), 1.0, true)
+		if fill.a > 0.0 and not TBTokens.is_hc(): TBBz.draw_well(ci, size.x, size.y, fill, edge if edge.a > 0.0 else TBTokens.BZ_WELL_LINE)
+		elif edge.a > 0.0: TBBz.outline(ci, TBBz.scoop(0, 0, size.x, size.y, 5.0, 0.5), edge, 1.0)
 		if TBTokens.is_hc():
 			if selected: draw_rect(Rect2(Vector2.ZERO, size), TBTokens.c("paper_2")); draw_rect(Rect2(0, 0, 4, size.y), TBTokens.c("ink_0"))
 			elif hot: draw_rect(Rect2(Vector2.ZERO, size), TBTokens.c("paper_hover"))
 		else:
-			if selected: TBBz.poly(ci, TBBzParts.rrect(0, 0, size.x, size.y, 3.0), TBTokens.BZ_ROW_ON); draw_rect(Rect2(0, 0, 3, size.y), TBTokens.c("brass"))
-			elif hot: TBBz.poly(ci, TBBzParts.rrect(0, 0, size.x, size.y, 3.0), TBTokens.BZ_ROW_HOT)
+			TBBz.row_light(ci, size.x, size.y, TBLife.follow(self, "hot", hot) if preview_state == "" else float(hot), TBLife.follow(self, "on", selected, 0.16, 0.2))
 		if (has_focus() and TBFrame.kbd_nav) or preview_state == "focus":
 			var pts := TBBzParts.rrect(-4, -4, size.x + 4, size.y + 4, 6.0)
 			pts.append(pts[0])
@@ -217,8 +216,9 @@ class RowBox extends PanelContainer:
 	func _gui_input(e: InputEvent) -> void:
 		if not interactive: return
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed: _down = true
+			if e.pressed: _down = true; TBLife.press(self, true, clampf(1.0 - 6.0 / maxf(60.0, size.x), 0.95, 0.99))
 			else:
+				TBLife.press(self, false)
 				var fire := _down and Rect2(Vector2.ZERO, size).has_point(e.position)
 				_down = false
 				if fire: activated.emit()
@@ -401,29 +401,32 @@ class Gauge extends Control:
 		r = radius; v = value; d = delta; f = frac; col = c
 		custom_minimum_size = Vector2(2.0 * (r + 12.0), 2.0 * (r + 12.0)); mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var _k := 1.0                                # the hand sweeps from the left stop to its figure when the dial appears
+	func _ready() -> void: TBFx.run(self, 0.7, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:
+		var f: float = self.f * _k
 		var ci := get_canvas_item()
 		var c := Vector2(r + 12.0, r + 12.0)
 		var ro: float = r + 8.0
 		if not TBTokens.is_hc():
-			TBBz.poly(ci, Notice._circle(c, ro + 2.0), TBTokens.BZ_SHADE)
-			TBBz.disc(ci, c, ro, c, TBTokens.BZ_FACE_B, TBTokens.BZ_FACE_B, ro)
-			TBBz.ring_stroke(ci, c, ro - 0.7 + 0.65, 1.3, TBTokens.with_a(TBTokens.c("brass"), 0.85))
+			TBBz.collar(ci, c, ro - 3.0, 3.0)
+			TBBz.disc(ci, c, ro - 3.0, c + Vector2(0, -ro * 0.5), TBTokens.BZ_FACE_A, TBTokens.BZ_FACE_B, ro * 1.5)
 		else:
 			TBBz.disc(ci, c, ro, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), ro)
 			TBBz.ring_stroke(ci, c, ro + 1.0, 2.0, TBTokens.c("ink_0"))
 		var a0: float = deg_to_rad(-135.0 - 90.0); var a1: float = deg_to_rad(135.0 - 90.0)
-		draw_arc(c, r - 6.0, a0, a1, 64, TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("paper_2"), TBBz.aaw(3.2), true)
+		draw_arc(c, r - 6.0, a0, a1, 64, TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("paper_2"), TBBz.aaw(5.0), true)
 		var fa: float = a0 + (a1 - a0) * maxf(0.001, f)
-		draw_arc(c, r - 6.0, a0, fa, maxi(8, int(64 * f)), col, TBBz.aaw(3.2), true)
-		draw_circle(c + Vector2(cos(a0), sin(a0)) * (r - 6.0), 1.45, col); draw_circle(c + Vector2(cos(fa), sin(fa)) * (r - 6.0), 1.45, col)
-		if not TBTokens.is_hc(): TBBz.ticks_arc(ci, c, r + 3.0, 20, 3.0, 5, TBTokens.c("rule"), 0.8, -135.0, 270.0)
+		draw_arc(c, r - 6.0, a0, fa, maxi(8, int(64 * f)), col, TBBz.aaw(5.0), true)
+		draw_circle(c + Vector2(cos(a0), sin(a0)) * (r - 6.0), 2.3, col); draw_circle(c + Vector2(cos(fa), sin(fa)) * (r - 6.0), 2.3, col)
+		if not TBTokens.is_hc(): TBBz.glass(ci, c, ro - 3.0, 0.10)
+		if not TBTokens.is_hc(): TBBz.ticks_arc(ci, c, r + 2.0, 20, 3.0, 5, TBTokens.c("rule"), 0.8, -135.0, 270.0)
 		var fb: Font = TBKit.alegreya(700)
 		var vs: float = TBKit.fsf((0.78 if v.length() > 3 else 1.0) * maxf(11.0, r * 0.6))
 		var vw: float = TBBz.tw(fb, v, vs)
 		TBBz.text(ci, fb, Vector2(c.x - vw * 0.5, c.y + r * 0.12), v, vs, TBTokens.c("ink_0"))
 		if d != "":
-			var ds: float = TBKit.fsf(maxf(9.0, r * 0.27)); var fr: Font = TBKit.alegreya(400)
+			var ds: float = TBKit.fsf(maxf(10.0, r * 0.27)); var fr: Font = TBKit.alegreya(500)
 			var dw: float = TBBz.tw(fr, d, ds)
 			var room: float = 2.0 * sqrt(maxf(1.0, (r - 9.0) * (r - 9.0) - (r * 0.52) * (r * 0.52)))          # the chord of the dial at the caption's height: a long word is set smaller, never over the ring
 			if dw > room: ds = maxf(6.0, ds * room / dw); dw = TBBz.tw(fr, d, ds)
@@ -529,18 +532,18 @@ class BzSlider extends HSlider:
 		# thumb
 		var tc := Vector2(w * ratio, 17.0)
 		var lit: bool = ((_hot or _drag or (has_focus() and TBFrame.kbd_nav)) and editable)
+		var ht: float = TBLife.follow(self, "hot", lit); var dn: float = TBLife.follow(self, "down", _drag, 0.08, 0.2)
+		var tk_: float = 1.0 + 0.10 * ht + 0.10 * dn
 		if hc:
 			TBBz.disc(ci, tc, 12.0, tc, TBTokens.c("paper_1"), TBTokens.c("paper_1"), 12.0)
 			TBBz.ring_stroke(ci, tc, 14.0, 2.0, TBTokens.c("ink_0"))
 			draw_rect(Rect2(tc.x - 1.0, 8, 2, 8), TBTokens.c("ink_0"))
 		else:
 			TBBzParts.soft_disc(ci, tc + Vector2(0, 3), 12.0, 3.0, _c(TBTokens.with_a(Color.BLACK, 0.6)))
-			if lit: TBBzParts.soft_disc(ci, tc, 12.0, 5.0, TBTokens.with_a(TBTokens.c("brass_lt"), 0.55))
-			TBBz.ring_stroke(ci, tc, 14.5, 2.5, _c(TBTokens.BZ_SHADE_40))
-			TBBz.ring_stroke(ci, tc, 13.5, 1.5, _c(TBTokens.BZ_HI if lit else TBTokens.c("brass")))
-			var hot := tc + Vector2(24.0 * (0.36 - 0.5), 24.0 * (0.30 - 0.5))
-			TBBz.disc(ci, tc, 12.0, hot, _c(TBTokens.BZ_FACE_A), _c(TBTokens.BZ_FACE_B), 15.9)
-			TBBz.poly(ci, TBBzParts.rrect(tc.x - 1.0, 8.0, tc.x + 1.0, 16.0, 1.0, 3), _c(TBTokens.c("ink_0")))
+			if ht > 0.0: TBBzParts.soft_disc(ci, tc, 13.0 * tk_, 6.0, TBTokens.with_a(TBTokens.c("brass_lt"), 0.45 * ht))
+			TBBz.disc(ci, tc, 12.5 * tk_, tc + Vector2(-5, -6), _c(TBTokens.BZ_PRI_HA), _c(TBTokens.BZ_LO), 24.0)
+			TBBz.disc(ci, tc, 9.6 * tk_, tc + Vector2(0, -5), _c(TBTokens.BZ_BTN_HA), _c(TBTokens.BZ_BTN_B), 18.0)
+			TBBz.poly(ci, TBBzParts.rrect(tc.x - 1.0, 12.0, tc.x + 1.0, 22.0, 1.0, 3), _c(TBTokens.c("brass_lt")))
 		if has_focus() and TBFrame.kbd_nav: TBBz.ring_stroke(ci, tc, 18.0, 2.0, TBTokens.c("brass_lt") if not hc else TBTokens.c("ink_0"))
 
 ## `.stp`: a 34 unit round stepper with a figure (− / +) in Alegreya 700 19; ring lo 1.5 outside, hi on hover; scale .94 while pressed
@@ -567,12 +570,13 @@ class Stp extends Button:
 		if preview_state == "hover": mode = BaseButton.DRAW_HOVER
 		elif preview_state == "pressed": mode = BaseButton.DRAW_PRESSED
 		var hot: bool = (mode != BaseButton.DRAW_NORMAL and mode != BaseButton.DRAW_DISABLED)
+		var ht: float = (1.0 if hot else 0.0) if preview_state != "" else TBLife.follow(self, "hot", hot)
 		var prs: bool = mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED
 		var c := size * 0.5
 		if prs: RenderingServer.canvas_item_add_set_transform(ci, Transform2D(Vector2(0.94, 0), Vector2(0, 0.94), c * 0.06))
 		var off: bool = disabled
-		var ring: Color = TBTokens.c("brass_lt") if hot else TBTokens.c("rule")
-		TBBz.round_btn(ci, c, minf(size.x, size.y), TBBz.dim(ring, 0.3, 0.4) if off else ring, hot)
+		var ring: Color = TBTokens.c("rule").lerp(TBTokens.c("brass_lt"), ht)
+		TBBz.round_btn(ci, c, minf(size.x, size.y), TBBz.dim(ring, 0.3, 0.4) if off else ring, ht)
 		var f: Font = TBKit.alegreya(700)
 		var z: float = TBKit.fsf(19.0 * minf(size.x, size.y) / 34.0)
 		var ink: Color = TBTokens.BZ_WHITE if hot else TBTokens.c("brass_lt")

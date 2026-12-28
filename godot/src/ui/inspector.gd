@@ -98,7 +98,7 @@ class Grid extends Control:
 			var f1: Font = TBKit.body_b()
 			var z1: int = P.fs(12.0)
 			var lab: String = String(c["label"])
-			lab = lab.to_upper() if TBI18n.lang != "ru" else lab
+			lab = lab
 			draw_string(f1, Vector2(rc.position.x, rc.position.y + f1.get_ascent(z1)), P.fit(f1, lab, z1, rc.size.x), HORIZONTAL_ALIGNMENT_LEFT, -1, z1, P.tk("ink_off"))
 			var fv: Font = TBKit.mono_b()
 			var z2: int = P.fs(16.0)

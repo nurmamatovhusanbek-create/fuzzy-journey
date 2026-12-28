@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 	if _t >= INTERVAL: _t = 0.0; next_tip()
 
 # ---------------------------------------------------------------- geometry and drawing
-func _fs_label() -> int: return maxi(9, int(round(10.0 * u)))
+func _fs_label() -> int: return maxi(9, int(round(13.0 * u)))
 func _fs_text() -> int: return maxi(11, int(round(16.5 * u)))
 func _pad() -> float: return 12.0 * u
 func _font_label() -> Font: return TBKit.tracked(TBKit.cinzel(700), 3)
@@ -97,15 +97,13 @@ func _relayout() -> void:
 func _draw() -> void:
 	if _key == "": return
 	var w := size.x; var h := size.y; var n := 8.5 * u; var pad := _pad()
-	var plate := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h - n), Vector2(w - n, h), Vector2(0, h)])
-	draw_colored_polygon(plate, TBTokens.with_a(TBTokens.c("bar_0"), 0.88))
-	var line_pts := plate.duplicate(); line_pts.append(plate[0])
-	draw_polyline(line_pts, TBTokens.c("rule_dark"), 1.0, true)
+	if TBTokens.is_hc(): TBBz.bar_plate(get_canvas_item(), Rect2(0, 0, w, h), n)
+	else: TBBz.draw_plate(get_canvas_item(), Rect2(0, 0, w, h), n, false)
 	var lf := _font_label(); var ls := _fs_label()
 	var ly := pad * 0.9 + 9.0 * u
 	var d := 3.4 * u
 	draw_colored_polygon(PackedVector2Array([Vector2(pad + d, ly - 0.35 * ls - d), Vector2(pad + 2.0 * d, ly - 0.35 * ls), Vector2(pad + d, ly - 0.35 * ls + d), Vector2(pad, ly - 0.35 * ls)]), TBTokens.c("brass_lt"))
-	draw_string(lf, Vector2(pad + 2.0 * d + 5.0 * u, ly), TBI18n.T("advisor_note").to_upper() if TBI18n.lang != "ru" else TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * pad, ls, TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
+	draw_string(lf, Vector2(pad + 2.0 * d + 5.0 * u, ly), TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * pad, ls, TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
 	var tf := _font_text(); var ts := _fs_text()
 	draw_multiline_string(tf, Vector2(pad, ly + 7.0 * u + tf.get_ascent(ts)), line(), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * pad, ts, 4, TBTokens.c("cream"), TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE)
 	if auto:                                                                                  # where in the bag we are

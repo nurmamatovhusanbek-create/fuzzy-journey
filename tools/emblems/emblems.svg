@@ -8,6 +8,13 @@
   <rect x="21" y="27" width="6" height="8"/><path d="M14 43l2.500-8h15l2.500 8z"/>
   <path class="kf" d="M24 8.500l2.100 4.600 5 .5-3.800 3.400 1.100 4.900-4.400-2.600-4.400 2.600 1.100-4.900-3.800-3.400 5-.5z"/>
  </symbol>
+ <symbol id="i-path" viewBox="0 0 48 48">
+  <path d="M24 44V31M24 32c0-7-13-5-13-14M24 32c0-7 13-5 13-14M24 30V13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14 45.500q10-6 20 0z"/>
+  <circle cx="24" cy="9.500" r="7" class="sep"/><circle cx="10.500" cy="17" r="6" class="sep"/><circle cx="37.500" cy="17" r="6" class="sep"/>
+  <circle class="k" cx="10.500" cy="17" r="2.600" stroke-width="1.5"/><circle class="k" cx="37.500" cy="17" r="2.600" stroke-width="1.5"/>
+  <path class="kf" d="M24 5l1.400 3 3.300.3-2.500 2.200.7 3.200-2.900-1.700-2.900 1.700.7-3.200-2.500-2.200 3.300-.3z"/>
+ </symbol>
  <symbol id="i-treasury" viewBox="0 0 48 48">
   <path d="M4 27v10c0 3 6.4 5.5 14 5.5S32 40 32 37V27z"/><ellipse cx="18" cy="27" rx="14" ry="5.5"/>
   <path class="k" d="M4 32c0 3 6.4 5.5 14 5.5S32 35 32 32" stroke-width="1.4"/><ellipse class="k" cx="18" cy="27" rx="9.4" ry="3.3" stroke-width="1.4"/>

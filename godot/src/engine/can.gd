@@ -30,6 +30,7 @@ static func check(g: TBGame, c: Dictionary) -> Dictionary:
 		"hire": return _hire(g, n, c, out)
 		"raise": return _raise(g, n, c, out)
 		"disband": return _disband(g, n, c, out)
+		"path": return TBPath.can_start(g, n, int(c.get("i", -1)))
 		"form": return TBLineage.can_form(g, n, int(c.get("i", -1)))
 		"embrace": return TBInstitutions.can_embrace(g, n, int(c.get("i", -1)))
 		"court": return TBEstates.can_court(g, n, int(c.get("e", -1)))

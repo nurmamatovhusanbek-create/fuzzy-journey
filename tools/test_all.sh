@@ -79,6 +79,7 @@ run "Russian place names" tests/places_ru.gd
 run "synth audio" tests/audio.gd
 run "UI contrast: tokens vs art bible 4.2-4.7 (normal + high contrast)" tests/ui_contrast.gd
 run "soak: random human, 7 eras, invariants" tests/soak.gd
+run "history tree: steps, forks, needs, effects, AI, save" tests/history_tree.gd
 run "historical events: integrity + firing" tests/hist_events.gd
 run "security: command schema, wire format, saves, settings, server text/rate rules" tests/security.gd
 run "fuzz: random and hostile commands keep the invariants" tests/fuzz_commands.gd

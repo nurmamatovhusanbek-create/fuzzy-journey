@@ -10,10 +10,11 @@ static func make(icon: String, icon_tone: String, title: String, desc: String, m
 	var r := TBInfoRow.new()
 	r.add_theme_constant_override("separation", 12); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ic := IconCell.new(icon, icon_tone); r.add_child(ic)
-	var v := K.vbox(1); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(v)
-	var t := K.label(title, 16, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.body_b()); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)
+	var pm := MarginContainer.new(); pm.add_theme_constant_override("margin_top", 9); pm.add_theme_constant_override("margin_bottom", 10); pm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(pm)
+	var v := K.vbox(2); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pm.add_child(v)
+	var t := K.label(title, 17, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.body_b()); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)
 	if desc != "":
-		var d := K.label(desc, 13, TBTokens.c("smoke")); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(d)
+		var d := K.label(desc, 14, TBTokens.c("smoke")); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(d)
 	if not meters.is_empty():
 		v.add_child(Meters.new(meters))
 		if caption != "":
@@ -22,27 +23,43 @@ static func make(icon: String, icon_tone: String, title: String, desc: String, m
 		action.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(action)
 	return r
 
+func _draw() -> void:                                                                  # a fine line under each row, fading out to the right
+	var y: float = size.y - 0.5
+	var c: Color = TBTokens.BZ_PANE_LINE if not TBTokens.is_hc() else TBTokens.c("rule")
+	draw_polygon(PackedVector2Array([Vector2(0, y - 0.5), Vector2(size.x, y - 0.5), Vector2(size.x, y + 0.5), Vector2(0, y + 0.5)]), PackedColorArray([c, TBTokens.with_a(c, 0.15), TBTokens.with_a(c, 0.15), c]))
+
 class IconCell extends Control:
 	var icon := ""
 	var tone := "brass_lt"
 	func _init(i: String, t: String) -> void:
-		icon = i; tone = t; custom_minimum_size = Vector2(32, 32); size_flags_vertical = Control.SIZE_SHRINK_BEGIN; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon = i; tone = t; custom_minimum_size = Vector2(44, 44); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		TBBzIcons.draw(self, icon, Vector2(16, 18), 26.0, TBTokens.c(tone))
+		if TBTokens.is_hc() or not TBFrame.bezel: TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, TBTokens.c(tone)); return
+		var en: Array = TBTokens.enamel("war") if tone.begins_with("neg") else TBEmblem.enamel(icon)            # an angry or lagging one is set in red enamel
+		TBBz.medallion(get_canvas_item(), Vector2(22, 22), 42.0, en, 0.0)
+		if not TBEmblem.draw(self, icon, Vector2(22, 22), 24.0, TBTokens.BZ_IVORY, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 24.0, TBTokens.BZ_IVORY)
 
 class Meters extends Control:
 	var items: Array
 	func _init(m: Array) -> void:
 		items = m; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var h := 3.0
-		for it in items: h += (6.0 if bool(it.get("thick", false)) else 3.0) + 2.0
+		for it in items: h += (8.0 if bool(it.get("thick", false)) else 4.0) + 2.0
 		custom_minimum_size = Vector2(300, h)
+	var _k := 1.0                                              # the bars fill from the left when the page opens
+	func _ready() -> void: TBFx.run(self, 0.55, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:
 		var y := 2.0
+		var ci := get_canvas_item()
 		for it in items:
-			var th: float = 6.0 if bool(it.get("thick", false)) else 3.0
-			draw_rect(Rect2(0, y, size.x, th), Color(TBTokens.c("hair")))
-			draw_rect(Rect2(0, y, size.x * clampf(float(it["frac"]), 0.0, 1.0), th), Color(TBTokens.c(String(it.get("tone", "brass_lt"))), float(it.get("alpha", 1.0))))
+			var th: float = 8.0 if bool(it.get("thick", false)) else 4.0
+			var r: float = th * 0.5
+			TBBz.poly(ci, TBBzParts.rrect(0, y, size.x, y + th, r), TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("hair"))
+			var bw: float = size.x * clampf(float(it["frac"]), 0.0, 1.0) * _k
+			if bw > 1.0:
+				var bc: Color = TBTokens.with_a(TBTokens.c(String(it.get("tone", "brass_lt"))), float(it.get("alpha", 1.0)))
+				TBBz.poly(ci, TBBzParts.rrect(0, y, maxf(bw, th), y + th, r), bc.darkened(0.12))
+				TBBz.poly(ci, TBBzParts.rrect(r * 0.6, y + 0.8, maxf(bw, th) - r * 0.6, y + th * 0.45, th * 0.18), TBTokens.with_a(TBTokens.BZ_WHITE, 0.22))
 			var mk: float = float(it.get("mark", -1.0))
 			if mk >= 0.0: draw_rect(Rect2(size.x * mk - 0.75, y - 2.0, 1.5, th + 4.0), Color(TBTokens.c("smoke"), 0.85))
 			y += th + 2.0

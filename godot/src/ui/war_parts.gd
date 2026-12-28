@@ -41,17 +41,15 @@ class FaceOff extends Control:
 				draw_line(Vector2(lerpf(x0, x1, t0), cy), Vector2(lerpf(x0, x1, t1), cy), TBTokens.with_a(rustc, 0.9 * (1.0 - t0)), 1.2)
 		for k in 6:                                                               # soft glow behind the disc
 			draw_circle(cm, 44.0 - k * 5.0, TBTokens.with_a(hi, 0.05 + 0.02 * k))
-		draw_circle(cm, 27.0, TBTokens.BZ_FACE)
-		draw_arc(cm, 27.0, 0.0, TAU, 48, hi, 1.6, true)
-		TBBzIcons.draw(self, "war", cm, 28.0, TBTokens.with_a(hi, 1.0), 1.7)
+		TBBz.icon_medal(self, "war", cm, 56.0, 0.3)
 		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), ca, r * 2.0)
 		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), cb, r * 2.0)
-		var f := TBKit.tracked(TBKit.wordmark(), 2)
-		var fsz := TBKit.fs(15)
+		var f := TBKit.titling(800)
+		var fsz := TBKit.fs(20)
 		var sf := TBKit.body_i()
 		var ssz := TBKit.fs(14)
 		for e in [[ca, a], [cb, b]]:
-			var nm: String = g.dname(int(e[1])).to_upper()
+			var nm: String = g.dname(int(e[1]))
 			var tw: float = minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, w * 0.4)
 			draw_string(f, Vector2(roundf((e[0] as Vector2).x - tw * 0.5), cy + r + 26.0), nm, HORIZONTAL_ALIGNMENT_LEFT, w * 0.4, fsz, TBTokens.paper_or("cream", "ink_0"), TextServer.JUSTIFICATION_NONE)
 			var rl: String = TBWarParts.ruler_line(g, int(e[1]))
@@ -74,8 +72,8 @@ class Seal extends Button:
 		caption = caption_text
 		text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
-		var f := TBKit.tracked(TBKit.wordmark(), 2)
-		var cw: float = f.get_string_size(caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(13)).x
+		var f := TBKit.titling(800)
+		var cw: float = f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(17)).x
 		custom_minimum_size = Vector2(minf(cw, 260.0) + 24.0 + 84.0, maxf(84.0, float(TBKit.touch())))
 		_cw = cw
 		tooltip_text = TBI18n.T("hold_confirm")
@@ -103,9 +101,9 @@ class Seal extends Button:
 	var _cw := 0.0
 	## where the caption is drawn, in global coordinates (the test measures it against the disc), and the centre of the disc
 	func caption_rect() -> Rect2:
-		var f := TBKit.tracked(TBKit.wordmark(), 2)
-		var fsz := TBKit.fs(13)
-		var tw: float = minf(f.get_string_size(caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, size.x if stacked else size.x - 100.0)
+		var f := TBKit.titling(800)
+		var fsz := TBKit.fs(17)
+		var tw: float = minf(f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, size.x if stacked else size.x - 100.0)
 		var x0: float = (size.x - tw) * 0.5 if stacked else size.x - 92.0 - tw
 		return Rect2(global_position + Vector2(x0, 88.0), Vector2(tw, f.get_height(fsz)))
 	func disc_center_x() -> float: return global_position.x + (size.x * 0.5 if stacked else size.x - 42.0)
@@ -134,9 +132,9 @@ class Seal extends Button:
 		var hot: bool = (is_hovered() or has_focus()) and not disabled
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
 		# caption
-		var f := TBKit.tracked(TBKit.wordmark(), 2)
-		var fsz := TBKit.fs(13)
-		var txt: String = caption.to_upper()
+		var f := TBKit.titling(800)
+		var fsz := TBKit.fs(17)
+		var txt: String = caption
 		var tw: float = minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, w if stacked else w - 100.0)          # stacked: the caption has the whole width, so it centres under the disc
 		var cap_col: Color = TBTokens.c("neg") if TBTokens.on_paper() else TBTokens.with_a(TBTokens.BZ_NOTICE_BAD.lerp(TBTokens.c("cream"), 0.25), 1.0)
 		if stacked:
@@ -150,12 +148,11 @@ class Seal extends Button:
 		# wax disc
 		var down: float = 2.0 if f_hold > 0.0 else 0.0
 		draw_circle(c + Vector2(0, 2.0), 31.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.5))
-		var base: Color = TBTokens.BZ_DNG_A.lerp(TBTokens.BZ_DNG_B, 0.55)
-		for k in 8:
-			var t: float = float(k) / 7.0
-			draw_circle(c + Vector2(0, down) + Vector2(-1.0, -1.0) * t * 4.0, 31.0 * (1.0 - t * 0.55), base.lerp(TBTokens.BZ_DNG_HA, (1.0 - t) * 0.35 + (0.12 if hot else 0.0)).darkened(0.18 * t if f_hold > 0.0 else 0.0))
-		draw_arc(c + Vector2(0, down), 24.0, 0.0, TAU, 48, TBTokens.with_a(TBTokens.BZ_DNG_TX, 0.32), 1.4, true)
-		TBBzIcons.draw(self, "war", c + Vector2(0, down), 28.0, TBTokens.BZ_DNG_TX, 1.8)
+		var ht: float = TBLife.follow(self, "hot", hot)
+		var cc: Vector2 = c + Vector2(0, down); var sq: float = 1.0 - 0.06 * f_hold + 0.04 * ht
+		TBBz.medallion(get_canvas_item(), cc, 64.0 * sq, TBTokens.enamel("war"), maxf(0.8 * ht, f_hold))
+		var wc: Color = TBTokens.c("neg") if TBTokens.on_paper() else TBTokens.BZ_DNG_TX
+		if not TBEmblem.draw(self, "war", cc, 34.0 * sq, wc, true): TBBzIcons.draw(self, "war", cc, 32.0 * sq, wc, 1.8)
 		if has_focus() and TBFrame.kbd_nav: draw_arc(c, 45.0, 0.0, TAU, 64, TBTokens.c("brass_lt"), 2.0, true)
 
 # ================================================================================================================================ the "War" moment

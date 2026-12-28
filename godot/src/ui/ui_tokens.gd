@@ -38,17 +38,18 @@ const PAPER_100 := Color("EEE9DF"); const PAPER_300 := Color("B9B3A6"); const PA
 const BAD := Color("E06A5E"); const WARN := Color("E4A94B"); const INFO := Color("7FA8E8")
 
 ## Bezel brass ramp (instrument rings), the gauge track, the map-text halo, hard shadow and the hold-to-confirm bar
-const BZ_HI := Color("F1DB9C"); const BZ_BRASS := Color("C9A24B"); const BZ_LO := Color("7F6A33"); const BZ_TRACK := Color("2A2318")
+const BZ_HI := Color("F1DB9C"); const BZ_BRASS := Color("D0A54C"); const BZ_LO := Color("8A7440"); const BZ_TRACK := Color("20343E")
 const MAP_SHADE := Color(0.0235, 0.0314, 0.0471, 0.5); const MAP_SHADE45 := Color(0.0235, 0.0314, 0.0471, 0.45); const MAP_SHADOW := Color(0.0196, 0.0157, 0.0118, 0.35)   # the demo's map overlays: rgba(6,8,12,.5 / .45), #050403 at .35
-const MAP_FACE := Color("0F0C09"); const MAP_FACE92 := Color(0.0588, 0.0471, 0.0353, 0.92); const MAP_PLATE := Color("1D1812"); const MAP_DISC_EDGE := Color("0B0907"); const MAP_ON_BRASS := Color("14100B")
-const MAP_BAD := Color("D2603F"); const MAP_HI := Color("E5C77A"); const MAP_BRASS_MID := Color("B38F3E"); const MAP_BRASS_A := Color("EBCF85"); const MAP_BRASS_C := Color("6F5A27"); const MAP_TICK := Color("8F7637"); const MAP_IVORY := Color("EFE6CF"); const MAP_INK := Color("05070A")
+const MAP_FACE := Color("0C171D"); const MAP_FACE92 := Color(0.047, 0.09, 0.114, 0.94); const MAP_PLATE := Color("16262F"); const MAP_DISC_EDGE := Color("081015"); const MAP_ON_BRASS := Color("14100B")
+const MAP_BAD := Color("E0654A"); const MAP_HI := Color("E5C77A"); const MAP_BRASS_MID := Color("B38F3E"); const MAP_BRASS_A := Color("EBCF85"); const MAP_BRASS_C := Color("6F5A27"); const MAP_TICK := Color("8F7637"); const MAP_IVORY := Color("F3ECDB"); const MAP_INK := Color("05070A")
 ## Bezel demo literals used by the HUD chrome (docs/ui_variants/src: bezel_kit.js, b_demo.html), named so src/ui carries no raw colour
-const BZ_TICK := Color("8F7637"); const BZ_SHADOW := Color("050403"); const BZ_FACE := Color("0F0C09"); const BZ_BAD := Color("D2603F"); const BZ_BAD_TXT := Color("EE8A68")
-const BZ_DIM2 := Color("8D826A"); const BZ_RAIL_ICON := Color("CDBF9A"); const BZ_RULER := Color("4D4025"); const BZ_NOTICE := Color("15110D"); const BZ_TUNER := Color("0E0C09")
-const BZ_PL_A := Color("1D1812"); const BZ_PL_B := Color("13100C"); const BZ_G_A := Color("EBCF85"); const BZ_G_B := Color("B38F3E"); const BZ_G_C := Color("6F5A27")
-const BZ_SEA := Color("090C11"); const BZ_OCEAN := Color("0B1522"); const BZ_RIM := Color("5E86C4"); const BZ_GRAT := Color("C9BFA0"); const BZ_HALO := Color("05070A")
-const BZ_GOOD := Color("69B3A2"); const BZ_INFO := Color("7FA8E8"); const BZ_NOTICE_BAD := Color("E0795A"); const BZ_IVORY := Color("EFE6CF"); const BZ_DIM := Color("A89C80")
+const BZ_TICK := Color("8F7637"); const BZ_SHADOW := Color("02070A"); const BZ_FACE := Color("0C171D"); const BZ_BAD := Color("E0654A"); const BZ_BAD_TXT := Color("F2937A")
+const BZ_DIM2 := Color("8FA09F"); const BZ_RAIL_ICON := Color("EFDDAF"); const BZ_RULER := Color("4A5F63"); const BZ_NOTICE := Color("13222A"); const BZ_TUNER := Color("0E1B22")
+const BZ_PL_A := Color("1B2E38"); const BZ_PL_B := Color("0F1C23"); const BZ_G_A := Color("EBCF85"); const BZ_G_B := Color("B38F3E"); const BZ_G_C := Color("6F5A27")
+const BZ_SEA := Color("090C11"); const BZ_OCEAN := Color("0B1522"); const BZ_RIM := Color("5E86C4"); const BZ_GRAT := Color("C9BFA0"); const BZ_HALO := Color("03090C")
+const BZ_GOOD := Color("63CDAE"); const BZ_INFO := Color("8DB6F2"); const BZ_NOTICE_BAD := Color("EE8468"); const BZ_IVORY := Color("F3ECDB"); const BZ_DIM := Color("B4BCB3")
 ## the End Turn dial (renderChrono): inner ring #E5C77A, specular arc #FFF4D2, inner ticks #8A7338
+const DIAL_FACE := Color("0F0C09"); const DIAL_HOT := Color("211B14"); const DIAL_FACE_A := Color("2A2218"); const DIAL_SHADOW := Color("050403"); const DIAL_RED := Color("D2603F"); const DIAL_BRASS := Color("C9A24B"); const DIAL_HI := Color("E5C77A"); const DIAL_INK := Color("EFE6CF")   # the owner's rule: the dial keeps its look whatever the palette does
 const BZ_DIAL_RING := Color("E5C77A"); const BZ_DIAL_SPEC := Color("FFF4D2"); const BZ_DIAL_TICK := Color("8A7338")
 ## a court's answer notice (.tz.acc / .tz.dec): edge, hover edge; the decline red is the palette's #B31B1B
 const BZ_ANS_YES := Color("5A82BD"); const BZ_ANS_YES_HOT := Color("7FA8E8"); const BZ_ANS_NO := Color("8A2A2A"); const BZ_ANS_NO_HOT := Color("B31B1B")
@@ -58,22 +59,47 @@ const HALO := Color(0.02, 0.03, 0.05, 0.85); const DROP := Color(0.0, 0.0, 0.0, 
 
 ## ---- Bezel kit literals of the demo (docs/ui_variants/src/bezel.css + b_demo.html): every colour the kit draws that has no semantic token above.
 ## plate: 1 px lo hairline, vertical gradient, 3 px dark inset and a faint brass line at 4 px; buttons are notched plates (lo rim + fill)
-const BZ_PLATE_TOP := Color("1D1812"); const BZ_PLATE_BOT := Color("13100C"); const BZ_PLATE_LINE := Color(0.788, 0.635, 0.294, 0.22)
-const BZ_BTN_FILL := Color("1A150F"); const BZ_BTN_FILL_HOT := Color("2E2519")
-const BZ_PRI_A := Color("EBCF85"); const BZ_PRI_B := Color("B38F3E"); const BZ_PRI_HA := Color("F5DC96"); const BZ_PRI_HB := Color("C49A44"); const BZ_PRI_TX := Color("1B1408")
-const BZ_DNG_A := Color("E0724A"); const BZ_DNG_B := Color("A8442B"); const BZ_DNG_HA := Color("EC8058"); const BZ_DNG_HB := Color("B44F33")
+const BZ_PLATE_TOP := Color("1C303A"); const BZ_PLATE_BOT := Color("0F1C23"); const BZ_PLATE_LINE := Color(0.62, 0.80, 0.82, 0.13)
+const BZ_BTN_FILL := Color("213842"); const BZ_BTN_FILL_HOT := Color("2F505D")
+const BZ_BTN_A := Color("30505D"); const BZ_BTN_B := Color("1C313B"); const BZ_BTN_HA := Color("44707F"); const BZ_BTN_HB := Color("294955"); const BZ_BTN_LO := Color("6C8E95")
+const BZ_WASH := Color(0.62, 0.86, 0.92, 0.075); const BZ_GLOSS := Color(1.0, 1.0, 1.0, 0.13); const BZ_BEVEL := Color(0.0, 0.02, 0.03, 0.34); const BZ_CAST := Color(0.0, 0.02, 0.03, 0.42)
+const BZ_PRI_A := Color("F0D68C"); const BZ_PRI_B := Color("BC923C"); const BZ_PRI_HA := Color("FFEBAF"); const BZ_PRI_HB := Color("D5A94D"); const BZ_PRI_TX := Color("1B1408")
+const BZ_DNG_A := Color("DD6247"); const BZ_DNG_B := Color("A03524"); const BZ_DNG_HA := Color("EE7657"); const BZ_DNG_HB := Color("B8432F")
 const BZ_DNG_LO_HOT := Color("FF9A78"); const BZ_DNG_TX := Color("FFF0E4"); const BZ_WHITE := Color("FFFFFF")
 ## round instruments: face gradient, outer shade; chips and rows: engraved well, row hover / selected washes, ink-wells (sliders)
-const BZ_FACE_A := Color("2A2218"); const BZ_FACE_B := Color("0F0C09"); const BZ_SHADE := Color(0.0196, 0.0157, 0.0118, 0.35)
-const BZ_WELL := Color("100D0A"); const BZ_WELL_LINE := Color("3A2F1D"); const BZ_TRACK_BG := Color("0C0A07"); const BZ_TRACK_LINE := Color("4A3F28")
+const BZ_FACE_A := Color("25404B"); const BZ_FACE_B := Color("0E1B22"); const BZ_SHADE := Color(0.008, 0.027, 0.039, 0.40)
+const BZ_WELL := Color("0B161C"); const BZ_WELL_LINE := Color("2A414B"); const BZ_TRACK_BG := Color("081217"); const BZ_TRACK_LINE := Color("35505B")
 const BZ_BRASS_EDGE := Color("6B5A30")
-const BZ_TAG_LINE := Color("3A3022"); const BZ_TAG_OWN := Color("D2A05A")
-const BZ_ROW_LINE := Color("2B2216")
-const BZ_REL_WARM := Color("D98A4A"); const BZ_PANE_LINE := Color("33291A")
-const BZ_ROW_HOT := Color(0.788, 0.635, 0.294, 0.08); const BZ_ROW_ON := Color(0.788, 0.635, 0.294, 0.15)
-const BZ_SCRIM := Color(0.0118, 0.0196, 0.0314, 0.62); const BZ_FOOT_LINE := Color("33291A"); const BZ_DOTS := Color("4A3D22")
-const BZ_SLIDER_FILL_A := Color("E5C77A"); const BZ_SLIDER_FILL_B := Color("A8842F"); const BZ_ZONE := Color(0.824, 0.376, 0.247, 0.45)
-const BZ_TIP_DIM := Color("8D826A"); const BZ_SCROLL := Color("5A4A26"); const BZ_NOTICE_FILL := Color("15110D"); const BZ_BRASS_Z := Color("6F5A27"); const BZ_NEG_SOFT := Color("EE8A68"); const BZ_SHADE_40 := Color(0.0196, 0.0157, 0.0118, 0.4)
+const BZ_TAG_LINE := Color("2A414B"); const BZ_TAG_OWN := Color("D2A05A")
+const BZ_ROW_LINE := Color("20333D")
+const BZ_REL_WARM := Color("D98A4A"); const BZ_PANE_LINE := Color("2A414B")
+const BZ_ROW_HOT := Color(0.60, 0.80, 0.82, 0.10); const BZ_ROW_ON := Color(0.82, 0.65, 0.30, 0.18)
+const BZ_SCRIM := Color(0.0118, 0.0196, 0.0314, 0.62); const BZ_FOOT_LINE := Color("2A414B"); const BZ_DOTS := Color("46606A")
+const BZ_SLIDER_FILL_A := Color("E5C77A"); const BZ_SLIDER_FILL_B := Color("A8842F"); const BZ_ZONE := Color(0.88, 0.40, 0.29, 0.45)
+const BZ_TIP_DIM := Color("8FA09F"); const BZ_SCROLL := Color("4C6974"); const BZ_NOTICE_FILL := Color("13222A"); const BZ_BRASS_Z := Color("6F5A27"); const BZ_NEG_SOFT := Color("F2937A"); const BZ_SHADE_40 := Color(0.008, 0.027, 0.039, 0.45)
+
+## ---- enamels: every domain of the game has one, used for its medallion, its window's head and its marks, so a screen is known by its colour before it is read.
+## [deep, body, light]: the edge of the disc, its middle, and the tint for text and thin marks on the dark lacquer
+const ENAMEL := {
+	"gold": [Color("6E4A12"), Color("C08A2B"), Color("F0C869")],
+	"war": [Color("5E1711"), Color("BF3F2B"), Color("F2836A")],
+	"people": [Color("0D4A41"), Color("23927F"), Color("6FD6BE")],
+	"envoy": [Color("1A3468"), Color("3F6FC4"), Color("93B8F5")],
+	"lore": [Color("3E2461"), Color("7F55B4"), Color("C3A0EC")],
+	"state": [Color("571B34"), Color("A93C62"), Color("EE8FAE")],
+	"land": [Color("2F4517"), Color("6D9138"), Color("B4D47C")],
+	"ink": [Color("16272F"), Color("35525F"), Color("A9C4CC")],
+}
+const ENAMEL_OF := {
+	"treasury": "gold", "coin": "gold", "tax": "gold", "invest": "gold", "trade": "gold", "market": "gold", "port": "gold", "goals": "gold", "crown": "gold", "star": "gold", "general": "war", "hire": "gold",
+	"host": "war", "wars": "war", "attack": "war", "fortress": "war", "fortify": "war", "recruit": "war", "spread": "war", "muster": "war", "watchtower": "war", "armory": "war", "supplycamp": "war", "skull": "war", "warning": "war",
+	"people": "people", "happy": "people", "heart": "people", "peace": "people", "council": "people",
+	"envoys": "envoy", "nations": "envoy", "pact": "envoy", "spy": "envoy", "release": "envoy", "flag": "envoy",
+	"path": "people", "research": "lore", "library": "lore", "annals": "lore", "info": "lore", "lamp": "lore", "clock": "lore",
+	"decrees": "state", "terms": "state", "claim": "state",
+	"build": "land", "develop": "land", "farm": "land", "settle": "land", "colonize": "land", "workshop": "land", "supply": "land", "terrain": "land",
+}
+static func enamel(name: String) -> Array: return ENAMEL.get(name, ENAMEL["ink"])
 
 static func sig() -> int: return mode * 1000 + ver + (500 if legacy else 0)
 
@@ -93,20 +119,20 @@ static func set_accent(player_rgb: int) -> void:
 
 
 ## the five icon colours (TBEmblem, docs/ICONS.md): brass = state, money, building, land; bone = people, peace; vermilion = war, danger; Tyrian purple = diplomacy, knowledge; smoke = controls, places
-static var ICON_PAL: Dictionary = {"b": Color("D6B05A"), "g": Color("EFE6CF"), "r": Color("E4573F"), "u": Color("BE8ADB"), "i": Color("A89C80")}
+static var ICON_PAL: Dictionary = {"b": Color("D6B05A"), "g": Color("F3ECDB"), "r": Color("F0684E"), "u": Color("C79AE8"), "i": Color("B4BCB3")}
 
 static func atlas() -> Dictionary:
 	if not _atlas.is_empty(): return _atlas
-	## Bezel palette (docs/ui_variants/src/bezel.css): umber panels, brass bezels, ivory ink. The nation colour lives in flags only.
-	var br := Color("C9A24B"); var hi := Color("E5C77A"); var lo := Color("B38F3E")
+	## Bezel palette (docs/ui_variants/src/bezel.css): sea-ink lacquer, brass where a thing can be touched, ivory ink. The nation colour lives in flags only.
+	var br := Color("D0A54C"); var hi := Color("EDCF82"); var lo := Color("B38F3E")
 	var d := {
-		"paper_0": Color("17130F"), "paper_1": Color("1E1812"), "paper_2": Color("2A2216"), "paper_hover": Color("2B2318"),
-		"ink_0": Color("EFE6CF"), "ink_1": Color("A89C80"), "ink_off": Color("7D735C"),
-		"oxblood": Color("EFE6CF"), "brass_ink": hi, "rule": Color("7F6A33"), "hair": Color("3A2F1D"),
-		"bar_0": Color("0F0C09"), "bar_1": Color("17130F"), "bar_2": Color("211B14"), "table": Color("0A0D12"),
-		"cream": Color("EFE6CF"), "smoke": Color("A89C80"), "brass_lt": hi, "rule_dark": Color("7F6A33"),
-		"pos": Color("69B3A2"), "neg": Color("E0795A"), "warn": Color("E4A94B"), "info": Color("7FA8E8"), "foreign": Color("A89C80"),
-		"pos_bar": Color("69B3A2"), "neg_bar": Color("E0795A"), "warn_bar": Color("E4A94B"), "info_bar": Color("7FA8E8"), "foreign_bar": Color("A89C80"),
+		"paper_0": Color("13222A"), "paper_1": Color("182A33"), "paper_2": Color("223A45"), "paper_hover": Color("1F3641"),
+		"ink_0": Color("F3ECDB"), "ink_1": Color("B4BCB3"), "ink_off": Color("869793"),
+		"oxblood": Color("F3ECDB"), "brass_ink": hi, "rule": Color("8A7440"), "hair": Color("2A414B"),
+		"bar_0": Color("0C171D"), "bar_1": Color("13222A"), "bar_2": Color("1D323C"), "table": Color("050C11"),
+		"cream": Color("F3ECDB"), "smoke": Color("B4BCB3"), "brass_lt": hi, "rule_dark": Color("8A7440"),
+		"pos": Color("63CDAE"), "neg": Color("EE8468"), "warn": Color("F0B75A"), "info": Color("8DB6F2"), "foreign": Color("B4BCB3"),
+		"pos_bar": Color("63CDAE"), "neg_bar": Color("EE8468"), "warn_bar": Color("F0B75A"), "info_bar": Color("8DB6F2"), "foreign_bar": Color("B4BCB3"),
 		"brass": br, "brass_hover": hi, "brass_press": lo,
 		"wax": Color("A8442B"), "wax_hover": Color("B44F33"), "wax_press": Color("8E3822"), "wax_rim": Color("E0795A"), "on_wax": Color("FFF0E4"),
 		"act": br, "act_hover": hi, "act_press": lo, "act_rim": Color("F1DB9C"), "on_act": Color("1B1408"), "on_brass": Color("1B1408"),
@@ -182,11 +208,11 @@ static func paper_or(dark_token: String, paper_token: String) -> Color:
 static func ink_for(col: Color) -> Color:
 	if mode != Mode.HIGH_CONTRAST: return col
 	if col.is_equal_approx(BZ_IVORY): return c("ink_0")
-	if col.is_equal_approx(BZ_DIM): return c("ink_1")
+	if col.is_equal_approx(BZ_DIM) or col.is_equal_approx(BZ_DIM2): return c("ink_1")
 	if col.is_equal_approx(BZ_BAD) or col.is_equal_approx(BZ_BAD_TXT) or col.is_equal_approx(BZ_NOTICE_BAD): return c("neg")
 	if col.is_equal_approx(BZ_GOOD): return c("pos")
 	if col.is_equal_approx(BZ_INFO): return c("info")
-	if col.is_equal_approx(c("brass_lt")) or col.is_equal_approx(c("brass")) or col.is_equal_approx(BZ_BRASS): return c("brass_ink")
+	if col.is_equal_approx(c("brass_lt")) or col.is_equal_approx(c("brass")) or col.is_equal_approx(BZ_BRASS) or col.is_equal_approx(BZ_HI): return c("brass_ink")
 	return col
 
 ## ---- contrast (WCAG 2.x relative luminance; art bible appendix A) --------------------------------
@@ -263,6 +289,7 @@ const UI_STAGE_DESKTOP_PX := 1080.0
 
 ## a size asked for in layout units, on the type scale (ties go up)
 static func snap_fs(px: float) -> float:
+	if px < 16.0: px += 1.0                                  # the small sizes the screens were laid out with were too small to read at a glance: each is one step larger now
 	var best: float = FS_SCALE[0]
 	var bd := absf(px - best)
 	for v in FS_SCALE:
@@ -272,5 +299,5 @@ static func snap_fs(px: float) -> float:
 
 # ---- type roles (px at 100 %); sizes are multiplied by the text scale elsewhere -----------------
 const FS_CAPTION := 12          # absolute floor at 100 %
-const FS_SCALE := [10.5, 12.0, 13.0, 14.0, 15.0, 16.0, 18.0, 20.0, 24.0, 28.0]     # the type scale: every size asked for snaps to the nearest step (K.fs, K.fsf), so the screens share ten sizes, not twenty-four
-const FS_FLOOR := 10.5          # no text is ever set smaller than this many layout units (K.fs / K.fsf): about 11.5 physical px on a 1080p screen at the standard interface size (tests/ui_type_floor.gd)
+const FS_SCALE := [12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 20.0, 24.0, 28.0]     # the type scale: every size asked for snaps to the nearest step (K.fs, K.fsf), so the screens share ten sizes, not twenty-four
+const FS_FLOOR := 12.0          # no text is ever set smaller than this many layout units (K.fs / K.fsf): about 11.5 physical px on a 1080p screen at the standard interface size (tests/ui_type_floor.gd)

@@ -1077,9 +1077,9 @@ class PopRow extends Button:
 		var ci := get_canvas_item()
 		var w := size.x; var h := size.y
 		var hot: bool = (_hov or has_focus()) and ok_row
-		TBBz.poly(ci, TBBz.notch(0, 0, w, h, 6.0), TBTokens.BZ_BTN_FILL_HOT if hot else TBTokens.BZ_BTN_FILL)
-		var edge: Color = TBTokens.BZ_BAD if danger_row else (TBTokens.c("brass_lt") if hot else TBTokens.c("brass"))
-		draw_polyline(_outline(w, h, 6.0), TBTokens.with_a(edge, 0.9 if ok_row else 0.35), 1.0, true)
+		var ht: float = TBLife.follow(self, "hot", hot)
+		var edge: Color = TBTokens.BZ_BAD if danger_row else TBTokens.c("brass").lerp(TBTokens.c("brass_lt"), ht)
+		TBBz.draw_well(ci, w, h, TBTokens.BZ_BTN_FILL.lerp(TBTokens.BZ_BTN_FILL_HOT, ht), TBTokens.with_a(edge, 0.9 if ok_row else 0.35))
 		var ink: Color = TBTokens.BZ_IVORY if ok_row else TBTokens.BZ_DIM
 		var f: Font = TBKit.cinzel(700)
 		var top: float = 23.0 if why == "" or ok_row else 21.0
@@ -1087,7 +1087,7 @@ class PopRow extends Button:
 		var cost_w := 0.0
 		for c0 in costs: cost_w += TBBz.tw(fb, String(c0[1]), 15.0) + 29.0
 		# the name is set smaller (never below 10.5) when it and the costs would meet
-		var nm: String = name_text.to_upper() if TBI18n.lang != "ru" else name_text
+		var nm: String = name_text
 		var nsz := 13.5
 		while nsz > 10.5 and TBBz.tw(f, nm, nsz) + float(nm.length()) * nsz * 0.06 > w - 28.0 - cost_w - 6.0: nsz -= 0.5
 		TBBz.text(ci, f, Vector2(14.0, top + 5.0), nm, nsz, ink, nsz * 0.06)
@@ -1103,10 +1103,6 @@ class PopRow extends Button:
 		for li in _why_lines.size():
 			TBBz.text(ci, wf, Vector2(14.0, h - 13.0 - WHY_STEP * float(_why_lines.size() - 1 - li)), _why_lines[li], WHY_SIZE, TBTokens.BZ_BAD_TXT)
 		if has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus_at(ci, Rect2(0, 0, w, h), 6.0)
-	static func _outline(w: float, h: float, c: float) -> PackedVector2Array:
-		var p := TBBz.notch(0.5, 0.5, w - 0.5, h - 0.5, c)
-		p.append(p[0])
-		return p
 	## `text` broken into lines no wider than `max_w` at `size` (at the spaces; a single word wider than the line is left whole)
 	static func wrap_lines(text: String, f: Font, size: float, max_w: float) -> PackedStringArray:
 		var out := PackedStringArray()

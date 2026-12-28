@@ -515,7 +515,9 @@ static func open(parent: Control, kind: int, title_text: String = "", glyph_id: 
 		root.modulate.a = 0.0
 		var tw := root.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(root, "modulate:a", 1.0, 0.18 if h.bz else 0.16)
-		if h.bz and h.form in ["drawer", "panel"]: tw.tween_property(holder, "position:x", 0.0, 0.22).from(-16.0)     # `.scr`: opacity .18s, translateX(-16px) -> 0 in .22s
+		if h.bz and h.form in ["drawer", "panel"]:
+			tw.tween_property(holder, "position:x", 0.0, 0.26).from(-22.0)     # the window slides out from the dock's side
+			_cascade.call_deferred(h)
 		elif h.bz and h.form == "dialog":
 			card.scale = Vector2(0.97, 0.97)                                                                          # `.scr.modal`: scale(.97) -> 1
 			tw.tween_property(card, "scale", Vector2.ONE, 0.22)
@@ -526,6 +528,16 @@ static func open(parent: Control, kind: int, title_text: String = "", glyph_id: 
 				"page": tw.tween_property(holder, "position:x", 0.0, 0.2).from(24.0)
 				_: tw.tween_property(holder, "position:y", 0.0, 0.18).from(8.0)
 	return h
+
+## the pages of a window arrive one block after another, a quarter of a second in all (Full effects); a click never waits for it
+static func _cascade(h: Handle) -> void:
+	if not h.is_open() or h.body == null or not TBFx.on(TBFx.FULL): return
+	var i := 0
+	for c in h.body.get_children():
+		if not (c is Control) or not (c as Control).visible or i >= 8: continue
+		if (c as Control).modulate.a < 1.0: continue
+		TBFx.tween(c, {"modulate:a": 1.0}, 0.22, TBFx.FULL, {"modulate:a": 0.0}, 0.03 * float(i))
+		i += 1
 
 ## B1 staging of a dialog (docs/screens/popup_mocks/sheet_D_staging.png): the veil comes up in 0.2 s, the card fades in and rises 14 px, then (Full) the header, the body blocks and the
 ## footer appear one after the other (0.32 s in all). Any click or key completes it at once. Effects Off / Reduce motion: nothing here runs.
@@ -580,7 +592,44 @@ static func _ignore_mouse(n: Node) -> void:
 	if n is Control: (n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE; (n as Control).focus_mode = Control.FOCUS_NONE
 	for c in n.get_children(): _ignore_mouse(c)
 
-## the demo's header (`.hd`): ring icon 46, title (Cinzel 700 22, .12em) over an italic subtitle, 36 unit close button, then the graduated rule
+## the head of a window: a band of enamel in the colour of its domain (gold for the treasury, lapis for the nations, vermilion for war...), so a screen is known before it is read.
+## From the medallion run the compass lines of an old sea chart, engraved in the enamel, and the domain's emblem stands large and faint at the right.
+class HeadBand extends PanelContainer:
+	var glyph := ""
+	var at_x := 45.0                   # the middle of the medallion: the rose the lines start from
+	var centred := false                # an announcement: the medallion stands in the middle
+	func _init(g: String) -> void:
+		glyph = g; clip_contents = true; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	func _draw() -> void:
+		var w: float = size.x; var h: float = size.y; var ci := get_canvas_item()
+		if w < 20.0 or h < 10.0: return
+		if TBTokens.is_hc():
+			draw_rect(Rect2(6, h - 2.0, w - 12.0, 2.0), TBTokens.c("rule")); return
+		var en: Array = TBEmblem.enamel(glyph)
+		var deep: Color = en[0]; var body: Color = en[1]
+		var clip := Geometry2D.intersect_polygons(TBBz.scoop(0, 0, w, h + 60.0, 12.0, 5.0), PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]))
+		for pg in clip:
+			var cols := PackedColorArray()
+			for v in pg:
+				var t: float = clampf(v.x / w, 0.0, 1.0)
+				cols.append(body.lerp(deep, clampf(0.18 + t * 0.9, 0.0, 1.0)).lerp(deep.darkened(0.3), v.y / h * 0.45))
+			TBBz.poly_g(ci, pg, cols)
+		var o := Vector2(at_x, h * 0.5) if not centred else Vector2(w * 0.5, minf(60.0, h * 0.4))
+		var ln := PackedVector2Array()
+		for i in 32:                                                             # the rose: 32 winds, clipped to the band by hand (each line ends where it meets an edge)
+			var d := Vector2.from_angle(TAU * (float(i) + 0.5) / 32.0)
+			var tm: float = 1e9
+			if absf(d.x) > 0.001: tm = minf(tm, ((w - 6.0 if d.x > 0.0 else 6.0) - o.x) / d.x)
+			if absf(d.y) > 0.001: tm = minf(tm, ((h - 1.0 if d.y > 0.0 else 6.0) - o.y) / d.y)
+			if tm > 34.0: ln.append(o + d * 30.0); ln.append(o + d * tm)
+		draw_multiline(ln, TBTokens.with_a(en[2], 0.13), 1.0)
+		var gz: float = h * 1.12
+		if not centred: TBEmblem.draw(self, glyph, Vector2(w - 74.0 - gz * 0.35, h * 0.52), gz, TBTokens.with_a(en[2], 0.13), true)
+		draw_rect(Rect2(5, h - 5.0, w - 10.0, 4.0), TBTokens.BZ_BEVEL)
+		draw_rect(Rect2(5, h - 1.4, w - 10.0, 1.4), TBTokens.with_a(TBTokens.BZ_BRASS, 0.85))
+		draw_rect(Rect2(17, 5, w - 34.0, 1.0), TBTokens.with_a(Color.WHITE, 0.16))
+
+## the head: medallion, title over an italic line, close key, all on the enamel band
 static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyph_id: String, opts: Dictionary, vp0: Vector2) -> void:
 	if h.announce:
 		_announce_header(h, outer, title_text, glyph_id, opts); return
@@ -588,25 +637,25 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	var box := VBoxContainer.new(); box.add_theme_constant_override("separation", 0)
 	var hm := MarginContainer.new()
 	hm.add_theme_constant_override("margin_left", 14 if phone else 22); hm.add_theme_constant_override("margin_right", 14 if phone else 22)
-	hm.add_theme_constant_override("margin_top", 10 if phone else 18); hm.add_theme_constant_override("margin_bottom", 8 if phone else 12)
+	hm.add_theme_constant_override("margin_top", 9 if phone else 15); hm.add_theme_constant_override("margin_bottom", 8 if phone else 13)
 	var hb := K.hbox(12 if phone else 14)
 	hm.add_child(hb); h.head_row = hb
 	if h.form == "page":
 		var bb := K.IconBtn.new("back", func(): pop_handle(h), 36)
 		K.a11y(bb, T.call("back"), "button"); hb.add_child(bb); h.back_btn = bb
 	elif glyph_id != "":
-		hb.add_child(K.ring_icon(glyph_id, 36 if phone else 46))
+		hb.add_child(K.ring_icon(glyph_id, 38 if phone else 52))
 	var tb := K.vbox(0)
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tl := K.title(title_text, 17 if phone else 22, TBTokens.c("ink_0"))
+	var tl := K.title(title_text, 18 if phone else 25, TBTokens.BZ_WHITE if not TBTokens.is_hc() else TBTokens.c("ink_0"))
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.custom_minimum_size.x = 40; tl.tooltip_text = title_text
 	if h.form == "dialog": (tl as TBBz.TLabel).wrap_ok = true                           # a dialog title wraps when it does not fit (a confirm names the act), page titles ellipsize
 	else: tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tb.add_child(tl); h.title_label = tl
-	var gap5 := Control.new(); gap5.custom_minimum_size = Vector2(0, 5); gap5.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.add_child(gap5)            # `.s{margin-top:5px}` is there even when the subtitle is empty
-	var sub := TBBz.TLabel.new(K.alegreya(400, true), 16.0, 0.0)                    # `.hd .s`: italic 16, dim
-	sub.add_theme_color_override("font_color", K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
+	var gap5 := Control.new(); gap5.custom_minimum_size = Vector2(0, 1); gap5.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.add_child(gap5)            # `.s{margin-top:5px}` is there even when the subtitle is empty
+	var sub := TBBz.TLabel.new(K.alegreya(400, true), 15.0 if phone else 18.0, 0.0)
+	sub.add_theme_color_override("font_color", TBTokens.with_a(TBTokens.BZ_IVORY, 0.92) if not TBTokens.is_hc() else K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tb.add_child(sub); h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
@@ -616,7 +665,8 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	if h.dismissable and h.form != "page" and not bool(opts.get("no_close", false)):
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
-	box.add_child(hm); box.add_child(K.header_rule(14 if phone else 22))
+	var band := HeadBand.new(glyph_id); band.at_x = (14.0 + 19.0) if phone else (22.0 + 26.0)
+	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)
 
@@ -650,8 +700,8 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	var gap0 := Control.new(); gap0.custom_minimum_size = Vector2(0, 8 if phone else 14); gap0.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(gap0)
 	var eyebrow: String = String(opts.get("eyebrow", ""))
 	if eyebrow != "":
-		var ey := TBBz.TLabel.new(K.cinzel(500), 11.0 if phone else 14.0, 0.34, 0.0, true)
-		ey.text = eyebrow; ey.add_theme_color_override("font_color", TBTokens.c("brass")); ey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ey := TBBz.TLabel.new(K.cinzel(500), 11.0 if phone else 14.0, 0.0, 0.0, true)
+		ey.text = eyebrow; ey.add_theme_color_override("font_color", TBTokens.with_a(TBTokens.BZ_IVORY, 0.9) if not TBTokens.is_hc() else TBTokens.c("brass")); ey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ey.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ey.wrap_ok = true; ey.refit()
 		col.add_child(ey)
 		var gap1 := Control.new(); gap1.custom_minimum_size = Vector2(0, 4); gap1.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(gap1)
@@ -661,13 +711,14 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	(tl as TBBz.TLabel).wrap_ok = true
 	col.add_child(tl); h.title_label = tl
 	var sub := TBBz.TLabel.new(K.alegreya(400, true), 16.0 if phone else 19.0, 0.0)
-	sub.add_theme_color_override("font_color", K.DIM); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_theme_color_override("font_color", TBTokens.with_a(TBTokens.BZ_IVORY, 0.92) if not TBTokens.is_hc() else K.DIM); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub.custom_minimum_size.x = 40
 	col.add_child(sub); h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
 	var chips := K.hbox(6); chips.alignment = BoxContainer.ALIGNMENT_CENTER; col.add_child(chips); h.chip_slot = chips
 	var acts := K.hbox(4); acts.visible = false; col.add_child(acts); h.action_slot = acts
-	box.add_child(hm); box.add_child(K.header_rule(side_m))
+	var band := HeadBand.new(glyph_id if glyph_id != "" else "info"); band.centred = true
+	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)
 
@@ -1393,8 +1444,7 @@ class Entry extends PanelContainer:
 			mouse_exited.connect(func(): _hover = false; queue_redraw())
 			TBKit.a11y(self, text, "button")
 	func _draw() -> void:
-		if _down: draw_rect(Rect2(0, 0, size.x, size.y - 1), TBTokens.c("paper_2"))
-		elif _hover: draw_rect(Rect2(0, 0, size.x, size.y - 1), TBTokens.c("paper_1"))
+		TBBz.row_light(get_canvas_item(), size.x, size.y - 1.0, TBLife.follow(self, "hot", _hover), 0.6 if _down else 0.0)
 		if not TBTokens.is_hc(): draw_rect(Rect2(0, size.y - 1, size.x, 1), TBTokens.c("hair"))
 		if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(false, 0, 2), Rect2(Vector2.ZERO, size))
 	func _gui_input(e: InputEvent) -> void:

@@ -15,11 +15,25 @@ const SH_ALPHA := 0.6
 const SH_M := 36                           # nine-patch margin of the shadow texture (> 3 sigma)
 
 # ---- small helpers ---------------------------------------------------------------------------------------------------------------
-## notched rectangle (45 degree corners of k units) from (x0, y0) to (x1, y1)
-static func notch(x0: float, y0: float, x1: float, y1: float, k: float) -> PackedVector2Array:
-	if k <= 0.0: return PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)])
-	k = minf(k, minf(x1 - x0, y1 - y0) * 0.5)
-	return PackedVector2Array([Vector2(x0 + k, y0), Vector2(x1 - k, y0), Vector2(x1, y0 + k), Vector2(x1, y1 - k), Vector2(x1 - k, y1), Vector2(x0 + k, y1), Vector2(x0, y1 - k), Vector2(x0, y0 + k)])
+## the game's shape: a rectangle whose corners are scooped out by a quarter circle of k units (the cartouche of an engraved map), from (x0, y0) to (x1, y1)
+static func notch(x0: float, y0: float, x1: float, y1: float, k: float) -> PackedVector2Array: return scoop(x0, y0, x1, y1, k)
+
+## the same shape `inset` units inside itself: the edges move in and the scoops grow round the same centres, so the line between the two is even all the way round
+static func scoop(x0: float, y0: float, x1: float, y1: float, k: float, inset: float = 0.0) -> PackedVector2Array:
+	var kk: float = minf(k, minf(x1 - x0, y1 - y0) * 0.5)
+	var r: float = kk + inset
+	var ax: float = x0 + inset; var ay: float = y0 + inset; var bx: float = x1 - inset; var by: float = y1 - inset
+	if k <= 0.0 or r <= inset + 0.01: return PackedVector2Array([Vector2(ax, ay), Vector2(bx, ay), Vector2(bx, by), Vector2(ax, by)])
+	var a0: float = asin(clampf(inset / r, -1.0, 1.0)) if inset > 0.0 else 0.0
+	var n: int = clampi(ceili(r * 0.45), 2, 9)
+	var out := PackedVector2Array()
+	for q in 4:                                              # clockwise from the top left corner; each arc is walked so that the outline keeps turning the same way
+		var c: Vector2 = [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)][q]
+		var from: float = PI * 0.5 * (q + 1) - a0; var to: float = PI * 0.5 * q + a0
+		for i in n + 1:
+			var a: float = lerpf(from, to, float(i) / n)
+			out.append(c + Vector2(cos(a), sin(a)) * r)
+	return out
 
 static func _pc(col: Color) -> PackedColorArray:
 	return PackedColorArray([col])
@@ -93,9 +107,20 @@ static func draw_shadow(ci: RID, w: float, h: float, dy: float = SH_DY, k: float
 		RenderingServer.NINE_PATCH_STRETCH, RenderingServer.NINE_PATCH_STRETCH, true, TBTokens.with_a(Color.WHITE, k))
 
 # ---- plate -----------------------------------------------------------------------------------------------------------------------
-## the demo's plate(): `.pw` drop shadow + `.plate` (lo fill, notch c) + `.pin` (margin 1px, notch c - 1, gradient, inset 3 dark, inset 4 faint brass).
-## The pin's vertical margins collapse through the plate in CSS, so the lo hairline is only the 1 unit strip at the left and right edge (the notch edges
-## coincide with the pin's): top, bottom and chamfers show the pin. rect is the outer box; c = 12 for panels, 8 / 6 for tags and tooltips
+## a panel: a sheet of sea-ink lacquer with scooped corners. Soft shadow, a brass edge, light falling on the upper part, and an engraved line inside the edge that follows the corners.
+## rect is the outer box; c = 12 for windows, 8 / 6 for tags and tooltips. rim = another edge colour (a war declaration), which also warms the ground.
+## high contrast only: a plate and a disc of the HUD. Its words and icons are light in both high-contrast modes, so the ground under them is the dark bar, never paper
+static func bar_plate(ci: RID, rect: Rect2, c: float = 8.0) -> void:
+	shift(ci, rect.position.round())
+	var o := scoop(0, 0, roundf(rect.size.x), roundf(rect.size.y), c)
+	poly(ci, o, TBTokens.c("bar_0")); outline(ci, o, TBTokens.c("rule_dark"), 2.0)
+	unshift(ci)
+
+static func bar_disc(ci: RID, c: Vector2, d: float, hot: float = 0.0) -> void:
+	var col: Color = TBTokens.c("bar_1").lerp(TBTokens.c("bar_2"), hot)
+	disc(ci, c, d * 0.5, c, col, col, d * 0.5)
+	ring_stroke(ci, c, d * 0.5 + 1.0, 2.0, TBTokens.c("rule_dark").lerp(TBTokens.c("brass_lt"), hot))
+
 static func draw_plate(ci: RID, rect: Rect2, c: float = 12.0, shadow: bool = true, rim: Color = Color.TRANSPARENT) -> void:
 	var w: float = roundf(rect.size.x); var h: float = roundf(rect.size.y)
 	if w < 4.0 or h < 4.0: return
@@ -108,28 +133,24 @@ static func draw_plate(ci: RID, rect: Rect2, c: float = 12.0, shadow: bool = tru
 		unshift(ci)
 		return
 	if shadow: draw_shadow(ci, w, h)
-	var lo: Color = TBTokens.c("rule") if rim.a <= 0.0 else rim
-	var outer := notch(0, 0, w, h, c)
-	poly(ci, outer, lo)
-	var n: float = c - 1.0                                  # the pin's own notch
-	var pin := notch(1, 0, w - 1, h, n)
 	var top: Color = TBTokens.BZ_PLATE_TOP; var bot: Color = TBTokens.BZ_PLATE_BOT
 	if rim.a > 0.0:                                          # a tinted plate (the war declaration): warmer ground
-		top = top.lerp(rim.darkened(0.55), 0.20); bot = bot.lerp(rim.darkened(0.7), 0.16)
-	var ph: float = h
-	poly(ci, pin, TBTokens.BZ_PLATE_BOT)                    # inset 3 px ring: #13100c
-	# inset rectangles are clipped by the pin's diagonal: a rect inset by a has its corner cut by n - 2a
-	var line := TBTokens.BZ_PLATE_LINE if rim.a <= 0.0 else TBTokens.with_a(rim, 0.45)
-	var p3 := notch(1.0 + 3.0, 3.0, w - 1.0 - 3.0, h - 3.0, maxf(n - 6.0, 0.0))
-	var g3 := vgrad(p3, 0.0, ph, top, bot)
-	for i in g3.size(): g3[i] = g3[i].lerp(Color(line.r, line.g, line.b, 1.0), line.a)
-	poly_g(ci, p3, g3)
-	var p4 := notch(1.0 + 4.0, 4.0, w - 1.0 - 4.0, h - 4.0, maxf(n - 8.0, 0.0))
-	poly_g(ci, p4, vgrad(p4, 0.0, ph, top, bot))
-	if rim.a > 0.0:                                          # the whole edge in the tint, not only the side strips
-		var closed_o := outer.duplicate(); closed_o.append(outer[0])
-		RenderingServer.canvas_item_add_polyline(ci, closed_o, _pc(rim), 1.5, true)
+		top = top.lerp(rim.darkened(0.55), 0.34); bot = bot.lerp(rim.darkened(0.7), 0.26)
+	var body := scoop(0, 0, w, h, c)
+	poly_g(ci, body, vgrad(body, 0.0, h, top, bot))
+	# the light: a wash over the first 120 units, brightest at the upper edge
+	var lh: float = minf(120.0, h)
+	var c2: float = minf(c, minf(w, h) * 0.5)
+	var wash := PackedVector2Array([Vector2(c2, 1), Vector2(w - c2, 1), Vector2(w - 1, c2), Vector2(w - 1, lh), Vector2(1, lh), Vector2(1, c2)])
+	if lh > c2 + 2.0: poly_g(ci, wash, vgrad(wash, 0.0, lh, TBTokens.BZ_WASH, TBTokens.with_a(TBTokens.BZ_WASH, 0.0)))
+	var edge: Color = TBTokens.with_a(TBTokens.c("brass"), 0.62) if rim.a <= 0.0 else rim
+	outline(ci, scoop(0, 0, w, h, c, 0.6), edge, 1.2)
+	if minf(w, h) > 44.0: outline(ci, scoop(0, 0, w, h, c, 4.5), TBTokens.with_a(TBTokens.c("brass") if rim.a <= 0.0 else rim, 0.17), 1.0)
 	unshift(ci)
+
+static func outline(ci: RID, pts: PackedVector2Array, col: Color, w: float = 1.0) -> void:
+	var closed := pts.duplicate(); closed.append(pts[0])
+	RenderingServer.canvas_item_add_polyline(ci, closed, _pc(col), w, true)
 
 class Plate extends StyleBox:
 	var cut := 12.0
@@ -248,43 +269,79 @@ static func thin(col: Color, w: float) -> Color: return TBTokens.with_a(col, col
 static func ring_stroke(ci: RID, c: Vector2, r_out: float, w: float, col: Color) -> void:
 	RenderingServer.canvas_item_add_polyline(ci, _closed_circle(c, r_out - w * 0.5, 64), PackedColorArray([thin(col, w)]), aaw(w), true)
 
-## `.ring`: the header icon medallion. box d (46 in headers): radial face, brass hairline 1.3 outside it, 3 unit dark shade under that
-static func ring_face(ci: RID, c: Vector2, d: float, hot_k: bool = true) -> void:
+## an enamel medallion: a disc of glass in a domain's colour, lit from above, in a brass collar. en = [deep, body, light] (TBTokens.enamel); lit 0..1 warms it (a pointer over it, the open screen)
+static func medallion(ci: RID, c: Vector2, d: float, en: Array, lit: float = 0.0, collar: float = 1.0) -> void:
 	var r: float = d * 0.5
 	if TBTokens.is_hc():
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
-	ring_stroke(ci, c, r + 3.0, 3.0, TBTokens.BZ_SHADE)
-	ring_stroke(ci, c, r + 1.3, 1.3, TBTokens.with_a(TBTokens.c("brass"), 0.85))
-	var hot := c + Vector2(d * (0.38 - 0.5), d * (0.32 - 0.5))
-	var far: float = hot.distance_to(c + Vector2(d * 0.5, d * 0.5))
-	disc(ci, c, r, hot, TBTokens.BZ_FACE_A, TBTokens.BZ_FACE_B, far)
+	var deep: Color = en[0]; var body: Color = en[1]
+	if lit > 0.0: deep = deep.lerp(body, 0.45 * lit); body = body.lerp(en[2], 0.42 * lit)
+	ring_stroke(ci, c + Vector2(0, d * 0.03 + 0.6), r + 3.2, 4.0, TBTokens.BZ_CAST)
+	var bw: float = clampf(d * 0.045, 1.4, 3.2)
+	disc(ci, c, r + bw * 0.6, c + Vector2(-r, -r) * 0.5, TBTokens.BZ_PRI_HA.lerp(Color.WHITE, 0.25 * lit), TBTokens.BZ_LO, d * 0.95)
+	var fr: float = r - bw * 0.4
+	disc(ci, c, fr, c + Vector2(0.0, -r * 0.45), body, deep, d * 0.86)
+	ring_stroke(ci, c, fr, 1.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45))
+	glass(ci, c, fr, 0.26 + 0.14 * lit)
 
-## `.xbtn` / `.stp`: a plain round button: #0f0c09 face and a 1.5 unit ring outside it
-static func round_btn(ci: RID, c: Vector2, d: float, ring_col: Color, hot: bool = false) -> void:
+## the light on a glass disc: a crescent along its upper edge
+static func glass(ci: RID, c: Vector2, r: float, alpha: float) -> void:
+	var n := 14
+	var pts := PackedVector2Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
+	for i in n + 1:
+		var a: float = deg_to_rad(lerpf(188.0, 330.0, float(i) / n)); var e := Vector2(cos(a), sin(a))
+		var k: float = sin(PI * float(i) / n)
+		pts.append(c + e * (r - 1.6)); cols.append(TBTokens.with_a(Color.WHITE, alpha * k))
+		pts.append(c + e * (r - 1.6 - r * 0.42 * k)); cols.append(TBTokens.with_a(Color.WHITE, 0.0))
+		if i < n: idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
+	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
+
+## a brass collar w units wide round a disc of radius r, standing off the ground
+static func collar(ci: RID, c: Vector2, r: float, w: float, lit: float = 0.0) -> void:
+	ring_stroke(ci, c + Vector2(0, 1.8), r + w + 3.0, 4.5, TBTokens.BZ_CAST)
+	disc(ci, c, r + w, c + Vector2(-r, -r) * 0.55, TBTokens.BZ_PRI_HA.lerp(Color.WHITE, 0.3 * lit), TBTokens.BZ_LO, r * 2.0)
+	ring_stroke(ci, c, r + w * 0.55, 0.9, TBTokens.with_a(TBTokens.BZ_BRASS_Z, 0.7))
+	ring_stroke(ci, c, r + 1.0, 1.6, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.75))
+
+## an emblem on the enamel of its domain: the game's icon wherever an icon stands by itself (dock, hero line, window heads, rows)
+static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit: float = 0.0, off: bool = false) -> void:
+	var ci := item.get_canvas_item()
+	var en: Array = TBEmblem.enamel(name) if not off else TBTokens.enamel("ink")
+	medallion(ci, c, d, en, lit)
+	var ink: Color = TBTokens.BZ_IVORY.lerp(Color.WHITE, lit) if not TBTokens.is_hc() else TBTokens.c("ink_0")
+	if off: ink = TBTokens.with_a(ink, 0.45)
+	var z: float = roundf(d * 0.60)
+	if TBEmblem.active() and TBEmblem.id_of(name) != "":
+		if not TBTokens.is_hc(): TBEmblem.draw(item, name, c + Vector2(0, maxf(1.0, d * 0.026)), z, TBTokens.with_a(en[0].darkened(0.55), 0.75), true)
+		if TBEmblem.draw(item, name, c, z, ink, true): return
+	TBGlyph.draw_ic(item, name, c, z, ink)
+
+## the medallion without a domain (dark lacquer glass)
+static func ring_face(ci: RID, c: Vector2, d: float, _hot_k: bool = true) -> void: medallion(ci, c, d, TBTokens.enamel("ink"))
+
+## a round key (close, back, steppers): dark glass, a brass line; hot 0..1
+static func round_btn(ci: RID, c: Vector2, d: float, ring_col: Color, hot: float = 0.0) -> void:
 	var r: float = d * 0.5
 	if TBTokens.is_hc():
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
-	ring_stroke(ci, c, r + 1.5, 1.5, ring_col)
-	disc(ci, c, r, c, TBTokens.BZ_FACE_B, TBTokens.BZ_FACE_B, r)
+	ring_stroke(ci, c + Vector2(0, 1.4), r + 2.6, 3.0, TBTokens.BZ_CAST)
+	disc(ci, c, r, c + Vector2(0, -r * 0.8), TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, hot), TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, hot), d * 0.9)
+	ring_stroke(ci, c, r + 0.8, 1.4, ring_col)
 
 # ---- notched button plate ---------------------------------------------------------------------------------------------------------
 enum V { SEC, PRI, DNG }
 
-## colours of a button variant and state: {tx, lo, a, b} (fill gradient a -> b; equal for flat fills)
-static func btn_colors(variant: int, hot: bool) -> Dictionary:
+## colours of a button variant, hot 0..1: {tx, lo, a, b} (fill gradient a -> b)
+static func btn_colors(variant: int, hot: float) -> Dictionary:
+	var h: float = clampf(float(hot), 0.0, 1.0)
 	match variant:
-		V.PRI:
-			if hot: return {"tx": TBTokens.BZ_PRI_TX, "lo": TBTokens.BZ_HI, "a": TBTokens.BZ_PRI_HA, "b": TBTokens.BZ_PRI_HB}
-			return {"tx": TBTokens.BZ_PRI_TX, "lo": TBTokens.BZ_PRI_B, "a": TBTokens.BZ_PRI_A, "b": TBTokens.BZ_PRI_B}
-		V.DNG:
-			if hot: return {"tx": TBTokens.BZ_WHITE, "lo": TBTokens.BZ_DNG_LO_HOT, "a": TBTokens.BZ_DNG_HA, "b": TBTokens.BZ_DNG_HB}
-			return {"tx": TBTokens.BZ_DNG_TX, "lo": TBTokens.BZ_DNG_B, "a": TBTokens.BZ_DNG_A, "b": TBTokens.BZ_DNG_B}
-	if hot: return {"tx": TBTokens.BZ_WHITE, "lo": TBTokens.c("brass"), "a": TBTokens.BZ_BTN_FILL_HOT, "b": TBTokens.BZ_BTN_FILL_HOT}
-	return {"tx": TBTokens.c("brass_lt"), "lo": TBTokens.c("rule"), "a": TBTokens.BZ_BTN_FILL, "b": TBTokens.BZ_BTN_FILL}
+		V.PRI: return {"tx": TBTokens.BZ_PRI_TX, "lo": TBTokens.BZ_HI.lerp(Color.WHITE, 0.35 * h), "a": TBTokens.BZ_PRI_A.lerp(TBTokens.BZ_PRI_HA, h), "b": TBTokens.BZ_PRI_B.lerp(TBTokens.BZ_PRI_HB, h)}
+		V.DNG: return {"tx": TBTokens.BZ_DNG_TX.lerp(TBTokens.BZ_WHITE, h), "lo": TBTokens.BZ_DNG_HA.lerp(TBTokens.BZ_DNG_LO_HOT, h), "a": TBTokens.BZ_DNG_A.lerp(TBTokens.BZ_DNG_HA, h), "b": TBTokens.BZ_DNG_B.lerp(TBTokens.BZ_DNG_HB, h)}
+	return {"tx": TBTokens.BZ_IVORY.lerp(TBTokens.BZ_WHITE, h), "lo": TBTokens.with_a(TBTokens.BZ_BTN_LO, 0.75).lerp(TBTokens.c("brass_lt"), h), "a": TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, h), "b": TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, h)}
 
 static func btn_colors_hc(variant: int, hot: bool) -> Dictionary:
 	match variant:
@@ -292,20 +349,36 @@ static func btn_colors_hc(variant: int, hot: bool) -> Dictionary:
 		V.DNG: return {"tx": TBTokens.c("on_wax"), "lo": TBTokens.c("wax_rim"), "a": TBTokens.c("wax_hover" if hot else "wax"), "b": TBTokens.c("wax_hover" if hot else "wax")}
 	return {"tx": TBTokens.c("ink_0"), "lo": TBTokens.c("ink_0"), "a": TBTokens.c("paper_hover" if hot else "paper_1"), "b": TBTokens.c("paper_hover" if hot else "paper_1")}
 
-## `.bt`: rim polygon (notch 6) with the fill 1 unit inside it (notch 5). pressed = the fill goes brightness(.85), off = opacity .4 + saturate(.4)
-static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: bool, pressed: bool, off: bool, k: float = 6.0) -> Dictionary:
-	var col: Dictionary = btn_colors_hc(variant, hot) if TBTokens.is_hc() else btn_colors(variant, hot)
+## a button: a slab of lacquer, brass or red enamel. It stands off the panel (a cast shadow), light catches its upper half and the lower edge is in shade; hot 0..1 warms it, down 0..1 sinks it.
+## off: a flat, pale slab, plainly not for pressing. sweep 0..1: a glint of light on its way across (0 = none)
+static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, down: float, off: bool, k: float = 6.0, sweep: float = 0.0) -> Dictionary:
+	if TBTokens.is_hc():
+		var hcol: Dictionary = btn_colors_hc(variant, hot > 0.5)
+		var ha: Color = hcol["a"]; var hl: Color = hcol["lo"]
+		if down > 0.5: ha = mul_rgb(ha, 0.85)
+		if off: ha = dim(ha); hl = dim(hl)
+		poly(ci, scoop(0, 0, w, h, k, 1.0), ha); outline(ci, scoop(0, 0, w, h, k, 1.0), hl, 2.0)
+		return hcol
+	var col: Dictionary = btn_colors(variant, hot)
 	var lo: Color = col["lo"]; var a: Color = col["a"]; var b: Color = col["b"]
-	if pressed: a = mul_rgb(a, 0.85); b = mul_rgb(b, 0.85)
-	if off: lo = dim(lo); a = dim(a); b = dim(b)
-	var bw: float = 2.0 if TBTokens.is_hc() else 1.0
-	var i := notch(bw, bw, w - bw, h - bw, k - bw)
-	poly_g(ci, i, vgrad(i, bw, h - 2.0 * bw, a, b))
-	# rim: ONE closed antialiased outline along the middle of the rim. It used to be eight thin quads between two octagons; at fractional scales their
-	# aliased edges dropped pixels, so a different corner of the plate went missing at different widths (a button 260 wide lost its right chamfers, one 259 wide did not)
-	var m := notch(bw * 0.5, bw * 0.5, w - bw * 0.5, h - bw * 0.5, k - bw * 0.5)
-	var closed := m.duplicate(); closed.append(m[0])
-	RenderingServer.canvas_item_add_polyline(ci, closed, PackedColorArray([lo]), bw, true)
+	var body := scoop(0, 0, w, h, k)
+	if off:
+		poly(ci, body, TBTokens.with_a(dim(b, 0.4, 1.0), 0.38)); outline(ci, scoop(0, 0, w, h, k, 0.5), TBTokens.with_a(dim(lo, 0.3, 1.0), 0.28), 1.0)
+		return col
+	if down < 0.99: poly(ci, scoop(-0.5, 1.5, w + 0.5, h + 2.5 * (1.0 - down) + 0.5, k), TBTokens.with_a(TBTokens.BZ_CAST, TBTokens.BZ_CAST.a * (1.0 - 0.7 * down)))
+	if down > 0.0: a = a.lerp(mul_rgb(b, 0.92), 0.75 * down); b = b.lerp(mul_rgb(a, 1.0), 0.35 * down)
+	poly_g(ci, body, vgrad(body, 0.0, h, a, b))
+	var kk: float = minf(k, h * 0.5)
+	if down < 0.6:                                          # the light on its upper half, and a bright upper lip
+		var g := PackedVector2Array([Vector2(kk, 1), Vector2(w - kk, 1), Vector2(w - 1, kk), Vector2(w - 1, h * 0.48), Vector2(1, h * 0.48), Vector2(1, kk)])
+		if h * 0.48 > kk + 1.0: poly_g(ci, g, vgrad(g, 0.0, h * 0.48, TBTokens.BZ_GLOSS, TBTokens.with_a(TBTokens.BZ_GLOSS, 0.02)))
+		RenderingServer.canvas_item_add_rect(ci, Rect2(kk + 1.0, 1.4, maxf(0.0, w - 2.0 * kk - 2.0), 1.0), TBTokens.with_a(Color.WHITE, 0.20 + 0.12 * hot))
+	RenderingServer.canvas_item_add_rect(ci, Rect2(kk + 1.0, h - 2.6, maxf(0.0, w - 2.0 * kk - 2.0), 1.6), TBTokens.BZ_BEVEL)
+	if sweep > 0.0 and sweep < 1.0:
+		var sx: float = lerpf(-h, w + h * 0.5, sweep); var bw: float = h * 0.8
+		var band := PackedVector2Array([Vector2(sx + h * 0.35, 0), Vector2(sx + h * 0.35 + bw, 0), Vector2(sx + bw, h), Vector2(sx, h)])
+		for pg in Geometry2D.intersect_polygons(body, band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.22 * sin(PI * sweep)))
+	outline(ci, scoop(0, 0, w, h, k, 0.6), lo, 1.2)
 	return col
 
 ## keyboard focus ring of a notched control: 2 unit ring 3 units outside the plate (outline: 2px solid var(--hi); outline-offset: 3px)
@@ -314,6 +387,18 @@ static func draw_notch_focus(ci: RID, w: float, h: float, k: float = 6.0) -> voi
 	var o := notch(-d, -d, w + d, h + d, k + 0.5858 * d)
 	var closed := o.duplicate(); closed.append(o[0])
 	RenderingServer.canvas_item_add_polyline(ci, closed, _pc(TBTokens.c("brass_lt") if not TBTokens.is_hc() else TBTokens.c("ink_0")), 2.0, true)
+
+## the light on a row of a list: a wash that comes from the left, brighter when the row is the chosen one, and a brass bar that grows at its left edge. heat 0..1 = the pointer, on 0..1 = chosen
+static func row_light(ci: RID, w: float, h: float, heat: float, on: float) -> void:
+	if heat <= 0.0 and on <= 0.0: return
+	var p := scoop(0, 0, w, h, 5.0)
+	var c0: Color = TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.40 * heat).lerp(TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.85), on)
+	var cols := PackedColorArray()
+	for v in p: cols.append(TBTokens.with_a(c0, c0.a * lerpf(1.0, 0.28, clampf(v.x / maxf(w, 1.0), 0.0, 1.0))))
+	poly_g(ci, p, cols)
+	var bh: float = (h - 12.0) * maxf(on, 0.45 * heat)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(0.0, (h - bh) * 0.5, 3.0, bh), TBTokens.with_a(TBTokens.c("brass_lt"), maxf(on, heat)))
+	if on > 0.0: outline(ci, scoop(0, 0, w, h, 5.0, 0.5), TBTokens.with_a(TBTokens.BZ_BRASS, 0.5 * on), 1.0)
 
 class Notch extends StyleBox:
 	var variant := 0
@@ -325,7 +410,7 @@ class Notch extends StyleBox:
 		variant = v; hot = hot_; pressed = pressed_; off = off_; k = notch_
 	func _draw(ci: RID, rect: Rect2) -> void:
 		TBBz.shift(ci, rect.position.round() + (Vector2(0, 1) if pressed else Vector2.ZERO))
-		TBBz.draw_notch(ci, roundf(rect.size.x), roundf(rect.size.y), variant, hot, pressed, off, k)
+		TBBz.draw_notch(ci, roundf(rect.size.x), roundf(rect.size.y), variant, 1.0 if hot else 0.0, 1.0 if pressed else 0.0, off, k)
 		TBBz.unshift(ci)
 
 # ---- button control ----------------------------------------------------------------------------------------------------------------
@@ -336,7 +421,7 @@ class Btn extends Button:
 	var variant := 0
 	var small := false
 	var glyph := ""                  # demo icon id (or an old glyph name) drawn before the label
-	var glyph_px := 16.0
+	var glyph_px := 18.0
 	var sub := ""
 	var kbd := ""
 	var preview_state := ""          # "hover" / "pressed" / "focus": freezes a state for specimen sheets and tests
@@ -351,6 +436,7 @@ class Btn extends Button:
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
 		_hide_native()
 		_refit()
+		mouse_entered.connect(func(): if variant != 0 and not disabled: TBLife.flash(self, "glint", 0.55, TBFx.FULL))
 	func make_legacy() -> void:
 		legacy = true
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: remove_theme_stylebox_override(st)
@@ -365,8 +451,8 @@ class Btn extends Button:
 	func _go_native() -> void:
 		_native = true
 		custom_minimum_size = Vector2(0.0, _h())
-		var f: Font = TBKit.tracked(TBKit.cinzel(700), 2)
-		add_theme_font_override("font", f); add_theme_font_size_override("font_size", TBKit.fs(12))
+		var f: Font = TBKit.cinzel(700)
+		add_theme_font_override("font", f); add_theme_font_size_override("font_size", roundi(fsz()))
 		var tx: Color = _col(false)["tx"]
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: add_theme_color_override(fc, tx)
 		add_theme_color_override("font_disabled_color", TBBz.dim(tx))
@@ -378,17 +464,17 @@ class Btn extends Button:
 			add_theme_stylebox_override(st, sb)
 		queue_redraw()
 	func _col(hot: bool) -> Dictionary:
-		return TBBz.btn_colors_hc(variant, hot) if TBTokens.is_hc() else TBBz.btn_colors(variant, hot)
+		return TBBz.btn_colors_hc(variant, hot) if TBTokens.is_hc() else TBBz.btn_colors(variant, 1.0 if hot else 0.0)
 	func _ph() -> bool: return TBKit.is_phone(self)
-	func fsz() -> float: return TBKit.fsf(11.5 if (_ph() or not small) else 10.5)           # `.phone .bt{font-size:11.5px}` also wins over `.bt.sm`
+	func fsz() -> float: return TBKit.fsf((14.0 if not small else 13.0) if _ph() else (15.0 if not small else 13.5))
 	func _h() -> float:
-		var base: float = (30.0 if small else 34.0) if _ph() else (28.0 if small else 32.0)
-		var want: float = maxf(base, ceilf(fsz() + (16.0 if small else 18.0)))
+		var base: float = (30.0 if small else 34.0) if _ph() else (29.0 if small else 36.0)
+		var want: float = maxf(base, ceilf(fsz() + (14.0 if small else 18.0)))
 		return maxf(want, float(TBKit.touch()) if TBKit.touch_large else 0.0)
 	func _items() -> Dictionary:
 		var f: Font = TBKit.cinzel(700)
 		var s: float = fsz()
-		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.16), "gap": 6.0 if small else 7.0, "padx": 12.0 if _ph() else (11.0 if small else 14.0)}
+		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.01), "gap": 6.0 if small else 8.0, "padx": 13.0 if _ph() else (12.0 if small else 18.0)}
 		d["tw"] = maxf(0.0, TBBz.tw(f, text, s, d["sp"]) - (float(d["sp"]) if text != "" else 0.0))          # the letter-space after the last letter is not ink: leave it out so the writing is centred by what you see
 		d["icon"] = (glyph_px * (0.75 if small and glyph_px >= 16.0 else 1.0)) if glyph != "" else 0.0
 		var sf: float = TBKit.fsf(12.0)
@@ -431,10 +517,13 @@ class Btn extends Button:
 		if _native:
 			if has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus(ci, w, h)
 			return                                                   # the theme styleboxes draw the plate and the text
-		TBBz.shift(ci, Vector2(0, 1) if prs else Vector2.ZERO)
-		var col: Dictionary = TBBz.draw_notch(ci, w, h, variant, hot, prs, off)
+		var heat: float = (1.0 if hot else 0.0) if preview_state != "" else TBLife.follow(self, "hot", hot or (has_focus() and TBFrame.kbd_nav and not off))
+		var down: float = (1.0 if prs else 0.0) if preview_state != "" else TBLife.follow(self, "down", prs, 0.04, 0.16)
+		var dy := Vector2(0, 1.5 * down)
+		TBBz.shift(ci, dy)
+		var col: Dictionary = TBBz.draw_notch(ci, w, h, variant, heat, down, off, 6.0, TBLife.value(self, "glint"))
 		if hold > 0.0 and not off:
-			var clip := Geometry2D.intersect_polygons(TBBz.notch(1, 1, w - 1, h - 1, 5.0), PackedVector2Array([Vector2(0, 0), Vector2(w * hold, 0), Vector2(w * hold, h), Vector2(0, h)]))
+			var clip := Geometry2D.intersect_polygons(TBBz.scoop(0, 0, w, h, 6.0, 1.0), PackedVector2Array([Vector2(0, 0), Vector2(w * hold, 0), Vector2(w * hold, h), Vector2(0, h)]))
 			for pg in clip: TBBz.poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.28))
 		var d := _items()
 		var tx: Color = col["tx"]
@@ -447,8 +536,9 @@ class Btn extends Button:
 			else: x -= ib.position.x * isz * 0.5                                                          # icon then words: icon ink + words in the middle
 		if float(d["icon"]) > 0.0:
 			TBBz.unshift(ci)
-			TBGlyph.draw_ic(self, glyph, Vector2(x + float(d["icon"]) * 0.5, h * 0.5 + (1.0 if prs else 0.0)) + nud, float(d["icon"]), tx)
-			TBBz.shift(ci, Vector2(0, 1) if prs else Vector2.ZERO)
+			var ip: Vector2 = Vector2(x + float(d["icon"]) * 0.5, h * 0.5 + dy.y) + nud
+			if variant == 0 or not TBEmblem.draw(self, glyph, ip, float(d["icon"]), tx, true): TBGlyph.draw_ic(self, glyph, ip, float(d["icon"]), tx)      # on brass and on red enamel the icon is cut in the colour of the words
+			TBBz.shift(ci, dy)
 			x += float(d["icon"]) + float(d["gap"])
 		var f: Font = d["font"]
 		var bl: float = TBBz.baseline(f, d["size"], 0, h, d["size"])
@@ -491,13 +581,15 @@ class TLabel extends Label:
 	var wrap_ok := false              # wrap onto several lines (native text) only when the single line does not fit
 	var _native := false
 	func _init(f: Font, size_px: float, spacing_em: float, line_h: float = 0.0, caps: bool = false) -> void:
-		face = f; px = size_px; em = spacing_em; lh = line_h; upper = caps
+		# what used to be small tracked capitals is now a word in sentence case, set larger: read at a glance, and it leaves capitals to the map
+		face = f; px = size_px * 1.2 if caps else size_px; em = minf(spacing_em, 0.02); upper = false
+		lh = maxf(line_h, px) if line_h > 0.0 else line_h
 		visible_characters = 0
 		add_theme_font_size_override("font_size", 1)
 		add_theme_font_override("font", TBKit.body())
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	func _t() -> String:
-		return text.to_upper() if (upper and TBI18n.lang != "ru" and not TBKit.readable_fonts) else text
+		return text
 	func fsz() -> float: return TBKit.fsf(px)
 	func spacing() -> float: return TBKit.trk(fsz(), em)
 	func line_h() -> float:
@@ -657,15 +749,23 @@ class Well extends StyleBox:
 		line = line_col; fill = fill_col if fill_col.a > 0.0 else TBTokens.BZ_WELL
 		content_margin_left = pad_x; content_margin_right = pad_x; content_margin_top = pad_y; content_margin_bottom = pad_y
 	func _draw(ci: RID, rect: Rect2) -> void:
-		var w: float = roundf(rect.size.x)
-		var h: float = roundf(rect.size.y)
 		TBBz.shift(ci, rect.position.round())
-		var hc: bool = TBTokens.is_hc()
-		var bw: float = 2.0 if hc else 1.0
-		TBBz.poly(ci, PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), TBTokens.c("paper_1") if hc else line)
-		TBBz.poly(ci, PackedVector2Array([Vector2(bw, bw), Vector2(w - bw, bw), Vector2(w - bw, h - bw), Vector2(bw, h - bw)]), TBTokens.c("paper_1") if hc else fill)
-		if hc: RenderingServer.canvas_item_add_polyline(ci, PackedVector2Array([Vector2(1, 1), Vector2(w - 1, 1), Vector2(w - 1, h - 1), Vector2(1, h - 1), Vector2(1, 1)]), PackedColorArray([line]), 2.0, false)
+		TBBz.draw_well(ci, roundf(rect.size.x), roundf(rect.size.y), fill, line)
 		TBBz.unshift(ci)
+
+## a well sunk into the lacquer: its ground is darker, the upper edge throws a shadow into it and the lower edge catches the light; k = the scoop of its corners
+static func draw_well(ci: RID, w: float, h: float, fill: Color, line: Color, k: float = 6.0) -> void:
+	if w < 3.0 or h < 3.0: return
+	if TBTokens.is_hc():
+		poly(ci, scoop(0, 0, w, h, k), TBTokens.c("paper_1")); outline(ci, scoop(0, 0, w, h, k, 1.0), line, 2.0)
+		return
+	var p := scoop(0, 0, w, h, k)
+	poly_g(ci, p, vgrad(p, 0.0, h, fill, fill.lerp(TBTokens.BZ_BTN_B, 0.26)))
+	var kk: float = minf(k, minf(w, h) * 0.5); var sh: float = minf(9.0, h * 0.4)
+	if sh > 2.0:
+		var s := PackedVector2Array([Vector2(kk, 0), Vector2(w - kk, 0), Vector2(w - kk, sh), Vector2(kk, sh)])
+		poly_g(ci, s, vgrad(s, 0.0, sh, TBTokens.BZ_BEVEL, TBTokens.with_a(TBTokens.BZ_BEVEL, 0.0)))
+	outline(ci, scoop(0, 0, w, h, k, 0.5), line, 1.0)
 
 static func well_box(line_col: Color, pad_x: float = 12.0, pad_y: float = 10.0) -> StyleBox:
 	return Well.new(line_col, pad_x, pad_y)
@@ -676,14 +776,14 @@ static func style_cell(b: Button, on: bool) -> void:
 	var sts := {"normal": [false, false], "hover": [true, false], "pressed": [true, true], "hover_pressed": [true, true]}
 	for st in sts:
 		var sb := Notch.new(v, sts[st][0], sts[st][1], false)
-		sb.content_margin_left = 11.0; sb.content_margin_right = 11.0; sb.content_margin_top = 4.0; sb.content_margin_bottom = 4.0
+		sb.content_margin_left = 7.0; sb.content_margin_right = 7.0; sb.content_margin_top = 4.0; sb.content_margin_bottom = 4.0
 		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", TBKit._empty)
-	var c0: Dictionary = btn_colors_hc(v, false) if TBTokens.is_hc() else btn_colors(v, false)
-	var c1: Dictionary = btn_colors_hc(v, true) if TBTokens.is_hc() else btn_colors(v, true)
+	var c0: Dictionary = btn_colors_hc(v, false) if TBTokens.is_hc() else btn_colors(v, 0.0)
+	var c1: Dictionary = btn_colors_hc(v, true) if TBTokens.is_hc() else btn_colors(v, 1.0)
 	for fc in ["font_color", "font_focus_color"]: b.add_theme_color_override(fc, c0["tx"])
 	for fc in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(fc, c1["tx"])
-	b.add_theme_font_override("font", TBKit.tracked(TBKit.cinzel(700), 2)); b.add_theme_font_size_override("font_size", TBKit.fs(10.5))
+	b.add_theme_font_override("font", TBKit.cinzel(700)); b.add_theme_font_size_override("font_size", roundi(TBKit.fsf(13.5)))
 	if not b.has_meta("raw"):
 		b.set_meta("raw", b.text); b.text = TBKit._cap(b.text)
 	b.tooltip_text = ""

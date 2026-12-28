@@ -35,7 +35,7 @@ var _turn_t0 := 0
 
 func _ready() -> void:
 	theme = K.theme()
-	TBTypo.install(get_tree())
+	TBTypo.install(get_tree()); TBLife.install(get_tree())
 	_load_cfg()
 	TBI18n.load_lang(cfg["lang"])
 	_apply_a11y()
@@ -97,6 +97,7 @@ func _ready() -> void:
 	hud.cue.connect(func(n: String): sfx.play(n))
 	hud.lens_selected.connect(func(n): map.set_lens(n); hud.set_lens_legend(n))
 	hud.nations_pressed.connect(func(): if not _toggle_window("nations"): _open_nations())
+	hud.path_pressed.connect(func(): if not _toggle_window("path") and g != null: TBPathView.open(_overlay, g, func(c: Dictionary): _on_command(c)))
 	hud.goals_pressed.connect(func(): if not _toggle_window("council"): _open_council("goals"))
 	hud.host_pressed.connect(func(): if not _toggle_window("host") and g != null: TBHostPanel.open(_overlay, g, _goto_province, func(c: Dictionary): _on_command(c, false), func(pp: int): _open_amount("disband", pp)))
 	hud.outliner_pressed.connect(func(): if not _toggle_window("outliner") and g != null: TBOutliner.open(_overlay, g, cfg, selected, _goto_province, _save_cfg, _light_province))
@@ -351,18 +352,20 @@ func _title_layout(vs: Vector2) -> bool:
 ## the wordmark, the ornament and the tagline (both title stages): two lines at the left in the wide layout, one centred line otherwise
 func _title_wordmark(v: VBoxContainer, wide: bool, short: bool, portrait: bool, u: float, colw: float, vs: Vector2) -> void:
 	var wm: String = T.call("title")
-	var wm_font: Font = K.tracked(K.wordmark(), 6 if wide else (2 if (portrait or short) else 4))
+	var wm_font: Font = K.titling(800)
 	var wm_avail: float = colw * 1.25 if wide else minf(vs.x - 32.0, maxf(220.0, map.radius_px() * 1.56))
+	wm = " ".join(Array(wm.split(" ", false)).map(func(x: String) -> String: return x.substr(0, 1).to_upper() + x.substr(1).to_lower()))
 	var lines: PackedStringArray = wm.split(" ", false, 1) if wide else PackedStringArray([wm])
-	var wm_max: int = int(46.0 * u) if wide else (30 if short else (54 if not portrait else 40))
+	var wm_max: int = int(74.0 * u) if wide else (30 if short else (54 if not portrait else 40))
 	var wm_size: int = wm_max
 	for ln in lines:
-		while wm_size > 14 and wm_font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, K.fs(wm_size)).x > wm_avail: wm_size -= 1
-	var wm_box := VBoxContainer.new(); wm_box.add_theme_constant_override("separation", int(-6.0 * u) if wide else 0); wm_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for ln in lines:
+		while wm_size > 14 and wm_font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, wm_size).x > wm_avail: wm_size -= 1
+	var wm_box := VBoxContainer.new(); wm_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for ln in ["\n".join(lines)]:                                  # one label for both words, set tight
 		var t := K.label(ln, wm_size, TBTokens.c("brass_lt"))
-		t.add_theme_font_override("font", wm_font)
+		t.add_theme_font_override("font", wm_font); t.add_theme_font_size_override("font_size", wm_size)           # the name of the game is set at its own size, off the type scale
 		t.add_theme_constant_override("outline_size", 4); t.add_theme_color_override("font_outline_color", TBTokens.ca("table", 0.9))
+		t.add_theme_constant_override("line_spacing", int(-34.0 * u) if wide else 0)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
 		t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_CENTER
 		wm_box.add_child(t)
@@ -370,7 +373,7 @@ func _title_wordmark(v: VBoxContainer, wide: bool, short: bool, portrait: bool, 
 	v.add_child(wm_box)
 	if not short:
 		var orn := K.ornament(); orn.col = TBTokens.ca("brass_lt", 0.7); v.add_child(orn)
-		var tag := K.caps(T.call("tagline"), int(11.0 * u) if wide else 12, TBTokens.c("smoke")); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER; tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var tag := K.caps(T.call("tagline"), int(12.5 * u) if wide else 13, TBTokens.c("smoke")); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER; tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tag.custom_minimum_size.x = 40; tag.add_theme_constant_override("outline_size", 3); tag.add_theme_color_override("font_outline_color", TBTokens.ca("table", 0.9)); v.add_child(tag)
 
 func show_menu(reuse: TP_.Orrery = null) -> void:
@@ -426,7 +429,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	if wide: v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	holder.add_child(v); _title_col = v
 	_title_wordmark(v, wide, short, portrait, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (88.0 if wide else 14.0) * u); v.add_child(gap)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (48.0 if wide else 14.0) * u); v.add_child(gap)
 	# the menu: one big card (Continue, or New game when there is no save) and quiet rows
 	var items: Array = []
 	var flash := func(cb: Callable) -> Callable:
@@ -561,7 +564,7 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	var v := K.vbox(int(8 * u)); v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	holder.add_child(v); _title_col = v
 	_title_wordmark(v, true, false, false, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 88.0 * u); v.add_child(gap)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 48.0 * u); v.add_child(gap)
 	var items: Array = []
 	var flash := func(cb: Callable) -> Callable:
 		return func():
@@ -1474,7 +1477,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		hud.toast(T.call("embassy_done", {"a": g.dname(int(cmd["t"])), "k": TBMissions.EMBASSY_GRUDGE}))
 	elif String(cmd.get("cmd", "")) in ["build", "develop", "demolish", "works"]:
 		sfx.play("build")
-	elif String(cmd.get("cmd", "")) == "decide":
+	elif String(cmd.get("cmd", "")) in ["decide", "path"]:
 		sfx.play("decree")
 	elif String(cmd.get("cmd", "")) == "trade":
 		sfx.play("coin")
@@ -1593,6 +1596,7 @@ func _clear_attack_marks() -> void:
 	if map != null and map.labels != null: map.labels.clear_alerts()
 
 func _after_change(rebuild_card: bool = true) -> void:
+	TBPathView.refresh_live()
 	TBNationsScreen.refresh_live()                                    # an open Nations window follows the state (a pact answered, a turn gone by)
 	show_events()
 	map.repaint(g.take_dirty())

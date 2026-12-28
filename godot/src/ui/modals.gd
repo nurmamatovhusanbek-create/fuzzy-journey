@@ -157,7 +157,7 @@ static func budget(parent: Control, g: TBGame, on_change: Callable) -> TBPanel.H
 		h.set_sub(T.call("bud_sub", {"n": K.signed(float(net))}))
 		for c in net_slot.get_children(): c.queue_free()
 		var gw := MarginContainer.new(); gw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		gw.add_child(K.gauge(24.0 if h.phone else 40.0, K.signed(float(net)), "" if h.phone else T.call("bud_per_turn").to_upper(), clampf(absf(float(net)) / maxf(1.0, float(inc["gold"])), 0.02, 1.0), TBTokens.c("pos") if net >= 0 else TBTokens.c("neg")))
+		gw.add_child(K.gauge(24.0 if h.phone else 40.0, K.signed(float(net)), "" if h.phone else T.call("bud_per_turn"), clampf(absf(float(net)) / maxf(1.0, float(inc["gold"])), 0.02, 1.0), TBTokens.c("pos") if net >= 0 else TBTokens.c("neg")))
 		net_slot.add_child(gw)
 		var trade_inc: float = float(TBTrade.income(g, n))
 		var mods: float = float(inc["gold"]) - float(inc["tax"]) - float(inc["production"]) - trade_inc       # regime, technology, ruler, works, lineage, institutions: so the cells add up to the net

@@ -13,7 +13,7 @@ class IconCtl extends Control:
 	var icon := ""
 	func _init(i: String) -> void:
 		icon = i; custom_minimum_size = Vector2(18, 18); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void: TBBzIcons.draw(self, icon, size * 0.5, 18.0, TBTokens.c("brass_lt"))
+	func _draw() -> void: TBBzIcons.draw(self, icon, size * 0.5, 18.0, TBTokens.ink_for(TBTokens.c("brass_lt")))
 
 var _plate: PanelContainer
 var _ui_key := "normal"
@@ -40,7 +40,7 @@ func setup(ui_key: String, build_text: String) -> TBGameMenu:
 		var t := K.title(T.call(it[1]), 13, Color.TRANSPARENT, 0.14, 0.0); (t as TBBz.TLabel).px = 12.5; (t as TBBz.TLabel).refit(); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(t)
 		if String(it[3]) != "":
-			var k := TBBz.TLabel.new(TBKit.jbm(), 10.5, 0.0); k.text = it[3]; k.add_theme_color_override("font_color", TBTokens.BZ_DIM2); k.mouse_filter = Control.MOUSE_FILTER_IGNORE; k.refit(); hb.add_child(k)
+			var k := TBBz.TLabel.new(TBKit.jbm(), 10.5, 0.0); k.text = it[3]; k.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_DIM2)); k.mouse_filter = Control.MOUSE_FILTER_IGNORE; k.refit(); hb.add_child(k)
 			_keys[String(it[3])] = id
 		v.add_child(row)
 	var sep := MarginContainer.new(); sep.add_theme_constant_override("margin_top", 4)
@@ -56,7 +56,7 @@ func setup(ui_key: String, build_text: String) -> TBGameMenu:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		seg.add_child(b)
 	col.add_child(seg); sm.add_child(col); sv.add_child(sm); sep.add_child(sv); v.add_child(sep)
-	var bl := TBBz.TLabel.new(TBKit.jbm(), 10.0, 0.0); bl.text = build_text; bl.add_theme_color_override("font_color", TBTokens.BZ_DIM2); bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; bl.refit()
+	var bl := TBBz.TLabel.new(TBKit.jbm(), 10.0, 0.0); bl.text = build_text; bl.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_DIM2)); bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; bl.refit()
 	var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_left", 12); bm.add_theme_constant_override("margin_right", 12); bm.add_theme_constant_override("margin_top", 2); bm.add_theme_constant_override("margin_bottom", 4)
 	bl.size_flags_horizontal = Control.SIZE_SHRINK_END; bm.add_child(bl); v.add_child(bm)
 	_plate.size = _plate.get_combined_minimum_size()

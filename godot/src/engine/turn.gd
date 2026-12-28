@@ -69,7 +69,7 @@ static func stab_parts(g: TBGame, n: int, weary: float, at_war: bool, stab_ceil:
 	for q in g.owned(n): dv += g.dev[q]
 	s_era += ADMIN_PER_DEV * float(dv)
 	var over: float = clampf((lands - s_era) / s_era, 0.0, 1.5) * STAB_OVEREXT
-	return {"ceil": float(stab_ceil), "weary": -weary * 0.5, "tax": -0.4 * maxf(0.0, tax - 40.0), "over": -over, "war": -6.0 if at_war else 0.0, "ruler": TBRulers.stab_add(g, n) * 8.0, "works": TBWorks.stab_add(g, n), "identity": TBLineage.stab_add(g, n), "inst": TBInstitutions.stab_add(g, n), "estates": TBEstates.stab_add(g, n)}
+	return {"ceil": float(stab_ceil), "weary": -weary * 0.5, "tax": -0.4 * maxf(0.0, tax - 40.0), "over": -over, "war": -6.0 if at_war else 0.0, "ruler": TBRulers.stab_add(g, n) * 8.0, "works": TBWorks.stab_add(g, n), "identity": TBLineage.stab_add(g, n), "path": TBPath.stab_add(g, n), "inst": TBInstitutions.stab_add(g, n), "estates": TBEstates.stab_add(g, n)}
 
 static func stab_target(g: TBGame, n: int, weary: float, at_war: bool, stab_ceil: int, lands: int) -> float:
 	var pt := stab_parts(g, n, weary, at_war, stab_ceil, lands)
@@ -220,7 +220,7 @@ static func _tick(g: TBGame) -> void:
 		var tax: int = g.budget[bud]; var goods: int = g.budget[bud + 1]; var res_pct: int = g.budget[bud + 2]; var inv_pct: int = g.budget[bud + 3]
 		var happy_target := clampf(50.0 + (goods - 20) * 0.6 - maxf(0.0, tax - 50) * 0.5 - (8.0 if at_war else 0.0) - weary * 0.15 + (TBRulers.happy_add(g, n)), 0.0, 100.0)
 		var invest_chance := inv_pct / 100.0 * 0.05 * (TBRulers.invest_mul(g, n))
-		g.research[n] += (D.tech_gain(_research_pop(g, float(inc["pop"])), res_pct) + inc["researchBonus"]) * (TBRulers.research_mul(g, n) * catchup(g, n) * ((TBWorks.research_mul(g, n) * TBLineage.research_mul(g, n) * TBInstitutions.research_mul(g, n) * TBEstates.research_mul(g, n))))
+		g.research[n] += (D.tech_gain(_research_pop(g, float(inc["pop"])), res_pct) + inc["researchBonus"]) * (TBRulers.research_mul(g, n) * catchup(g, n) * ((TBWorks.research_mul(g, n) * TBLineage.research_mul(g, n) * TBPath.research_mul(g, n) * TBInstitutions.research_mul(g, n) * TBEstates.research_mul(g, n))))
 		var need := _need(g, g.tech_level[n])
 		var era_before: int = g.era[n]
 		while g.research[n] >= need:
@@ -229,6 +229,7 @@ static func _tick(g: TBGame) -> void:
 			g.era[n] = mini(D.ERAS.size() - 1, int(floor(g.tech_level[n])))
 			need = _need(g, g.tech_level[n])
 		if g.era[n] > era_before and (g.human[n] != 0 or g.era[n] >= 3): g.log.append({"turn": g.turn, "kind": "era", "a": n, "k": g.era[n]})
+		TBPath.tick(g, n)
 		var dev_cap := clampi(int(floor(g.tech_level[n])) + 1, 1, 5)
 		var stab_ceil: int = reg["stabCeil"]
 		var rebel_chance: float = (reg["rebelChance"] + (REB_BASE)) * (TBRulers.rebel_mul(g, n))

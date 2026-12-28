@@ -68,11 +68,16 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 		S["era"] = id
 		for c in det.get_children(): c.queue_free()
 		var yl := K.num(TBNewGame.year_text(id), int(13.0 * u), TBTokens.c("smoke")); det.add_child(yl)
-		var nl := K.title(T.call("era_" + id), int(34.0 * u), TBTokens.c("brass_lt")); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.custom_minimum_size.x = 40
+		var nl := K.title(T.call("era_" + id), int(34.0 * u), TBTokens.c("brass_lt")); (nl as TBBz.TLabel).px = 40.0 * u; (nl as TBBz.TLabel).refit(); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.custom_minimum_size.x = 40
 		det.add_child(nl)
 		det.add_child(TBPanel.para(T.call("blurb_" + id), int(16.0 * u), TBTokens.c("cream")))
 		det.add_child(TBPanel.section(T.call("great_powers")))
 		TBNewGame.fill_settings(det, id, S, world, false)
+		if TBTokens.on_paper():                                          # high contrast light: this column lies on the night sky, not on paper, so its own words are light
+			for q in det.find_children("*", "Label", true, false):
+				var host: Node = q.get_parent()
+				while host != det and not (host is PanelContainer or host is BaseButton): host = host.get_parent()
+				if host == det and (q as Label).get_theme_color("font_color").get_luminance() < 0.4: (q as Label).add_theme_color_override("font_color", TBTokens.c("smoke"))
 		var sp := Control.new(); sp.custom_minimum_size = Vector2(0, 10.0 * u); det.add_child(sp)
 		orr.set_era(id, animate)
 		orr.set_rim(tint(id), animate)

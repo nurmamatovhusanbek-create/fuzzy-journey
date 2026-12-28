@@ -135,8 +135,8 @@ class Orrery extends Control:
 	func _draw_eras(c: Vector2, R: float, rs: float, a: float) -> void:
 		var f := TBKit.mono_b()
 		var fsz := TBKit.fs(11.0 * size.y / 720.0 * 0.9)
-		var nf := TBKit.tracked(TBKit.wordmark(), 2)
-		var nsz := TBKit.fs(8.5 * size.y / 720.0)
+		var nf := TBKit.titling(700)
+		var nsz := TBKit.fs(12.0 * size.y / 720.0)
 		var n := eras.size()
 		var top: float = top_f if top_f >= 0.0 else float(_era_index(cur_era))
 		for i in n:
@@ -156,7 +156,7 @@ class Orrery extends Control:
 			var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 			draw_string(f, lp0 - Vector2(tw * 0.5, -f.get_ascent(fs2) * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, TBTokens.with_a(col, a))
 			if interactive and (is_top or is_hov) and eras[i].size() > 2:
-				var nm: String = String(eras[i][2]).to_upper()
+				var nm: String = String(eras[i][2])
 				var nw: float = nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz).x
 				# the name goes on the outer side of the year (above it in the top half, below it in the bottom half) and is nudged outwards until it clears the ring: under the year it lay on the ring line
 				var base := Vector2(lp0.x - nw * 0.5, lp0.y + f.get_ascent(fs2) * 0.35 + (-nsz * 1.5 if d.y <= 0.0 else nsz * 1.9))
@@ -182,7 +182,7 @@ class CardBtn extends Button:
 		title = title_text; sub = sub_text; flag = flag_tex; glyph = glyph_name; u = scale_u
 		text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
-		custom_minimum_size = Vector2(270.0 * u, maxf(maxf(78.0 * u, 30.0 * u + float(TBKit.fs(16.0 * u) + TBKit.fs(13.5 * u)) * 1.35), float(TBKit.touch())))
+		custom_minimum_size = Vector2(270.0 * u, maxf(maxf(78.0 * u, 30.0 * u + float(TBKit.fs(23.0 * u) + TBKit.fs(13.5 * u)) * 1.2), float(TBKit.touch())))
 		if cb.is_valid(): pressed.connect(cb)
 		TBKit.a11y(self, title_text, "button", sub_text if a11y == "" else a11y)
 		mouse_entered.connect(_enter); focus_entered.connect(func(): chosen.emit(self)); button_down.connect(queue_redraw); button_up.connect(queue_redraw)
@@ -194,47 +194,37 @@ class CardBtn extends Button:
 		var w := size.x; var h := size.y
 		var hot: bool = is_hovered() or has_focus()
 		var down: bool = get_draw_mode() == BaseButton.DRAW_PRESSED
-		var cut: float = 12.0 * u
-		var pts := TBTitleParts.notch(w, h, cut, 0.5)
+		var ht: float = TBLife.follow(self, "hot", hot); var dn: float = TBLife.follow(self, "down", down, 0.05, 0.16)
+		var ci := get_canvas_item()
+		var pts := TBBz.scoop(0, 0, w, h, 11.0 * u)
+		var top: Color = TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, ht); var bot: Color = TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, ht)
 		var cols := PackedColorArray()
-		for p in pts:
-			var k: float = clampf(p.x / w * 0.7 + p.y / h * 0.3, 0.0, 1.0)
-			var left: Color = TBTokens.BZ_BTN_FILL_HOT if hot else TBTokens.BZ_BTN_FILL
-			var right: Color = TBTokens.BZ_PLATE_BOT
-			cols.append(left.lerp(right, k) if not down else TBTokens.BZ_TUNER.lerp(TBTokens.BZ_SHADOW, k))
-		draw_polygon(pts, cols)
-		if hot and not down:                                               # a brass wash from the left edge
-			var wash := PackedColorArray([TBTokens.with_a(TBTokens.BZ_HI, 0.10), TBTokens.with_a(TBTokens.BZ_HI, 0.0), TBTokens.with_a(TBTokens.BZ_HI, 0.0), TBTokens.with_a(TBTokens.BZ_HI, 0.0), TBTokens.with_a(TBTokens.BZ_HI, 0.04), TBTokens.with_a(TBTokens.BZ_HI, 0.10)])
-			draw_polygon(pts, wash)
-		var line: Color = TBTokens.BZ_HI if hot else TBTokens.BZ_LO
-		var closed := pts.duplicate(); closed.append(pts[0])
-		draw_polyline(closed, line, 1.2, true)
-		if down: draw_rect(Rect2(cut, 1.0, w - cut * 2.0, 3.0 * u), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.6))
-		var oy: float = 1.0 if down else 0.0
-		var cx: float = 16.0 * u + 22.0 * u
-		var cy: float = h * 0.5 + oy
-		if flag != null:
-			TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 46.0 * u)
-		else:
-			draw_circle(Vector2(cx, cy), 22.0 * u, TBTokens.BZ_FACE)
-			draw_arc(Vector2(cx, cy), 22.0 * u, 0.0, TAU, 48, TBTokens.BZ_LO, 1.0, true)
-			TBGlyph.draw(self, glyph if glyph != "" else "globe", Vector2(cx, cy), 20.0 * u, TBTokens.c("brass_lt"))
-		var tx: float = cx + 22.0 * u + 14.0 * u
+		for p in pts: cols.append(TBTokens.with_a(top.lerp(bot, clampf(p.y / h, 0.0, 1.0)).lerp(TBTokens.BZ_PLATE_BOT, clampf(p.x / w, 0.0, 1.0) * (0.75 - 0.45 * ht)).darkened(0.18 * dn), 0.96))
+		TBBz.poly(ci, TBBz.scoop(0, 4.0 * u, w, h + 5.0 * u, 11.0 * u), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45 * (1.0 - dn)))
+		TBBz.poly_g(ci, pts, cols)
+		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, 11.0 * u, 0.5), TBTokens.BZ_LO.lerp(TBTokens.BZ_HI, 0.35 + 0.65 * ht), 1.5)
+		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, 11.0 * u, 4.5 * u), TBTokens.with_a(TBTokens.BZ_HI, 0.16 + 0.24 * ht), 1.0)
+		var cy: float = h * 0.5 + dn
+		var cx: float = 16.0 * u + 26.0 * u
+		var md: float = 54.0 * u * (1.0 + 0.04 * ht)
+		if flag != null: TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), md)
+		else: TBBz.icon_medal(self, glyph if glyph != "" else "globe", Vector2(cx, cy), md, ht)
+		var tx: float = cx + 27.0 * u + 14.0 * u
 		var maxw: float = w - tx - 38.0 * u
-		var f := TBKit.tracked(TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.wordmark(), 3)
-		var fsz := TBTitleParts.fit(f, title, TBKit.fs(16.0 * u), maxw)
-		var ink: Color = TBTokens.c("brass_lt") if (down or hot) else TBTokens.c("cream")
+		var f := TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.titling(800)
+		var fsz := TBTitleParts.fit(f, title, TBKit.fs(23.0 * u), maxw)
+		var ink: Color = TBTokens.c("cream").lerp(TBTokens.c("brass_lt"), ht)
 		var two := sub != ""
-		var ty: float = cy - (7.0 * u if two else 0.0) + f.get_ascent(fsz) * 0.5 - 2.0
+		var ty: float = cy - (9.0 * u if two else 0.0) + (f.get_ascent(fsz) - f.get_descent(fsz)) * 0.5
 		draw_string(f, Vector2(tx, roundf(ty)), title, HORIZONTAL_ALIGNMENT_LEFT, maxw, fsz, ink, TextServer.JUSTIFICATION_NONE)
 		if two:
 			var sf := TBKit.body_i()
 			var ssz := TBTitleParts.fit(sf, sub, TBKit.fs(13.5 * u), maxw)
-			draw_string(sf, Vector2(tx, roundf(cy + 14.0 * u + sf.get_ascent(ssz) * 0.5 - 4.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, maxw, ssz, TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
-		# chevron
-		var chx: float = w - 22.0 * u
-		var s: float = 5.0 * u
-		draw_polyline(PackedVector2Array([Vector2(chx - s * 0.5, cy - s), Vector2(chx + s * 0.5, cy), Vector2(chx - s * 0.5, cy + s)]), TBTokens.c("brass_lt"), 1.8, true)
+			draw_string(sf, Vector2(tx, roundf(cy + 14.0 * u + (sf.get_ascent(ssz) - sf.get_descent(ssz)) * 0.5)), sub, HORIZONTAL_ALIGNMENT_LEFT, maxw, ssz, TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.6 * ht), TextServer.JUSTIFICATION_NONE)
+		# the arrow head steps forward under the pointer
+		var chx: float = w - (24.0 - 5.0 * ht) * u
+		var s: float = 5.5 * u
+		draw_polyline(PackedVector2Array([Vector2(chx - s * 0.5, cy - s), Vector2(chx + s * 0.5, cy), Vector2(chx - s * 0.5, cy + s)]), TBTokens.c("brass_lt"), 2.0, true)
 
 # ================================================================================================================================ the quiet rows
 ## A row: brass diamond, caps text, a hairline below. Disabled rows are dimmed (and say why in the tooltip).
@@ -262,27 +252,29 @@ class RowBtn extends Button:
 		var hot: bool = (is_hovered() or has_focus()) and not disabled
 		var down: bool = get_draw_mode() == BaseButton.DRAW_PRESSED and not disabled
 		var dim: float = 0.45 if disabled else 1.0
-		draw_line(Vector2(0, h - 0.5), Vector2(w, h - 0.5), TBTokens.with_a(TBTokens.BZ_LO if hot else TBTokens.BZ_ROW_LINE, dim), 1.0)
+		var ht: float = TBLife.follow(self, "hot", hot)
+		if ht > 0.0:                                                                    # a wash of light from the left, under the words
+			draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht)]))
+		draw_polygon(PackedVector2Array([Vector2(0, h - 1.0), Vector2(w, h - 1.0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim)]))
 		var cy: float = h * 0.5 + (1.0 if down else 0.0)
-		var dx: float = 12.0 * u
-		var s: float = 3.4 * u
+		var dx: float = 14.0 * u
+		var s: float = (3.6 + 2.2 * ht) * u
 		var dia := PackedVector2Array([Vector2(dx, cy - s), Vector2(dx + s, cy), Vector2(dx, cy + s), Vector2(dx - s, cy)])
-		if hot: draw_circle(Vector2(dx, cy), s * 2.2, TBTokens.with_a(TBTokens.BZ_HI, 0.16))
-		draw_colored_polygon(dia, TBTokens.with_a(TBTokens.BZ_HI if hot else TBTokens.BZ_LO, dim))
-		var f := TBKit.tracked(TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.wordmark(), 3)
+		draw_colored_polygon(dia, TBTokens.with_a(TBTokens.BZ_LO.lerp(TBTokens.BZ_HI, ht), dim))
+		var f := TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.titling(700)
 		var tf := TBKit.tracked(TBKit.alegreya(700), 0.5)
-		var tsz := TBKit.fs(9.5 * u)                                                    # the tag is read at a glance: big enough to say "coming soon"
+		var tsz := TBKit.fs(11.0 * u)                                                    # the tag is read at a glance: big enough to say "coming soon"
 		var tag_tw: float = tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tsz).x if tag != "" else 0.0
 		var tag_w: float = tag_tw + 16.0 * u if tag != "" else 0.0
-		var fsz := TBTitleParts.fit(f, title, TBKit.fs(13.5 * u), w - dx - 30.0 * u - 22.0 * u - (tag_w + 2.0 * u if tag != "" else 0.0))
-		var ink: Color = TBTokens.c("brass_lt") if down else (TBTokens.c("cream") if hot else TBTokens.c("smoke"))
-		draw_string(f, Vector2(dx + 22.0 * u, roundf(cy + f.get_ascent(fsz) * 0.5 - 2.0)), title, HORIZONTAL_ALIGNMENT_LEFT, w - dx - 30.0 * u, fsz, TBTokens.with_a(ink, dim), TextServer.JUSTIFICATION_NONE)
+		var fsz := TBTitleParts.fit(f, title, TBKit.fs(18.5 * u), w - dx - 30.0 * u - 22.0 * u - (tag_w + 2.0 * u if tag != "" else 0.0))
+		var ink: Color = TBTokens.c("brass_lt") if down else TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.35 + 0.65 * ht)
+		draw_string(f, Vector2(dx + (20.0 + 5.0 * ht) * u, roundf(cy + (f.get_ascent(fsz) - f.get_descent(fsz)) * 0.5)), title, HORIZONTAL_ALIGNMENT_LEFT, w - dx - 30.0 * u, fsz, TBTokens.with_a(ink, dim), TextServer.JUSTIFICATION_NONE)
 		if tag != "":
 			var th: float = tsz + 11.0 * u
 			var tr := Rect2(w - 8.0 * u - tag_w, cy - th * 0.5, tag_w, th)
 			var tcol: Color = TBTokens.with_a(TBTokens.BZ_HI if hot else TBTokens.BZ_LO, 0.9)
-			draw_rect(tr, TBTokens.with_a(TBTokens.BZ_LO, 0.10), true)
-			draw_rect(tr, tcol, false, 1.0)
+			var slip := TBBz.scoop(tr.position.x, tr.position.y, tr.end.x, tr.end.y, 4.0 * u, 0.5)
+			TBBz.poly(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_LO, 0.14)); TBBz.outline(get_canvas_item(), slip, tcol, 1.0)
 			draw_string(tf, Vector2(roundf(tr.position.x + (tag_w - tag_tw) * 0.5), roundf(cy + tf.get_ascent(tsz) * 0.5 - 1.0)), tag, HORIZONTAL_ALIGNMENT_LEFT, tag_tw + 2.0, tsz, tcol, TextServer.JUSTIFICATION_NONE)
 
 # ================================================================================================================================ the one selection bracket
@@ -311,17 +303,13 @@ class SelFrame extends Control:
 		_boost = 1.0
 	func _draw() -> void:
 		if not _has: return
-		var arm: float = 12.0 * u
 		var r := rect.grow(-_boost * 3.0 * u)
-		var col := TBTokens.BZ_HI
-		for pass_i in 2:
-			var cc: Color = TBTokens.with_a(col, 0.20 + 0.3 * _boost) if pass_i == 0 else col
-			var wd: float = 5.0 if pass_i == 0 else 1.5
-			var x0 := r.position.x; var y0 := r.position.y; var x1 := r.end.x; var y1 := r.end.y
-			draw_polyline(PackedVector2Array([Vector2(x0, y0 + arm), Vector2(x0, y0), Vector2(x0 + arm, y0)]), cc, wd)
-			draw_polyline(PackedVector2Array([Vector2(x1 - arm, y0), Vector2(x1, y0), Vector2(x1, y0 + arm)]), cc, wd)
-			draw_polyline(PackedVector2Array([Vector2(x0, y1 - arm), Vector2(x0, y1), Vector2(x0 + arm, y1)]), cc, wd)
-			draw_polyline(PackedVector2Array([Vector2(x1 - arm, y1), Vector2(x1, y1), Vector2(x1, y1 - arm)]), cc, wd)
+		var ci := get_canvas_item()
+		for q in 3: TBBz.outline(ci, TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, 12.0 * u, -float(q) * 1.5 * u), TBTokens.with_a(TBTokens.BZ_HI, (0.22 + 0.3 * _boost) / float(q + 1)), 2.0)
+		TBBz.outline(ci, TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, 12.0 * u), TBTokens.with_a(TBTokens.BZ_HI, 0.9), 1.2)
+		for c in [Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y)]:                   # a lozenge of brass at either end holds the frame
+			var z: float = 4.0 * u
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -z), c + Vector2(z, 0), c + Vector2(0, z), c + Vector2(-z, 0)]), TBTokens.BZ_HI)
 
 # ================================================================================================================================ the campaign card (right side)
 class Campaign extends Control:
@@ -338,27 +326,22 @@ class Campaign extends Control:
 		custom_minimum_size = Vector2(268.0 * u, 140.0 * u)
 	func _draw() -> void:
 		var w := size.x; var cap_h: float = 22.0 * u
-		var cf := TBKit.tracked(TBKit.wordmark(), 2)
-		var csz := TBKit.fs(10.5 * u)
-		TBMenuParts.glow_text(self, cf, Vector2(0, roundf(cap_h * 0.7)), caption.to_upper(), w, TBTitleParts.fit(cf, caption.to_upper(), csz, w), TBTokens.c("smoke"))
+		var cf := TBKit.alegreya(700)
+		var csz := TBKit.fs(13.5 * u)
+		TBMenuParts.glow_text(self, cf, Vector2(0, roundf(cap_h * 0.62)), caption, w, TBTitleParts.fit(cf, caption, csz, w), TBTokens.c("smoke"))
 		var y0: float = cap_h
 		var h: float = size.y - cap_h
-		var pts := TBTitleParts.notch(w, h, 10.0 * u, 0.5)
-		for i in pts.size(): pts[i] += Vector2(0, y0)
-		var cols := PackedColorArray()
-		for p in pts: cols.append(TBTokens.BZ_BTN_FILL.lerp(TBTokens.BZ_PLATE_BOT, clampf(p.x / w * 0.8, 0.0, 1.0)))
-		draw_polygon(pts, cols)
-		var closed := pts.duplicate(); closed.append(pts[0])
-		draw_polyline(closed, TBTokens.BZ_LO, 1.0, true)
-		var cx: float = 18.0 * u + 24.0 * u
+		if TBTokens.is_hc(): TBBz.bar_plate(get_canvas_item(), Rect2(0, y0, w, h), 10.0 * u)
+		else: TBBz.draw_plate(get_canvas_item(), Rect2(0, y0, w, h), 10.0 * u, true)
+		var cx: float = 18.0 * u + 26.0 * u
 		var cy: float = y0 + h * 0.5
-		if flag != null: TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 52.0 * u)
-		var tx: float = cx + 24.0 * u + 14.0 * u
+		if flag != null: TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 60.0 * u)
+		var tx: float = cx + 26.0 * u + 16.0 * u
 		var maxw: float = w - tx - 10.0 * u
-		var hf := TBKit.tracked(TBKit.wordmark(), 2)
-		draw_string(hf, Vector2(tx, roundf(y0 + 24.0 * u)), head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(hf, head.to_upper(), TBKit.fs(10.0 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
-		var nf := TBKit.wordmark()
-		draw_string(nf, Vector2(tx, roundf(y0 + 50.0 * u)), nation, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(nf, nation, TBKit.fs(22.0 * u), maxw), TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
+		var hf := TBKit.alegreya(700)
+		draw_string(hf, Vector2(tx, roundf(y0 + 25.0 * u)), head, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(hf, head, TBKit.fs(12.5 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
+		var nf := TBKit.titling(800)
+		draw_string(nf, Vector2(tx, roundf(y0 + 50.0 * u)), nation, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(nf, nation, TBKit.fs(25.0 * u), maxw), TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
 		var sf := TBKit.body_i()
 		draw_string(sf, Vector2(tx, roundf(y0 + 70.0 * u)), line1, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line1, TBKit.fs(12.5 * u), maxw), TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
 		draw_string(sf, Vector2(tx, roundf(y0 + 88.0 * u)), line2, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line2, TBKit.fs(12.5 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)

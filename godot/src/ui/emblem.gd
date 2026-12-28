@@ -13,7 +13,7 @@ static var PAL: Dictionary = TBTokens.ICON_PAL
 
 ## emblem id -> meaning colour
 static var KIND: Dictionary = {
-	"treasury": "b", "coin": "b", "tax": "b", "invest": "b", "trade": "b", "decrees": "b", "council": "b", "annals": "b", "goals": "b", "market": "b", "port": "b", "workshop": "b", "build": "b", "develop": "b",
+	"treasury": "b", "coin": "b", "tax": "b", "invest": "b", "trade": "b", "decrees": "b", "council": "b", "annals": "b", "path": "b", "goals": "b", "market": "b", "port": "b", "workshop": "b", "build": "b", "develop": "b",
 	"crown": "b", "star": "b", "settings": "b", "general": "b", "terms": "b", "hire": "b", "lamp": "b", "clock": "b", "supply": "b", "farm": "b", "settle": "b", "colonize": "b",
 	"people": "g", "happy": "g", "peace": "g", "heart": "g",
 	"host": "r", "wars": "r", "attack": "r", "fortress": "r", "fortify": "r", "recruit": "r", "spread": "r", "muster": "r", "watchtower": "r", "armory": "r", "supplycamp": "r", "skull": "r", "warning": "r",
@@ -24,7 +24,7 @@ static var KIND: Dictionary = {
 ## every name the game's icon calls use (the old set's names, aliases, verbs) -> emblem id
 static var ALIAS: Dictionary = {
 	"b_farm": "farm", "b_watchtower": "watchtower", "b_workshop": "workshop", "b_supplycamp": "supplycamp", "b_library": "library", "b_armory": "armory", "b_market": "market", "b_port": "port", "b_fortress": "fortress",
-	"nations": "nations", "globe": "nations", "treasury": "treasury", "coins": "treasury", "decrees": "decrees", "scroll": "decrees", "scroll2": "decrees", "council": "council", "annals": "annals", "book": "annals",
+	"nations": "nations", "globe": "nations", "treasury": "treasury", "coins": "treasury", "decrees": "decrees", "scroll": "decrees", "scroll2": "decrees", "council": "council", "annals": "annals", "book": "annals", "path": "path",
 	"quill": "lamp", "goals": "goals", "trophy": "goals", "army": "host", "host": "host", "manpower": "host", "people": "people", "men": "people", "population": "people", "envoys": "envoys", "envoy": "envoys", "diplomacy": "envoys",
 	"gold": "coin", "coin": "coin", "gold_coin": "coin", "move": "move", "recruit": "recruit", "build": "build", "hammer": "build", "fortify": "fortify", "shield": "fortify", "attack": "attack", "sword": "attack",
 	"pact": "pact", "link": "pact", "trade": "trade", "spy": "spy", "eye": "spy", "war": "wars", "wars": "wars", "swords": "wars", "swords2": "wars", "settings": "settings", "gear": "settings", "save": "save", "load": "load",
@@ -47,6 +47,9 @@ static func exists(id: String) -> bool: return KIND.has(id)
 static func id_of(name: String) -> String:
 	var id: String = String(ALIAS.get(name, ""))
 	return id if KIND.has(id) else ""
+
+## the enamel of an icon's domain ([deep, body, light], TBTokens.ENAMEL); "ink" for controls and anything without a domain
+static func enamel(name: String) -> Array: return TBTokens.enamel(String(TBTokens.ENAMEL_OF.get(id_of(name), "ink")))
 
 static func _texture(id: String, px: float) -> Texture2D:
 	var want := int(ceilf(px))

@@ -13,6 +13,7 @@ signal host_pressed
 signal decisions_pressed
 signal chronicle_pressed
 signal advisor_pressed
+signal path_pressed
 signal budget_pressed
 signal save_pressed
 signal settings_pressed
@@ -42,9 +43,9 @@ const MM_R_PHONE := 48.0                      # the minimap's bezel radius (layo
 ## id, glyph, label key, hotkey hint (the first 4 are the rail, the rest sit behind "More")
 const SCREENS := [
 	["nations", "globe", "dk_nations", "F1"], ["budget", "coins", "dk_budget", "F2"], ["decisions", "scales", "dk_decisions", "F3"], ["advisor", "lamp", "dk_advisor", "F4"],
-	["chronicle", "book", "dk_chronicle", "F5"], ["goals", "trophy", "dk_goals", "F6"], ["outliner", "pin", "dk_outliner", "F7"], ["host", "host", "dk_host", "F8"], ["save", "save", "dk_save", ""], ["settings", "gear", "dk_settings", ""],
+	["path", "path", "dk_path", "H"], ["chronicle", "book", "dk_chronicle", "F5"], ["goals", "trophy", "dk_goals", "F6"], ["outliner", "pin", "dk_outliner", "F7"], ["host", "host", "dk_host", "F8"], ["save", "save", "dk_save", ""], ["settings", "gear", "dk_settings", ""],
 ]
-const PRIMARY := 6
+const PRIMARY := 7
 const LENS_PINNED := ["political", "diplomatic", "routes", "economic", "military", "wars", "stability", "population", "buildings", "governments", "terrain"]   # every lens sits on the tuner below the map (Alt+1..9 order); the phone keeps four and the "more" pop-up
 const LENS_PHONE := ["political", "diplomatic", "military", "terrain"]
 
@@ -65,6 +66,8 @@ var _rail: P.Surface                          # the 64 px rail card (landscape)
 var _bottom: P.Surface                        # the phone tab bar
 var _nat: P.NationChip                        # crest
 var _date: P.DateText
+var _hero: P.HeroPlate                        # the strips under the top row: the nation and its figures, the calendar and the gear
+var _hero_r: P.HeroPlate
 var _chips: Dictionary = {}
 var _suffix: Dictionary = {}
 var _war: P.Chip
@@ -123,7 +126,7 @@ class TopShade extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE; set_anchors_preset(Control.PRESET_FULL_RECT)
 	func _draw() -> void:
 		var d: float = minf(DEPTH * TBKit.text_scale, size.y * 0.3)
-		var steps: Array = [[0.0, 0.66], [0.5, 0.58], [0.76, 0.34], [1.0, 0.0]]
+		var steps: Array = [[0.0, 0.50], [0.45, 0.36], [0.76, 0.14], [1.0, 0.0]]
 		for i in steps.size() - 1:
 			var y0: float = d * float(steps[i][0]); var y1: float = d * float(steps[i + 1][0])
 			var c0 := Color(TBTokens.BZ_WELL, float(steps[i][1])); var c1 := Color(TBTokens.BZ_WELL, float(steps[i + 1][1]))
@@ -137,9 +140,10 @@ func build() -> void:
 	_chips.clear(); _suffix.clear(); _dock.clear()
 	_pop = null; _catcher = null; _tip = null; _preview = null; _active = ""
 	_shade = TopShade.new(); add_child(_shade)
+	_hero = P.HeroPlate.new(); add_child(_hero); _hero_r = P.HeroPlate.new(); add_child(_hero_r)
 	_nat = P.NationChip.new(); _nat.set_a11y(T.call("tk_realm")); _wire(_nat, _tip_nation); _nat.pressed.connect(_open_realm); add_child(_nat)
 	_date = P.DateText.new(); add_child(_date)
-	for spec in [["gold", "coin", "gold"], ["man", "men", "manpower"], ["mp", "arrowhead", "mp"], ["dp", "dove", "dp"]]:
+	for spec in [["gold", "coin", "gold"], ["man", "men", "manpower"], ["mp", "host", "mp"], ["dp", "envoys", "dp"]]:
 		var c := P.Chip.new(); c.glyph = spec[1]; c.set_a11y(T.call("hud_cap_" + String(spec[0])))
 		c.caption = T.call("hud_cap_" + String(spec[0]))
 		if spec[0] == "gold": c.glyph_col = TBBezel.BRASS; c.delta_tone = 1                # Treasury: brass arc, the figure under it green / red
@@ -272,7 +276,7 @@ func _flow_chips(x0: float, x1: float, top: float, gap_c: float, compact: bool) 
 		var cc: P.Chip = _chips[k2]; cc.compact = compact; cc.tight = false; cc.delta_on = true
 	for k3 in [_war, _inf, _more_chip]:
 		var c3: P.Chip = k3; c3.compact = compact; c3.tight = false; c3.delta_on = false
-	var more_w: float = 56.0 if compact else 84.0
+	var more_w: float = 56.0 if compact else 110.0
 	var more_needed: bool = false
 	while true:
 		var tot: float = 0.0
@@ -283,8 +287,10 @@ func _flow_chips(x0: float, x1: float, top: float, gap_c: float, compact: bool) 
 	if g != null and _vp.x >= 1100.0: _refresh_spark()
 	var cx: float = x0
 	var bottom: float = top
+	_shown_chips = []
 	for k in shown:
 		var c: P.Chip = _chip_for(k)
+		_shown_chips.append(c)
 		c.size = Vector2(c.desired_w(), c.desired_h()); c.position = Vector2(cx, top); c.visible = true
 		bottom = maxf(bottom, top + c.size.y)
 		cx += c.size.x + gap_c
@@ -297,9 +303,12 @@ func _flow_chips(x0: float, x1: float, top: float, gap_c: float, compact: bool) 
 		_more_chip.caption = ""; _more_chip.has_delta = false; _more_chip.frac = -1.0
 		_more_chip.set_num(float(dropped.size()), func(v: float) -> String: return "+%d" % int(v))
 		_more_chip.size = Vector2(_more_chip.desired_w(), _more_chip.desired_h()); _more_chip.position = Vector2(cx, top)
-		_chips_right = cx + _more_chip.size.x
+		_chips_right = cx + _more_chip.size.x; _shown_chips.append(_more_chip)
 	return bottom
 
+var _shown_chips: Array = []
+## the nation's own colour on the map: the sash of the hero line
+func _nat_color() -> Color: return Color.hex((int(map_view.lenses.nat_rgb[g.human_id] if (map_view != null and map_view.lenses != null and g.human_id < map_view.lenses.nat_rgb.size()) else g.color[g.human_id]) << 8) | 0xFF) if g != null and g.human_id > 0 else Color.TRANSPARENT
 var _chips_right: float = 0.0                 # the right edge of the last gauge on the top row (a phone's notices start after it)
 
 func _layout_demo(vp: Vector2) -> void:
@@ -311,18 +320,31 @@ func _layout_demo(vp: Vector2) -> void:
 	_nat.compact = ph; _nat.show_name = not ph
 	_nat.max_name_w = clampf(vp.x * 0.22, 200.0, 440.0)                       # a long name breaks onto a second line instead of running under the gauges
 	_nat.size = Vector2(_nat.desired_w(), 2.0 * med + 8.0); _nat.position = Vector2(axis - med - 4.0, m - 4.0); _nat.visible = true
-	var gear: float = 40.0 if ph else 54.0
-	_menu_btn.framed = true; _menu_btn.ticks_n = 24; _menu_btn.icon_px = 18.0 if ph else 22.0
-	_menu_btn.size = Vector2(gear, gear); _menu_btn.position = Vector2(vp.x - m - (54.0 if ph else 100.0) - gear, m + med - (20.0 if ph else 27.0)); _menu_btn.visible = true
-	_menu_btn.sq = gear
+	var gear: float = 40.0 if ph else 46.0
+	var strip_h: float = 0.0 if ph else (_chips["gold"] as P.Chip).desired_h()
+	_menu_btn.framed = true; _menu_btn.ticks_n = 0; _menu_btn.icon_px = 20.0 if ph else 24.0
+	_menu_btn.size = Vector2(gear, gear); _menu_btn.visible = true; _menu_btn.sq = gear
 	_date.compact = ph; _date.visible = true
-	_date.size = Vector2(_date.medal(), _date.medal()); _date.position = Vector2(vp.x - m - _date.medal(), m + med - (23.0 if ph else 42.0))
-	var gsz: float = L["gsz"]
-	var gap_c: float = 6.0 if ph else 20.0
-	var x0: float = axis + med + (14.0 if ph else 200.0)
-	if not ph: x0 = maxf(x0, _nat.position.x + _nat.size.x + 24.0)           # the gauges start where the name ends
-	var x1: float = _menu_btn.position.x - 12.0
-	var chips_bottom: float = _flow_chips(x0, x1, m + med - gsz * 0.5, gap_c, ph)
+	var hy: float = m + med - strip_h * 0.5
+	if ph:
+		_date.size = Vector2(_date.medal(), _date.medal()); _date.position = Vector2(vp.x - m - _date.medal(), m + med - 23.0)
+		_menu_btn.position = Vector2(vp.x - m - 54.0 - gear, m + med - 20.0)
+	else:
+		_date.size = Vector2(_date.desired_w(), strip_h); _date.position = Vector2(vp.x - m - 18.0 - _date.size.x, hy)
+		_menu_btn.position = Vector2(_date.position.x - 14.0 - gear, m + med - gear * 0.5)
+		_hero_r.position = Vector2(_menu_btn.position.x - 12.0, hy); _hero_r.size = Vector2(vp.x - m - _hero_r.position.x, strip_h)
+		_hero_r.set_look(Color.TRANSPARENT, 0.0, PackedFloat32Array([gear + 18.0]))
+	_hero.visible = not ph; _hero_r.visible = not ph
+	var gap_c: float = 8.0 if ph else 10.0
+	var x0: float = axis + med + 14.0
+	if not ph: x0 = _nat.position.x + _nat.size.x + 26.0                     # the figures start where the name ends
+	var x1: float = _menu_btn.position.x - (12.0 if ph else 30.0)
+	var chips_bottom: float = _flow_chips(x0, x1, (m + med - (_chips["gold"] as P.Chip).desired_h() * 0.5), gap_c, ph)
+	if not ph:
+		_hero.position = Vector2(axis - 6.0, hy); _hero.size = Vector2(_chips_right + 8.0 - _hero.position.x, strip_h)
+		var sp := PackedFloat32Array()
+		for k in _shown_chips: sp.append((k as Control).position.x - _hero.position.x - gap_c * 0.5 - 1.0)
+		_hero.set_look(_nat_color(), x0 - _hero.position.x + 40.0, sp)
 	_ribbon_h = maxf(m + 2.0 * med + 4.0, chips_bottom)
 	# ---- rail (the six screens on a shallow arc, ruler beside it)
 	var D: float = L["railD"]; var st: float = L["railStep"]
@@ -336,7 +358,7 @@ func _layout_demo(vp: Vector2) -> void:
 	while true:
 		if float(cnt - 1) * step + D <= avail: break
 		var sq: float = (avail - D) / float(cnt - 1)
-		if sq >= D + 12.0: step = sq; break
+		if sq >= D + 6.0: step = sq; break
 		if cnt <= 3: step = D + 12.0; break
 		cnt -= 1
 	st = step
@@ -353,7 +375,7 @@ func _layout_demo(vp: Vector2) -> void:
 	for i in cnt:
 		var b3: P.IconBtn = _dock[i] if i < _rail_n else _dock_more
 		b3.visible = true; b3.edge = 0; b3.framed = false; b3.compact = ph; b3.dia = D
-		b3.icon_px = 20.0 if ph else 24.0; b3.show_label = not ph
+		b3.icon_px = 20.0 if ph else 26.0; b3.show_label = not ph
 		b3.size = Vector2(b3.row_w(), D)
 		b3.position = Vector2(bx + (0.0 if ph else P.Surface.arc_dx(float(i) * st + D * 0.5, tot_h, L["ar"])), y0 + float(i) * st)
 	# ---- bottom left: the round mini-globe and its zoom buttons (desktop), zoom beside End Turn (phone)
@@ -381,7 +403,7 @@ func _layout_demo(vp: Vector2) -> void:
 	_zout.position = _zin.position + Vector2(0, 42.0)
 	_mm_btn.visible = false
 	# ---- lens tuner (bottom centre)
-	var th_: float = 38.0 if ph else 50.0
+	var th_: float = 40.0 if ph else 58.0
 	_set_tuner_items(ph)
 	var tw_: float = L["tunW"] if ph else clampf(float(_mode.items.size()) * 100.0 + 28.0, 380.0, maxf(380.0, vp.x - 600.0))
 	_mode.compact = ph
@@ -460,6 +482,7 @@ func _layout_portrait(vp: Vector2) -> void:
 	var all: Array = _dock + [_dock_more]
 	for b in all: (b as Control).visible = false
 	var bh: float = 56.0
+	_hero.visible = false; _hero_r.visible = false
 	_bottom.position = Vector2(0, vp.y - bh); _bottom.size = Vector2(vp.x, bh)
 	var cell: float = vp.x / 5.0
 	for i in 4:
@@ -521,7 +544,7 @@ func _on_view_changed() -> void:
 func drawer_rect() -> Rect2: return _drawer
 ## where the controls a tutorial step talks about are, as global rects: 1 the resource gauges and the dock, 4 Budget, 5 Nations, 6 Decrees, 7 the Council, Annals and Goals buttons
 func tutorial_targets(step: int) -> Array:
-	var want: Array = {1: ["chips", "nations", "budget", "decisions", "advisor", "chronicle", "goals"], 4: ["budget"], 5: ["nations"], 6: ["decisions"], 7: ["advisor", "chronicle", "goals"]}.get(step, [])
+	var want: Array = {1: ["chips", "nations", "budget", "decisions", "advisor", "path", "chronicle", "goals"], 4: ["budget"], 5: ["nations"], 6: ["decisions"], 7: ["advisor", "path", "chronicle", "goals"]}.get(step, [])
 	var out: Array = []
 	for k in want:
 		if String(k) == "chips":
@@ -703,6 +726,8 @@ func refresh() -> void:
 	for a in al: if int(a["sev"]) == 2: crit += 1
 	var adv: P.IconBtn = _dock[3]
 	adv.badge = al.size(); adv.badge_crit = crit > 0; adv.queue_redraw()
+	var pth: P.IconBtn = _dock[4]                                                            # a mark on History while no step is under way and one could begin
+	pth.badge = 1 if TBPathView.idle(g, n) else 0; pth.badge_crit = false; pth.queue_redraw()
 	_seal.attention = crit
 	if _minimap != null and map_view != null:
 		if _minimap.g != g or _minimap.map != map_view:
@@ -1029,6 +1054,7 @@ func _screen(id: String) -> void:
 		"budget": budget_pressed.emit()
 		"decisions": decisions_pressed.emit()
 		"advisor": advisor_pressed.emit()
+		"path": path_pressed.emit()
 		"chronicle": chronicle_pressed.emit()
 		"goals": goals_pressed.emit()
 		"outliner": outliner_pressed.emit()
@@ -1133,6 +1159,7 @@ func _open_menu(anchor: Control, only_more: bool) -> void:
 		var r := RowBtn.new(); r.glyph = sc[1]; r.label = T.call(sc[2]); r.hint = sc[3]; r.custom_minimum_size = Vector2(rw, P.touch()); r.set_a11y(r.label)
 		var sid: String = sc[0]
 		r.pressed.connect(func(): _close_pop(); _screen(sid))
+		if sid == "path": r.badge = (_dock[4] as P.IconBtn).badge
 		if sid == "advisor": r.badge = (_dock[3] as P.IconBtn).badge
 		v.add_child(r)
 	if only_more and _prof == Prof.PORTRAIT:
@@ -1369,6 +1396,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 					KEY_B: _screen("budget"); handled = true
 					KEY_D: _screen("decisions"); handled = true
 					KEY_Y: _screen("chronicle"); handled = true
+					KEY_H: _screen("path"); handled = true
 	if handled: get_viewport().set_input_as_handled()
 
 # ================================================================== battle preview (kept API; restyled)

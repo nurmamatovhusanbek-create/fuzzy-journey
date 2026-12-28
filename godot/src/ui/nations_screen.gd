@@ -163,10 +163,7 @@ class NationRow extends Button:
 		if TBTokens.is_hc():
 			if selected: draw_rect(Rect2(0, 0, w, h), TBTokens.c("paper_2")); draw_rect(Rect2(0, 0, 4, h), TBTokens.c("ink_0"))
 			elif _hover: draw_rect(Rect2(0, 0, w, h), TBTokens.c("paper_hover"))
-		elif selected:
-			TBBz.poly(ci, TBBzParts.rrect(0, 0, w, h, 3.0), TBTokens.BZ_ROW_ON); draw_rect(Rect2(0, 0, 3, h), TBTokens.c("brass"))
-		elif _hover or has_focus():
-			TBBz.poly(ci, TBBzParts.rrect(0, 0, w, h, 3.0), TBTokens.BZ_ROW_HOT)
+		else: TBBz.row_light(ci, w, h, TBLife.follow(self, "hot", _hover or has_focus()), TBLife.follow(self, "on", selected, 0.16, 0.2))
 		var cy: float = h * 0.5
 		var rc := Vector2(10.0 + 23.0, cy)
 		var k: float = 46.0 / 52.0
@@ -181,28 +178,28 @@ class NationRow extends Button:
 		# the text block: name (Cinzel 700 12.5, tracked .09em), the relation line (Alegreya italic 14), the army figure at the right
 		var x0: float = 10.0 + 46.0 + 14.0
 		var fn: Font = TBKit.cinzel(700); var fi: Font = TBKit.alegreya(400, true); var fb: Font = TBKit.alegreya(700)
-		var nsz := 12.5; var isz := 14.0
-		var fcap: Font = TBKit.cinzel(700)
-		var fw: float = TBBz.tw(fb, figure, 16.0)
-		var cw: float = TBBz.tw(fcap, cap_text.to_upper(), 8.5, 8.5 * 0.2)
+		var nsz := 17.0; var isz := 15.5
+		var fcap: Font = TBKit.cinzel(500); var csz := 13.0
+		var fw: float = TBBz.tw(fb, figure, 18.0)
+		var cw: float = TBBz.tw(fcap, cap_text, csz)
 		var rw: float = maxf(fw, cw)
 		var maxw: float = w - x0 - 10.0 - rw - 12.0
-		var up: String = (nm + ((" · " + seat) if seat != "" else "")).to_upper() if TBI18n.lang != "ru" else nm
-		while up.length() > 3 and TBBz.tw(fn, up, nsz, nsz * 0.09) > maxw: up = up.substr(0, up.length() - 2)
-		if up.length() < (nm + ((" · " + seat) if seat != "" else "")).length() and TBBz.tw(fn, up, nsz, nsz * 0.09) <= maxw: up += "…"
+		var up: String = nm + ((" · " + seat) if seat != "" else "")
+		while up.length() > 3 and TBBz.tw(fn, up, nsz) > maxw: up = up.substr(0, up.length() - 2)
+		if up.length() < (nm + ((" · " + seat) if seat != "" else "")).length() and TBBz.tw(fn, up, nsz) <= maxw: up += "…"
 		var h1: float = roundf(TBBz.ascent(fn, nsz)) + roundf(TBBz.descent(fn, nsz))
 		var h2: float = roundf(TBBz.ascent(fi, isz)) + roundf(TBBz.descent(fi, isz))
 		var top: float = roundf((h - (h1 + h2)) * 0.5)
-		TBBz.text(ci, fn, Vector2(x0, top + roundf(TBBz.ascent(fn, nsz))), up, nsz, TBTokens.ink_for(TBTokens.c("brass_lt")) if me else TBTokens.c("ink_0"), nsz * 0.09)
+		TBBz.text(ci, fn, Vector2(x0, top + roundf(TBBz.ascent(fn, nsz))), up, nsz, TBTokens.ink_for(TBTokens.c("brass_lt")) if me else TBTokens.c("ink_0"))
 		var tc: Color = TBTokens.ink_for(TBNationsScreen.rel_color(op) if rel != 3 and rel != 4 else TBTokens.BZ_INFO)        # a list row is paper in high contrast light
 		if rel == 1: tc = TBTokens.BZ_BAD
 		if me: tc = TBTokens.ink_for(TBTokens.c("brass_lt"))
 		TBBz.text(ci, fi, Vector2(x0, top + h1 + roundf(TBBz.ascent(fi, isz))), st_text, isz, tc)
-		var fh: float = roundf(TBBz.ascent(fb, 16.0)) + roundf(TBBz.descent(fb, 16.0))
-		var ch: float = roundf(TBBz.ascent(fcap, 8.5)) + roundf(TBBz.descent(fcap, 8.5))
+		var fh: float = roundf(TBBz.ascent(fb, 18.0)) + roundf(TBBz.descent(fb, 18.0))
+		var ch: float = roundf(TBBz.ascent(fcap, csz)) + roundf(TBBz.descent(fcap, csz))
 		var t2: float = roundf((h - (fh + ch)) * 0.5)
-		TBBz.text(ci, fb, Vector2(w - 10.0 - fw, t2 + roundf(TBBz.ascent(fb, 16.0))), figure, 16.0, TBTokens.c("ink_0"))
-		TBBz.text(ci, fcap, Vector2(w - 10.0 - cw, t2 + fh + roundf(TBBz.ascent(fcap, 8.5))), cap_text.to_upper(), 8.5, TBTokens.c("ink_1"), 8.5 * 0.2)
+		TBBz.text(ci, fb, Vector2(w - 10.0 - fw, t2 + roundf(TBBz.ascent(fb, 18.0))), figure, 18.0, TBTokens.c("ink_0"))
+		TBBz.text(ci, fcap, Vector2(w - 10.0 - cw, t2 + fh + roundf(TBBz.ascent(fcap, csz))), cap_text, csz, TBTokens.c("ink_1"))
 		if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(false, 0, 2), Rect2(0, 0, w, h))
 
 # ---- the screen ---------------------------------------------------------------------------------------------------------------------------

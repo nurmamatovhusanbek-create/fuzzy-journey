@@ -49,6 +49,10 @@ var realm_done := PackedByteArray()   # N1 * TBRealms.count(): 1 = unified (engi
 var trade := PackedByteArray()        # N1*N1 symmetric: 1 = trade deal (engine/trade.gd)
 var trade_cnt := PackedByteArray()
 var doctrine := PackedByteArray()             # TBDoctrine: 0 none, 1 martial, 2 mercantile, 3 administrative
+var path_own := PackedByteArray()             # TBPath, per nation: which own path its tree carries (fixed at the start), the step at work + 1, the turns it still takes, the finished steps as bits
+var path_cur := PackedByteArray()
+var path_left := PackedByteArray()
+var path_done := PackedInt32Array()
 var dec_until := PackedInt32Array()   # N1 * TBDecisions.LIST.size(): turn when a decision's effect ends
 var core := PackedInt32Array()        # province -> original owner (rules >= 1: casus belli 'reclaim')
 var capital_of := PackedInt32Array()
@@ -253,7 +257,7 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 	truce.resize(N1 * N1); access.resize(N1 * N1); war_score.resize(N1 * N1); war_turns.resize(N1 * N1); see_until.resize(N1 * N1); offer_cd.resize(N1); offer_cd.fill(-99)
 	own_start.resize(N1 + 1); own_list.resize(P); war_cnt.resize(N1)
 	intel.resize(N1); intel.fill(5.0)
-	trade.resize(N1 * N1); trade_cnt.resize(N1); doctrine.resize(N1); net_ema.resize(N1)
+	trade.resize(N1 * N1); trade_cnt.resize(N1); doctrine.resize(N1); path_own.resize(N1); path_cur.resize(N1); path_left.resize(N1); path_done.resize(N1); net_ema.resize(N1)
 	siege.resize(P); unrest.resize(P); war_pts.resize(N1 * N1); inv_e.resize(P); inv_d.resize(P); worth_prev.resize(P); proj_kind.resize(P); proj_left.resize(P)
 	morale.resize(N1); morale.fill(TBWar.MORALE_START); exh.resize(N1); lost_turn.resize(N1)
 	_dist_cap.resize(P); _dist_cap.fill(-1); _dist_val.resize(P)
@@ -302,6 +306,7 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 	TBRulers.init(self)
 	TBRealms.init(self)
 	TBLineage.init_stages(self)
+	TBPath.init(self)
 	TBInstitutions.init(self)
 	TBEstates.init(self)
 	TBTurn.refresh_world(self)          # world income, tech stats and the era's economic goal
@@ -545,7 +550,7 @@ const WORK_LOSS_CAP := 0.35
 
 ## what the state's works, lineage, institutions and estates make of every levy pool. The turn asks for the cap of each province several times over, so it holds the factor of the nation
 ## it is working on (hold_levy_mul) and lets it go afterwards (nation 0)
-func levy_mul(n: int) -> float: return TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
+func levy_mul(n: int) -> float: return TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBPath.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
 var _lm_n := 0
 var _lm := 1.0
 func hold_levy_mul(n: int) -> void:
@@ -784,10 +789,10 @@ func income(n: int) -> Dictionary:
 	gld += TBTrade.income(self, n)
 	if cap_lost_now: gld = int(floor(gld * 0.5))
 	gld = int(floor(gld * float(reg["incMul"]) * tech_inc))
-	gld = int(floor(gld * TBRulers.gold_mul(self, n) * ((TBWorks.income_mul(self, n) * TBLineage.income_mul(self, n) * TBInstitutions.income_mul(self, n) * TBEstates.income_mul(self, n)))))
+	gld = int(floor(gld * TBRulers.gold_mul(self, n) * ((TBWorks.income_mul(self, n) * TBLineage.income_mul(self, n) * TBPath.income_mul(self, n) * TBInstitutions.income_mul(self, n) * TBEstates.income_mul(self, n)))))
 	admin = int(floor(admin * tech_admin))
 	admin = int(floor(admin * (1.0 + OVEREXTEND_STEP * maxf(0.0, float(own.size() - OVEREXTEND_FROM)))))       # the bigger the realm, the dearer every governor
-	admin = int(floor(admin * TBDecisions.admin_mul(self, n) * TBDoctrine.admin_mul(self, n) * (TBWorks.admin_mul(self, n))))
+	admin = int(floor(admin * TBDecisions.admin_mul(self, n) * TBDoctrine.admin_mul(self, n) * TBPath.admin_mul(self, n) * (TBWorks.admin_mul(self, n))))
 	var upkeep := int(floor(up_base * wage_n * float(SOLDIER_COST[era[n]]) * float(reg["upkeep"])))
 	man = int(floor(man * TBRulers.manpower_mul(self, n)))
 	out["gold"] = gld; out["manpower"] = man; out["upkeep"] = upkeep; out["tax"] = tax; out["production"] = prod; out["admin"] = admin

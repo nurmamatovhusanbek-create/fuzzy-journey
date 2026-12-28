@@ -65,7 +65,7 @@ func setup(game: TBGame, map_view: TBMapView, hot_count: int, picked: PackedInt3
 	_tier_seg = TBPanel.seg([["powers", T.call("tier_powers")], ["regional", T.call("tier_regional")], ["minor", T.call("tier_minor")]], tier, func(id: String): tier = id; _fill_rail())
 	rv.add_child(_tier_seg)
 	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(0, 68); sc.follow_focus = true
+	sc.custom_minimum_size = Vector2(0, 74); sc.follow_focus = true
 	_rail_row = K.hbox(8); sc.add_child(_rail_row)
 	rv.add_child(sc)
 	add_child(_rail)
@@ -98,7 +98,11 @@ func setup(game: TBGame, map_view: TBMapView, hot_count: int, picked: PackedInt3
 func hot_seat() -> bool: return hot_n > 1
 
 ## AoC panel: dark translucent body, thin rule, 4 px corners
-static func _aoc_box(px: int, py: int) -> StyleBoxFlat:
+static func _aoc_box(px: int, py: int) -> StyleBox:
+	if TBFrame.bezel and not TBTokens.is_hc():
+		var pl: TBBz.Plate = TBBz.plate_box(12, true)
+		pl.content_margin_left = px + 6; pl.content_margin_right = px + 6; pl.content_margin_top = py + 6; pl.content_margin_bottom = py + 6
+		return pl
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = TBTokens.ca("paper_0", 0.93); sb.border_color = TBTokens.c("rule"); sb.set_border_width_all(1); sb.set_corner_radius_all(4)
 	sb.content_margin_left = px; sb.content_margin_right = px; sb.content_margin_top = py; sb.content_margin_bottom = py
@@ -147,7 +151,7 @@ func _place_hover() -> void:
 
 func _build_hover(n: int) -> void:
 	for c in _hov_v.get_children(): _hov_v.remove_child(c); c.queue_free()                  # detached at once: queued-free rows would still count towards the card's height
-	var cap := K.label(T.call("pick_hover").to_upper(), 10, K.DIM); _hov_v.add_child(cap)
+	var cap := K.label(T.call("pick_hover"), 10, K.DIM); _hov_v.add_child(cap)
 	var top := K.hbox(10); top.mouse_filter = Control.MOUSE_FILTER_IGNORE; _hov_v.add_child(top)
 	top.add_child(TBFlags.chip(g, n, 1.0))
 	var tv := K.vbox(1); tv.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(tv)
@@ -232,12 +236,29 @@ class RailChip extends Button:
 	func _init(nation: int, ttl: String, subline: String, flag: Texture2D, cb: Callable) -> void:
 		n = nation; title_text = ttl; sub = subline; tex = flag
 		text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-		custom_minimum_size = Vector2(maxf(132.0, TBKit.body_b().get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + 64.0), 64)
+		custom_minimum_size = Vector2(max(132.0, TBKit.titling(700).get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(17)).x + 78.0, TBKit.alegreya(500).get_string_size(subline, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + 78.0), 66)
 		for s in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(s, TBKit._empty)
 		pressed.connect(cb)
 		TBKit.a11y(self, "%s, %s" % [ttl, subline], "button")
 		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
+	func _draw_bz() -> void:                                                 # a card of lacquer: the flag in its brass collar, the name, the rank and size under it
+		var ci := get_canvas_item()
+		var ht: float = TBLife.follow(self, "hot", is_hovered() or (has_focus() and TBFrame.kbd_nav)); var on: float = TBLife.follow(self, "on", selected, 0.16, 0.2)
+		TBBz.draw_notch(ci, size.x, size.y - 3.0, 0, maxf(ht, on), 0.0, false, 7.0)
+		if on > 0.0: TBBz.outline(ci, TBBz.scoop(0, 0, size.x, size.y - 3.0, 7.0, 0.5), TBTokens.with_a(TBTokens.c("brass_lt"), on), 2.0)
+		var cy: float = (size.y - 3.0) * 0.5
+		if tex != null: TBFlags.draw_flag_medal(self, tex, Vector2(31.0, cy), 42.0 + 3.0 * maxf(ht, on))
+		else: TBBz.icon_medal(self, "globe", Vector2(31.0, cy), 42.0, ht)
+		var f := TBKit.titling(700); var fs := TBKit.fs(17)
+		draw_string(f, Vector2(62.0, cy - 2.0), title_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, fs, TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
+		draw_string(TBKit.alegreya(500), Vector2(62.0, cy + 17.0), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, TBKit.fs(14), TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
+		if badge != "":
+			TBBz.medallion(ci, Vector2(size.x - 12.0, 12.0), 24.0, TBTokens.enamel("gold"))
+			var bw: float = TBKit.alegreya(700).get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(12)).x
+			draw_string(TBKit.alegreya(700), Vector2(size.x - 12.0 - bw * 0.5, 16.0), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(12), TBTokens.BZ_IVORY)
+		if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(false, 4, 0), Rect2(0, 0, size.x, size.y))
 	func _draw() -> void:
+		if TBFrame.bezel and not TBTokens.is_hc(): _draw_bz(); return
 		var hot := is_hovered()
 		var fill: String = "paper_2" if selected else ("paper_hover" if hot else "paper_0")
 		draw_style_box(TBFrame.plate(TBTokens.c(fill), TBTokens.c("ink_1") if selected else TBTokens.c("rule"), 4, 0, 0, 0), Rect2(0, 0, size.x, size.y))
@@ -264,7 +285,7 @@ func _fill_rail() -> void:
 	var members := _members()
 	for i in mini(members.size(), 40):
 		var n: int = members[i]
-		var chip := RailChip.new(n, g.dname(n), "#%d · %d" % [int(st["rank_p"][n]), int(st["prov"][n])], TBFlags.texture(g.nat_code[n], g.color[n]), func(): select_nation(n, true))
+		var chip := RailChip.new(n, g.dname(n), "#%d · %d" % [int(st["rank_p"][n]), int(st["prov"][n])], TBFlags.medal_of(g, n) if TBFrame.bezel and not TBTokens.is_hc() else TBFlags.texture(g.nat_code[n], g.color[n]), func(): select_nation(n, true))
 		if hot_list.has(n): chip.badge = "P%d" % (hot_list.find(n) + 1)
 		chip.selected = n == sel
 		_rail_row.add_child(chip)

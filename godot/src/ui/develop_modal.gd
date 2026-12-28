@@ -42,23 +42,22 @@ class Row extends Button:
 		mouse_exited.connect(func(): _hov = false; queue_redraw())
 	func _draw() -> void:
 		var w := size.x; var h := size.y
-		draw_rect(Rect2(0, 0, w, h), TBTokens.BZ_BTN_FILL_HOT if (sel or _hov) else TBTokens.BZ_WELL)
-		draw_rect(Rect2(Vector2(0.5, 0.5), Vector2(w, h) - Vector2.ONE), TBTokens.BZ_WELL_LINE, false, 1.0)
-		if sel: draw_rect(Rect2(0, 0, 3, h), TBTokens.BZ_HI)
-		var d: float = h * 0.52
-		var c := Vector2(20.0 + d * 0.5, h * 0.5)
-		draw_circle(c, d * 0.5, TBTokens.BZ_FACE_B)
-		draw_arc(c, d * 0.5 - 0.8, 0.0, TAU, 40, TBTokens.BZ_HI if (ok_item or sel) else TBTokens.BZ_LO, 1.6, true)
-		TBBzIcons.draw(self, glyph, c, d * 0.5, TBTokens.BZ_HI if (ok_item or sel) else TBTokens.BZ_LO, 1.6)
-		var x0: float = 20.0 + d + 16.0
+		var ci := get_canvas_item()
+		var ht: float = TBLife.follow(self, "hot", _hov); var on: float = TBLife.follow(self, "on", sel, 0.14, 0.18)
+		TBBz.draw_well(ci, w, h, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE)
+		TBBz.row_light(ci, w, h, ht, on)
+		var d: float = h * 0.62
+		var c := Vector2(16.0 + d * 0.5, h * 0.5)
+		TBBz.icon_medal(self, glyph, c, d * (1.0 + 0.05 * maxf(ht, on)), maxf(0.8 * ht, on), not (ok_item or sel))
+		var x0: float = 16.0 + d + 14.0
 		var rw: float = maxf(TBKit.body_b().get_string_size(cost_t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(TBKit.fsf(15.0))).x, TBKit.body().get_string_size(turns_t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(TBKit.fsf(12.0))).x)
 		var dim: bool = not ok_item
-		var up: String = name_t.to_upper() if (TBI18n.lang != "ru" and not TBKit.readable_fonts) else name_t
-		var nm_c: Color = TBTokens.BZ_IVORY if not dim else TBTokens.BZ_DIM
+		var up: String = name_t
+		var nm_c: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if not dim else TBTokens.ink_for(TBTokens.BZ_DIM)
 		draw_string(TBKit.cinzel(700), Vector2(x0, h * 0.5 - 3.0), up, HORIZONTAL_ALIGNMENT_LEFT, w - x0 - rw - 40.0, int(TBKit.fsf(14.0)), nm_c)
-		draw_string(TBKit.body(), Vector2(x0, h * 0.5 + 17.0), sub_t, HORIZONTAL_ALIGNMENT_LEFT, w - x0 - rw - 40.0, int(TBKit.fsf(13.5)), TBTokens.BZ_BAD_TXT if dim else TBTokens.BZ_DIM)
-		draw_string(TBKit.body_b(), Vector2(w - 18.0 - rw, h * 0.5 - 3.0), cost_t, HORIZONTAL_ALIGNMENT_LEFT, rw + 2.0, int(TBKit.fsf(15.0)), TBTokens.BZ_IVORY if not dim else TBTokens.BZ_DIM)
-		draw_string(TBKit.body(), Vector2(w - 18.0 - rw, h * 0.5 + 17.0), turns_t, HORIZONTAL_ALIGNMENT_LEFT, rw + 2.0, int(TBKit.fsf(12.0)), TBTokens.BZ_DIM)
+		draw_string(TBKit.body(), Vector2(x0, h * 0.5 + 17.0), sub_t, HORIZONTAL_ALIGNMENT_LEFT, w - x0 - rw - 40.0, int(TBKit.fsf(13.5)), TBTokens.ink_for(TBTokens.BZ_BAD_TXT) if dim else TBTokens.ink_for(TBTokens.BZ_DIM))
+		draw_string(TBKit.body_b(), Vector2(w - 18.0 - rw, h * 0.5 - 3.0), cost_t, HORIZONTAL_ALIGNMENT_LEFT, rw + 2.0, int(TBKit.fsf(15.0)), TBTokens.ink_for(TBTokens.BZ_IVORY) if not dim else TBTokens.ink_for(TBTokens.BZ_DIM))
+		draw_string(TBKit.body(), Vector2(w - 18.0 - rw, h * 0.5 + 17.0), turns_t, HORIZONTAL_ALIGNMENT_LEFT, rw + 2.0, int(TBKit.fsf(12.0)), TBTokens.ink_for(TBTokens.BZ_DIM))
 		if has_focus() and TBFrame.kbd_nav: draw_rect(Rect2(Vector2(1.5, 1.5), Vector2(w, h) - Vector2(3, 3)), TBTokens.BZ_HI, false, 1.5)
 
 func setup(g: TBGame, p: int, anchor: Rect2, vp: Vector2, env: Dictionary = {}) -> void:
@@ -79,8 +78,8 @@ func setup(g: TBGame, p: int, anchor: Rect2, vp: Vector2, env: Dictionary = {}) 
 	TBKit.wrappable(cap); hd.add_child(cap)
 	var running: int = g.proj_kind[p]
 	var st_txt: String = T.call("pj_none") if running == 0 else T.call("pj_running", {"k": T.call("pj_" + TBInvest.project_id(running)), "t": g.proj_left[p]})
-	var st_l := TBKit.caps(st_txt, 12, TBTokens.BZ_HI if running != 0 else TBTokens.BZ_DIM)
-	var gold_l := TBKit.caps(T.call("bp_gold_head", {"g": int(g.gold[g.human_id])}), 12, TBTokens.BZ_HI)
+	var st_l := TBKit.caps(st_txt, 12, TBTokens.ink_for(TBTokens.BZ_HI if running != 0 else TBTokens.BZ_DIM))
+	var gold_l := TBKit.caps(T.call("bp_gold_head", {"g": int(g.gold[g.human_id])}), 12, TBTokens.ink_for(TBTokens.BZ_HI))
 	var cb := TBBuildPicker.CloseBtn.new(30.0 if _compact else 34.0)
 	TBKit.a11y(cb, String(T.call("close")), "button")
 	cb.pressed.connect(func(): closed.emit(); queue_free())
@@ -98,7 +97,7 @@ func setup(g: TBGame, p: int, anchor: Rect2, vp: Vector2, env: Dictionary = {}) 
 		v.add_child(hd)
 	_rule = TBKit.header_rule(0)
 	v.add_child(_rule)
-	var stl: Label = K.label(T.call("pj_state", {"p": TBI18n.place(g.pname(p)), "pop": g.pop[p], "e": g.econ[p], "d": g.dev[p], "s": g.stab[p]}), 14 if _compact else 15, TBTokens.BZ_DIM)
+	var stl: Label = K.label(T.call("pj_state", {"p": TBI18n.place(g.pname(p)), "pop": g.pop[p], "e": g.econ[p], "d": g.dev[p], "s": g.stab[p]}), 14 if _compact else 15, TBTokens.ink_for(TBTokens.BZ_DIM))
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; stl.custom_minimum_size.x = 40; stl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(stl)
 	var split := BoxContainer.new(); split.vertical = _narrow; split.add_theme_constant_override("separation", 14 if _narrow else (22 if _compact else 34))
@@ -161,7 +160,7 @@ func _pick(i: int) -> void:
 	chips.add_child(TBBuildPicker.Chip.new(str(int(cn.get("turns", 0))), String(T.call("bp_time")), false, h))
 	chips.add_child(TBBuildPicker.Chip.new(str(int(cn["moves"])), String(T.call("bp_moves")), int(_g.mp[_g.human_id]) < int(cn["moves"]), h))
 	_detail.add_child(chips)
-	var cap := TBKit.caps(T.call("pj_needs"), 11, TBTokens.BZ_HI)
+	var cap := TBKit.caps(T.call("pj_needs"), 11, TBTokens.ink_for(TBTokens.BZ_HI))
 	_detail.add_child(cap)
 	var needs: Array = cn.get("needs", [])
 	for nd in needs:
@@ -169,9 +168,9 @@ func _pick(i: int) -> void:
 		var crow := HBoxContainer.new(); crow.add_theme_constant_override("separation", 8)
 		var ok: bool = bool(nd[0])
 		var ic := Control.new(); ic.custom_minimum_size = Vector2(18, 20); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.draw.connect(func(): TBBzIcons.draw(ic, "check" if ok else "close", Vector2(9, 10), 16.0, TBTokens.BZ_GOOD if ok else TBTokens.BZ_BAD_TXT, 2.0))
+		ic.draw.connect(func(): TBBzIcons.draw(ic, "check" if ok else "close", Vector2(9, 10), 16.0, TBTokens.ink_for(TBTokens.BZ_GOOD if ok else TBTokens.BZ_BAD_TXT), 2.0))
 		crow.add_child(ic)
-		var tl: Label = K.label(String(T.call(String(nd[1]), nd[2])), 14 if _compact else 15, TBTokens.BZ_DIM if ok else TBTokens.BZ_BAD_TXT)
+		var tl: Label = K.label(String(T.call(String(nd[1]), nd[2])), 14 if _compact else 15, TBTokens.ink_for(TBTokens.BZ_DIM if ok else TBTokens.BZ_BAD_TXT))
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tl.custom_minimum_size.x = 40
 		crow.add_child(tl)
 		_detail.add_child(crow)

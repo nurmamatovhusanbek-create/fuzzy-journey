@@ -19,7 +19,7 @@ Code is split into **chunks (layers)** so each can be changed and tested alone.
 
 
 ## UI design system ("war table")
-Visual language: navy lacquer and brass rules, matching the original game (`--bg #060a14 / --gold #d4a017 / --ink #e8dccc`), with engraved capitals (Cinzel; Alegreya SC covers Cyrillic) and monospaced figures (JetBrains Mono). Fonts live in `godot/assets/fonts` (OFL).
+Visual language: sea-ink lacquer, brass and one enamel per field of the game; Alegreya for titles, Alegreya Sans for everything else. Fonts live in `godot/assets/fonts` (OFL). The rules are in `docs/UI_STANDARD.md`; the drawing helpers in `ui/bz.gd` (plates, wells, medallions), the motion of a control in `ui/life.gd` (`TBLife`).
 
 | Piece | File | Notes |
 |---|---|---|

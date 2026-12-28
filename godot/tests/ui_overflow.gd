@@ -129,6 +129,7 @@ func _init() -> void:
 		"decisions": func(): main._open_decisions(),
 		"council": func(): main._open_council(),
 		"goals": func(): main._open_council("goals"),
+		"history": func(): main.hud.path_pressed.emit(),
 		"annals": func(): main._open_annals(),
 		"menu": func(): main._open_menu_hub(""),
 		"settings": func(): main._open_menu_hub("settings"),

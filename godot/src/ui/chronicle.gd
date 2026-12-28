@@ -10,7 +10,7 @@ static func category(e: Dictionary) -> String:
 		"war", "peace", "occupied", "annexed", "liberated", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
 		"coalition", "coalition_end", "resent": return "diplo"
 		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans": return "diplo"
-		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform": return "events"
+		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path": return "events"
 		"event", "event_choice", "era", "bankrupt", "ruler", "decision", "doctrine", "general_up", "general_fell": return "events"
 	return "events"
 
@@ -63,6 +63,9 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"inst_born": return T.call("e_inst_born", {"i": T.call("inst_" + String(TBInstitutions.LIST[int(e["i"])]["id"])), "p": TBI18n.place(g.pname(int(e["p"])))})
 		"inst_embraced": return T.call("e_inst_embraced", {"a": a, "i": T.call("inst_" + String(TBInstitutions.LIST[int(e["i"])]["id"]))}) if involves(e, g.human_id) else ""
 		"estate_courted": return T.call("e_estate_courted", {"a": a, "e": T.call("est_" + String(TBEstates.IDS[int(e["e"])]))}) if involves(e, g.human_id) else ""
+		"path":
+			if not involves(e, g.human_id): return ""
+			return T.call("e_path_claims" if int(e.get("k", 0)) > 0 else "e_path", {"a": a, "s": TBPathView.name_of(g, int(e["a"]), int(e["i"])), "k": int(e.get("k", 0))})
 		"reform": return T.call("e_reform", {"a": a, "r": T.call("g_" + String(TBData.REGIME_ID[int(e["r"])]))})
 		"formed": return T.call("e_formed", {"a": a, "o": TBI18n.nation(String(e.get("name", "")))})
 		"ceded": return T.call("e_ceded", {"a": a, "b": b, "k": int(e.get("k", 0))}) if int(e.get("k", 0)) > 0 else ""
@@ -157,7 +160,7 @@ static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 		"resent": return e.get("a", -1) == me
 		"rebels", "reconciled", "rebels_end", "bankrupt", "era", "ruler", "realm", "general_up", "general_fell": return e.get("a", -1) == me
 		"coalition", "coalition_end", "formed", "inst_born", "reform": return true
-		"inst_embraced", "estate_courted": return e.get("a", -1) == me
+		"inst_embraced", "estate_courted", "path": return e.get("a", -1) == me
 		"eliminated": return true
 		"event": return e.get("a", 0) == me or e.get("a", 0) == 0
 		"spy": return e.get("b", -1) == me

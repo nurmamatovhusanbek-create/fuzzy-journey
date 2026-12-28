@@ -112,11 +112,8 @@ static func grad_disc(ci: CanvasItem, c: Vector2, r: float, stops: Array, n: int
 		var p1: Vector2 = c + Vector2(cos(a1), sin(a1)) * r
 		ci.draw_primitive(PackedVector2Array([c, p0, p1]), PackedColorArray([cc, col_at.call(p0), col_at.call(p1)]), PackedVector2Array())
 
-## the notched polygon of the demo's plates: 45 degree corners of `cut`
-static func notch(r: Rect2, cut: float) -> PackedVector2Array:
-	var x0: float = r.position.x; var y0: float = r.position.y; var x1: float = r.end.x; var y1: float = r.end.y
-	cut = clampf(cut, 0.0, minf(r.size.x, r.size.y) * 0.5)
-	return PackedVector2Array([Vector2(x0 + cut, y0), Vector2(x1 - cut, y0), Vector2(x1, y0 + cut), Vector2(x1, y1 - cut), Vector2(x1 - cut, y1), Vector2(x0 + cut, y1), Vector2(x0, y1 - cut), Vector2(x0, y0 + cut)])
+## the game's scooped rectangle (TBBz.scoop)
+static func notch(r: Rect2, cut: float) -> PackedVector2Array: return TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, cut)
 
 ## CSS drop-shadow of a notched plate (offset dy down, blur radius): translucent copies from shrunk to grown, so the shadow is half strength at the offset edge and gone `blur` beyond it
 static func plate_shadow(ci: CanvasItem, r: Rect2, cut: float, dy: float, blur: float, col: Color) -> void:

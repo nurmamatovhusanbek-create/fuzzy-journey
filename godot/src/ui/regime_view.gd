@@ -5,6 +5,9 @@ extends RefCounted
 const K = preload("res://src/ui/ui_kit.gd")
 static var T: Callable = TBI18n.T
 
+## the emblem of a form of government
+static var ICON: Dictionary = {"tribal": "spread", "feudal": "fortress", "monarchy": "crown", "republic": "scales", "empire": "general", "democracy": "people", "communism": "build", "fascism": "armory", "horde": "attack", "citystate": "council"}
+
 static func summary(r: int) -> String:
 	var reg: Dictionary = TBData.REGIMES[r]
 	var top := TBRegimes._top_estate(String(TBData.REGIME_ID[r]))
@@ -27,5 +30,5 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 			var names := PackedStringArray()
 			for si in op: names.append(TBI18n.nation(String(TBLineage.STAGES[si]["name"])))
 			desc += "\n" + String(T.call("rg_opens", {"n": ", ".join(names)}))
-		col.add_child(TBInfoRow.make("scales", "brass_lt" if have else "ink_0", String(T.call("g_" + String(TBData.REGIME_ID[r]))), desc, [], "", btn))
+		col.add_child(TBInfoRow.make(String(ICON.get(String(TBData.REGIME_ID[r]), "scales")), "brass_lt" if have else "ink_0", String(T.call("g_" + String(TBData.REGIME_ID[r]))), desc, [], "", btn))
 	return col

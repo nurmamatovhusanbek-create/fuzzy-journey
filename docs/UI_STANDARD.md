@@ -9,10 +9,18 @@ One interface for the computer and for Android (a phone held sideways gets the d
 | Figure | 16 | numbers in tiles and rows |
 | Body | 14 | names, sentences, controls |
 | Detail | 13 | one-line effect text under a name |
-| Caption | 12 | section headings, tile captions (tracked capitals) |
-| Floor | 10.5 layout units (`FS_FLOOR`) | nothing is ever set smaller (`K.fs`, `K.fsf`) |
+| Caption | 12 | section headings, tile captions (sentence case, never capitals) |
+| Floor | 12 layout units (`FS_FLOOR`) | nothing is ever set smaller (`K.fs`, `K.fsf`); every size snaps to the ten steps of `FS_SCALE` |
 
-Honest state: the roles are the intended scale; code reads only the floor today, and many captions are set at 10 to 11 units (the floor lifts the smallest). Moving every call to a role (`K.role("caption")`) is the next step of this standard.
+Titles and names are Alegreya, everything else Alegreya Sans.
+
+## Colour and shape
+* Panels are lacquer (`TBBz.draw_plate`), things inside them lie in wells (`draw_well`), corners are scooped (`scoop`). Brass is for what can be touched.
+* One enamel per field (`TBTokens.ENAMEL_OF`): money gold, war red, people green, diplomacy blue, knowledge violet, the state crimson, land olive. An icon that stands for a field sits in a medallion of its enamel (`icon_medal`).
+* A control answers through `TBLife.follow`: hover in 0.1 s, out a little slower, nothing drawn once it rests. Never a colour that jumps.
+* High contrast: a word or icon made for lacquer is passed through `TBTokens.ink_for`; HUD parts stand on `bar_plate`.
+
+## Density
 
 The layout stage is divided by the interface size (`UI_STAGE_K`: compact 1.0, normal 0.84, large 0.72), relaxed by `UI_STAGE_LAPTOP` (1.10) on a screen 800 px tall and fading to 1.0 at 1080 px, so a 1080p screen shows 14 px body text and nothing under 11.5 px, and a laptop still fits the Budget, Decrees and Settings windows. Colours come from the token set only (the lint `ui_lint_tokens.gd` refuses a raw colour in `src/ui`); state and severity use `pos`, `neg`, `warn`, `info`.
 

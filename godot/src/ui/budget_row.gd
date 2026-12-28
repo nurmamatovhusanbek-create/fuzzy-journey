@@ -28,10 +28,10 @@ func _init(icon: String, caption: String, value: float, effect: Callable, zone_f
 	var ring := K.ring_icon(icon, 34)
 	ring.custom_minimum_size = Vector2(ICON_W, ICON_W); ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var cap := K.title(caption, 12, TBTokens.c("ink_0"), 0.14, 0.0)
+	var cap := K.title(caption, 14, TBTokens.c("ink_0"), 0.14, 0.0)
 	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cap.custom_minimum_size.x = 40
 	col.add_child(cap)
-	eff = TBBz.TLabel.new(TBKit.alegreya(400, true), 14.0, 0.0)
+	eff = TBBz.TLabel.new(TBKit.alegreya(400, true), 15.0, 0.0)
 	eff.add_theme_color_override("font_color", TBKit.DIM); eff.size_flags_horizontal = Control.SIZE_EXPAND_FILL; eff.custom_minimum_size.x = 40
 	eff.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(eff)
@@ -82,14 +82,14 @@ class SquareBtn extends Button:
 		var grow: float = maxf((float(TBKit.touch()) - 28.0) * 0.5, 0.0)
 		return Rect2(-grow, -grow, size.x + 2.0 * grow, size.y + 2.0 * grow).has_point(p)
 	func _draw() -> void:
-		var hot := is_hovered() or has_focus()
-		var fill: Color = TBTokens.c("paper_2") if is_pressed() else (TBTokens.c("paper_hover") if hot else TBTokens.c("paper_1"))
-		draw_rect(Rect2(Vector2.ZERO, size), TBTokens.c("brass") if hot else TBTokens.c("rule"), true)
-		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), fill, true)
-		var f: Font = TBKit.body_b()
-		var fs := TBKit.fs(16)
-		var w := f.get_string_size(_glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5 + f.get_ascent(fs) * 0.5 - 2.0), _glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TBTokens.c("ink_0"))
+		var mode := get_draw_mode()
+		var hot: bool = mode == BaseButton.DRAW_HOVER or mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED
+		var ht: float = TBLife.follow(self, "hot", hot or (has_focus() and TBFrame.kbd_nav)); var dn: float = TBLife.follow(self, "down", is_pressed() or mode == BaseButton.DRAW_HOVER_PRESSED, 0.04, 0.14)
+		var ci := get_canvas_item()
+		var col: Dictionary = TBBz.draw_notch(ci, size.x, size.y - 2.0, 0, ht, dn, disabled, 5.0)
+		var f: Font = TBKit.alegreya(700); var z: float = TBKit.fsf(19.0)
+		var ib: Rect2 = TBKit.ink_box(f, roundi(z), _glyph)
+		TBBz.text(ci, f, Vector2(size.x, size.y - 2.0) * 0.5 - (ib.position + ib.size * 0.5) + Vector2(0, dn), _glyph, z, col["tx"])
 
 func _refresh() -> void:
 	val.text = "%d%%" % int(slider.value); val.refit()

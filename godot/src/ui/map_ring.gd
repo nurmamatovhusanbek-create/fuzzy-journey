@@ -393,23 +393,23 @@ func _draw() -> void:
 	# the centre: the army
 	var cr: float = 54.0 * rs * grow
 	draw_circle(_c, cr, TBTokens.MAP_FACE92)
-	draw_arc(_c, cr, 0.0, TAU, 48, TBTokens.BZ_LO, 1.0, true)
+	draw_arc(_c, cr, 0.0, TAU, 48, TBTokens.with_a(TBTokens.BZ_BRASS, 0.85), 1.4, true)
+	if grow > 0.5: TBBz.glass(get_canvas_item(), _c, cr, 0.10)
 	if grow > 0.5:                                                           # the centre says which province this is, and what stands in it
 		var nf: Font = K.tracked(K.display(), 1)
-		var nz: int = maxi(8, P.fs(10.0 * rs))
+		var nz: int = maxi(9, P.fs(15.0 * rs))
 		var nm: String = TBI18n.place(g.pname(_subj())) if (_subj() >= 0 and _subj() < g.P) else ""
-		nm = nm.to_upper() if TBI18n.lang != "ru" else nm
 		var lines: PackedStringArray = _split_name(nf, nm, nz, 84.0 * rs)
 		while nz > 7 and (lines[0].ends_with("…") or (lines.size() > 1 and lines[1].ends_with("…"))):           # a long name is set smaller before it is cut
 			nz -= 1; lines = _split_name(nf, nm, nz, 84.0 * rs)
 		var lh: float = nf.get_height(nz)
-		var z: int = P.fs(21.0 * rs)
+		var z: int = P.fs(22.0 * rs)
 		var num_h: float = float(z) * 0.78
 		var gap: float = 6.0 * rs
 		var block: float = lines.size() * lh + gap + num_h
 		var y0: float = _c.y - block * 0.5
 		for li in lines.size():
-			draw_string(nf, Vector2(_c.x - P.tw(nf, lines[li], nz) * 0.5, y0 + li * lh + nf.get_ascent(nz)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, nz, TBTokens.BZ_BRASS)
+			draw_string(nf, Vector2(_c.x - P.tw(nf, lines[li], nz) * 0.5, y0 + li * lh + nf.get_ascent(nz)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, nz, TBTokens.c("cream"))
 		var ry: float = y0 + lines.size() * lh + gap * 0.5
 		draw_line(Vector2(_c.x - 14.0 * rs, ry), Vector2(_c.x + 14.0 * rs, ry), Color(TBTokens.BZ_BRASS, 0.55), 1.0)
 		var ic: float = 11.0 * rs
@@ -429,15 +429,14 @@ func _draw() -> void:
 	var tag_off: float = R + 30.0 * rs
 	_lab_l = 0.0; _lab_r = 0.0
 	if rs >= 1.0:                                                            # the verbs' names stand beside their medallions: the card starts clear of the longest one on either side
-		var lf2: Font = K.tracked(K.display(), 2)
-		var lz2: int = P.fs(12.0)
+		var lf2: Font = K.cinzel(700)
+		var lz2: int = P.fs(16.0)
 		for i in n:
 			var d2 := Vector2(cos(float(_spots[i]["a"])), sin(float(_spots[i]["a"])))
 			if absf(d2.x) < 0.3: continue
 			var lab2: String = String(verbs[i]["label"])
-			lab2 = lab2.to_upper() if TBI18n.lang != "ru" else lab2
 			lab2 = P.fit(lf2, lab2, lz2, 150.0)
-			var edge2: float = R * absf(d2.x) + 44.0 + P.tw(lf2, lab2, lz2)
+			var edge2: float = R * absf(d2.x) + 62.0 + P.tw(lf2, lab2, lz2)
 			tag_off = maxf(tag_off, edge2 - 26.0)
 			if d2.x > 0.0: _lab_r = maxf(_lab_r, edge2)
 			else: _lab_l = maxf(_lab_l, edge2)
@@ -454,34 +453,37 @@ func _draw() -> void:
 		var prim: bool = bool(v.get("primary", false)) and i == 0
 		var danger: bool = bool(v.get("danger", false))
 		var hot: bool = i == _hover
-		if hot and ok:                                                       # .rv:hover  drop-shadow(0 0 8px rgba(229,199,122,.7))
-			for gi in 4: draw_circle(pp, rr + 4.0 + 8.0 - float(gi) * 2.5, Color(TBTokens.MAP_HI, 0.12))
-		draw_circle(pp, rr + 4.0, TBTokens.MAP_DISC_EDGE)
-		var face: Color = TBTokens.BZ_BRASS if (prim and ok) else TBTokens.MAP_PLATE
-		var edge: Color = TBTokens.BZ_HI if (prim and ok) else TBTokens.MAP_BRASS_MID
-		draw_circle(pp, rr, face)
-		draw_arc(pp, rr, 0.0, TAU, 40, edge, 2.0, true)
-		var ink: Color = TBTokens.MAP_ON_BRASS if (prim and ok) else (TBTokens.c("neg_bar") if danger else TBTokens.MAP_HI)
-		if not ok: ink = TBTokens.c("ink_off")
-		var ipx: float = 24.0 * (1.1 if prim else 0.95) * rs
+		var ht: float = TBLife.follow(self, "v%d" % i, hot and ok)
+		rr *= 1.0 + 0.10 * ht
 		var ename: String = String(v["id"]) if TBEmblem.id_of(String(v["id"])) != "" else String(v["glyph"])      # the verb's own emblem (spread, muster, hire...), else its glyph
+		var med: Array = TBTokens.enamel("ink") if not ok else (TBTokens.enamel("war") if danger else TBEmblem.enamel(ename))
+		if prim and ok and not danger: med = [TBTokens.BZ_PRI_B, TBTokens.BZ_PRI_HA, Color.WHITE]                   # the first thing to do here is of brass
+		if ht > 0.0: TBBezel.glow(self, pp, rr + 4.0, TBTokens.with_a(TBTokens.MAP_HI, 0.55 * ht), 10.0)
+		draw_circle(pp, rr + 4.0, TBTokens.MAP_DISC_EDGE)
+		TBBz.medallion(get_canvas_item(), pp, rr * 2.0 - 2.0, med, 0.8 * ht)
+		var ink: Color = TBTokens.MAP_ON_BRASS if (prim and ok and not danger) else TBTokens.BZ_IVORY
+		if TBTokens.is_hc(): ink = TBTokens.c("ink_0")
+		if not ok: ink = TBTokens.c("ink_off")
+		var ipx: float = 25.0 * (1.15 if prim else 1.0) * rs * (1.0 + 0.10 * ht)
 		if not TBEmblem.draw(self, ename, pp, ipx, ink, true) and not _demo_icon(String(v["id"]), pp, ipx, ink, 2.0 * 1.0): P.icon(self, String(v["glyph"]), pp, ipx, ink, 2.0)
-		if hot or has_focus():
-			draw_arc(pp, rr + 5.5, 0.0, TAU, 36, TBTokens.c("cream"), 1.6, true)
+		if has_focus() and hot: draw_arc(pp, rr + 5.5, 0.0, TAU, 36, TBTokens.c("cream"), 1.6, true)
 		if not ok: TBHudParts.icon(self, "lock", pp + Vector2(rr * 0.6, rr * 0.6), 11.0, TBTokens.c("neg_bar"), 1.4)
 		# labels (desktop stage only): Cinzel 700 12 / ls 2.4, #EFE6CF over a 4 wide #05070a stroke, outside the medallion on the side facing away from the centre
 		if st >= 0.6 and rs >= 1.0:
-			var lf: Font = K.tracked(K.display(), 2)
-			var lz: int = P.fs(12.0)
+			var lf: Font = K.cinzel(700)
+			var lz: int = P.fs(16.0)
 			var lab: String = String(v["label"])
-			lab = lab.to_upper() if TBI18n.lang != "ru" else lab
 			lab = P.fit(lf, lab, lz, 150.0 * clampf(K.text_scale, 1.0, 2.0))                  # the room grows with the text size (a verb cut to 'MOVE AR…' says nothing)
 			var lw: float = P.tw(lf, lab, lz)
 			var dir := Vector2(cos(float(s["a"])), sin(float(s["a"])))
 			var lp: Vector2
-			if absf(dir.x) < 0.3: lp = Vector2(pp.x - lw * 0.5, pp.y - (34.0 + 8.0) if dir.y < 0.0 else pp.y + 34.0 + 19.0)
-			elif dir.x > 0.0: lp = Vector2(pp.x + 34.0 + 10.0, pp.y + 5.0)
-			else: lp = Vector2(pp.x - 34.0 - 10.0 - lw, pp.y + 5.0)
-			var col: Color = TBTokens.MAP_IVORY if ok else TBTokens.c("ink_off")
-			draw_string_outline(lf, lp, lab, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, 4, TBTokens.MAP_INK)
+			var ph_: float = float(lz) + 12.0; var pad := 11.0                              # each verb's name on a slip of lacquer beside its medallion
+			if absf(dir.x) < 0.3: lp = Vector2(pp.x - lw * 0.5, pp.y - rr - 12.0 - ph_ * 0.5 if dir.y < 0.0 else pp.y + rr + 12.0 + ph_ * 0.5)
+			elif dir.x > 0.0: lp = Vector2(pp.x + rr + 8.0 + pad + 3.0 * ht, pp.y)
+			else: lp = Vector2(pp.x - rr - 8.0 - pad - lw - 3.0 * ht, pp.y)
+			var slip := TBBz.scoop(lp.x - pad, lp.y - ph_ * 0.5, lp.x + lw + pad, lp.y + ph_ * 0.5, 6.0)
+			TBBz.poly(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_PLATE_BOT.lerp(med[0], 0.55 * ht), 0.90) if not TBTokens.is_hc() else TBTokens.c("bar_0"))
+			TBBz.outline(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_BRASS, 0.35 + 0.55 * ht), 1.0)
+			lp.y = P.base(lf, lz, lp.y)
+			var col: Color = TBTokens.MAP_IVORY.lerp(Color.WHITE, ht) if ok else TBTokens.c("ink_off")
 			draw_string(lf, lp, lab, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, col)

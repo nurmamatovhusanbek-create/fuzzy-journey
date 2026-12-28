@@ -52,16 +52,16 @@ class DiscBtn extends Button:
 		var w := size.x
 		var c := Vector2(w * 0.5, 5.0 + dia * 0.5)
 		var brass: Color = TBTokens.c("brass")
-		draw_circle(c, dia * 0.5 + 1.0, TBTokens.BZ_SHADOW)
-		draw_circle(c, dia * 0.5, TBTokens.BZ_FACE_B)
-		var ring: Color = TBTokens.BZ_HI if (sel or built or busy) else (brass if (ok_item or _hov) else TBTokens.BZ_LO)
-		draw_arc(c, dia * 0.5 - 0.8, 0.0, TAU, 64, ring, 2.5 if sel else (2.0 if built else 1.4), true)
-		if sel or busy: draw_arc(c, dia * 0.5 + 3.5, 0.0, TAU, 64, TBTokens.with_a(brass, 0.34 if sel else 0.2), 2.0, true)
-		if _hov and not sel: draw_circle(c, dia * 0.5 - 2.0, TBTokens.with_a(brass, 0.08))
-		TBBzIcons.draw(self, glyph, c, dia * 0.46, TBTokens.BZ_HI if (ok_item or sel or built) else TBTokens.BZ_LO, 1.6)
+		var ht: float = TBLife.follow(self, "hot", _hov); var on: float = TBLife.follow(self, "on", sel, 0.14, 0.18)
+		var dd: float = dia * (1.0 + 0.05 * maxf(ht, on))
+		if on > 0.0: draw_circle(c, dd * 0.5 + 4.0, TBTokens.with_a(TBTokens.BZ_HI, 0.30 * on))
+		TBBz.medallion(get_canvas_item(), c, dd, TBEmblem.enamel(glyph) if (ok_item or sel or built or busy) else TBTokens.enamel("ink"), maxf(0.8 * ht, on))
+		var gc: Color = TBTokens.BZ_IVORY if (ok_item or sel or built) else TBTokens.BZ_DIM
+		if not TBEmblem.draw(self, glyph, c, dd * 0.5, gc, true): TBBzIcons.draw(self, glyph, c, dd * 0.46, gc, 1.6)
+		if built or busy: TBBz.outline(get_canvas_item(), TBBzParts.rrect(c.x - dd * 0.5 - 3.0, c.y - dd * 0.5 - 3.0, c.x + dd * 0.5 + 3.0, c.y + dd * 0.5 + 3.0, dd * 0.5 + 3.0, 16), TBTokens.with_a(brass, 0.8 if built else 0.4), 1.6)
 		var f: Font = TBKit.cinzel(700)
-		var sz: int = int(TBKit.fsf(9.5 if dia < 48.0 else 10.5))
-		var up: String = name_t.to_upper() if (TBI18n.lang != "ru" and not TBKit.readable_fonts) else name_t
+		var sz: int = int(TBKit.fsf(10.5 if dia < 48.0 else 12.5))
+		var up: String = name_t
 		var lines: Array = [up]
 		if f.get_string_size(up, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > w - 2.0 and up.contains(" "):
 			var cut: int = up.find(" ", up.length() / 2 - 2)
@@ -72,7 +72,7 @@ class DiscBtn extends Button:
 		while widest > w - 2.0 and sz > 7:                      # a long word (Uzbek, Russian) shrinks to its disc instead of running into the next one
 			sz -= 1; widest = 0.0
 			for ln in lines: widest = maxf(widest, f.get_string_size(String(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x)
-		var nom: float = float(int(TBKit.fsf(9.5 if dia < 48.0 else 10.5))) + 3.0
+		var nom: float = float(int(TBKit.fsf(10.5 if dia < 48.0 else 12.5))) + 3.0
 		var y0: float = 5.0 + dia + (6.0 if dia < 48.0 else 10.0) + nom * 0.5
 		var tone: Color = TBTokens.BZ_IVORY if sel else TBTokens.BZ_DIM
 		for i in lines.size(): TBBuildPicker.ctext(self, String(lines[i]), Vector2(w * 0.5, y0 + float(i) * nom), f, sz, tone)
@@ -91,9 +91,9 @@ class CloseBtn extends Button:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r: float = minf(size.x, size.y) * 0.5 - 1.0
-		if _hov: draw_circle(c, r, TBTokens.BZ_BTN_FILL_HOT)
-		draw_arc(c, r, 0.0, TAU, 40, TBTokens.BZ_HI if _hov else TBTokens.BZ_LO, 1.4, true)
-		TBBzIcons.draw(self, "close", c, r * 0.95, TBTokens.BZ_HI if _hov else TBTokens.BZ_DIM, 1.8)
+		var ht: float = TBLife.follow(self, "hot", _hov)
+		TBBz.round_btn(get_canvas_item(), c, r * 2.0, TBTokens.BZ_LO, ht)
+		TBBzIcons.draw(self, "close", c, r * 0.85, TBTokens.ink_for(TBTokens.BZ_DIM).lerp(TBTokens.ink_for(TBTokens.BZ_IVORY), 0.4 + 0.6 * ht), 1.8)
 		if has_focus() and TBFrame.kbd_nav: draw_arc(c, r + 3.0, 0.0, TAU, 40, TBTokens.BZ_HI, 1.5, true)
 
 ## the chosen building's emblem: a face, a brass ring, the glyph
@@ -105,12 +105,7 @@ class Emblem extends Control:
 		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	func _draw() -> void:
 		var c := size * 0.5
-		var r: float = d * 0.5
-		draw_circle(c, r, TBTokens.BZ_SHADOW)
-		draw_circle(c, r - 3.0, TBTokens.BZ_FACE_B)
-		draw_arc(c, r - 3.0, 0.0, TAU, 56, TBTokens.with_a(TBTokens.c("brass"), 0.9), 1.4, true)
-		draw_arc(c, r - 7.0, 0.0, TAU, 56, TBTokens.with_a(TBTokens.c("brass"), 0.25), 1.0, true)
-		TBBzIcons.draw(self, glyph, c, d * 0.45, TBTokens.BZ_HI, 1.6)
+		TBBz.icon_medal(self, glyph, c, d)
 
 ## level pips under the name: filled up to the level now built
 class Pips extends Control:
@@ -149,12 +144,11 @@ class Chip extends Control:
 	func _init(f: String, c: String, is_bad: bool, h: float) -> void:
 		fig = f; cap = c; bad = is_bad; custom_minimum_size = Vector2(60, h); size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), TBTokens.BZ_WELL)
-		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), TBTokens.BZ_WELL_LINE, false, 1.0)
+		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE)
 		var cx: float = size.x * 0.5
-		TBBuildPicker.ctext(self, fig, Vector2(cx, size.y * 0.38), TBKit.body_b(), int(TBKit.fsf(18.0)), TBTokens.BZ_BAD_TXT if bad else TBTokens.BZ_IVORY)
-		var up: String = cap.to_upper() if (TBI18n.lang != "ru" and not TBKit.readable_fonts) else cap
-		TBBuildPicker.ctext(self, up, Vector2(cx, size.y * 0.76), TBKit.cinzel(700), int(TBKit.fsf(9.5)), TBTokens.BZ_DIM)
+		TBBuildPicker.ctext(self, fig, Vector2(cx, size.y * 0.38), TBKit.body_b(), int(TBKit.fsf(18.0)), TBTokens.ink_for(TBTokens.BZ_BAD_TXT if bad else TBTokens.BZ_IVORY))
+		var up: String = cap
+		TBBuildPicker.ctext(self, up, Vector2(cx, size.y * 0.76), TBKit.cinzel(500), int(TBKit.fsf(12.0)), TBTokens.ink_for(TBTokens.BZ_DIM))
 
 static func glyph_of(id: String) -> String: return "b_" + id
 
@@ -201,7 +195,7 @@ func setup(g: TBGame, p: int, items: Array, anchor: Rect2, vp: Vector2, env: Dic
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(row)
 	var dia: float = 34.0 if _compact else 56.0
-	var dh: float = 5.0 + dia + (6.0 if _compact else 10.0) + (float(int(TBKit.fsf(9.5 if _compact else 10.5))) + 3.0) * 2.0 + 3.0 + 12.0
+	var dh: float = 5.0 + dia + (6.0 if _compact else 10.0) + (float(int(TBKit.fsf(10.5 if _compact else 12.5))) + 3.0) * 2.0 + 3.0 + 12.0
 	for i in items.size():
 		var it: Dictionary = items[i]
 		var bd: Dictionary = D.BUILDINGS[int(it["b"]) - 1]

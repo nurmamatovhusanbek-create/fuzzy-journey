@@ -22,16 +22,15 @@ class Cell extends Control:
 		custom_minimum_size = Vector2(0, 5.0 + 18.0 + _cap_h() + 4.0 + (7.0 if b > 0.0 else 0.0) + 2.0)
 	func _cap_h() -> float:
 		var f: Font = TBKit.cinzel(700)
-		return roundf(TBBz.ascent(f, 8.5)) + roundf(TBBz.descent(f, 8.5))
+		return roundf(TBBz.ascent(f, 12.5)) + roundf(TBBz.descent(f, 12.5))
 	func _draw() -> void:
 		var ci := get_canvas_item()
-		draw_rect(Rect2(0, 0, size.x, size.y), TBTokens.BZ_WELL)
-		draw_rect(Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0), TBTokens.BZ_TRACK_LINE, false, 1.0)
+		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL, TBTokens.BZ_TRACK_LINE)
 		var fb: Font = TBKit.alegreya(700); var fc: Font = TBKit.cinzel(700)
 		var vw: float = TBBz.tw(fb, value, 18.0)
 		TBBz.text(ci, fb, Vector2((size.x - vw) * 0.5, 1.0 + 5.0 + 13.5), value, 18.0, val_col)
-		var cw: float = TBBz.tw(fc, cap, 8.5, 8.5 * cap_em) - 8.5 * cap_em
-		TBBz.text(ci, fc, Vector2((size.x - cw) * 0.5, 1.0 + 5.0 + 18.0 + roundf(TBBz.ascent(fc, 8.5)) + 1.0), cap, 8.5, TBTokens.BZ_DIM, 8.5 * cap_em)
+		var cw: float = TBBz.tw(fc, cap, 12.5)
+		TBBz.text(ci, fc, Vector2((size.x - cw) * 0.5, 1.0 + 5.0 + 18.0 + roundf(TBBz.ascent(fc, 12.5)) + 1.0), cap, 12.5, TBTokens.BZ_DIM)
 		if bar > 0.0:
 			var y: float = size.y - 1.0 - 4.0 - 3.0 + 3.0
 			draw_rect(Rect2(3, y, size.x - 6, 3), TBTokens.BZ_TRACK)
@@ -52,7 +51,7 @@ class Link extends Control:
 		draw_rect(Rect2(0, 0, size.x, 1), TBTokens.BZ_TAG_LINE)
 		var f: Font = TBKit.cinzel(700)
 		var col: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if _hover else TBTokens.ink_for(TBTokens.c("brass"))
-		TBBz.text(ci, f, Vector2(0, 7.0 + 12.0), text.to_upper() if TBI18n.lang != "ru" else text, 12.0, col, 12.0 * 0.18)
+		TBBz.text(ci, f, Vector2(0, 7.0 + 12.0), text, 14.0, col)
 		TBBz.text(ci, f, Vector2(size.x - TBBz.tw(f, "›", 12.0), 7.0 + 12.0), "›", 12.0, col)
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed: pressed.emit(); accept_event()

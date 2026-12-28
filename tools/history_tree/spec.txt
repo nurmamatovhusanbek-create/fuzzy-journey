@@ -1,0 +1,647 @@
+# The words of the history tree. One block per step: its id, then EN / RU / UZ lines "name | the precedent it is named after". "@" starts a set.
+@A
+crown1
+Count the land | In 1086 the Domesday Book listed the manors of England.
+Перепись земель | В 1086 году «Книга Страшного суда» описала поместья Англии.
+Yerlarni ro'yxatga olish | 1086-yilda «Qiyomat kitobi» Angliya mulklarini ro'yxatga oldi.
+crown2a
+The king's officers | Philip II of France sent paid bailiffs to govern in his name.
+Королевские чиновники | Филипп II Французский рассылал бальи на жалованье, чтобы те правили от его имени.
+Podshoh amaldorlari | Fransiya qiroli Filipp II o'z nomidan boshqarish uchun maoshli amaldorlar yubordi.
+crown2b
+Call the great council | In 1215 the English barons made King John seal Magna Carta.
+Созвать великий совет | В 1215 году английские бароны заставили короля Иоанна скрепить печатью Великую хартию.
+Katta kengashni chaqirish | 1215-yilda ingliz baronlari qirol Ioannni Buyuk xartiyani tasdiqlashga majbur qildi.
+crown3a
+The post road | Couriers of the Mongol Yam found fresh horses a day's ride apart.
+Почтовый тракт | Гонцов монгольского яма ждали свежие лошади на каждом дневном переходе.
+Chopar yo'li | Mo'g'ul yomi choparlarini har kunlik yo'lda yangi otlar kutardi.
+crown3b
+The law code | Justinian's jurists gathered a thousand years of Roman law by 534.
+Свод законов | К 534 году юристы Юстиниана собрали тысячу лет римского права.
+Qonunlar to'plami | 534-yilga kelib Yustinian huquqshunoslari ming yillik Rim huquqini jamladi.
+war1
+Muster rolls | Han China registered its men for two years of service.
+Списки ополчения | Китай эпохи Хань вносил мужчин в списки на два года службы.
+Lashkar ro'yxati | Xan davri Xitoyi erkaklarni ikki yillik xizmatga ro'yxatga olgan.
+war2a
+Horse and bow | Parthian riders shot backwards at full gallop.
+Конь и лук | Парфянские всадники стреляли назад на полном скаку.
+Ot va kamon | Parfiya otliqlari ot choptirib ketayotib orqaga o'q uzardi.
+war2b
+Stone walls | The walls of Constantinople held for a thousand years.
+Каменные стены | Стены Константинополя держались тысячу лет.
+Tosh devorlar | Konstantinopol devorlari ming yil bardosh berdi.
+war3a
+The feigned retreat | At Hastings in 1066 a false flight broke the English shield wall.
+Ложное отступление | При Гастингсе в 1066 году мнимое бегство разорвало английскую стену щитов.
+Soxta chekinish | 1066-yilda Xastingsda soxta chekinish inglizlarning qalqon devorini buzdi.
+war3b
+Soldier settlers | Rome gave its veterans land on the frontier.
+Воины-поселенцы | Рим наделял ветеранов землёй на границе.
+Jangchi ko'chmanchilar | Rim faxriy askarlariga chegaradan yer berardi.
+gold1
+Good coin | Florence's gold florin of 1252 was trusted across Europe.
+Полновесная монета | Золотому флорину 1252 года верила вся Европа.
+Butun tanga | 1252-yilgi Florensiya oltin floriniga butun Yevropa ishonardi.
+gold2a
+The caravan road | Samarkand grew rich where the silk roads met.
+Караванный путь | Самарканд богател там, где сходились шёлковые пути.
+Karvon yo'li | Samarqand ipak yo'llari tutashgan joyda boyidi.
+gold2b
+Break new ground | Heavy ploughs opened the clay soils of northern Europe.
+Поднять целину | Тяжёлый плуг открыл глинистые земли северной Европы.
+Qo'riq ochish | Og'ir omoch Shimoliy Yevropaning loy tuproqlarini ochdi.
+gold3a
+The great fair | Flemish cloth met Italian silver at the fairs of Champagne.
+Большая ярмарка | На ярмарках Шампани фламандское сукно встречалось с итальянским серебром.
+Katta yarmarka | Shampan yarmarkalarida Flandriya movuti Italiya kumushiga almashardi.
+gold3b
+Canals and dams | China's Grand Canal was joined from north to south by 609.
+Каналы и плотины | К 609 году Великий канал связал север и юг Китая.
+Kanallar va to'g'onlar | 609-yilga kelib Buyuk kanal Xitoyning shimoli va janubini bog'ladi.
+mind1
+The house of wisdom | In the 9th century Baghdad's scholars translated the Greeks.
+Дом мудрости | В IX веке учёные Багдада переводили греков.
+Donishmandlik uyi | IX asrda Bag'dod olimlari yunon asarlarini tarjima qildi.
+mind2a
+The faith of the realm | In 380 Theodosius made Christianity the religion of the empire.
+Вера державы | В 380 году Феодосий сделал христианство верой империи.
+Davlat e'tiqodi | 380-yilda Feodosiy xristianlikni imperiya diniga aylantirdi.
+mind2b
+The free school | At Bologna the students hired their own teachers.
+Вольная школа | В Болонье студенты сами нанимали себе учителей.
+Erkin maktab | Bolonyada talabalar o'qituvchilarni o'zlari yollardi.
+mind3a
+The great temple | Angkor Wat rose in the 12th century as temple and symbol of the state.
+Великий храм | Ангкор-Ват вырос в XII веке как храм и знак государства.
+Ulug' ibodatxona | Angkor-Vat XII asrda ibodatxona va davlat ramzi sifatida qad ko'tardi.
+mind3b
+The observatory | Ulugh Beg's star tables of 1437 listed over a thousand stars.
+Обсерватория | В звёздных таблицах Улугбека 1437 года больше тысячи звёзд.
+Rasadxona | Ulug'bekning 1437-yilgi jadvallarida mingdan ortiq yulduz bor.
+legacy
+A golden age | After Augustus, Rome kept its peace for some two centuries.
+Золотой век | После Августа Рим хранил мир около двух столетий.
+Oltin asr | Avgustdan so'ng Rim ikki asrga yaqin tinchlikni saqladi.
+@B
+crown1
+Map the provinces | The Cassini family began mapping all of France in 1756.
+Карта провинций | С 1756 года семья Кассини составляла карту всей Франции.
+Viloyatlar xaritasi | 1756-yildan Kassinilar oilasi butun Fransiya xaritasini tuzdi.
+crown2a
+The intendants | Richelieu's intendants answered to the king and not to the nobles.
+Интенданты | Интенданты Ришелье отвечали перед королём, а не перед знатью.
+Intendantlar | Rishelye intendantlari zodagonlarga emas, qirolga hisob berardi.
+crown2b
+Open the parliament | The Bill of Rights of 1689 put the law above the English king.
+Открыть парламент | Билль о правах 1689 года поставил закон выше английского короля.
+Parlamentni ochish | 1689-yilgi Huquqlar billi qonunni ingliz qirolidan ustun qo'ydi.
+crown3a
+A state of clerks | Prussia chose its officials by examination from 1770.
+Государство чиновников | С 1770 года Пруссия отбирала чиновников по экзамену.
+Amaldorlar davlati | 1770-yildan Prussiya amaldorlarni imtihon bilan tanladi.
+crown3b
+The constitution | The United States wrote its constitution in Philadelphia in 1787.
+Конституция | Соединённые Штаты написали конституцию в Филадельфии в 1787 году.
+Konstitutsiya | Qo'shma Shtatlar konstitutsiyasi 1787-yilda Filadelfiyada yozildi.
+war1
+A standing army | Sweden's allotment system gave every soldier a croft to live on.
+Постоянная армия | Шведская поземельная система давала каждому солдату двор.
+Doimiy armiya | Shvetsiyada har bir askarga yashash uchun xo'jalik berilardi.
+war2a
+March apart, strike together | Napoleon's corps marched separately and met at Ulm in 1805.
+Врозь идти, вместе бить | Корпуса Наполеона шли порознь и сошлись у Ульма в 1805 году.
+Alohida yur, birga ur | Napoleon korpuslari alohida yurib, 1805-yilda Ulmda birlashdi.
+war2b
+Star forts | Vauban built or rebuilt some 160 fortresses for Louis XIV.
+Звёздчатые крепости | Вобан построил и перестроил для Людовика XIV около 160 крепостей.
+Yulduzsimon qal'alar | Voban Lyudovik XIV uchun 160 ga yaqin qal'a qurdi va tikladi.
+war3a
+The grand battery | At Wagram in 1809 a hundred massed guns held the centre.
+Большая батарея | При Ваграме в 1809 году центр удержала сотня сведённых вместе орудий.
+Katta batareya | 1809-yilda Vagramda bir joyga to'plangan yuzta to'p markazni ushlab turdi.
+war3b
+The nation in arms | In August 1793 France called its whole people to war.
+Народ под ружьё | В августе 1793 года Франция призвала на войну весь народ.
+Qurollangan xalq | 1793-yil avgustida Fransiya butun xalqni urushga chaqirdi.
+gold1
+The public bank | The Bank of England opened in 1694 to lend to the state.
+Государственный банк | Банк Англии открылся в 1694 году, чтобы ссужать государство.
+Davlat banki | Angliya banki 1694-yilda davlatga qarz berish uchun ochildi.
+gold2a
+The chartered company | The Dutch East India Company sold shares to the public in 1602.
+Торговая компания | В 1602 году голландская Ост-Индская компания продала акции всем желающим.
+Savdo kompaniyasi | 1602-yilda Niderlandiya Ost-Indiya kompaniyasi aksiyalarini hammaga sotdi.
+gold2b
+Royal manufactories | Colbert founded the Gobelins works in 1662.
+Королевские мануфактуры | В 1662 году Кольбер основал мануфактуру Гобеленов.
+Qirollik manufakturalari | 1662-yilda Kolber Gobelenlar manufakturasiga asos soldi.
+gold3a
+The exchange | Amsterdam's exchange of 1611 priced the goods of the whole world.
+Биржа | Амстердамская биржа 1611 года назначала цены товарам всего мира.
+Birja | 1611-yilgi Amsterdam birjasi butun dunyo mollariga narx qo'yardi.
+gold3b
+The steam engine | Watt's improved engine went to work in 1776.
+Паровая машина | Улучшенная машина Уатта заработала в 1776 году.
+Bug' mashinasi | Uattning takomillashgan mashinasi 1776-yilda ishga tushdi.
+mind1
+The printing house | By 1500 Europe had printed millions of books.
+Печатный двор | К 1500 году Европа напечатала миллионы книг.
+Bosmaxona | 1500-yilga kelib Yevropada millionlab kitob bosilgan edi.
+mind2a
+Throne and altar | In 1555 the Peace of Augsburg let each prince choose his land's faith.
+Трон и алтарь | Аугсбургский мир 1555 года позволил князьям выбирать веру своих земель.
+Taxt va mehrob | 1555-yilgi Augsburg sulhi knyazlarga o'z yerining dinini tanlash huquqini berdi.
+mind2b
+The academy of sciences | The Royal Society, founded in 1660, took nobody's word for it.
+Академия наук | Лондонское королевское общество, основанное в 1660 году, не верило на слово никому.
+Fanlar akademiyasi | 1660-yilda tuzilgan London qirollik jamiyati hech kimning so'ziga ko'r-ko'rona ishonmasdi.
+mind3a
+The grand style | Versailles turned a royal court into a theatre of power.
+Большой стиль | Версаль превратил двор короля в театр власти.
+Ulug'vor uslub | Versal qirol saroyini hokimiyat teatriga aylantirdi.
+mind3b
+The age of reason | Diderot's Encyclopédie appeared in 28 volumes from 1751 to 1772.
+Век разума | «Энциклопедия» Дидро вышла в 28 томах с 1751 по 1772 год.
+Aql asri | Didroning «Ensiklopediya»si 1751–1772-yillarda 28 jildda chiqdi.
+legacy
+The great century | France still calls the age of Louis XIV its great century.
+Великий век | Франция до сих пор зовёт эпоху Людовика XIV великим веком.
+Buyuk asr | Fransiya hamon Lyudovik XIV davrini buyuk asr deb ataydi.
+@C
+crown1
+The national census | Russia counted about 125 million people in its first full census, in 1897.
+Всеобщая перепись | Первая всеобщая перепись 1897 года насчитала в России около 125 миллионов человек.
+Umumiy aholi ro'yxati | 1897-yilgi birinchi umumiy ro'yxat Rossiyada 125 millionga yaqin odamni hisobladi.
+crown2a
+Rule by prefects | In 1871 Japan replaced its feudal domains with prefectures.
+Власть префектов | В 1871 году Япония заменила феодальные владения префектурами.
+Prefektlar boshqaruvi | 1871-yilda Yaponiya feodal mulklarni prefekturalarga almashtirdi.
+crown2b
+Widen the vote | In 1893 New Zealand was the first country to give women the vote.
+Расширить право голоса | В 1893 году Новая Зеландия первой в мире дала женщинам право голоса.
+Ovoz huquqini kengaytirish | 1893-yilda Yangi Zelandiya dunyoda birinchi bo'lib ayollarga ovoz huquqini berdi.
+crown3a
+The planned state | The Soviet Union launched its first five-year plan in 1928.
+Плановое государство | В 1928 году Советский Союз начал первую пятилетку.
+Rejali davlat | 1928-yilda Sovet Ittifoqi birinchi besh yillikni boshladi.
+crown3b
+The welfare state | Germany insured its workers against sickness in 1883.
+Социальное государство | В 1883 году Германия ввела страхование рабочих по болезни.
+Ijtimoiy davlat | 1883-yilda Germaniya ishchilarni kasallikdan sug'urtaladi.
+war1
+Universal service | Short service and long reserves won Prussia the war of 1870.
+Всеобщая служба | Короткая служба и долгий запас принесли Пруссии победу в войне 1870 года.
+Umumiy xizmat | Qisqa xizmat va uzoq zaxira Prussiyaga 1870-yilgi urushda g'alaba keltirdi.
+war2a
+The war of movement | In 1916 Brusilov broke the Austrian front with many short blows.
+Манёвренная война | В 1916 году Брусилов прорвал австрийский фронт множеством коротких ударов.
+Harakatli urush | 1916-yilda Brusilov Avstriya frontini ko'plab qisqa zarbalar bilan yordi.
+war2b
+Lines of concrete | The forts of Verdun held through all of 1916.
+Бетонные рубежи | Форты Вердена держались весь 1916 год.
+Beton istehkomlar | Verden qal'alari butun 1916-yil davomida bardosh berdi.
+war3a
+Combined arms | At Amiens in 1918 tanks, guns, infantry and aircraft attacked as one.
+Общевойсковой бой | Под Амьеном в 1918 году танки, пушки, пехота и авиация ударили вместе.
+Qo'shma jang | 1918-yilda Amyenda tanklar, to'plar, piyodalar va samolyotlar birga hujum qildi.
+war3b
+The home guard | More than a million Britons joined the Home Guard in 1940.
+Отряды обороны | В 1940 году больше миллиона британцев вступили в местную оборону.
+Mahalliy mudofaa | 1940-yilda bir milliondan ortiq britaniyalik mahalliy mudofaaga yozildi.
+gold1
+The railway boom | By 1850 Britain had some 10,000 km of railway.
+Железнодорожный бум | К 1850 году в Британии было около 10 000 км железных дорог.
+Temiryo'l yuksalishi | 1850-yilga kelib Britaniyada 10 000 km ga yaqin temiryo'l bor edi.
+gold2a
+Free trade | Britain and France cut their tariffs by treaty in 1860.
+Свободная торговля | В 1860 году Британия и Франция договорились снизить пошлины.
+Erkin savdo | 1860-yilda Britaniya va Fransiya bojlarni pasaytirishga kelishdi.
+gold2b
+Coal and steel | Bessemer's converter of 1856 made steel cheap.
+Уголь и сталь | Конвертер Бессемера 1856 года сделал сталь дешёвой.
+Ko'mir va po'lat | Bessemerning 1856-yilgi konverteri po'latni arzonlashtirdi.
+gold3a
+The world market | The Suez Canal of 1869 cut weeks off the voyage to India.
+Мировой рынок | Суэцкий канал 1869 года на недели сократил путь в Индию.
+Jahon bozori | 1869-yilgi Suvaysh kanali Hindiston yo'lini bir necha haftaga qisqartirdi.
+gold3b
+The assembly line | Ford's moving line of 1913 cut a car's assembly from twelve hours to under two.
+Сборочный конвейер | Конвейер Форда 1913 года сократил сборку машины с двенадцати часов до менее чем двух.
+Yig'uv konveyeri | Fordning 1913-yilgi konveyeri avtomobil yig'ishni o'n ikki soatdan ikki soatdan kamroqqa tushirdi.
+mind1
+Schools for all | Japan made primary school compulsory in 1872.
+Школа для всех | В 1872 году Япония сделала начальную школу обязательной.
+Hammaga maktab | 1872-yilda Yaponiya boshlang'ich maktabni majburiy qildi.
+mind2a
+The national idea | Poets as well as soldiers made Italy one country.
+Национальная идея | Единую Италию создали не только солдаты, но и поэты.
+Milliy g'oya | Italiyani faqat askarlar emas, shoirlar ham birlashtirdi.
+mind2b
+The laboratory | Edison opened his laboratory at Menlo Park in 1876.
+Лаборатория | Эдисон открыл лабораторию в Менло-Парке в 1876 году.
+Laboratoriya | Edison Menlo-Parkdagi laboratoriyasini 1876-yilda ochdi.
+mind3a
+The great exhibition | Six million visits were made to the Great Exhibition of 1851.
+Всемирная выставка | Великую выставку 1851 года посетили шесть миллионов раз.
+Jahon ko'rgazmasi | 1851-yilgi Buyuk ko'rgazmaga olti million marta tashrif buyurildi.
+mind3b
+The new physics | In 1905 Einstein published four papers that remade physics.
+Новая физика | В 1905 году Эйнштейн опубликовал четыре статьи, изменившие физику.
+Yangi fizika | 1905-yilda Eynshteyn fizikani o'zgartirgan to'rtta maqola chop etdi.
+legacy
+A leading power | By 1900 a handful of states shaped the affairs of the whole world.
+Ведущая держава | К 1900 году горстка государств вершила дела всего мира.
+Yetakchi davlat | 1900-yilga kelib bir necha davlat butun dunyo ishlarini hal qilardi.
+@own rome -300 0 rome
+own1
+The Latin allies | Rome's allies supplied about half of its army.
+Латинские союзники | Союзники давали Риму около половины его войска.
+Lotin ittifoqchilar | Rim qo'shinining yarmiga yaqinini ittifoqchilar berardi.
+own2a
+Carry the war to Africa | Scipio landed in Africa in 204 BC and won at Zama in 202.
+Перенести войну в Африку | Сципион высадился в Африке в 204 году до н. э. и победил при Заме в 202-м.
+Urushni Afrikaga ko'chirish | Ssipion miloddan avvalgi 204-yilda Afrikaga tushdi va 202-yilda Zamada g'alaba qozondi.
+own2b
+Wear them down | Fabius avoided battle and let Hannibal's army waste away.
+Взять измором | Фабий избегал сражений, и армия Ганнибала таяла сама.
+Holdan toydirish | Fabiy jangdan qochdi, Gannibal qo'shini esa o'zi kamayib bordi.
+own3
+Our sea | By 146 BC both Carthage and Corinth had fallen to Rome.
+Наше море | К 146 году до н. э. пали и Карфаген, и Коринф.
+Bizning dengiz | Miloddan avvalgi 146-yilga kelib Karfagen ham, Korinf ham taslim bo'ldi.
+@own empire 1 400 roman_empire
+own1
+The emperor's journeys | Hadrian spent about half his reign visiting the provinces.
+Поездки императора | Адриан провёл в поездках по провинциям около половины правления.
+Imperator safarlari | Adrian hukmronligining yarmiga yaqinini viloyatlarni kezib o'tkazdi.
+own2a
+Trajan's road east | Trajan reached the Persian Gulf in 116.
+Восточный поход Траяна | В 116 году Траян вышел к Персидскому заливу.
+Trayanning sharqiy yurishi | 116-yilda Trayan Fors ko'rfaziga yetib bordi.
+own2b
+The wall | From 122 Hadrian's Wall crossed Britain from sea to sea.
+Вал | С 122 года вал Адриана пересекал Британию от моря до моря.
+Buyuk devor | 122-yildan Adrian devori Britaniyani dengizdan dengizgacha kesib o'tdi.
+own3
+The Roman peace | Antoninus Pius reigned for 23 years and hardly left Italy.
+Римский мир | Антонин Пий правил 23 года и почти не покидал Италии.
+Rim tinchligi | Antonin Piy 23 yil hukm surdi va Italiyadan deyarli chiqmadi.
+@own byzantium 1000 1460 byzantine_empire
+own1
+The family of the emperor | From 1081 Alexios Komnenos rebuilt the state around his kin.
+Семья императора | С 1081 года Алексей Комнин заново строил державу, опираясь на родню.
+Imperator xonadoni | 1081-yildan Aleksey Komnin davlatni qarindoshlariga tayanib qayta qurdi.
+own2a
+Win back Anatolia | In 1097 Nicaea opened its gates to the emperor again.
+Вернуть Анатолию | В 1097 году Никея снова открыла ворота императору.
+Anadoluni qaytarish | 1097-yilda Nikeya yana imperatorga darvozasini ochdi.
+own2b
+The Golden Horn | Venice traded in Constantinople free of duty from 1082.
+Золотой Рог | С 1082 года Венеция торговала в Константинополе без пошлин.
+Oltin Shox | 1082-yildan Venetsiya Konstantinopolda bojsiz savdo qildi.
+own3
+The queen of cities | Constantinople, lost in 1204, was Greek again in 1261.
+Царица городов | Потерянный в 1204 году Константинополь вернулся к грекам в 1261-м.
+Shaharlar malikasi | 1204-yilda boy berilgan Konstantinopol 1261-yilda yana yunonlarniki bo'ldi.
+@own mongol 1200 1500 mongol_empire ilkhanate khanate_of_the_golden_horde golden_horde chagatai_khanate
+own1
+The great Yasa | The law of Chinggis Khan bound every tribe.
+Великая Яса | Закон Чингисхана связал все племена.
+Buyuk Yaso | Chingizxon qonuni barcha qabilalarni birlashtirdi.
+own2a
+The tumens ride | In 1242 Batu's riders reached the Adriatic.
+Тумены в походе | В 1242 году всадники Батыя вышли к Адриатике.
+Tumanlar yurishi | 1242-yilda Botu otliqlari Adriatikaga yetdi.
+own2b
+The Mongol peace | Marco Polo travelled with a golden tablet as his passport.
+Монгольский мир | Марко Поло ездил с золотой пайцзой вместо паспорта.
+Mo'g'ul tinchligi | Marko Polo yo'lga oltin payza bilan chiqardi.
+own3
+The great kurultai | The princes gathered to choose every new khan.
+Великий курултай | Князья съезжались, чтобы избрать каждого нового хана.
+Buyuk qurultoy | Har bir yangi xonni saylash uchun shahzodalar yig'ilardi.
+@own timurid 1370 1510 timurid_empire timurid_emirates
+own1
+Samarkand the capital | Timur brought the craftsmen of the cities he took to Samarkand.
+Столица Самарканд | Тимур свозил в Самарканд мастеров из взятых городов.
+Poytaxt Samarqand | Temur egallagan shaharlardagi ustalarni Samarqandga olib keldi.
+own2a
+The road to Ankara | Timur took Sultan Bayezid prisoner at Ankara in 1402.
+Поход на Анкару | В 1402 году при Анкаре Тимур взял в плен султана Баязида.
+Anqara yurishi | 1402-yilda Anqara yonida Temur sulton Boyazidni asir oldi.
+own2b
+Gardens and madrasas | Ulugh Beg's madrasa on the Registan was finished in 1420.
+Сады и медресе | Медресе Улугбека на Регистане достроили в 1420 году.
+Bog'lar va madrasalar | Registondagi Ulug'bek madrasasi 1420-yilda bitkazildi.
+own3
+The Timurid renaissance | At Herat Navoi wrote in Turkic and Behzad painted.
+Тимуридский ренессанс | В Герате Навои писал на тюркском, а Бехзад создавал миниатюры.
+Temuriylar uyg'onishi | Hirotda Navoiy turkiyda yozdi, Behzod esa miniatyuralar chizdi.
+@own osman 1300 1750 ottoman_empire
+own1
+The janissaries | The sultan's own infantry was paid, drilled and housed in barracks.
+Янычары | Собственная пехота султана получала жалованье, училась строю и жила в казармах.
+Yanicharlar | Sultonning o'z piyodalari maosh olar, mashq qilar va kazarmada yashardi.
+own2a
+The great guns | In 1453 Mehmed II's guns breached the walls of Constantinople.
+Большие пушки | В 1453 году пушки Мехмеда II пробили стены Константинополя.
+Katta to'plar | 1453-yilda Mehmed II to'plari Konstantinopol devorlarini yordi.
+own2b
+The lawgiver | At home Suleiman the Magnificent was called the Lawgiver.
+Законодатель | Сулеймана Великолепного дома звали Законодателем.
+Qonunchi sulton | Sulaymon Muhtashamni o'z yurtida Qonuniy deb atashgan.
+own3
+The Sublime State | In 1683 the sultan's army stood before Vienna.
+Высокое государство | В 1683 году армия султана стояла под Веной.
+Oliy davlat | 1683-yilda sulton qo'shini Vena ostonasida turardi.
+@own tanzimat 1790 1920 ottoman_empire
+own1
+The new order | From 1793 Selim III raised an army on the European model.
+Новый порядок | С 1793 года Селим III создавал армию по европейскому образцу.
+Yangi tartib | 1793-yildan Selim III Yevropa andozasida qo'shin tuzdi.
+own2a
+Hold the Straits | At Gallipoli in 1915 the Ottomans threw back the Allied landings.
+Удержать проливы | В 1915 году при Галлиполи османы отразили десант союзников.
+Bo'g'ozlarni ushlab turish | 1915-yilda Gallipolida usmonlilar ittifoqchilar desantini qaytardi.
+own2b
+The Tanzimat | The edict of 1839 promised equal justice to all subjects.
+Танзимат | Указ 1839 года обещал равный суд всем подданным.
+Tanzimat | 1839-yilgi farmon barcha fuqarolarga teng adolat va'da qildi.
+own3
+The Baghdad railway | Building of the line to Baghdad began in 1903.
+Багдадская дорога | Строить дорогу на Багдад начали в 1903 году.
+Bag'dod temiryo'li | Bag'dodga boradigan yo'l qurilishi 1903-yilda boshlandi.
+@own france 1600 1899 france
+own1
+The civil code | The Code of 1804 is still the root of French law.
+Гражданский кодекс | Кодекс 1804 года и сегодня лежит в основе французского права.
+Fuqarolik kodeksi | 1804-yilgi kodeks bugun ham fransuz huquqining asosidir.
+own2a
+The Grande Armée | Napoleon beat Austria and Russia at Austerlitz in December 1805.
+Великая армия | В декабре 1805 года Наполеон разбил Австрию и Россию при Аустерлице.
+Buyuk armiya | 1805-yil dekabrida Napoleon Austerlitsda Avstriya va Rossiyani yengdi.
+own2b
+The peace of Amiens | In 1802 France and Britain made peace, for fourteen months.
+Амьенский мир | В 1802 году Франция и Британия заключили мир, на четырнадцать месяцев.
+Amyen sulhi | 1802-yilda Fransiya va Britaniya o'n to'rt oyga sulh tuzdi.
+own3
+The empire of the French | In 1812 the empire had 130 departments, from Rome to Hamburg.
+Империя французов | В 1812 году в империи было 130 департаментов, от Рима до Гамбурга.
+Fransuzlar imperiyasi | 1812-yilda imperiyada Rimdan Gamburggacha 130 ta departament bor edi.
+@own britain 1600 1920 uk british_empire england_and_ireland england
+own1
+Rule the waves | At Trafalgar in 1805 Nelson's fleet did not lose a single ship.
+Правь, Британия | При Трафальгаре в 1805 году флот Нельсона не потерял ни одного корабля.
+Dengizlar hukmdori | 1805-yilda Trafalgarda Nelson floti birorta ham kema yo'qotmadi.
+own2a
+Boots on the continent | By early 1814 Wellington had driven the French out of Spain.
+Десант на континент | К началу 1814 года Веллингтон вытеснил французов из Испании.
+Qit'aga qo'shin | 1814-yil boshiga kelib Vellington fransuzlarni Ispaniyadan siqib chiqardi.
+own2b
+The workshop of the world | In 1850 Britain made about half of the world's iron.
+Мастерская мира | В 1850 году Британия выплавляла около половины железа в мире.
+Dunyo ustaxonasi | 1850-yilda Britaniya dunyo temirining yarmiga yaqinini eritardi.
+own3
+The empire of the seas | By 1913 about a quarter of mankind lived under the British crown.
+Империя морей | К 1913 году под британской короной жила почти четверть человечества.
+Dengizlar imperiyasi | 1913-yilga kelib insoniyatning chorak qismi Britaniya toji ostida yashardi.
+@own russia 1450 1899 grand_duchy_of_moscow tsardom_of_muscovy russian_empire
+own1
+The table of ranks | From 1722 Peter the Great gave rank for service and not for birth.
+Табель о рангах | С 1722 года Пётр I давал чин за службу, а не за род.
+Martabalar jadvali | 1722-yildan Pyotr I martabani nasabga emas, xizmatga qarab berdi.
+own2a
+A window to the sea | In 1703 Peter founded Saint Petersburg on land won in war.
+Окно к морю | В 1703 году Пётр заложил Санкт-Петербург на отвоёванной земле.
+Dengizga oyna | 1703-yilda Pyotr urushda olingan yerda Sankt-Peterburgga asos soldi.
+own2b
+Settle the steppe | In 1763 Catherine the Great invited settlers to the Volga.
+Заселить степь | В 1763 году Екатерина Великая позвала поселенцев на Волгу.
+Dashtni o'zlashtirish | 1763-yilda Yekaterina II ko'chmanchilarni Volgabo'yiga chaqirdi.
+own3
+The arbiter of Europe | Russian troops marched into Paris in March 1814.
+Арбитр Европы | В марте 1814 года русские войска вошли в Париж.
+Yevropa hakami | 1814-yil martida rus qo'shinlari Parijga kirdi.
+@own union 1900 2100 russia ussr russian_federation
+own1
+Light for the land | The plan of 1920 set out thirty new power stations.
+Свет стране | План ГОЭЛРО 1920 года предусматривал тридцать электростанций.
+Yurtga nur | 1920-yilgi GOELRO rejasida o'ttizta elektr stansiya ko'zda tutilgan edi.
+own2a
+Deep operations | In the summer of 1944 Operation Bagration broke a whole army group.
+Глубокая операция | Летом 1944 года операция «Багратион» разгромила целую группу армий.
+Teran operatsiya | 1944-yil yozida «Bagration» operatsiyasi butun bir armiyalar guruhini tor-mor qildi.
+own2b
+The road to the Pacific | The Trans-Siberian railway was completed in 1916.
+Дорога к океану | Транссибирскую магистраль достроили в 1916 году.
+Okeanga yo'l | Transsibir magistrali 1916-yilda bitkazildi.
+own3
+The first in space | Yuri Gagarin circled the Earth on 12 April 1961.
+Первые в космосе | 12 апреля 1961 года Юрий Гагарин облетел Землю.
+Koinotda birinchi | 1961-yil 12-aprelda Yuriy Gagarin Yerni aylanib chiqdi.
+@own germany 1700 1920 prussia germany german_empire
+own1
+The reformers | From 1807 Stein and Hardenberg freed the serfs and rebuilt the state.
+Реформаторы | С 1807 года Штейн и Гарденберг освободили крестьян и перестроили государство.
+Islohotchilar | 1807-yildan Shteyn va Gardenberg dehqonlarni ozod qilib, davlatni qayta qurdi.
+own2a
+Blood and iron | Between 1864 and 1871 Bismarck fought three short wars.
+Железом и кровью | С 1864 по 1871 год Бисмарк провёл три короткие войны.
+Temir va qon | 1864–1871-yillarda Bismark uchta qisqa urush olib bordi.
+own2b
+The customs union | In 1834 the Zollverein joined eighteen states in one market.
+Таможенный союз | В 1834 году Таможенный союз объединил рынки восемнадцати государств.
+Bojxona ittifoqi | 1834-yilda Bojxona ittifoqi o'n sakkiz davlat bozorini birlashtirdi.
+own3
+One Germany | The German Empire was proclaimed in January 1871.
+Единая Германия | Германскую империю провозгласили в январе 1871 года.
+Yagona Germaniya | Germaniya imperiyasi 1871-yil yanvarida e'lon qilindi.
+@own habsburg 1500 1920 austrian_empire austria_hungary
+own1
+The archduke's reforms | After 1805 Archduke Charles rebuilt the Austrian army.
+Реформы эрцгерцога | После 1805 года эрцгерцог Карл заново создал австрийскую армию.
+Ersgersog islohotlari | 1805-yildan keyin ersgersog Karl Avstriya armiyasini qayta tuzdi.
+own2a
+The Danube front | At Aspern in 1809 Charles threw Napoleon back across the Danube.
+Дунайский фронт | При Асперне в 1809 году Карл отбросил Наполеона за Дунай.
+Dunay fronti | 1809-yilda Aspernda Karl Napoleonni Dunay ortiga uloqtirdi.
+own2b
+Let others wage war | The Habsburgs won crowns by marriage: Spain, Hungary, Bohemia.
+Пусть воюют другие | Габсбурги получали короны браками: Испания, Венгрия, Чехия.
+Boshqalar urushsin | Gabsburglar tojlarni nikoh bilan oldi: Ispaniya, Vengriya, Chexiya.
+own3
+The congress | In 1815 the powers redrew the map of Europe in Vienna.
+Конгресс | В 1815 году державы перекроили карту Европы в Вене.
+Kongress | 1815-yilda davlatlar Vena shahrida Yevropa xaritasini qayta chizdi.
+@own america 1776 2100 united_states_of_america united_states usa
+own1
+Westward | In 1803 the Louisiana Purchase doubled the size of the country.
+На запад | В 1803 году покупка Луизианы удвоила страну.
+G'arbga | 1803-yilda Luizianani sotib olish mamlakatni ikki baravar kattalashtirdi.
+own2a
+The Monroe Doctrine | In 1823 Monroe told Europe to keep out of the Americas.
+Доктрина Монро | В 1823 году Монро велел Европе не вмешиваться в дела Америки.
+Monro doktrinasi | 1823-yilda Monro Yevropaga Amerika ishlariga aralashmaslikni aytdi.
+own2b
+From coast to coast | In 1869 the rails from east and west met at Promontory.
+От океана до океана | В 1869 году рельсы с востока и запада сошлись у Промонтори.
+Okeandan okeangacha | 1869-yilda sharq va g'arbdan kelgan relslar Promontorida tutashdi.
+own3
+The arsenal of democracy | American yards launched more than 2,700 Liberty ships.
+Арсенал демократии | Американские верфи спустили на воду более 2700 судов «Либерти».
+Demokratiya arsenali | Amerika verflari 2700 dan ortiq «Liberti» kemasini suvga tushirdi.
+@own china 1368 1920 ming_chinese_empire qing_empire manchu_empire
+own1
+The examinations | For some 1,300 years China chose its officials by examination.
+Государственные экзамены | Около 1300 лет Китай выбирал чиновников по экзамену.
+Davlat imtihonlari | Xitoy 1300 yilga yaqin amaldorlarni imtihon bilan tanladi.
+own2a
+The ten campaigns | By 1759 the Qianlong Emperor's armies held Xinjiang.
+Десять походов | К 1759 году армии императора Цяньлуна заняли Синьцзян.
+O'n yurish | 1759-yilga kelib imperator Syanlun qo'shinlari Shinjonni egalladi.
+own2b
+Self-strengthening | The Jiangnan Arsenal opened in Shanghai in 1865.
+Самоусиление | В 1865 году в Шанхае открылся Цзяннаньский арсенал.
+O'z-o'zini kuchaytirish | 1865-yilda Shanxayda Szyannan arsenali ochildi.
+own3
+All under heaven | By one estimate China made a third of the world's goods in 1820.
+Поднебесная | По одной из оценок, в 1820 году Китай производил треть мировых товаров.
+Osmon ostidagi yurt | Bir hisobga ko'ra, 1820-yilda Xitoy dunyo mollarining uchdan birini ishlab chiqargan.
+@own japan 1700 1945 japan imperial_japan empire_of_japan tokugawa_shogunate
+own1
+The Charter Oath | In 1868 the young emperor vowed to seek knowledge throughout the world.
+Клятва пяти пунктов | В 1868 году молодой император поклялся искать знания по всему миру.
+Besh modda qasamyodi | 1868-yilda yosh imperator butun dunyodan bilim izlashga qasam ichdi.
+own2a
+The combined fleet | Togo destroyed the Russian fleet at Tsushima in 1905.
+Соединённый флот | В 1905 году Того уничтожил русский флот при Цусиме.
+Birlashgan flot | 1905-yilda Togo Susimada rus flotini yo'q qildi.
+own2b
+The Iwakura mission | In 1871 half the government went abroad to study.
+Миссия Ивакуры | В 1871 году половина правительства уехала учиться за границу.
+Ivakura elchiligi | 1871-yilda hukumatning yarmi chet elga o'rganishga ketdi.
+own3
+Rich country, strong army | Japan built its steelworks and shipyards within a generation.
+Богатая страна, сильная армия | За одно поколение Япония построила свои заводы и верфи.
+Boy yurt, kuchli armiya | Yaponiya bir avlod ichida zavod va verflarini qurdi.
+@own italy 1700 1920 italy sardinia_piedmont
+own1
+Young Italy | Mazzini founded Young Italy in exile in 1831.
+Молодая Италия | В 1831 году Мадзини в изгнании основал «Молодую Италию».
+Yosh Italiya | 1831-yilda Madzini quvg'inda «Yosh Italiya»ga asos soldi.
+own2a
+The Thousand | Garibaldi landed in Sicily with a thousand volunteers in 1860.
+Тысяча | В 1860 году Гарибальди высадился на Сицилии с тысячей добровольцев.
+Minglik | 1860-yilda Garibaldi mingta ko'ngilli bilan Sitsiliyaga tushdi.
+own2b
+Cavour's table | Cavour sent troops to the Crimea to win a seat at the peace talks.
+Стол Кавура | Кавур послал войска в Крым ради места на мирных переговорах.
+Kavur diplomatiyasi | Kavur sulh muzokaralarida joy olish uchun Qrimga qo'shin yubordi.
+own3
+Rome the capital | Italian troops entered Rome in September 1870.
+Рим — столица | В сентябре 1870 года итальянские войска вошли в Рим.
+Poytaxt Rim | 1870-yil sentabrida italyan qo'shinlari Rimga kirdi.
+@own khanates 1500 1899 central_asian_khanates khiva_khanate
+own1
+The city of scholars | Bukhara's madrasas drew students from across Asia.
+Город учёных | Медресе Бухары собирали учеников со всей Азии.
+Olimlar shahri | Buxoro madrasalariga butun Osiyodan talabalar kelardi.
+own2a
+Unite the khanates | In 1842 the emir of Bukhara took Kokand.
+Объединить ханства | В 1842 году бухарский эмир взял Коканд.
+Xonliklarni birlashtirish | 1842-yilda Buxoro amiri Qo'qonni egalladi.
+own2b
+Water for the fields | Khiva lived by its canals from the Amu Darya.
+Вода полям | Хива жила каналами из Амударьи.
+Dalalarga suv | Xiva Amudaryodan chiqarilgan kanallar bilan yashardi.
+own3
+The heart of Asia | Late in the 16th century Abdullah Khan II joined the Uzbek lands under Bukhara.
+Сердце Азии | В конце XVI века Абдулла-хан II собрал узбекские земли под властью Бухары.
+Osiyo yuragi | XVI asr oxirida Abdullaxon II o'zbek yerlarini Buxoro qo'l ostida birlashtirdi.
+@own iran 1500 2100 safavid_empire persia iran
+own1
+Half the world | Isfahan is half the world, people said of the city of Shah Abbas.
+Половина мира | «Исфахан — половина мира», — говорили о столице шаха Аббаса.
+Dunyoning yarmi | Shoh Abbos poytaxti haqida «Isfahon — dunyoning yarmi» deyishardi.
+own2a
+Nader's cavalry | Nader Shah entered Delhi in 1739.
+Конница Надира | В 1739 году Надир-шах вошёл в Дели.
+Nodir otliqlari | 1739-yilda Nodirshoh Dehliga kirdi.
+own2b
+The house of sciences | Tehran's first modern college opened in 1851.
+Дом наук | Первый современный колледж Тегерана открылся в 1851 году.
+Fanlar uyi | Tehronning birinchi zamonaviy kolleji 1851-yilda ochildi.
+own3
+The land of Iran | In 1935 the country asked the world to call it Iran.
+Страна Иран | В 1935 году страна попросила мир называть её Ираном.
+Eron yurti | 1935-yilda mamlakat dunyodan uni Eron deb atashni so'radi.
+@own spain 1450 1810 castille spanish_habsburg spain arago_n
+own1
+Two crowns | Isabella and Ferdinand's marriage of 1469 joined Castile and Aragon.
+Две короны | Брак Изабеллы и Фердинанда в 1469 году соединил Кастилию и Арагон.
+Ikki toj | Izabella va Ferdinandning 1469-yilgi nikohi Kastiliya va Aragonni birlashtirdi.
+own2a
+The tercios | Pikes and guns together ruled the battlefield for a century.
+Терции | Пики вместе с мушкетами сто лет господствовали на поле боя.
+Tersiolar | Nayza va mushket birga jang maydonida yuz yil hukm surdi.
+own2b
+The treasure fleet | Silver from Potosí crossed the Atlantic in yearly convoys.
+Серебряный флот | Серебро Потоси шло через Атлантику ежегодными конвоями.
+Kumush floti | Potosi kumushi har yili karvon bilan Atlantikadan o'tardi.
+own3
+Where the sun never sets | Philip II had lands in Europe, America, Africa and Asia.
+Где не заходит солнце | Филипп II владел землями в Европе, Америке, Африке и Азии.
+Quyosh botmaydigan yurt | Filipp II ning Yevropa, Amerika, Afrika va Osiyoda yerlari bor edi.
+@own any -9999 1499 *
+own1
+Gather the clans | Around the year 500 Clovis joined the Frankish tribes.
+Собрать племена | Около 500 года Хлодвиг объединил племена франков.
+Qabilalarni yig'ish | 500-yil atrofida Xlodvig frank qabilalarini birlashtirdi.
+own2a
+Take the border lands | By 221 BC Qin had conquered its six rivals.
+Взять пограничье | К 221 году до н. э. царство Цинь покорило шестерых соперников.
+Chegara yerlarini olish | Miloddan avvalgi 221-yilga kelib Sin podsholigi olti raqibini bo'ysundirdi.
+own2b
+Marry well | In 1386 Jadwiga of Poland married Jogaila of Lithuania.
+Удачный брак | В 1386 году польская королева Ядвига вышла за литовского князя Ягайло.
+Baxtli nikoh | 1386-yilda Polsha malikasi Yadviga Litva knyazi Yagayloga turmushga chiqdi.
+own3
+A name on the map | In 1271 Kublai Khan named his realm in China the Yuan.
+Имя на карте | В 1271 году Хубилай назвал своё государство в Китае Юань.
+Xaritadagi nom | 1271-yilda Xubilay Xitoydagi davlatini Yuan deb atadi.
+@own any 1500 1849 *
+own1
+One flag | In 1579 the Dutch provinces swore to act as one.
+Один флаг | В 1579 году нидерландские провинции поклялись действовать сообща.
+Yagona bayroq | 1579-yilda Niderlandiya viloyatlari birga harakat qilishga qasam ichdi.
+own2a
+Press the old claims | In 1740 Frederick II took Silesia on the strength of an old claim.
+Старые притязания | В 1740 году Фридрих II занял Силезию, сославшись на старые права.
+Eski da'volar | 1740-yilda Fridrix II eski da'vo bilan Sileziyani egalladi.
+own2b
+The balance of power | The treaties of Utrecht in 1713 named the balance of power as their aim.
+Равновесие сил | Утрехтские договоры 1713 года назвали своей целью равновесие сил.
+Kuchlar muvozanati | 1713-yilgi Utrext shartnomalari kuchlar muvozanatini maqsad deb atadi.
+own3
+A seat at the congress | After 1815 five powers settled the affairs of Europe together.
+Место на конгрессе | После 1815 года дела Европы сообща решали пять держав.
+Kongressdagi o'rin | 1815-yildan keyin Yevropa ishlarini besh davlat birga hal qildi.
+@own any 1850 9999 *
+own1
+The national awakening | In 1835 the Kalevala gave the Finns an epic of their own.
+Национальное пробуждение | В 1835 году «Калевала» подарила финнам собственный эпос.
+Milliy uyg'onish | 1835-yilda «Kalevala» finlarga o'z dostonini berdi.
+own2a
+Redeem the homeland | After 1918 Romania was about twice its former size.
+Вернуть свои земли | После 1918 года Румыния стала почти вдвое больше.
+Ona yerni qaytarish | 1918-yildan keyin Ruminiya deyarli ikki baravar kattalashdi.
+own2b
+Neutral ground | Switzerland has been a neutral country since 1815.
+Нейтральная земля | Швейцария хранит нейтралитет с 1815 года.
+Betaraf yurt | Shveytsariya 1815-yildan beri betaraf.
+own3
+Among the nations | Fifty-one countries founded the United Nations in 1945.
+Среди наций | В 1945 году пятьдесят одна страна основала ООН.
+Millatlar qatorida | 1945-yilda ellik bir davlat BMTga asos soldi.

@@ -226,9 +226,9 @@ static func _inter(w: int) -> Font:
 static func body() -> Font:
 	if serif and TBFrame.bezel: return alegreya(400)               # the demo's body face is Alegreya 400
 	return _font("body-latin-500-normal", ["body-cyrillic-500-normal"]) if serif else _inter(400)
-static func body_b() -> Font: return _font("body-latin-700-normal", ["body-cyrillic-700-normal"]) if serif else _inter(600)
-static func body_m() -> Font: return _font("body-latin-700-normal", ["body-cyrillic-700-normal"]) if serif else _inter(500)
-static func body_i() -> Font: return _font("body-latin-400-italic", ["body-cyrillic-400-italic"]) if serif else _inter(400)
+static func body_b() -> Font: return _ui(700) if (serif and TBFrame.bezel) else _font("body-latin-700-normal", ["body-cyrillic-700-normal"]) if serif else _inter(600)
+static func body_m() -> Font: return _ui(500) if (serif and TBFrame.bezel) else _font("body-latin-700-normal", ["body-cyrillic-700-normal"]) if serif else _inter(500)
+static func body_i() -> Font: return alegreya(400, true) if (serif and TBFrame.bezel) else _font("body-latin-400-italic", ["body-cyrillic-400-italic"]) if serif else _inter(400)
 ## Inter 600 is the heavy face for titles and figures; Barlow Condensed 600 for the map (Cyrillic falls back to Inter)
 static func heavy() -> Font: return _inter(600)
 ## tabular figures: a variation of the font with the `tnum` feature on (columns of numbers align)
@@ -241,19 +241,32 @@ static func tabular(base: Font) -> Font:
 	return v
 static func display() -> Font:
 	if readable_fonts or not serif: return body_b()
+	if TBFrame.bezel: return titling(700)
+	return map_face()
+## names written on the map itself, and the End Turn dial: the engraver's small capitals
+static func map_face() -> Font:
 	return _font("display-latin-700-normal", ["display-cyrillic-700-normal"])
 static func wordmark() -> Font: return _font("display-latin-900-normal", ["display-cyrillic-900-normal"])
 ## JetBrains Mono: figures 700, deltas 400
 static func mono() -> Font: return _font("jetbrains-mono-latin-400-normal", ["jetbrains-mono-cyrillic-400-normal"]) if (serif and not TBFrame.bezel) else tabular(body())
 static func mono_b() -> Font: return _font("jetbrains-mono-latin-700-normal", ["jetbrains-mono-cyrillic-700-normal"]) if (serif and not TBFrame.bezel) else tabular(body_b())
 ## ---- the demo's faces (bezel.css): Cinzel 500 / 700 caps, Alegreya 400 / 500 / 700 and 400 italic, JetBrains Mono. Readable fonts swap Cinzel for Alegreya Bold.
-static func cinzel(w: int = 700) -> Font:
-	if readable_fonts: return _font("body-latin-700-normal", ["body-cyrillic-700-normal"])
-	return _font("display-latin-%d-normal" % (500 if w < 600 else 700), ["display-cyrillic-%d-normal" % (500 if w < 600 else 700)])
+## the interface faces (tools/fonts/build.py): Alegreya Sans for labels, buttons, figures and body (lining tabular figures), Alegreya for titles and quotes. Latin, extended Latin and Cyrillic.
+static func _ui(w: int) -> Font:
+	var ww: int = 400 if w < 450 else (500 if w < 600 else (700 if w < 750 else 800))
+	return _font("ui-latin-%d-normal" % ww, ["ui-latin-ext-%d-normal" % ww, "ui-cyrillic-%d-normal" % ww])
+## labels and buttons (the name is history: these were Cinzel capitals once)
+static func cinzel(w: int = 700) -> Font: return _ui(500 if w < 600 else 700)
+## window titles, names of states, headlines
+static func titling(w: int = 800) -> Font:
+	var ww: int = 700 if w < 750 else 800
+	return _font("title-latin-%d-normal" % ww, ["title-latin-ext-%d-normal" % ww, "title-cyrillic-%d-normal" % ww])
 static func alegreya(w: int = 400, italic: bool = false) -> Font:
-	if italic: return _font("body-latin-400-italic", ["body-cyrillic-400-italic"])
-	var ww: int = 400 if w < 450 else (500 if w < 600 else 700)
-	return _font("body-latin-%d-normal" % ww, ["body-cyrillic-%d-normal" % ww])
+	if italic: return _font("title-latin-500-italic", ["title-latin-ext-500-italic", "title-cyrillic-500-italic"])
+	return _ui(500 if w < 450 else w)
+## the End Turn dial keeps its own face
+static func dial_face(w: int = 700) -> Font:
+	return _font("display-latin-%d-normal" % (500 if w < 600 else 700), ["display-cyrillic-%d-normal" % (500 if w < 600 else 700)])
 static func jbm(bold: bool = false) -> Font:
 	var ww: int = 700 if bold else 400
 	return _font("jetbrains-mono-latin-%d-normal" % ww, ["jetbrains-mono-cyrillic-%d-normal" % ww])
@@ -268,10 +281,11 @@ static func is_phone(n: Node = null) -> bool:
 ## fractional font size through the text scale (the demo uses 11.5, 15.5 ...), never below the type floor (TBTokens.FS_FLOOR)
 static func fsf(px: float) -> float: return maxf(TBTokens.snap_fs(px) * text_scale, TBTokens.FS_FLOOR)
 ## letter-spacing in units for a tracked face (`em` of the size, e.g. .16); none for Readable fonts
-static func trk(size: float, em: float) -> float: return 0.0 if readable_fonts else size * em
+static func trk(size: float, em: float) -> float: return 0.0 if readable_fonts else size * minf(em, 0.02)          # words are set as words now: hardly any tracking is left
 
 ## letter-spaced face, created once per (font, spacing)
 static func tracked(base: Font, spacing: float) -> Font:
+	if TBFrame.bezel and spacing <= 3.0 and base != wordmark() and base != map_face(): return base          # words in sentence case are not letter-spaced
 	var key := "%d:%d" % [base.get_instance_id(), int(spacing)]
 	if _trk.has(key): return _trk[key]
 	var v := FontVariation.new(); v.base_font = base; v.spacing_glyph = int(spacing)
@@ -306,8 +320,10 @@ static func fit_label_words(l: Label) -> void:
 
 ## panel / modal title: Cinzel 700, oxblood on paper (brass-lt on bar); Cyrillic falls back to Alegreya SC one px larger
 static func title(text: String, size: int = 20, color: Color = Color.TRANSPARENT, em: float = -1.0, line_h: float = -1.0) -> Label:
-	if TBFrame.bezel:                                   # `.hd .t`: Cinzel 700, line-height 1, tracked .12em, uppercase
-		var tl := TBBz.TLabel.new(cinzel(700), float(size), em if em >= 0.0 else (0.12 if size >= 18 else 0.14), (float(size) if line_h < 0.0 else line_h), true)
+	if TBFrame.bezel:                                   # a title: Alegreya 800 in sentence case; a small one is a label in the sans
+		var big: bool = size >= 17
+		var px: float = float(size) * (1.24 if big else 1.18)
+		var tl := TBBz.TLabel.new(titling(800) if big else cinzel(700), px, 0.0, (px if line_h < 0.0 else maxf(line_h, px)), false)
 		tl.text = text
 		tl.add_theme_color_override("font_color", color if color.a > 0.0 else TEXT)
 		tl.refit()
@@ -330,14 +346,14 @@ static func delta(text: String, color: Color = Color.TRANSPARENT) -> Label:
 
 ## caption / unit / label: Alegreya 700 caps, 12 px floor (Cyrillic keeps sentence case and no tracking)
 static func caps(text: String, size: int = 12, color: Color = Color.TRANSPARENT) -> Label:
-	if TBFrame.bezel:                                   # `.cap`: Cinzel 600 (= 700) 11, tracked .2em, uppercase, dim
+	if TBFrame.bezel:                                   # a caption: the sans in sentence case (TLabel sets what used to be small capitals)
 		var tl := TBBz.TLabel.new(cinzel(700), float(11 if size == 12 else size), 0.2, 0.0, true)
 		tl.text = text
 		tl.add_theme_color_override("font_color", color if color.a > 0.0 else DIM)
 		tl.refit()
 		return tl
 	var up: bool = TBI18n.lang != "ru" and not readable_fonts
-	var l := label(text.to_upper() if up else text, maxi(size, 12), color if color.a > 0.0 else DIM)
+	var l := label(text, maxi(size, 12), color if color.a > 0.0 else DIM)
 	l.add_theme_font_override("font", tracked(body_b(), 1) if up else body_b())
 	return l
 
@@ -443,12 +459,12 @@ static func _bz_button_set(t: Theme, cls: String, variant: int, left_pad: float 
 		sb.content_margin_left = left_pad; sb.content_margin_right = 14.0; sb.content_margin_top = 8.0; sb.content_margin_bottom = 8.0
 		t.set_stylebox(st, cls, sb)
 	t.set_stylebox("focus", cls, _empty)
-	var c1: Dictionary = TBBz.btn_colors_hc(variant, false) if TBTokens.is_hc() else TBBz.btn_colors(variant, false)
-	var c2: Dictionary = TBBz.btn_colors_hc(variant, true) if TBTokens.is_hc() else TBBz.btn_colors(variant, true)
+	var c1: Dictionary = TBBz.btn_colors_hc(variant, false) if TBTokens.is_hc() else TBBz.btn_colors(variant, 0.0)
+	var c2: Dictionary = TBBz.btn_colors_hc(variant, true) if TBTokens.is_hc() else TBBz.btn_colors(variant, 1.0)
 	t.set_color("font_color", cls, c1["tx"]); t.set_color("font_focus_color", cls, c1["tx"])
 	t.set_color("font_hover_color", cls, c2["tx"]); t.set_color("font_pressed_color", cls, c2["tx"]); t.set_color("font_hover_pressed_color", cls, c2["tx"])
 	t.set_color("font_disabled_color", cls, TBBz.dim(c1["tx"]))
-	t.set_font("font", cls, tracked(cinzel(700), 2)); t.set_font_size("font_size", cls, fs(12))
+	t.set_font("font", cls, cinzel(700)); t.set_font_size("font_size", cls, roundi(fsf(15.0)))
 
 static func _button_set(t: Theme, cls: String, fill: String, hover: String, press: String, border: String, text_tok: String, dis_alpha: float, ring_on_bar: bool, left_pad: float = 16.0, border_px: int = 1) -> void:
 	if TBFrame.bezel:
@@ -587,9 +603,9 @@ static func _hline() -> StyleBoxLine:
 
 # ---- buttons -----------------------------------------------------------------------------------------------------------------------
 ## secondary by default, `primary` = the ink slab with brass text (one per container). Focusable, >= 48 high, activates on release.
-## Bezel buttons read in capitals (Cyrillic and Readable fonts keep sentence case)
+## (buttons used to be set in capitals; words are read faster as words)
 static func _cap(text: String) -> String:
-	return text.to_upper() if (TBFrame.bezel and TBI18n.lang != "ru" and not readable_fonts) else text
+	return text
 
 static func button(text: String, cb: Callable = Callable(), primary: bool = false, small: bool = false, icon: String = "", sub: String = "", kbd: String = "") -> Button:
 	var b: Button
@@ -731,12 +747,12 @@ class IconBtn extends Button:
 		elif preview_state == "pressed": mode = BaseButton.DRAW_PRESSED
 		if TBFrame.bezel:
 			var hot: bool = (mode == BaseButton.DRAW_HOVER or mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED) and not disabled
+			var ht: float = (1.0 if hot else 0.0) if preview_state != "" else TBLife.follow(self, "hot", hot)
 			var d: float = minf(size.x, size.y)
 			var c: Vector2 = (size * 0.5)
 			var ci := get_canvas_item()
-			var ring: Color = TBTokens.c("brass_lt") if hot else TBTokens.c("rule")
-			TBBz.round_btn(ci, c, d, ring, hot)
-			var ink: Color = TBTokens.BZ_WHITE if hot else TBTokens.c("ink_1")
+			TBBz.round_btn(ci, c, d, TBTokens.with_a(TBTokens.c("rule"), 0.9).lerp(TBTokens.c("brass_lt"), ht), ht)
+			var ink: Color = TBTokens.c("ink_0").lerp(TBTokens.BZ_WHITE, ht)
 			if TBTokens.is_hc(): ink = TBTokens.c("ink_0")
 			if disabled: ink = TBTokens.c("ink_off")
 			var gs: float = roundf(d * 0.42) if glyph in ["close", "back"] else roundf(d * 0.6)
@@ -769,10 +785,9 @@ class RingIcon extends Control:
 		glyph = g; custom_minimum_size = Vector2(px, px); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	func _draw() -> void:
 		var c := (size * 0.5)
-		if TBFrame.bezel:                                         # `.ring`: radial face, 1.3 brass hairline, 3 unit shade, the demo icon at .48 of the box
+		if TBFrame.bezel:                                         # the emblem on the enamel of its domain
 			var d: float = minf(size.x, size.y)
-			TBBz.ring_face(get_canvas_item(), c, d)
-			TBGlyph.draw_ic(self, glyph, c, icon_px if icon_px > 0.0 else roundf(d * 0.48), TBTokens.c("ink_off") if muted else TBTokens.ink_for(TBTokens.c("brass_lt")))
+			TBBz.icon_medal(self, glyph, c, d, 0.0, muted)
 			return
 		var fr: float = TBBezel.ring(self, c, minf(size.x, size.y) * 0.5 - 1.5, 0, TBTokens.c("bar_0"))
 		TBGlyph.draw(self, glyph, c.round(), fr * 1.2, TBTokens.c("ink_off") if muted else TBTokens.ink_for(TBTokens.c("brass_lt")), 1.6)
@@ -781,23 +796,20 @@ static func ring_icon(g: String, px: int = 38, muted: bool = false) -> Control:
 	var r := RingIcon.new(g, px); r.muted = muted
 	return r
 
-## the rule under a window header: `.rule` = minor ticks every 8 units (4.5 tall, lo), major every 40 (9 tall, brass), a 1 unit lo line at the foot
+## a rule between parts of a page
 class TickRule extends Control:
 	func _init() -> void:
 		custom_minimum_size = Vector2(0, 10); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if TBTokens.is_hc():
 			draw_rect(Rect2(0, 8, size.x, 2), TBTokens.c("rule")); return
-		var lo: Color = TBTokens.c("rule"); var br: Color = TBTokens.c("brass")
-		var x := 0.0
-		while x < size.x:
-			draw_rect(Rect2(x, 0, 1, 4.5), lo)
-			x += 8.0
-		x = 0.0
-		while x < size.x:
-			draw_rect(Rect2(x, 0, 1, 9), br)
-			x += 40.0
-		draw_rect(Rect2(0, size.y - 1, size.x, 1), lo)
+		var y: float = roundf(size.y * 0.5); var cx: float = roundf(size.x * 0.5)          # an engraved line that thins out to both ends, with a small brass lozenge in the middle
+		for side in [-1.0, 1.0]:
+			var x0: float = cx + side * 9.0; var x1: float = cx + side * size.x * 0.5
+			for r in [[y - 0.5, TBTokens.BZ_BRASS, 0.75], [y + 0.5, TBTokens.BZ_SHADOW, 0.6]]:
+				var c0: Color = TBTokens.with_a(r[1], float(r[2])); var c1: Color = TBTokens.with_a(r[1], 0.0)
+				draw_polygon(PackedVector2Array([Vector2(x0, r[0]), Vector2(x1, r[0]), Vector2(x1, float(r[0]) + 1.0), Vector2(x0, float(r[0]) + 1.0)]), PackedColorArray([c0, c1, c1, c0]))
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 5.0, y), Vector2(cx, y - 3.5), Vector2(cx + 5.0, y), Vector2(cx, y + 3.5)]), TBTokens.c("brass"))
 
 ## header rule: the graduated brass rule inset 22 units on each side in the Bezel look, a hairline otherwise
 static func header_rule(inset: int = 22) -> Control:
@@ -1016,9 +1028,7 @@ class ListRow extends Button:
 			if TBTokens.is_hc():
 				if selected: draw_rect(Rect2(0, 0, w, h), TBTokens.c("paper_2")); draw_rect(Rect2(0, 0, 4, h), TBTokens.c("ink_0"))
 				elif hot: draw_rect(Rect2(0, 0, w, h), TBTokens.c("paper_hover"))
-			elif selected:
-				TBBz.poly(get_canvas_item(), TBBzParts.rrect(0, 0, w, h, 3.0), TBTokens.BZ_ROW_ON); draw_rect(Rect2(0, 0, 3, h), TBTokens.c("brass"))
-			elif hot: TBBz.poly(get_canvas_item(), TBBzParts.rrect(0, 0, w, h, 3.0), TBTokens.BZ_ROW_HOT)
+			else: TBBz.row_light(get_canvas_item(), w, h, TBLife.follow(self, "hot", hot) if preview_state == "" else float(hot), TBLife.follow(self, "on", selected, 0.16, 0.2))
 			var lc2: Color = TBTokens.c("ink_off") if disabled else (left_col if left_col.a > 0.0 else ink)
 			_tl.draw(get_canvas_item(), Vector2(12.0, roundf((h - _tl.get_size().y) * 0.5)), lc2)
 			_trt.draw(get_canvas_item(), Vector2(roundf(w - 12.0 - _trt.get_line_width()), roundf((h - _trt.get_size().y) * 0.5)), TBTokens.c("ink_off") if disabled else (right_col if right_col.a > 0.0 else ink))
@@ -1063,7 +1073,7 @@ class Segmented extends Container:
 			var id: String = items[i][0]
 			var b := Button.new(); b.text = items[i][1]; b.focus_mode = Control.FOCUS_ALL; b.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.add_theme_font_size_override("font_size", TBKit.fs(10.5 if TBFrame.bezel else (13 if compact else 15)))
+			b.add_theme_font_size_override("font_size", (roundi(TBKit.fsf(13.5)) if TBFrame.bezel else TBKit.fs(13 if compact else 15)))
 			b.pressed.connect(func(): select(id, true))
 			b.draw.connect(func(): _draw_cell(id, b))
 			add_child(b); _btns[id] = b; _order.append(id)
@@ -1073,7 +1083,7 @@ class Segmented extends Container:
 		current = id; _restyle()
 		if emit: chosen.emit(id)
 	func _h0() -> float:
-		if TBFrame.bezel: return float(TBKit.touch()) if TBKit.touch_large else maxf(28.0, ceilf(TBKit.fsf(10.5) + 16.0))
+		if TBFrame.bezel: return float(TBKit.touch()) if TBKit.touch_large else maxf(30.0, ceilf(TBKit.fsf(13.5) + 14.0))
 		return float(TBKit.touch())
 	func _pad_x() -> float: return 8.0 if compact else 14.0
 	func _nat(i: int) -> float:
@@ -1234,29 +1244,25 @@ class TabBtn extends Button:
 			add_theme_stylebox_override("pressed", TBKit._pl("paper_2", "", 0, 0, 12, 8)); add_theme_stylebox_override("hover_pressed", TBKit._pl("paper_2", "", 0, 0, 12, 8))
 			add_theme_stylebox_override("focus", TBFrame.focus(false, 0, 2))
 		TBKit.a11y(self, txt, "tab")
-	func _z() -> float: return TBKit.fsf(12.0)
+	func _z() -> float: return TBKit.fsf(16.0)
 	func _lh() -> float: return roundf(TBBz.ascent(TBKit.cinzel(700), _z())) + roundf(TBBz.descent(TBKit.cinzel(700), _z()))
 	func _refit() -> void:
 		_key = "%s|%f" % [text, TBKit.text_scale]
-		custom_minimum_size = Vector2(TBBz.tw(TBKit.cinzel(700), TBKit._cap(text), _z(), TBKit.trk(_z(), 0.18)), 9.0 + _lh() + 12.0)
+		custom_minimum_size = Vector2(TBBz.tw(TBKit.cinzel(700), text, _z()) + 24.0, 10.0 + _lh() + 12.0)
 	func _draw() -> void:
 		if TBFrame.bezel and not TBTokens.is_hc():
 			if "%s|%f" % [text, TBKit.text_scale] != _key: _refit()
 			var ci := get_canvas_item()
-			var f: Font = TBKit.cinzel(700); var z: float = _z(); var sp: float = TBKit.trk(z, 0.18)
-			var t: String = TBKit._cap(text)
-			var tw: float = TBBz.tw(f, t, z, sp)
-			var col: Color = TBTokens.c("ink_0") if active else TBTokens.c("ink_off")
-			TBBz.text(ci, f, Vector2((size.x - tw) * 0.5, TBBz.baseline(f, z, 9.0, _lh(), _lh())), t, z, col, sp)
-			var lo: Color = TBTokens.c("rule")
-			var x: float = size.x * 0.08
-			var x1: float = size.x * 0.92
-			while x < x1:                                    # ::after: left 8 %, right 8 %, bottom 3, 5 tall, 1 unit every 6
-				draw_rect(Rect2(roundf(x), size.y - 8.0, 1, 5), lo)
-				x += 6.0
-			if active:                                       # ::before: the rust pointer (border 5 / 7)
-				var cx: float = roundf(size.x * 0.5)
-				draw_colored_polygon(PackedVector2Array([Vector2(cx - 5.0, size.y - 7.0), Vector2(cx + 5.0, size.y - 7.0), Vector2(cx, size.y)]), TBTokens.BZ_BAD)
+			var f: Font = TBKit.cinzel(700); var z: float = _z()
+			var tw: float = TBBz.tw(f, text, z)
+			var mode := get_draw_mode()
+			var ht: float = TBLife.follow(self, "hot", (mode == BaseButton.DRAW_HOVER or mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED) and not active)
+			var lit: float = TBLife.follow(self, "on", active, 0.16, 0.16)
+			if ht > 0.0:
+				var cell := TBBz.scoop(2, 3, size.x - 2.0, size.y - 6.0, 6.0)
+				TBBz.poly(ci, cell, TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.35 * ht))
+			var col: Color = TBTokens.c("ink_1").lerp(TBTokens.c("ink_0"), maxf(ht, lit))
+			TBBz.text(ci, f, Vector2(roundf((size.x - tw) * 0.5), TBBz.baseline(f, z, 0.0, size.y - 3.0)), text, z, col)
 			if has_focus() and TBFrame.kbd_nav: draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), TBTokens.c("brass_lt"), false, 2.0)
 			return
 		if TBFrame.bezel and TBTokens.is_hc():
@@ -1274,6 +1280,27 @@ class Tabs extends HBoxContainer:
 	signal chosen(id: String)
 	var current := ""
 	var _btns := {}
+	var _mx := Vector2(-1.0, 0.0)                    # where the marker is now: x, width
+	var _mtw: Tween
+	func _mark_to() -> Vector2:
+		var b: Control = _btns.get(current)
+		return Vector2(b.position.x + 8.0, maxf(8.0, b.size.x - 16.0)) if b != null else Vector2(-1.0, 0.0)
+	## the brass marker slides from the old tab to the new one
+	func _slide() -> void:
+		var to := _mark_to()
+		if _mtw != null and _mtw.is_valid(): _mtw.kill()
+		if _mx.x < 0.0 or not TBFx.on(TBFx.LIGHT) or not is_inside_tree(): _mx = to; queue_redraw(); return
+		_mtw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_mtw.tween_method(func(v: Vector2): _mx = v; queue_redraw(), _mx, to, 0.24)
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN and TBFrame.bezel: (func(): if is_inside_tree() and (_mtw == null or not _mtw.is_running()): _mx = _mark_to(); queue_redraw()).call_deferred()
+	func _draw() -> void:
+		if not TBFrame.bezel or TBTokens.is_hc(): return
+		draw_rect(Rect2(0, size.y - 1.0, size.x, 1.0), TBTokens.BZ_WELL_LINE)
+		if _mx.x < 0.0: return
+		var g := PackedVector2Array([Vector2(_mx.x, size.y - 22.0), Vector2(_mx.x + _mx.y, size.y - 22.0), Vector2(_mx.x + _mx.y, size.y - 1.0), Vector2(_mx.x, size.y - 1.0)])
+		TBBz.poly_g(get_canvas_item(), g, TBBz.vgrad(g, size.y - 22.0, 21.0, TBTokens.with_a(TBTokens.BZ_BRASS, 0.0), TBTokens.with_a(TBTokens.BZ_BRASS, 0.22)))
+		draw_rect(Rect2(_mx.x, size.y - 3.0, _mx.y, 3.0), TBTokens.c("brass_lt"))
 	func setup(items: Array, cur: String) -> Tabs:
 		current = cur
 		add_theme_constant_override("separation", 2 if TBFrame.bezel else 4)
@@ -1286,6 +1313,7 @@ class Tabs extends HBoxContainer:
 		return self
 	func select(id: String, emit: bool = false) -> void:
 		current = id; _restyle()
+		if TBFrame.bezel: _slide()
 		if emit: chosen.emit(id)
 	func _restyle() -> void:
 		for k in _btns:
@@ -1300,7 +1328,23 @@ class Tabs extends HBoxContainer:
 static func tabs(items: Array, current: String, cb: Callable) -> Control:
 	var s := Tabs.new().setup(items, current)
 	s.chosen.connect(cb)
+	s.chosen.connect(func(_id: String): _page_in.call_deferred(s))
 	return s
+
+## the page under a row of tabs comes up out of the dark when another tab is chosen: whatever stands after the tabs in the window
+static func _page_in(s: Control) -> void:
+	if not is_instance_valid(s) or not TBFx.on(TBFx.LIGHT): return
+	var n: Node = s
+	for _lv in 6:
+		var par := n.get_parent()
+		if par == null or par is Window: return
+		var hit := false
+		for i in range(n.get_index() + 1, par.get_child_count()):
+			var c := par.get_child(i)
+			if c is Control and (c as Control).visible and par is Container and (c as Control).size.y > 40.0:
+				hit = true; TBFx.tween(c, {"modulate:a": 1.0}, 0.22, TBFx.LIGHT, {"modulate:a": 0.15})
+		if hit: return
+		n = par
 
 # ---- slider -----------------------------------------------------------------------------------------------------------------------------------------
 ## HSlider with a 48 px hit height; the thumb is drawn by the theme texture, the focus ring follows the thumb

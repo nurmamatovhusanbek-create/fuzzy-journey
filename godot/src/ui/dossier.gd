@@ -28,54 +28,45 @@ class BuildTile extends Control:
 	func _init(ic: String, l: String, s: String, is_built: bool, is_building: bool, ok: bool) -> void:
 		icon = ic; label = l; sub = s; built = is_built; building = is_building; enabled = ok
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 2.0 + 9.0 + 22.0 + 4.0 + 14.0 + 17.0 + 9.0 + 10.0)           # room for a second line of the name
+		custom_minimum_size = Vector2(0, 2.0 + 9.0 + 34.0 + 4.0 + 16.0 + 18.0 + 9.0 + 12.0)           # room for a second line of the name
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok and not built else Control.CURSOR_ARROW
 		mouse_entered.connect(func(): _hover = true; queue_redraw()); mouse_exited.connect(func(): _hover = false; queue_redraw())
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var w := size.x; var h := size.y
-		draw_rect(Rect2(0, 0, w, h), TBTokens.BZ_WELL)
-		var edge: Color = TBTokens.BZ_BRASS_EDGE if built else TBTokens.BZ_TRACK_LINE
-		if built or building:
-			draw_rect(Rect2(0.5, 0.5, w - 1.0, h - 1.0), edge, false, 1.0)
-		else:
-			var d := 3.0
-			for seg in [[Vector2(0.5, 0.5), Vector2(w - 0.5, 0.5)], [Vector2(0.5, h - 0.5), Vector2(w - 0.5, h - 0.5)], [Vector2(0.5, 0.5), Vector2(0.5, h - 0.5)], [Vector2(w - 0.5, 0.5), Vector2(w - 0.5, h - 0.5)]]:
-				var a: Vector2 = seg[0]; var b: Vector2 = seg[1]
-				var len := a.distance_to(b); var dir := (b - a) / len
-				var t := 0.0
-				while t < len:
-					draw_line(a + dir * t, a + dir * minf(t + d, len), edge if not _hover else TBTokens.c("brass"), 1.0); t += d * 2.0
-		var col: Color = TBTokens.c("brass_lt") if built else TBTokens.BZ_DIM2
-		if not enabled and not built: col = TBTokens.with_a(col, 0.5)
-		TBBzIcons.draw(self, icon, Vector2(w * 0.5, 1.0 + 9.0 + 11.0), 22.0, col)
+		var ht: float = TBLife.follow(self, "hot", _hover and enabled and not built)
+		TBBz.draw_well(ci, w, h, TBTokens.BZ_WELL, (TBTokens.BZ_BRASS_EDGE if built else TBTokens.BZ_TRACK_LINE).lerp(TBTokens.c("brass_lt"), ht))
+		var col: Color = TBTokens.c("brass_lt") if built else TBTokens.BZ_DIM.lerp(TBTokens.BZ_IVORY, ht)
+		if TBTokens.on_paper(): col = TBTokens.c("brass_ink") if built else TBTokens.c("ink_1").lerp(TBTokens.c("ink_0"), ht)
+		if not enabled and not built: col = TBTokens.with_a(col, 0.6 if not TBTokens.is_hc() else 0.85)
+		TBBz.icon_medal(self, icon, Vector2(w * 0.5, 25.0), 32.0 + 3.0 * ht, ht, not built and not building and not enabled)
 		var fc: Font = TBKit.cinzel(700); var fi: Font = TBKit.alegreya(400, true)
-		var up: String = label.to_upper() if TBI18n.lang != "ru" else label
+		var up: String = label
 		var ls: Array = _label_lines(fc, up, w - 10.0)                           # a long name (Uzbek, Russian) breaks onto a second line, or is set smaller: never over the tile's edge
-		var y0: float = 1.0 + 9.0 + 22.0 + 4.0 + 10.0
+		var y0: float = 1.0 + 9.0 + 34.0 + 4.0 + 11.0
 		for k in ls.size():
 			var lt: String = ls[k][0]; var lz: float = ls[k][1]
-			var lw: float = TBBz.tw(fc, lt, lz, lz * 0.14) - lz * 0.14
-			TBBz.text(ci, fc, Vector2((w - lw) * 0.5, y0 + float(k) * (lz + 1.5)), lt, lz, col, lz * 0.14)
+			var lw: float = TBBz.tw(fc, lt, lz, 0.0) - 0.0
+			TBBz.text(ci, fc, Vector2((w - lw) * 0.5, y0 + float(k) * (lz + 1.5)), lt, lz, col, 0.0)
 		var extra: float = 0.0 if ls.size() < 2 else float(ls[1][1]) + 1.5
-		var sw: float = TBBz.tw(fi, sub, 13.0)
-		TBBz.text(ci, fi, Vector2((w - sw) * 0.5, 1.0 + 9.0 + 22.0 + 4.0 + 14.0 + 11.0 + extra), sub, 13.0, col)
+		var sw: float = TBBz.tw(fi, sub, 14.0)
+		TBBz.text(ci, fi, Vector2((w - sw) * 0.5, 1.0 + 9.0 + 34.0 + 4.0 + 16.0 + 12.0 + extra), sub, 14.0, col)
 	## the label in one line when it fits, else in two lines split at the space or hyphen that makes the wider line shortest; still too wide: a smaller size (never under 6.5)
 	func _label_lines(fc: Font, up: String, maxw: float) -> Array:
-		var sz := 10.5
-		if TBBz.tw(fc, up, sz, sz * 0.14) - sz * 0.14 <= maxw: return [[up, sz]]
+		var sz := 14.0
+		if TBBz.tw(fc, up, sz, 0.0) <= maxw: return [[up, sz]]
 		var best: Array = []; var bw := 1.0e9
 		for i in range(1, up.length() - 1):
 			var chr: String = up[i]
 			if chr != " " and chr != "-": continue
 			var a: String = up.substr(0, i + (1 if chr == "-" else 0)).strip_edges(); var b: String = up.substr(i + 1).strip_edges()
-			var m: float = maxf(TBBz.tw(fc, a, sz, sz * 0.14), TBBz.tw(fc, b, sz, sz * 0.14))
+			var m: float = maxf(TBBz.tw(fc, a, sz, 0.0), TBBz.tw(fc, b, sz, 0.0))
 			if m < bw: bw = m; best = [a, b]
 		if best.is_empty():
-			while sz > 6.5 and TBBz.tw(fc, up, sz, sz * 0.14) - sz * 0.14 > maxw: sz -= 0.5
+			while sz > 9.0 and TBBz.tw(fc, up, sz, 0.0) > maxw: sz -= 0.5
 			return [[up, sz]]
-		while sz > 6.5 and maxf(TBBz.tw(fc, best[0], sz, sz * 0.14), TBBz.tw(fc, best[1], sz, sz * 0.14)) - sz * 0.14 > maxw: sz -= 0.5
+		while sz > 9.0 and maxf(TBBz.tw(fc, best[0], sz, 0.0), TBBz.tw(fc, best[1], sz, 0.0)) > maxw: sz -= 0.5
 		return [[best[0], sz], [best[1], sz]]
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and enabled and not built and not building:
@@ -98,7 +89,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	for it in gs:
 		var cell := VBoxContainer.new(); cell.add_theme_constant_override("separation", 0); cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var gg := K.gauge(28.0 if ph else 34.0, String(it[1]), "", float(it[2]), it[3]); gg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(gg)
-		var cp := _cap(String(it[0]), 9.5 * minf(1.0, 1.5 / K.text_scale) * (0.9 if TBI18n.lang == "ru" else 1.0));      # at 200 % text three captions side by side are wider than the window: they stop growing at 150 %
+		var cp := _cap(String(it[0]), 11.5 * minf(1.0, 1.5 / K.text_scale) * (0.9 if TBI18n.lang == "ru" else 1.0));      # at 200 % text three captions side by side are wider than the window: they stop growing at 150 %
 		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(cp)
 		row.add_child(cell)
 	var rm := MarginContainer.new(); rm.add_theme_constant_override("margin_bottom", 8); rm.add_child(row); body.add_child(rm)

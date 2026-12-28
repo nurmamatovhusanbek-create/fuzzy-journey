@@ -18,6 +18,7 @@ static func chron_kind(kind: String) -> Array:
 		"peace", "ally", "vassal", "coalition", "coalition_end", "marriage", "marriage_end", "union", "spy": return ["pact", "an_dip"]
 		"trade": return ["trade", "an_dip"]
 		"formed", "estate_courted", "reform": return ["crown", "an_gov"]
+		"path": return ["path", "an_gov"]
 		"inst_born", "inst_embraced": return ["lamp", "an_prog"]
 		"bankrupt", "decision", "doctrine": return ["treasury", "an_econ"]
 		"era": return ["star", "an_age"]
@@ -33,7 +34,7 @@ class TimelineItem extends MarginContainer:
 		add_theme_constant_override("margin_top", 3); add_theme_constant_override("margin_bottom", 16)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(v)
-		var c := K.caps(date, 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 10.5; (c as TBBz.TLabel).refit(); v.add_child(c)
+		var c := K.caps(date, 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); v.add_child(c)
 		var t := K.title(head, 15, Color.TRANSPARENT, 0.08, 14.5 * 1.2); (t as TBBz.TLabel).px = 14.5; (t as TBBz.TLabel).lh = 0.0; (t as TBBz.TLabel).refit()
 		var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_top", 2); tm.add_theme_constant_override("margin_bottom", 2); tm.mouse_filter = Control.MOUSE_FILTER_IGNORE; tm.add_child(t); v.add_child(tm)
 		v.add_child(K.para_bz(body, 16.0, 1.3))
@@ -45,9 +46,7 @@ class TimelineItem extends MarginContainer:
 			click.call(); accept_event()
 	func _draw() -> void:
 		var c := Vector2(-42.0 + 15.0, 1.0 + 15.0)
-		draw_circle(c, 15.0, TBTokens.BZ_FACE)
-		draw_arc(c, 15.75, 0.0, TAU, 40, TBTokens.c("brass"), 1.5, true)
-		TBBzIcons.draw(self, icon, c, 16.0, TBTokens.c("brass_lt"))
+		TBBz.icon_medal(self, icon, c, 32.0)
 
 ## the rule down the left of the timeline: minor ticks every 8 units on its left half, a 1 unit lo line
 class TimelineHolder extends MarginContainer:
@@ -69,7 +68,7 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 	var ring := K.ring_icon(icon, 40); ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(ring)
 	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 0); hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(hv)
 	var t := K.title(name_text, 15, Color.TRANSPARENT, 0.08, 0.0); (t as TBBz.TLabel).px = 14.5; (t as TBBz.TLabel).refit(); hv.add_child(t)
-	var c := K.caps("%s  ·  %d" % [role, items.size()], 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 10.5; (c as TBBz.TLabel).refit(); hv.add_child(c)
+	var c := K.caps("%s  ·  %d" % [role, items.size()], 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); hv.add_child(c)
 	var hm := MarginContainer.new(); hm.add_theme_constant_override("margin_top", 14); hm.add_theme_constant_override("margin_bottom", 6); hm.add_child(head); box.add_child(hm)
 	for it in items:
 		var sev: int = int(it["sev"])
@@ -79,7 +78,7 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 		sb.content_margin_left = 14; sb.content_margin_right = 4; sb.content_margin_top = 6; sb.content_margin_bottom = 8
 		row.add_theme_stylebox_override("panel", sb)
 		var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 0); row.add_child(rv)
-		rv.add_child(K.para_bz('[i]"%s"[/i]' % String(it["quote"]), 16.5, 1.35, TBTokens.BZ_IVORY))
+		rv.add_child(K.para_bz('[i]"%s"[/i]' % String(it["quote"]), 16.5, 1.35, TBTokens.ink_for(TBTokens.BZ_IVORY)))
 		var cb: Callable = it["cb"]
 		if String(it["btn"]) != "" and cb.is_valid():
 			var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 6)
@@ -92,6 +91,10 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 class GoalCard extends PanelContainer:
 	var frac := 0.0
 	var on_press := Callable()                                  # a card that leads somewhere (an ambition to form a name opens the Realm page)
+	var _hot := false
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_ENTER: _hot = true; queue_redraw()
+		elif what == NOTIFICATION_MOUSE_EXIT: _hot = false; queue_redraw()
 	func _gui_input(ev: InputEvent) -> void:
 		if on_press.is_valid() and ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			accept_event(); on_press.call()
@@ -106,14 +109,13 @@ class GoalCard extends PanelContainer:
 		var m := TBBzParts.Gauge.new(27.0, "%d%%" % int(roundf(frac * 100.0)), "", frac, TBTokens.BZ_GOOD if frac >= 1.0 else TBTokens.c("brass"))       # the HUD's gauge: its figure sits in the middle of the ring
 		hb.add_child(m)
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(v)
-		var t := K.title(title, 13, Color.TRANSPARENT, 0.07, 12.5 * 1.25); (t as TBBz.TLabel).px = 12.5; (t as TBBz.TLabel).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; (t as TBBz.TLabel).refit()
+		var t := K.title(title, 13, Color.TRANSPARENT, 0.07, 12.5 * 1.25); (t as TBBz.TLabel).px = 14.0; (t as TBBz.TLabel).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; (t as TBBz.TLabel).refit()
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 40; v.add_child(t)
 		var sm := MarginContainer.new(); sm.add_theme_constant_override("margin_top", 3); sm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sm.add_child(K.para_bz("[i]%s[/i]" % sub, 15.0, 1.25)); v.add_child(sm)
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, TBTokens.c("paper_1") if TBTokens.on_paper() else TBTokens.BZ_WELL)
-		draw_rect(Rect2(0.5, 0.5, size.x - 1.0, size.y - 1.0), TBTokens.c("rule") if TBTokens.on_paper() else TBTokens.BZ_WELL_LINE, false, 1.0)
+		var ht: float = TBLife.follow(self, "hot", _hot)
+		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL.lerp(TBTokens.BZ_BTN_A, 0.45 * ht), (TBTokens.c("rule") if TBTokens.on_paper() else TBTokens.BZ_WELL_LINE).lerp(TBTokens.c("brass_lt"), 0.8 * ht))
 
 class Medal extends Control:
 	var frac := 0.0

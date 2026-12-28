@@ -506,7 +506,7 @@ func _label_fonts() -> void:
 	if TBKit.readable_fonts:
 		_tracked = TBKit.heavy(); _tracked_own = TBKit.heavy()
 	elif TBFrame.bezel:
-		_tracked = TBKit.tracked(TBKit.display(), 2); _tracked_own = TBKit.tracked(TBKit.display(), 2)
+		_tracked = TBKit.tracked(TBKit.map_face(), 2); _tracked_own = TBKit.tracked(TBKit.map_face(), 2)
 	else:
 		_tracked = TBKit.tracked(TBKit.heavy(), 1); _tracked_own = TBKit.tracked(TBKit.heavy(), 1)
 
