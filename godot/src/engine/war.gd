@@ -9,6 +9,8 @@ const MORALE_SWING := 0.30             # the strength factor runs 1 - 0.30 * 0.7
 const WIN_GAIN := 8.0
 const LOSS_BASE := 6.0
 const LOSS_SHARE_K := 30.0             # plus this many points per whole army lost
+const LOSS_PART := 3.0                 # a third of the nation's army or more beaten in one battle is felt in full; a lost outpost of a great empire hardly at all
+const LOSS_MIN := 0.12
 const BROKEN := 30.0                   # below this an army deserts
 const DESERT := 0.01
 const EXH_TURN := 0.4                  # each turn at war
@@ -49,7 +51,10 @@ static func on_battle(g: TBGame, win_n: int, lose_n: int, win_lost: int, win_bef
 	if lose_n != 0:
 		g.lost_turn[lose_n] += lose_lost
 		var share: float = float(lose_lost) / float(maxi(1, lose_before))
-		g.morale[lose_n] = maxf(0.0, g.morale[lose_n] - LOSS_BASE - LOSS_SHARE_K * share)
+		var all := lose_lost
+		for p in g.owned(lose_n): if g.controller(p) == lose_n: all += g.army[p]
+		var felt: float = clampf(LOSS_PART * float(lose_before) / float(maxi(1, maxi(all, lose_before))), LOSS_MIN, 1.0)
+		g.morale[lose_n] = maxf(0.0, g.morale[lose_n] - (LOSS_BASE + LOSS_SHARE_K * share) * felt)
 
 ## once a turn for one nation, after its wars are counted. `pop` = its people (men under arms are measured against them)
 static func tick(g: TBGame, n: int, at_war: bool, pop: int) -> void:
@@ -170,6 +175,13 @@ static func call_willingness(g: TBGame, o: int, t: int, n: int) -> float:
 ## the chance, 0..1, that ally `o` answers the call of `t` (whom `e` fights): its willingness mapped around CALL_YES, so 0.45 is a coin toss and the extremes are certain
 static func call_chance(g: TBGame, o: int, t: int, e: int) -> float:
 	return clampf(0.5 + (call_willingness(g, o, t, e) - CALL_YES) / (2.0 * CALL_SPREAD), 0.0, 1.0)
+
+## an attacker twice as strong as its victim has no need of allies, and they no reason to come
+static func needs_help(g: TBGame, n: int, t: int) -> bool:
+	var mine := 0; var his := 0
+	for p in g.owned(n): mine += g.army[p]
+	for p in g.owned(t): his += g.army[p]
+	return his * 2 > mine
 
 ## can `o` be asked to fight `e` for `t` at all: allied to t, not already at war with e, no truce, not bound to e
 static func call_why(g: TBGame, t: int, o: int, e: int) -> String:

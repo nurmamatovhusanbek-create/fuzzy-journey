@@ -421,6 +421,9 @@ static func chronicle(parent: Control, g: TBGame, on_goto: Callable, feed: Array
 		S["cat"] = id; S["limit"] = 40; draw.call())
 	var tsc := ScrollContainer.new(); tsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO; tsc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tsc.get_h_scroll_bar().modulate.a = 0.0; tsc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tsc.add_child(tabs)      # four tabs in a narrow card scroll sideways instead of widening it
+	if TBReplay.available(g):
+		var rb := K.button(T.call("rp_open"), func(): h.close(); TBReplay.opener.call(Callable()), true)
+		rb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; rb.tooltip_text = T.call("rp_open_why"); h.body.add_child(rb)
 	h.body.add_child(tsc)
 	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 3); lm.add_child(list_slot); h.body.add_child(lm)
 	draw.call()

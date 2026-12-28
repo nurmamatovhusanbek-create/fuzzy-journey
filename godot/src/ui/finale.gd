@@ -155,6 +155,10 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 		parent.add_child(b); chip_back[0] = b)
 	var menu := K.button(T.call("main_menu"), func(): h.close(); on_menu.call(), true)
 	var btns := HBoxContainer.new(); btns.alignment = BoxContainer.ALIGNMENT_CENTER; btns.add_theme_constant_override("separation", 14)
+	if TBReplay.available(g):                                          # the whole story on the map, then back to this sheet
+		btns.add_child(K.button(T.call("rp_open"), func():
+			root.visible = false
+			TBReplay.opener.call(func(): if is_instance_valid(root): root.visible = true)))
 	btns.add_child(view); btns.add_child(menu)
 	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 8); v.add_child(gap)
 	v.add_child(btns); sections.append([btns, 0.84])

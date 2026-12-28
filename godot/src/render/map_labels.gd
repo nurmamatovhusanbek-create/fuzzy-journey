@@ -483,7 +483,8 @@ func _two_lines(txt: String) -> PackedStringArray:
 ## drops to its first word, and is dropped only when none of that fits.
 ## armies are drawn in the lenses about armies (the plain political map, Military, Wars); every other lens is about something else and keeps them off the map
 const ARMY_LENSES := ["political", "military", "wars"]
-func armies_shown() -> bool: return map.lenses == null or ARMY_LENSES.has(map.lenses.mode)
+var quiet := false                    # the campaign replay: names only, no army counters
+func armies_shown() -> bool: return not quiet and (map.lenses == null or ARMY_LENSES.has(map.lenses.mode))
 ## in the Routes lens only the countries a route leads to carry a name, and nothing else is lettered
 func _routes_lens() -> bool: return map.lenses != null and map.lenses.mode == "routes"
 func _on_a_route(n: int) -> bool:
@@ -1009,7 +1010,7 @@ func _draw_layout() -> void:
 				if not _stars.has(p): _stars[p] = {"a": 0.0, "t": 1.0}
 				_stars[p]["t"] = 1.0; _stars[p]["x"] = pos.x; _stars[p]["y"] = pos.y; _stars[p]["limb"] = v[4]
 				_stars[p]["rate"] = 0
-				if ztier == 1 and g.owner[p] > 0:                       # country level: the standing in five stars sits under the capital, where an army figure would stand (armies stay hidden until agents have looked)
+				if ztier == 1 and g.owner[p] > 0 and not quiet:                       # country level: the standing in five stars sits under the capital, where an army figure would stand (armies stay hidden until agents have looked)
 					var prr := Rect2(pos + Vector2(-32, 9), Vector2(64, 17))
 					_stars[p]["rate"] = TBStanding.stars(g, g.owner[p]); _frame_rects.append(prr)          # always there with its capital star, never claimed against neighbours: a rating that came and went made the names around it blink
 				_frame_rects.append(Rect2(pos - Vector2(8, 8), Vector2(16, 16)))          # names are placed after the markers and keep off them: a star is never printed over a name

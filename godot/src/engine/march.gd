@@ -23,7 +23,7 @@ static func _pass(g: TBGame, n: int, p: int) -> bool:
 
 ## Dijkstra over move points from `from` (every cost is a whole number, so the queue is a list of buckets): {province: [cost, prev]} for every province that can be stood in or
 ## crossed, plus (as a third entry `true`) the unheld provinces an attack or a landing could end in
-static func reach(g: TBGame, n: int, from: int, budget: float = 12.0) -> Dictionary:
+static func reach(g: TBGame, n: int, from: int, budget: float = 12.0, goal: int = -1) -> Dictionary:
 	var best := {from: [0.0, -1]}
 	var maxc: int = int(floorf(budget))
 	var buckets: Array = []
@@ -34,6 +34,7 @@ static func reach(g: TBGame, n: int, from: int, budget: float = 12.0) -> Diction
 	for p in g.P:
 		if g.bl(p, D.B_PORT) > 0 and g.controller(p) == n: ports.append(p)
 	for c in maxc + 1:
+		if goal >= 0 and best.has(goal) and int(best[goal][0]) <= c: break          # the way to the one place asked about is settled: nothing later can better it
 		var bucket: Array = buckets[c]
 		var qi := 0
 		while qi < bucket.size():
@@ -65,7 +66,7 @@ static func plan(g: TBGame, n: int, from: int, to: int, r_in: Dictionary = {}) -
 	if g.controller(from) != n: out["err"] = "notyours"; return out
 	if g.army[from] <= g.keep(): out["err"] = "noarmy"; return out
 	if to == from or to < 0 or to >= g.P: out["err"] = "target"; return out
-	var r: Dictionary = r_in if not r_in.is_empty() else reach(g, n, from, float(REACH))          # a caller that asks about many targets from one province passes its own reach
+	var r: Dictionary = r_in if not r_in.is_empty() else reach(g, n, from, float(REACH), to)      # a caller that asks about many targets from one province passes its own reach
 	if not r.has(to): return out
 	# the final province's own rules are the move / attack rules of the engine
 	var ct: int = g.controller(to)

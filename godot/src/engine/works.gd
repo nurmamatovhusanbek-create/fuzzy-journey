@@ -59,9 +59,9 @@ static func stab_add(g: TBGame, n: int) -> float: return float(level(g, n, index
 static func trade_mul(g: TBGame, n: int) -> float: return 1.0 + _pct(g, n, "canals")
 
 ## the AI's turn at the treasury: the work it wants most that it can pay for with three turns of income to spare
-static func ai_buy(g: TBGame, n: int, pers: Dictionary, at_war: bool) -> void:
+static func ai_buy(g: TBGame, n: int, pers: Dictionary, at_war: bool, known: float = -1.0) -> void:
 	if g.mp[n] < MP_COST + 1.0: return
-	var income: float = float(g.income(n)["gold"])
+	var income: float = known if known >= 0.0 else float(g.income(n)["gold"])
 	var reserve: float = 3.0 * income
 	var rounds: int = 1 + (2 if g.gold[n] > 25.0 * income else 0)           # a realm sitting on twenty-five turns of income spends it faster
 	var order: Array = ["granaries", "roads", "academy", "palace", "canals", "guard"]

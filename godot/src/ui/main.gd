@@ -101,6 +101,7 @@ func _ready() -> void:
 	hud.host_pressed.connect(func(): if not _toggle_window("host") and g != null: TBHostPanel.open(_overlay, g, _goto_province, func(c: Dictionary): _on_command(c, false), func(pp: int): _open_amount("disband", pp)))
 	hud.outliner_pressed.connect(func(): if not _toggle_window("outliner") and g != null: TBOutliner.open(_overlay, g, cfg, selected, _goto_province, _save_cfg, _light_province))
 	hud.decisions_pressed.connect(func(): if not _toggle_window("decrees"): _open_decisions())
+	TBReplay.opener = open_replay
 	hud.chronicle_pressed.connect(func(): if not _toggle_window("annals"): _open_annals())
 	hud.advisor_pressed.connect(func(): if not _toggle_window("council"): _open_council("advice"))
 	hud.wars_pressed.connect(func():                                                   # the Wars chip: the list of wars; pressed again while that list is up, it closes
@@ -882,6 +883,35 @@ func _open_decisions() -> void:
 func _open_annals() -> void:
 	TBAudio.cue("page")
 	if g != null: TBModals.chronicle(_overlay, g, _goto_province, hud.feed_lines(8))
+
+## the campaign replay: the interface steps aside, the map shows a copy of the game with the borders of the turn in view, and everything comes back when it closes.
+## It counts as an open modal (End Turn, shortcuts and the province card stay out of reach) but lets the pointer through to the map.
+func open_replay(on_close: Callable = Callable()) -> void:
+	if g == null or mode != "game" or _busy or mp.in_game or not TBReplay.available(g): return
+	var rp := TBReplay.new(g, map)
+	if not rp.ok(): rp.free(); return
+	_select(-1); _dismiss_map_info()
+	var cam := [map.lon0, map.lat0, map.zoom]; var lens: String = map.lenses.mode
+	mode = "replay"; hud.visible = false; panel.visible = false
+	var h := TBPanel.Handle.new()
+	h.kind = TBPanel.Kind.DIALOG; h.form = "replay"; h.modal = true; h.root = rp
+	var keep: Callable = map.keepout_fn
+	map.keepout_fn = func() -> Array: return [rp._plate.get_global_rect()] if is_instance_valid(rp) and rp._plate != null else []      # the names only have to clear the player's plate now
+	rp.set_meta("tb_handle", h); rp.set_meta("tb_modal", true); rp.z_index = TBTokens.Z_MODAL
+	var back := func() -> void:
+		h.close()
+		if mode != "replay": return
+		mode = "game"; hud.visible = true
+		map.labels.quiet = false; map.keepout_fn = keep
+		var idx: PackedInt32Array = map.lenses._dk_idx.duplicate()
+		map.setup(g); map.lenses._dk_idx = idx
+		map.set_lens(lens)
+		map.jump_to(rad_to_deg(cam[0]), rad_to_deg(cam[1]), cam[2])
+		hud.refresh()
+		if on_close.is_valid(): on_close.call()
+	h.on_dismiss = back; rp.closed_by_player.connect(back)
+	_overlay.add_child(rp)
+	TBAudio.cue("page")
 
 ## Saves / Settings / How to play / Honours in one panel; tab = "saves" | "settings" | "howto" | "honours"
 ## the note sits under the menu column; when the column (Continue card + four rows) reaches it, the note moves to the free corner at the right, under the campaign card

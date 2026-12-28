@@ -32,6 +32,8 @@ run "breakdown tooltips list the engine's own terms" tests/breakdown.gd
 run "undo takes orders back exactly" tests/undo.gd
 run "state works cost, effects, AI buys them" tests/works.gd
 run "AI states fight for aims" tests/aims.gd
+run "the world as it stood: blocs, dated wars, harbours, a beaten state pays" tests/blocs.gd
+run "campaign history: every turn kept, saved, old saves" tests/replay.gd
 run "release a vassal, united regions pay, new lenses" tests/n8.gd
 run "trade deals" tests/trade.gd
 run "royal marriages" tests/marriage.gd

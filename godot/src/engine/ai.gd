@@ -48,6 +48,12 @@ static func _nation(g: TBGame, n: int) -> void:
 
 	TBDecisions.ai_steady(g, n)
 	TBDoctrine.ai_step(g, n)
+	# a state at war fights first: the moves of the turn go to the front, and building waits for what is left
+	if at_war:
+		_fight(g, n, fr)
+		var stage := _concentrate(g, n)
+		_war_levy(g, n, stage, gu, army_full, na)
+		fr = _frontier(g, n)
 	# 0. rules>=1: AI manages its budget (rich nations convert tax into research/investment)
 	if (g.turn + n) % 4 == 0:
 		_budget(g, n, pers, at_war)
@@ -116,8 +122,10 @@ static func _nation(g: TBGame, n: int) -> void:
 	TBInstitutions.ai_step(g, n)
 	TBEstates.ai_step(g, n)
 	TBRegimes.ai_step(g, n)
-	if ((g.turn + n) % 3 == 0 or g.gold[n] > 25.0 * float(g.income(n)["gold"])): TBWorks.ai_buy(g, n, pers, at_war)
-	if g.mp[n] >= 2.0 and (g.turn + n) % 2 == 0:                  # a state does not leave its whole army in the capital
+	if g.mp[n] >= TBWorks.MP_COST + 1.0:                                                     # (the income is dear to work out: only when the state could buy at all, and once)
+		var inc_now: float = float(g.income(n)["gold"])
+		if (g.turn + n) % 3 == 0 or g.gold[n] > 25.0 * inc_now: TBWorks.ai_buy(g, n, pers, at_war, inc_now)
+	if not at_war and g.mp[n] >= 2.0 and (g.turn + n) % 2 == 0:                  # a state does not leave its whole army in the capital
 		var cap_p: int = g.capital_of[n]
 		if cap_p >= 0 and g.army[cap_p] >= g.au(40.0): g.apply({"cmd": "spread", "n": n, "p": cap_p})
 	TBGenerals.ai_step(g, n, own)
@@ -127,7 +135,7 @@ static func _nation(g: TBGame, n: int) -> void:
 	TBDiplo.ai_ultimatum(g, n, aggr)
 	# 4. war
 	if g.mp[n] >= D.MP_ATTACK: _maybe_declare(g, n, aggr, fr)
-	if at_war or g.at_war(n): _fight(g, n, fr)
+	if not at_war and g.at_war(n): _fight(g, n, fr)
 	# 5. peace when losing
 	if g.war_cnt[n] > 0: _seek_peace(g, n)
 	# 5b. rules>=1: spies strike current enemies
@@ -182,6 +190,75 @@ static func _maybe_declare(g: TBGame, n: int, aggr: float, fr: PackedInt32Array)
 		if aggr < 0.5 and TBDiplo.cb(g, n, tgt) == "" and g.rng.chance(0.6): return
 		var dw := g.apply({"cmd": "declareWar", "n": n, "t": tgt})
 		if bool(dw.get("ok", false)): TBAims.set_aim(g, n, tgt, TBAims.pick(g, n, tgt))
+
+## the enemy n puts its weight against: the one its aim is about, else the one it is doing best against
+static func _main_enemy(g: TBGame, n: int) -> int:
+	if g.aim_kind[n] != TBAims.NONE and g.get_rel(n, g.aim_t[n]) == D.REL_WAR and g.alive[g.aim_t[n]] != 0: return g.aim_t[n]
+	var best := 0; var bs := -1e9
+	for o in range(1, g.N1):
+		if g.alive[o] == 0 or o == g.rebel or g.get_rel(n, o) != D.REL_WAR: continue
+		var s: float = float(g.war_score[n * g.N1 + o]) - float(g.war_score[o * g.N1 + n]) * 0.5
+		if s > bs: bs = s; best = o
+	return best
+
+## A war is won by a mass at one point, not by a thin line along the whole border: the biggest armies that stand away from the enemy march to one province of the front, chosen by what
+## it can strike (land the state wants, a capital, weak defenders) and by the army already there. Three orders a turn at most; the marches are ordinary standing orders. Returns the province of the gathering, or -1.
+static func _concentrate(g: TBGame, n: int) -> int:
+	if g.mp[n] < 1.0: return -1
+	var e := _main_enemy(g, n)
+	if e == 0 or (g.human[e] != 0 and float(g.diff["aiAggr"]) < 1.0 and (g.turn + n) % 3 != 0): return -1     # on Easy an AI is slow to gather against a player
+	var stage := -1; var bs := -1e9
+	var held := PackedInt32Array()
+	for p in g.P:
+		if g.controller(p) != n: continue
+		held.append(p)
+		var s := -1e9
+		for i in range(g.nb_off[p], g.nb_off[p + 1]):
+			var q := g.nb[i]
+			if g.nb_sea[i] != 0 and g.bl(p, D.B_PORT) == 0: continue
+			if g.controller(q) != e: continue
+			var v: float = g.province_value(q) * 0.03 + (1.0 if g.capital[q] != 0 else 0.0) + (1.2 if TBAims.is_wanted(g, n, e, q) else 0.0)
+			v -= 0.5 * float(g.army[q]) * g.def_mul(q) / float(g.au(60.0)) + (0.8 if g.nb_sea[i] != 0 else 0.0)
+			s = maxf(s, v)
+		if s <= -1e8: continue
+		s += 1.5 * float(g.army[p]) / float(g.au(60.0))
+		if s > bs: bs = s; stage = p
+	if stage < 0: return -1
+	var moving := {}
+	for m in g.marches: if int(m["n"]) == n: moving[int(m["at"])] = true
+	var stacks: Array = []
+	for p in held:
+		if p == stage or moving.has(p) or g.army[p] < g.au(12.0): continue
+		var facing := 0.0                                            # an army that faces the enemy stays; any other leaves a guard and goes
+		for i in range(g.nb_off[p], g.nb_off[p + 1]):
+			if g.nb_sea[i] == 0 and g.get_rel(n, g.controller(g.nb[i])) == D.REL_WAR and g.controller(g.nb[i]) != 0: facing = maxf(facing, float(g.army[g.nb[i]]))
+		if facing > 0.0 and float(g.army[p]) < 2.0 * facing: continue
+		var guard: float = maxf(facing, 0.35 * float(g.army[p]) if p == g.capital_of[n] else 0.15 * float(g.army[p]))
+		stacks.append([int(float(g.army[p]) - guard), p])
+	stacks.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
+	var sent := 0
+	for k in mini(5, stacks.size()):                                 # an army with no way there is passed over
+		if sent >= 3 or g.mp[n] < 1.0 or int(stacks[k][0]) < g.au(8.0): break
+		if bool(g.apply({"cmd": "move", "n": n, "from": int(stacks[k][1]), "to": stage, "troops": int(stacks[k][0])})["ok"]): sent += 1
+	if sent == 0 and not stacks.is_empty() and int(stacks[0][0]) >= g.au(40.0):      # the army is cut off by the sea: it needs a harbour, at its own end or at the front's
+		for start in [int(stacks[0][1]), stage]:
+			var here: Array = [start]
+			for i in range(g.nb_off[start], g.nb_off[start + 1]): if g.nb_sea[i] == 0 and g.owner[g.nb[i]] == n: here.append(g.nb[i])
+			if here.any(func(x): return g.bl(x, D.B_PORT) > 0 or g.b_building[x] == D.B_PORT): continue
+			for x in here:
+				if g.owner[x] == n and g.site_error(x, D.B_PORT) == "" and bool(g.apply({"cmd": "build", "n": n, "p": x, "b": D.B_PORT})["ok"]): return stage
+	return stage
+
+## a state at war turns its treasury into soldiers: a levy along the whole front in one order when it can pay for one, and hired companies where the army gathers
+static func _war_levy(g: TBGame, n: int, stage: int, gu: float, army_full: bool, men: int) -> void:
+	if army_full: return
+	if g.gold[n] > 150.0 * gu and (g.turn + n) % 3 == 0:
+		var pl := TBMass.muster_plan(g, n, 50)
+		if bool(pl["ok"]) and float(pl["gold"]) < 0.6 * g.gold[n] and float(pl["mp"]) <= g.mp[n]: g.apply({"cmd": "muster", "n": n, "pct": 50})
+	if stage < 0: return
+	for h in 3:
+		if g.gold[n] < 300.0 * gu or g.mp[n] < 3.0: return
+		if not bool(g.apply({"cmd": "hire", "n": n, "p": stage, "amount": maxi(g.au(60.0), men / 25)})["ok"]): return
 
 static func _fight(g: TBGame, n: int, fr: PackedInt32Array) -> void:
 	var attacks := mini(3 + (2 if (g.aim_kind[n] != TBAims.NONE) else 0), int(floor(g.mp[n] / D.MP_ATTACK)))      # rules 5: a state with an aim presses it
@@ -248,6 +325,9 @@ static func _seek_peace(g: TBGame, n: int) -> void:
 			if dur > 24 and mine < 5 and theirs < 5 and g.rng.chance(0.2):
 				g.apply({"cmd": "peace", "n": n, "t": o, "kind": "white", "_force": true})
 			continue
+		if dur > 8 and mine < 8 and theirs < 8 and TBAims.kind_of(g, n, o) != TBAims.NATION and g.rng.chance(0.25) and TBPeace.offers(g, n, o).is_empty() and TBPeace.offers(g, o, n).is_empty():
+			g.apply({"cmd": "peace", "n": n, "t": o, "kind": "white", "_force": true})          # a war in name only: nobody has set foot in the other's land for years
+			continue
 		var losing := theirs - mine
 		losing += (g.exh[n] - g.exh[o]) * 0.3                   # a worn-out government looks for peace sooner
 		var ak: int = TBAims.kind_of(g, n, o)
@@ -260,7 +340,13 @@ static func _seek_peace(g: TBGame, n: int) -> void:
 				TBAims.clear(g, n)
 			continue                                                          # aim not met yet: it fights on, it does not take a cheap peace
 		if losing > 15 or (dur > (14) and absi(losing) < 12 and g.rng.chance(0.3)):
-			var force: bool = (not accepts_peace(g, o, n, "white")) and losing > 35
+			# the beaten side asks for terms, and they are the winner's: land for a score that pays for it. A peace that costs nothing is only signed by a winner who holds nothing
+			if losing > 15:
+				if theirs >= 25 and not TBPeace.offers(g, o, n).is_empty():
+					var ko: String = "vassal" if (TBAims.kind_of(g, o, n) == TBAims.VASSAL and theirs >= 50) else "cede"
+					if bool(g.apply({"cmd": "peace", "n": o, "t": n, "kind": ko, "_force": true}).get("ok", false)): TBAims.clear(g, o); continue
+				if TBAims.kind_of(g, o, n) != TBAims.NONE and not TBAims.met(g, o, n) and dur < TBAims.PATIENCE / 2: continue          # the winner is not done
+			var force: bool = (not accepts_peace(g, o, n, "white")) and losing > 35 and TBPeace.offers(g, o, n).is_empty()
 			g.apply({"cmd": "peace", "n": n, "t": o, "kind": "cede" if mine >= 25 else "white", "_force": force})
 		elif mine >= 60 and g.overlord[o] == 0 and g.overlord[n] == 0 and g.rng.chance(0.4):
 			g.apply({"cmd": "peace", "n": n, "t": o, "kind": "vassal", "_force": true})

@@ -150,6 +150,11 @@ var dirty_list := PackedInt32Array()
 var rel_dirty := PackedInt32Array()   # canonical (min*N1+max) pairs whose relation changed since last take (net deltas)
 var log: Array = []
 var stats: Array = []                # TBStats samples (statistics screen)
+var hist: Array = []                 # TBHistory: who gained and lost land, turn by turn (the replay in the Annals)
+var hist_base := PackedInt32Array()  # ... the map the story starts from, the map of its last record, and the turn and year it starts
+var hist_last := PackedInt32Array()
+var hist_t0: int = 0
+var hist_y0: int = 0
 # rulers (rules >= 1): see engine/rulers.gd
 var r_name := PackedStringArray()    # "rn:<idx>" (procedural, i18n) or "English|Russian" (historical)
 var r_num := PackedByteArray()
@@ -319,22 +324,59 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 		for q in owned(n): nat_pop += pop[q]
 		var bent: float = 0.7 + 0.6 * float(D.PERSONALITIES[personality[n]]["aggr"])
 		army[cp] = maxi(au(8.0), int(float(nat_pop) * float(STANDING_SHARE[era[n]]) * bent))
+	_first_ports()
 	econ_goal = 0.0; TBTurn.refresh_world(self)                  # the world's income and the era's economic goal, from the real people (they were first computed from the old table)
 	for p in P:
 		if owner[p] != 0: levy[p] = int(float(levy_cap(p)) * LEVY_START)
 	for n in range(1, N1): manpower[n] = float(levy_total(n))
+	TBBlocs.init(self)
+	TBHistory.begin(self)
+
+const FIRST_PORTS := 12
+## a realm whose land lies in several pieces starts with the harbours that hold it together: one in the most peopled coastal province of the home country and one in each larger
+## piece overseas. Without them an empire could not send a man from one part of itself to another.
+func _first_ports() -> void:
+	if world.geo.size() != P: return
+	var seen := PackedByteArray(); seen.resize(P)
+	for n in range(1, N1):
+		if n == rebel or alive[n] == 0: continue
+		var parts: Array = []                                        # [people, best coastal province or -1, holds the capital]
+		for s in owned(n):
+			if seen[s] != 0: continue
+			var queue := PackedInt32Array([s]); seen[s] = 1
+			var men := 0; var best := -1; var home := 0; var qi := 0
+			while qi < queue.size():
+				var u: int = queue[qi]; qi += 1
+				men += pop[u]
+				if u == capital_of[n]: home = 1
+				if site_error(u, D.B_PORT) == "" and (best < 0 or pop[u] > pop[best]): best = u
+				for i in range(nb_off[u], nb_off[u + 1]):
+					var q: int = nb[i]
+					if nb_sea[i] == 0 and owner[q] == n and seen[q] == 0: seen[q] = 1; queue.append(q)
+			parts.append([home, men, best])
+		if parts.size() < 2: continue
+		parts.sort_custom(func(a, b):
+			if a[0] != b[0]: return a[0] > b[0]
+			return a[1] > b[1] if a[1] != b[1] else a[2] < b[2])
+		var with_sea: Array = parts.filter(func(x): return int(x[2]) >= 0)
+		if with_sea.size() < 2: continue
+		for x in with_sea.slice(0, FIRST_PORTS):
+			var at: int = int(x[2])
+			if bl(at, D.B_PORT) == 0 and b_used(at) < b_slots(at): set_bl(at, D.B_PORT, 1)
 
 ## nation name for display (localised)
 func dname(n: int) -> String: return TBI18n.nation(nat_name[n])
 
 func set_human(n: int) -> void:
 	human.fill(0); human[n] = 1; human_id = n
+	TBBlocs.free_player(self, n)
 	gold[n] = gu(n, float(diff["startGold"])); manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
 
 ## multiplayer: several human nations (human_id stays the first one, used by SP-centric helpers)
 func add_human(n: int) -> void:
 	human[n] = 1
 	if human_id == 0: human_id = n
+	TBBlocs.free_player(self, n)
 	gold[n] = gu(n, float(diff["startGold"])); manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
 
 func humans() -> PackedInt32Array:
@@ -490,11 +532,21 @@ func army_cap(p: int) -> int: return maxi(ARMY_CAP, int(float(pop[p]) * 0.6))
 const WORK_LOSS_K := 0.30                           # share of tax and production lost per share of the people under arms
 const WORK_LOSS_CAP := 0.35
 
+## what the state's works, lineage, institutions and estates make of every levy pool. The turn asks for the cap of each province several times over, so it holds the factor of the nation
+## it is working on (hold_levy_mul) and lets it go afterwards (nation 0)
+func levy_mul(n: int) -> float: return TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
+var _lm_n := 0
+var _lm := 1.0
+func hold_levy_mul(n: int) -> void:
+	_lm_n = 0
+	if n > 0: _lm = levy_mul(n)
+	_lm_n = n
+
 func levy_cap(p: int) -> int:
 	var n := owner[p]
 	var e: int = era[n] if n > 0 else 0
 	var c: float = float(pop[p]) * float(LEVY_SHARE[e]) * (0.5 + float(stab[p]) / 200.0)
-	if n > 0: c *= TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
+	if n > 0: c *= _lm if _lm_n == n else levy_mul(n)
 	if bl(p, D.B_ARMORY) > 0: c *= 1.25
 	return maxi(4, int(floor(c)))
 

@@ -62,7 +62,7 @@ static func met(g: TBGame, n: int, t: int) -> bool:
 		NATION: return total == 0 or float(occ) >= 0.8 * float(total) or ws >= 90
 		REGION: return occ >= mini(4, maxi(1, total / 2)) and ws >= 25
 		VASSAL: return ws >= 50
-		HUMBLE: return ws >= 35
+		HUMBLE: return ws >= 35 or (ws >= 25 and occ >= 3)       # a defender who holds the aggressor's land asks for some of it
 	return true
 
 ## "" or the translation key of the aim n has against t (what the interface says)

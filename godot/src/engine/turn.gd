@@ -112,7 +112,9 @@ static func end_turn(g: TBGame) -> PackedInt32Array:
 	TBInstitutions.tick(g)
 	TBEstates.tick(g)
 	TBEvents.run(g)
+	TBBlocs.tick(g)
 	check_victory(g)
+	TBHistory.record(g)
 	return g.take_dirty()
 
 static func _tick(g: TBGame) -> void:
@@ -184,6 +186,9 @@ static func _tick(g: TBGame) -> void:
 		if g.human[n] != 0: g.mp[n] = minf(TBAdvisor.mp_cap(g, n), g.mp[n] + TBAdvisor.mp_gain(g, n))      # a human ruler's clerks grow with the realm
 		else: g.mp[n] = minf(6 + era * 2, g.mp[n] + 1 + era * 0.4)
 		if g.human[n] == 0: g.mp[n] = minf(8 + era * 2, g.mp[n] + 1.2)    # AI acts less cleverly: extra action points
+		if g.human[n] == 0 and g.war_cnt[n] > 0:                   # a large realm at war commands more than one front, as a player's does
+			var large: float = sqrt(float(own.size()))
+			g.mp[n] = minf(8 + era * 2 + large * 0.8, g.mp[n] + minf(3.5, large * 0.32))
 		g.dp[n] = minf(4 + era * 2, g.dp[n] + 1 + era * 0.3 + (TBRulers.dp_add(g, n)))
 		g.intel[n] = minf(20.0, g.intel[n] + 0.8 + minf(1.5, own.size() / 40.0))
 		var cap_shock: bool = inc["capLost"] and g.cap_lost[n] == 0
@@ -229,6 +234,7 @@ static func _tick(g: TBGame) -> void:
 		var rebel_chance: float = (reg["rebelChance"] + (REB_BASE)) * (TBRulers.rebel_mul(g, n))
 		stab_goal = stab_target(g, n, weary, at_war, stab_ceil, own.size())
 		var spawned := 0
+		g.hold_levy_mul(n)
 		for p in own:
 			if cap_shock: g.stab[p] = maxi(5, g.stab[p] - 20)
 			if g.occupier[p] != 0: g.stab[p] = maxi(5, g.stab[p] - 1)
@@ -256,6 +262,7 @@ static func _tick(g: TBGame) -> void:
 				if g.army[p] > 0: g.army[p] = maxi(1, int(floor(g.army[p] * 0.95)))
 		g.normalize_levy(n)
 		g.manpower[n] = float(g.levy_total(n))
+		g.hold_levy_mul(0)
 	for p in rebels_to_spawn:
 		spawn_rebel(g, p)
 	g.world_y = y_sum

@@ -305,6 +305,15 @@ func _build_card(n: int) -> void:
 			[T.call("total_army"), "%s · #%d" % [K.fmt(float(st["army"][n])), int(st["rank_a"][n])]],
 			[T.call("tech"), "%s %.1f · #%d" % [T.call("era_name_%d" % g.era[n]), g.tech_level[n], int(st["rank_t"][n])]],
 			[T.call("govt"), "%s · %s" % [T.call("g_" + TBData.REGIME_ID[g.regime[n]]), T.call("pers_" + TBData.PERSONALITIES[g.personality[n]]["id"])]]]
+		var pacts: Array = []                                      # the world as it stood: who stands with the nation, who against it, and the wars on history's calendar
+		for o in range(1, g.N1): if o != n and g.alive[o] != 0 and g.get_rel(n, o) == TBData.REL_ALLY: pacts.append(o)
+		pacts.sort_custom(func(a, b): return int(st["prov"][a]) > int(st["prov"][b]))
+		if not pacts.is_empty(): rows.append([T.call("allies"), _names(pacts)])
+		var foes := TBBlocs.rivals(g, n)
+		if not foes.is_empty(): rows.append([T.call("pk_rivals"), _names(foes)])
+		if g.overlord[n] != 0: rows.append([T.call("overlord"), g.dname(g.overlord[n])])
+		var due := TBBlocs.ahead(g, n)
+		if not due.is_empty(): rows.append([T.call("pk_ahead"), ", ".join(due.slice(0, 3).map(func(x): return "%s %s" % [g.dname(int(x[1])), TBChron.year_text(int(x[0]))]))])
 		_card_v.add_child(TBPanel.facts_grid(rows, 1))
 		cf.add_child(TBNationsScreen.rating_chip(rt)); _card_v.add_child(cf)
 	_card_v.add_child(TBPanel.para(TBNationsScreen.rating_reason(rt), 13, K.DIM))
@@ -335,6 +344,11 @@ func _build_card(n: int) -> void:
 		seat.add_child(K.label(T.call("hot_seat_you", {"k": hot_list.size() + 1}), 13, K.DIM))
 		_card_go.add_child(seat)
 	if TBFrame.kbd_nav: go.grab_focus.call_deferred()
+
+## up to three names, then how many more
+func _names(l: Array) -> String:
+	var s := ", ".join(l.slice(0, 3).map(func(o): return g.dname(int(o))))
+	return s if l.size() <= 3 else s + " +%d" % (l.size() - 3)
 
 ## the width a button's own text needs (its font, tracking and size) plus the plate's margins: the buttons wrap their text, so their minimum width alone can be too small
 func _text_need(b: Button) -> float:

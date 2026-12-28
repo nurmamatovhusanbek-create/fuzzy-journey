@@ -67,7 +67,10 @@ static func start_rating(g: TBGame, n: int, st: Dictionary) -> Dictionary:
 	var id := "balanced"
 	if rank <= 8 and threat <= 1: id = "easy"
 	elif rank > 40 or threat >= 3: id = "hard"
-	return {"id": id, "threat": threat, "rank": rank}
+	var wars := TBBlocs.ahead(g, n, 5).size()                          # a war already written on the calendar is no easy start
+	if wars >= 3: id = "hard"
+	elif wars >= 1 and id == "easy": id = "balanced"
+	return {"id": id, "threat": threat, "rank": rank, "wars": wars}
 
 static func rating_chip(r: Dictionary) -> Control:
 	var id: String = r["id"]
@@ -78,6 +81,7 @@ static func rating_chip(r: Dictionary) -> Control:
 static func rating_reason(r: Dictionary) -> String:
 	var id: String = r["id"]
 	var k: int = r["threat"]
+	if int(r.get("wars", 0)) >= 1: return T.call("sr_r_wars")
 	if id == "easy": return T.call("sr_r_easy")
 	if id == "hard":
 		if int(r["rank"]) > 40: return T.call("sr_r_small") + ((", " + T.call("sr_r_threat", {"k": k})) if k > 0 else "")

@@ -526,12 +526,16 @@ static func ai_ultimatum(g: TBGame, n: int, aggr: float) -> void:
 	if TBRulers._h(g, n, 61).next() > 0.04: return
 	var best := -1; var bt := 0; var br := 0.0
 	var seen := {}
+	var mine := power(g, n)
 	for p in g.owned(n):
 		for i in range(g.nb_off[p], g.nb_off[p + 1]):
 			var q: int = g.nb[i]; var t := g.owner[q]
 			if t == 0 or t == n or seen.has(t): continue
 			seen[t] = true
+			var most: float = mine / maxf(1.0, power(g, t))                    # without his allies: if that is not enough, counting them cannot help
+			if most < br: continue
 			var need := ult_need(g, n, t, ULT_RATIO - 0.4 if g.human[t] != 0 else ULT_RATIO)
+			if most < need: continue
 			var rr := ult_ratio(g, n, t)
 			if rr < need or rr < br: continue
 			var tp := ult_target(g, n, t)

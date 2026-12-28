@@ -238,7 +238,7 @@ static func _c_declare_war(g: TBGame, c: Dictionary) -> Dictionary:
 		if o != n and o != t and g.alive[o] != 0 and g.get_rel(t, o) == D.REL_ALLY and not g.friendly(n, o) and g.get_rel(n, o) != D.REL_WAR and not g.has_truce(n, o):
 			TBWar.ask_ally(g, t, o, n)
 			continue
-	if g.human[n] == 0:                                                         # an AI aggressor calls its own allies the way the player's sheet does (a human decides for himself)
+	if g.human[n] == 0 and TBWar.needs_help(g, n, t):                           # an AI aggressor calls its own allies the way the player's sheet does (a human decides for himself)
 		for o in range(1, g.N + 1):
 			if o != n and o != t and g.alive[o] != 0 and TBWar.call_why(g, n, o, t) == "": TBWar.ask_ally(g, n, o, t)
 	return {"ok": true}

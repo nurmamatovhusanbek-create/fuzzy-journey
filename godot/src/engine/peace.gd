@@ -48,8 +48,15 @@ static func gold_per_point(g: TBGame, t: int) -> float:
 static func gold_room(g: TBGame, t: int) -> int:
 	return clampi(int(floor(g.gold[t] / gold_per_point(g, t))), 0, GOLD_MAX_PTS)
 
+## does n hold every province of t
+static func all_held(g: TBGame, n: int, t: int) -> bool:
+	var own := g.owned(t)
+	for p in own: if g.occupier[p] != n or g.siege[p] > 0: return false
+	return not own.is_empty()
+
 ## how many points t (an AI) is ready to give up in total
 static func limit(g: TBGame, n: int, t: int) -> float:
+	if all_held(g, n, t): return budget(g, n, t)                       # nothing left to defend: he signs whatever the winner can ask for
 	var ws := float(g.war_score[n * g.N1 + t])
 	var lim := ws * LIMIT_SHARE + g.exh[t] * LIMIT_EXH_OWN - g.exh[n] * LIMIT_EXH_FOE - float(g.war_score[t * g.N1 + n]) * LIMIT_RIVAL
 	return clampf(lim, 0.0, budget(g, n, t))

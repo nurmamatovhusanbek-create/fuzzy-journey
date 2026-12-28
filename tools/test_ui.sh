@@ -24,6 +24,10 @@ for t in map_arrows map_a11y; do
   out=$(TB_NOANIM=1 timeout 500 "$XV" -a -s "-screen 0 1920x1080x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/$t.gd -- /tmp/tb_map 2>&1)
   if echo "$out" | grep -qE "^(ARROWS|MAPA11Y) OK" && ! echo "$out" | grep -qE "SCRIPT ERROR|^FAIL"; then echo "ok: tests/$t.gd"; else echo "FAIL: tests/$t.gd"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; fi
 done
+# the campaign replay: opens, scrubs, plays to its end and gives the game back untouched (wide screen, then an upright phone in Uzbek)
+for v in "1440 900 napoleonic 6 en" "720 1280 medieval 6 uz"; do
+  out=$(timeout 300 "$XV" -a -s "-screen 0 1440x1280x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 60 -s tests/replay.gd -- /tmp/tb_map $v 2>&1); echo "$out" | grep -q "REPLAY OK" && echo "ok: tests/replay.gd $v" || { echo "FAIL: tests/replay.gd $v"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
+done
 # performance gates: a selected province leaves the screen still (low-processor mode draws no frame); a hover / selection redrawn partially is the picture a full redraw gives
 out=$(TB_NOANIM=0 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/perf_idle.gd -- 1280 720 0 globe 2>&1); echo "$out" | grep -q "IDLE OK" && echo "ok: tests/perf_idle.gd" || { echo "FAIL: tests/perf_idle.gd"; echo "$out" | grep -E "IDLE|SCRIPT" | head -3; fail=1; }
 out=$(TB_NOANIM=1 timeout 500 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/map_partial.gd -- 1280 720 10 2>&1); echo "$out" | grep -q "PARTIAL OK" && echo "ok: tests/map_partial.gd" || { echo "FAIL: tests/map_partial.gd"; echo "$out" | grep -E "PARTIAL|differing pixels|SCRIPT" | head -5; fail=1; }

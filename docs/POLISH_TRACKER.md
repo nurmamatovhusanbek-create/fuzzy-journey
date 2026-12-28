@@ -97,6 +97,9 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | F1 | Era mood: the title's atmosphere tints by era on the ring screen (`TBEraRing.tint`) | done (small) | | Off: jumps | era_ring |
 | F2 | **Advisor's note** (the loading-tips idea; there is no loading screen): one true line of the game's own advice (12 lines, en / ru / uz, a shuffled bag) as a Bezel plate under the title menu (a new line every 12 s, a dot per line of the bag) and, in a game, above the lens bar while a turn takes more than a second; Settings > Display switch `tips` | done | (this commit) | Off / Reduce motion: no fades; Light + Full: 0.4 s fade in, 0.2 / 0.3 s on a line change; wide title only (not portrait, not the narrow title); the era ring hides it with the menu | advisor_note.gd |
 | F3-F5 | portraits / flags for more eras, event art, codex polish | queued | | | |
+| H1 | Relief map (hills, climate ground, sea depth, water lines, war-front glow) | done | (branch claude/dazzling-dirac-a815yo) | Settings > Map style: Plain is the old map; low tier stays plain | map_partial, perf_idle, fx_still, map_a11y, relief_shots |
+| H2 | Campaign history and replay (Annals, result screen) | done | (same branch) | nothing runs unless it is opened; Pause leaves a still screen | replay.gd (headless and UI) |
+| H3 | Decisive wars, harbours, blocs and dated wars; Allies / Rivals / Wars ahead on the nation card | done | (same branch) | the Calm world keeps dated wars away from the player | blocs, aims, peace, morale; war_report.gd (figures) |
 
 ## 4. Change log with before / after
 
@@ -262,6 +265,23 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
   * Data: the Maori nation was stored as "M?ori" (a damaged character) in the napoleonic and victorian eras and showed as "M?ORI"; now "Maori" like the other eras. (The ancient era also has one empty-id nation named "?" that owns no province; left alone.)
 * **Clip**: `tools/mobile_clip.sh` records a 10 s phone playthrough (landscape by default, 1280x592 = 844x390 logical, because the game is played sideways and `handheld/orientation` is sensor landscape; `portrait` is only the fallback layout) (title -> New game -> era -> pick France -> Play with the begin-game dive -> briefing -> Nations page -> End turn -> an event arrives) with Godot's movie writer, taps drawn as rings, music and cues included: `docs/media/mobile_gameplay.mp4` (`tests/mobile_clip.gd`).
 
+
+### H1 · Relief map
+* **What**: `godot/data/relief.webp`, `seabed.webp`, `climate.webp` (made by `tools/gen_relief.py`, decoded on a worker thread), a relief branch in `globe.gdshader`, brighter letters with a wide shade in `map_labels.gd`, cfg key `map_look`.
+* **Off**: Settings > Map style > Plain gives the old map. Data lenses keep their exact colours. Pictures: `docs/screens/relief/`.
+
+### H2 · Campaign replay
+* **What**: `src/engine/history.gd` (differences per turn of owner + occupier, five optional save fields, save version unchanged), `src/ui/replay.gd` (plate, chart and scrubber). The map is shown a copy of the game; the game itself is not touched and comes back with its camera and lens. Not offered in multiplayer.
+* Pictures: `docs/screens/replay/desktop.jpg`, `phone_uz.jpg`.
+
+### H3 · A world that moves
+| 50 turns of 1914, seed 5 | Before | After |
+|---|---|---|
+| provinces that change hands by treaty | 22 | 83 |
+| states that disappear | 1 | 11 |
+| wars between states of 25 provinces or more | 6 | 19 |
+
+* Measured with `tests/war_report.gd -- <era> <turns> <seed>`. Cause and cure are listed in `docs/CHANGELOG.md`. Picture: `docs/screens/blocs/pick_france_1804.jpg`.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

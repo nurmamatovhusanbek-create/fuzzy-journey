@@ -21,6 +21,9 @@ static func _loc(d: Variant) -> String:
 	if d is Dictionary: return String(d.get(TBI18n.lang, d.get("en", "")))
 	return String(d)
 
+## a year alone: "1805", "218 BC"
+static func year_text(y: int) -> String: return "%d BC" % -y if y < 0 else str(y)
+
 static func date(g: TBGame, turn: int) -> String:
 	var m := g.start_month + turn * 6
 	var y := g.start_year + m / 12

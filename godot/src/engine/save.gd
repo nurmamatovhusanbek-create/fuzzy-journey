@@ -4,9 +4,9 @@ extends RefCounted
 
 const VERSION := 2
 ## fields a save written before they existed may lack: they stay at their empty start value (a save is otherwise refused when a field is missing)
-static var FIELDS_OPTIONAL: Array = ["access"]
-static var FIELDS_PACKED: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "era", "regime", "personality", "alive", "human", "cap_lost", "tribute", "capital_of", "overlord", "last_war_turn", "color", "budget", "rel", "truce", "access", "war_score", "war_turns", "grudge", "war_cnt", "ev_last_any", "trade_bonus", "combat_bonus", "combat_turns", "owner", "occupier", "occ_turns", "army", "pop", "dev", "econ", "stab", "happy", "defense", "gen", "terrain", "building", "b_level", "b_lv", "b_building", "b_turns", "capital", "discoverable", "nb_off", "nb", "nb_sea", "r_name", "r_num", "r_born", "r_since", "r_adm", "r_dip", "r_mil", "r_trait", "infamy", "coalition", "core", "dec_until", "trade", "trade_cnt", "realm_done", "doctrine", "reb_age", "reb_from", "own_since", "see_until", "offer_cd", "net_ema", "levy", "morale", "exh", "lost_turn", "siege", "war_pts", "inv_e", "inv_d", "works", "aim_kind", "aim_t", "aim_since", "worth_prev", "proj_kind", "proj_left", "stage", "claim", "inst", "inst_ok", "inst_seen", "est_loy", "est_priv", "reg_last", "unrest"]
-static var FIELDS_SCALAR: Array = ["turn", "year", "month_idx", "era_id", "over", "winner", "victory_kind", "human_id", "rebel", "seed_value", "difficulty", "occ_rev", "nap_expiry", "log", "stats", "pending", "asks", "marches", "ev_fired", "ev_last", "ev_uid", "start_year", "start_month", "infl", "world_y", "econ_goal", "tech_top", "tech_second", "tech_avg", "tech_start_top", "aggr_level", "vic_hold", "scale", "pk"]
+static var FIELDS_OPTIONAL: Array = ["access", "hist", "hist_base", "hist_last", "hist_t0", "hist_y0"]
+static var FIELDS_PACKED: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "era", "regime", "personality", "alive", "human", "cap_lost", "tribute", "capital_of", "overlord", "last_war_turn", "color", "budget", "rel", "truce", "access", "war_score", "war_turns", "grudge", "war_cnt", "ev_last_any", "trade_bonus", "combat_bonus", "combat_turns", "owner", "occupier", "occ_turns", "army", "pop", "dev", "econ", "stab", "happy", "defense", "gen", "terrain", "building", "b_level", "b_lv", "b_building", "b_turns", "capital", "discoverable", "nb_off", "nb", "nb_sea", "r_name", "r_num", "r_born", "r_since", "r_adm", "r_dip", "r_mil", "r_trait", "infamy", "coalition", "core", "dec_until", "trade", "trade_cnt", "realm_done", "doctrine", "reb_age", "reb_from", "own_since", "see_until", "offer_cd", "net_ema", "levy", "morale", "exh", "lost_turn", "siege", "war_pts", "inv_e", "inv_d", "works", "aim_kind", "aim_t", "aim_since", "worth_prev", "proj_kind", "proj_left", "stage", "claim", "inst", "inst_ok", "inst_seen", "est_loy", "est_priv", "reg_last", "unrest", "hist_base", "hist_last"]
+static var FIELDS_SCALAR: Array = ["turn", "year", "month_idx", "era_id", "over", "winner", "victory_kind", "human_id", "rebel", "seed_value", "difficulty", "occ_rev", "nap_expiry", "log", "stats", "pending", "asks", "marches", "ev_fired", "ev_last", "ev_uid", "start_year", "start_month", "infl", "world_y", "econ_goal", "tech_top", "tech_second", "tech_avg", "tech_start_top", "aggr_level", "vic_hold", "scale", "pk", "hist", "hist_t0", "hist_y0"]
 
 ## file name safety: a slot is a short id of letters, digits, "_" and "-" (anything else is dropped), never a path
 static func slot_id(slot: String) -> String:
@@ -152,7 +152,9 @@ static func from_dict(w: TBWorld, d: Dictionary) -> TBGame:
 		if k != "nb_off" and k != "nb" and k != "nb_sea" and d[k].size() != cur.size(): return null
 		g.set(k, d[k])
 	for k in FIELDS_SCALAR:
-		if not d.has(k): return null
+		if not d.has(k):
+			if k in FIELDS_OPTIONAL: continue
+			return null
 		var cur = g.get(k)
 		var v = d[k]
 		if typeof(cur) != TYPE_NIL and typeof(v) != typeof(cur) and not ((v is int or v is float) and (cur is int or cur is float)): return null
@@ -162,6 +164,8 @@ static func from_dict(w: TBWorld, d: Dictionary) -> TBGame:
 	g.nat_name = d["nat_name"]; g.nat_code = d["nat_code"]
 	g.rng.s = int(d["rng"])
 	if not _sane(g): return null
+	if d.has("hist_base"): TBHistory.check(g)
+	else: TBHistory.begin(g)                                                       # a save from before the history: its story starts here
 	g.own_dirty = true
 	g.dirty_list = PackedInt32Array()
 	g.dirty_flag.fill(0)
