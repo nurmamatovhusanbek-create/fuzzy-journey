@@ -28,8 +28,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "viceroyalty_of_the_ri_o_de_la_plata": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "central_asian_khanates": {
   "title": null,
@@ -60,8 +60,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "austrian_empire": {
-  "title": "Flag of the Habsburg Monarchy.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "rift_valley_states": {
   "title": null,
@@ -88,8 +88,8 @@
   "note": ""
  },
  "russian_empire": {
-  "title": "Flag of Russia.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "uk": {
   "title": "Flag of United Kingdom.svg",
@@ -98,12 +98,12 @@
   "note": "The Union Flag of 1801"
  },
  "spain": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "portugal": {
-  "title": "Flag of Portugal (1830–1910).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "bhutan": {
   "title": null,
@@ -126,12 +126,12 @@
   "note": ""
  },
  "helvetic_republic": {
-  "title": "Flag of the Helvetic Republic.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "qing_empire": {
-  "title": "Flag of China (1796–1862).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "asante": {
   "title": null,
@@ -150,24 +150,24 @@
   "note": "no flag in this era: generated emblem"
  },
  "prussia": {
-  "title": "Flag of Prussia (1803–1892).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "swabia": {
   "title": null,
   "note": "NOT FOUND on Commons: Flag of Württemberg (1803–1806).svg | Flag of Württemberg (1803-1806).svg | Flag of Württemberg.svg | Flag of Württemberg.svg"
  },
  "saxony": {
-  "title": "Flag of Saxony.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "denmark_norway": {
   "title": "Flag of Denmark.svg",
   "note": "The Dannebrog was shared by Denmark and Norway"
  },
  "morocco": {
-  "title": "Flag of Morocco (1666–1915).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "air": {
   "title": null,
@@ -214,8 +214,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "maratha_confederacy": {
-  "title": "Flag of the Maratha Empire.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "mysore": {
   "title": "Flag of Mysore.svg",
@@ -227,35 +227,35 @@
  },
  "persia": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Persia (1736–1848).svg | Flag of Persia (1736-1848).svg | Flag of Persia (1794–1848).svg | Flag of Persia (1794-1848).svg | Flag of Qajar Persia.svg | Flag of Qajar Persia.svg"
+  "note": "drawn from its description (historic.py)"
  },
  "papal_states": {
   "title": "Flag of the Papal States (1808-1870).svg",
   "note": ""
  },
  "tuscany": {
-  "title": "Flag of the Grand Duchy of Tuscany.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "kingdom_of_the_two_sicilies": {
-  "title": "Flag of the Kingdom of the Two Sicilies (1816–1861).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "japan": {
-  "title": "Flag of Japan (1870–1999).svg",
-  "note": "The Hinomaru as ships of the shogunate flew it"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "cambodia": {
   "title": null,
   "note": "no flag in this era: generated emblem"
  },
  "korea": {
-  "title": "Flag of Korea (1882–1910).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "rattanakosin_kingdom": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Thailand (1782–1855).svg | Flag of Thailand (1782-1855).svg | Flag of Siam (1782–1855).svg | Flag of Siam (1782-1855).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "netherlands": {
   "title": "Flag of the Netherlands.svg",
@@ -298,8 +298,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "batavian_republic": {
-  "title": "Flag of the navy of the Batavian Republic.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "m_ori": {
   "title": null,
@@ -342,8 +342,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "united_states_of_america": {
-  "title": "Flag of the United States (1803–1818).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "a_i_vie_t": {
   "title": null,
@@ -366,19 +366,19 @@
   "note": "no flag in this era: generated emblem"
  },
  "habsburg_austria": {
-  "title": "Flag of the Habsburg Monarchy.svg",
-  "note": "shows the flag of austrian_empire"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "lombardy": {
-  "title": "Flag of the Habsburg Monarchy.svg",
-  "note": "shows the flag of austrian_empire"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "venetia": {
-  "title": "Flag of the Habsburg Monarchy.svg",
-  "note": "shows the flag of austrian_empire"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "philippines": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "Spanish colony"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  }
 }

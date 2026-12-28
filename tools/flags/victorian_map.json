@@ -8,8 +8,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "portugal": {
-  "title": "Flag of Portugal (1830–1910).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "ovimbundu": {
   "title": null,
@@ -33,15 +33,15 @@
  },
  "argentina": {
   "title": null,
-  "note": "no flag in this era: generated emblem"
+  "note": "drawn from its description (historic.py)"
  },
  "persia": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Persia (1848–1907).svg | Flag of Persia (1848-1907).svg | Flag of Iran (1848–1907).svg | Flag of Iran (1848-1907).svg | Flag of Persia (1873–1907).svg | Flag of Persia (1873-1907).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "austria_hungary": {
-  "title": "Flag of the Habsburg Monarchy.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "burundi": {
   "title": null,
@@ -86,12 +86,12 @@
   "note": "The white-blue-red tricolour (merchant flag)"
  },
  "bolivia": {
-  "title": "Flag of Bolivia (1826-1851).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "kingdom_of_brazil": {
-  "title": "Flag of Brazil (1822–1853).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "brunei": {
   "title": "Old Flag of Brunei.svg",
@@ -107,7 +107,7 @@
  },
  "transvaal": {
   "title": null,
-  "note": "no flag in this era: generated emblem"
+  "note": "drawn from its description (historic.py)"
  },
  "rabih_az_zubayr": {
   "title": null,
@@ -122,12 +122,12 @@
   "note": ""
  },
  "peru": {
-  "title": "Flag of Peru (1884–1950).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "manchu_empire": {
-  "title": "Flag of China (1862–1889).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "ivory_coast": {
   "title": null,
@@ -154,16 +154,16 @@
   "note": "no flag in this era: generated emblem"
  },
  "colombia": {
-  "title": "Flag of New Granada.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "costa_rica": {
-  "title": "Flag of Costa Rica (1848–1906).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "spain": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "ottoman_empire": {
   "title": "Flag of the Ottoman Empire (1844–1922).svg",
@@ -171,7 +171,7 @@
  },
  "germany": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of the German Confederation (1848–1866).svg | Flag of the German Confederation (1848-1866).svg | Flag of the German Confederation.svg | Flag of the German Confederation.svg | Flag of the German Confederation (1848–1852).svg | Flag of the German Confederation (1848-1852).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "dominica": {
   "title": null,
@@ -189,15 +189,15 @@
  },
  "ecuador": {
   "title": null,
-  "note": "no flag in this era: generated emblem"
+  "note": "drawn from its description (historic.py)"
  },
  "ethiopia": {
   "title": null,
   "note": "NOT FOUND on Commons: Flag of Ethiopia (1897–1936, 1941–1974).svg | Flag of Ethiopia (1897-1936, 1941-1974).svg"
  },
  "italy": {
-  "title": "Flag of the Kingdom of Sardinia.svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "asante": {
   "title": null,
@@ -209,19 +209,19 @@
  },
  "guatemala": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Guatemala (1851–1871).svg | Flag of Guatemala (1851-1871).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "venezuela": {
-  "title": "Flag of Venezuela (1836–1859).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "honduras": {
-  "title": "Flag of Honduras (1866–1949).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "haiti": {
-  "title": "Flag of Haiti (1849–1859).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "netherlands": {
   "title": "Flag of Netherlands.svg",
@@ -234,8 +234,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "imperial_japan": {
-  "title": "Flag of Japan (1870–1999).svg",
-  "note": "The Hinomaru as the Tokugawa shogunate used it"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "sultinate_of_zanzibar": {
   "title": null,
@@ -246,12 +246,12 @@
   "note": "no flag in this era: generated emblem"
  },
  "korea": {
-  "title": "Flag of Korea (1882–1910).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "rattanakosin_kingdom": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Thailand (1782–1855).svg | Flag of Thailand (1782-1855).svg | Flag of Siam (1782–1855).svg | Flag of Siam (1782-1855).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "liberia": {
   "title": "Flag of Liberia.svg",
@@ -264,8 +264,8 @@
   "note": ""
  },
  "morocco": {
-  "title": "Flag of Morocco (1666–1915).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "imerina": {
   "title": null,
@@ -277,7 +277,7 @@
  },
  "mexico": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Mexico (1848–1864).svg | Flag of Mexico (1848-1864).svg | Flag of Mexico (1823–1864).svg | Flag of Mexico (1823-1864).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "dendi_kingdom": {
   "title": null,
@@ -292,8 +292,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "montenegro": {
-  "title": "Flag of Montenegro (1860–1905).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "shona": {
   "title": null,
@@ -325,7 +325,7 @@
  },
  "nicaragua": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Nicaragua (1838–1858).svg | Flag of Nicaragua (1838-1858).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "sweden_norway": {
   "title": "Flag of Sweden.svg",
@@ -348,8 +348,8 @@
   "note": "no flag in this era: generated emblem"
  },
  "paraguay": {
-  "title": "Flag of Paraguay (1842–1954).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "qatar": {
   "title": null,
@@ -404,8 +404,8 @@
   "note": ""
  },
  "united_states_of_america": {
-  "title": "Flag of the United States (1848–1851).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "annam": {
   "title": null,
@@ -472,12 +472,12 @@
   "note": "shows the flag of british_empire"
  },
  "bulgaria": {
-  "title": "Flag of the Ottoman Empire (1844–1922).svg",
-  "note": "Under Ottoman rule"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "romania": {
-  "title": "Flag of the Ottoman Empire (1844–1922).svg",
-  "note": "Moldavia and Wallachia under Ottoman suzerainty"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "bosnia_herzegovina": {
   "title": "Flag of the Ottoman Empire (1844–1922).svg",
@@ -508,8 +508,8 @@
   "note": "French influence"
  },
  "spanish_guinea": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "shows the flag of spain"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "british_guiana": {
   "title": "Flag of United Kingdom.svg",
@@ -536,8 +536,8 @@
   "note": "shows the flag of british_empire"
  },
  "philippines": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "Spanish colony"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "sierra_leone": {
   "title": "Flag of United Kingdom.svg",
@@ -546,8 +546,8 @@
   "note": "shows the flag of british_empire"
  },
  "serbia": {
-  "title": "Flag of the Ottoman Empire (1844–1922).svg",
-  "note": "Principality under Ottoman suzerainty"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "dutch_guiana": {
   "title": "Flag of Netherlands.svg",
@@ -556,8 +556,8 @@
   "note": "shows the flag of netherlands"
  },
  "taiwan": {
-  "title": "Flag of China (1862–1889).svg",
-  "note": "Qing territory"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "cape_colony": {
   "title": "Flag of United Kingdom.svg",

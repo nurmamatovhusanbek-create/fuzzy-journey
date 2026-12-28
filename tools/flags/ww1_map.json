@@ -1,7 +1,7 @@
 {
  "afghanistan": {
-  "title": "Flag of Afghanistan (1901–1919).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "portugal": {
   "title": "Flag of Portugal.svg",
@@ -11,7 +11,7 @@
  },
  "albania": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Albania (1914).svg | Flag of Albania (1914).svg | Flag of the Principality of Albania.svg | Flag of the Principality of Albania.svg | Flag of Albania (1914–1925).svg | Flag of Albania (1914-1925).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "france": {
   "title": "Flag of France.svg",
@@ -38,8 +38,8 @@
   "note": ""
  },
  "austria_hungary": {
-  "title": "Ensign of Austro-Hungarian civil fleet (1869-1918).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "german_empire": {
   "title": null,
@@ -90,8 +90,8 @@
   "note": "Bhutan flag (dragon on orange and yellow), the design in use from the early 20th century"
  },
  "canada": {
-  "title": "Flag of Canada (1868–1921).svg",
-  "note": ""
+  "title": "Canadian Red Ensign (1921–1957).svg",
+  "note": "the Red Ensign; the arms are the later ones"
  },
  "switzerland": {
   "title": "Flag of Switzerland.svg",
@@ -106,16 +106,16 @@
   "note": ""
  },
  "manchu_empire": {
-  "title": "Flag of China (1889–1912).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "tibet": {
   "title": "Flag of Tibet.svg",
   "note": ""
  },
  "xinjiang": {
-  "title": "Flag of China (1912–1928).svg",
-  "note": "Under the Republic of China: the Five Races flag"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "liberia": {
   "title": "Flag of Liberia.svg",
@@ -164,16 +164,16 @@
   "note": ""
  },
  "italy": {
-  "title": "Flag of Italy (1861–1946).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "spain": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "abyssinia": {
-  "title": "Flag of Ethiopia (1897–1974).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "ottoman_empire": {
   "title": "Flag of the Ottoman Empire (1844–1922).svg",
@@ -206,16 +206,16 @@
   "note": ""
  },
  "haiti": {
-  "title": "Flag of Haiti (1820–1849, 1859–1964).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "persia": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Persia (1907–1925).svg | Flag of Persia (1907-1925).svg | Flag of Iran (1907–1925).svg | Flag of Iran (1907-1925).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "arabia_nejd": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Nejd and Hasa (1913–1921).svg | Flag of Nejd and Hasa (1913-1921).svg | Flag of the Emirate of Nejd.svg | Flag of the Emirate of Nejd.svg | Flag of Najd.svg | Flag of Najd.svg | Flag of Nejd (1902–1921).svg | Flag of Nejd (1902-1921).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "empire_of_japan": {
   "title": "Flag of Japan.svg",
@@ -242,8 +242,8 @@
   "note": ""
  },
  "morocco": {
-  "title": "Flag of Morocco (1666–1915).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "romania": {
   "title": null,
@@ -256,12 +256,12 @@
   "note": ""
  },
  "montenegro": {
-  "title": "Flag of Montenegro (1905–1918).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "mongolia": {
-  "title": "Flag of Mongolia (1911—1921).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "malaya": {
   "title": "Flag of Malaya (1896–1950).svg",
@@ -335,7 +335,7 @@
  },
  "rattanakosin_kingdom": {
   "title": null,
-  "note": "NOT FOUND on Commons: Flag of Thailand (1855–1916).svg | Flag of Thailand (1855-1916).svg | Flag of Siam (1855–1916).svg | Flag of Siam (1855-1916).svg"
+  "note": "drawn from its description (historic.py)"
  },
  "tunisia": {
   "title": "Flag of Tunisia.svg",
@@ -354,24 +354,24 @@
   "note": ""
  },
  "venezuela": {
-  "title": "Flag of Venezuela (1905–1930).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "armenia": {
   "title": null,
-  "note": "Russian Caucasus in 1914"
+  "note": "drawn from its description (historic.py)"
  },
  "azerbaijan": {
   "title": null,
-  "note": "Russian Caucasus in 1914"
+  "note": "drawn from its description (historic.py)"
  },
  "kamerun": {
   "title": null,
-  "note": "German colony"
+  "note": "drawn from its description (historic.py)"
  },
  "finland": {
   "title": null,
-  "note": "Grand Duchy under the Russian Empire"
+  "note": "drawn from its description (historic.py)"
  },
  "french_guiana": {
   "title": "Flag of France.svg",
@@ -381,11 +381,11 @@
  },
  "georgia": {
   "title": null,
-  "note": "Russian Caucasus in 1914"
+  "note": "drawn from its description (historic.py)"
  },
  "togoland": {
   "title": null,
-  "note": "German colony"
+  "note": "drawn from its description (historic.py)"
  },
  "portuguese_guinea": {
   "title": "Flag of Portugal.svg",
@@ -394,8 +394,8 @@
   "note": "shows the flag of portugal"
  },
  "equatorial_guinea": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "Spanish Guinea"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "netherlands_indies": {
   "title": "Flag of Netherlands.svg",
@@ -416,16 +416,16 @@
   "note": "Basutoland, British protectorate"
  },
  "spanish_morocco": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "shows the flag of spain"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "rio_de_oro": {
-  "title": "Flag of Spain (1785–1873, 1875–1931).svg",
-  "note": "shows the flag of spain"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "german_south_west_africa": {
   "title": null,
-  "note": "German colony"
+  "note": "drawn from its description (historic.py)"
  },
  "philippines": {
   "title": "Flag of the United States (1912-1959).svg",

@@ -196,8 +196,8 @@
   "source": "flag-icons"
  },
  "hungary": {
-  "title": "Flag of Hungary (1946-1949, 1956-1957).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "indonesia": {
   "title": "Flag of Indonesia.svg",
@@ -218,8 +218,8 @@
   "source": "flag-icons"
  },
  "iran": {
-  "title": "Flag of Iran (1933–1964).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "iceland": {
   "title": "Flag of Iceland.svg",
@@ -510,8 +510,8 @@
   "note": "British protection"
  },
  "romania": {
-  "title": "Flag of Romania (1867–1947).svg",
-  "note": "Kingdom of Romania (abolished Dec 1947)"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "trinidad": {
   "title": "Flag of Trinidad and Tobago (1889–1958).svg",

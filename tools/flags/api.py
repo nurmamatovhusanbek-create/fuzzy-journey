@@ -1,5 +1,5 @@
 import json,urllib.request,urllib.parse,time
-UA={'User-Agent':'TerraBellumFlagTool/1.0 (https://github.com/nurmamatovhusanbek-create/fuzzy-journey; game asset build)'}
+UA={'User-Agent':'FlagAssetFetch/1.0 (throttled; public-domain flag SVGs)'}      # generic on purpose: nothing about the owner or the project goes to an outside site
 def get(params):
     q=urllib.parse.urlencode(params)
     time.sleep(1.2)

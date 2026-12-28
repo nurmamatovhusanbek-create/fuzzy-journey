@@ -103,6 +103,7 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H4 | The world a campaign starts in: capitals, city names, governments, titles, old advances, borders and names of 1914, 1700 and the other eras | done | (same branch) | data and tables only, no effect | start_world, capitals, institutions, names_ru, places_ru, lineage |
 | H5 | Country names on their own land (home and colonies), shade under the top bar, Decrees in columns | done | (same branch) | a still picture: nothing moves, a still screen draws nothing | label_stability, capital_stars, perf_idle, decrees_grid, ui_hud_layout |
 | H6 | The sound of the game: a score for five ages (peace and war), title theme, victory and defeat pieces, 30 new cues | done | (same branch) | Sound settings and sliders as before; not an effect | audio, music, alert_cues |
+| H7 | Real flags for 112 states, 1700 to 1947 | done | (same branch) | pictures only | ui_flags.gd |
 
 ## 4. Change log with before / after
 
@@ -313,6 +314,15 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Behaviour** (`music.gd`): the game's year chooses the age, on the pick screen too, and a long campaign changes age. Peace and war of an age share key, tempo and position, so the crossfade stays on the beat. After 200 s of peace the music rests for 45 s and leaves the sea.
 * **Cues** (`audio.gd`): building, recruiting, marching, decrees, treaties, an institution embraced, a refused order and windows have their own sound; a battle sounds like its time (steel, a volley, artillery). A turn plays one cue, the gravest, not several at once. A tap that opens a window gives way to it.
 * **Checked by measurement, not by ear**: loudness (-17 to -19 LUFS), spectrum, stereo correlation, loop seams, and the level of the tune against its accompaniment every six seconds. **An owner's ear is still needed.**
+
+### H7 · Flags as they were flown
+
+* **What was wrong**: only 92 Commons files had ever been downloaded, so every state whose file was missing showed a made-up emblem: China a red snake, Spain a crown, Germany in 1939 a purple shield, Iran, Italy, Siam, Kamerun, Canada likewise.
+* **What**: `tools/flags/historic.py` draws 105 real flags of 1700-1947 from their descriptions (plain geometry, simplified arms, a dragon, an elephant, the lion and sun, the ragged cross of Burgundy): no third-party artwork. They go to `flags/authored/<era>/` and win over everything else in `rasterize.mjs`. Seven more states use a file that was already in `flags/src` for another era (`REUSE`).
+* **Decisions**: Germany in 1939 flies black-white-red (co-official until 1935), without the party flag. Morocco's plain red flag is right; Oman and Zanzibar flew the same one and keep their emblems, because three equal red squares cannot be told apart. Portugal, Korea and China in 1700 use their first well-known flag, which is later than the date. Before 1700 the drawn emblems and banners stay.
+* **Round chips**: `focus.json` takes `<era>/<nation>` keys, so the arms or the canton sit in the middle of the medallion.
+* The Commons tool no longer names the repository in its request header.
+* Pictures: `docs/screens/flags/after_1.png` (1700, 1804, 1850), `after_2.png` (1914, 1939, 1947): the 32 largest states of each.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

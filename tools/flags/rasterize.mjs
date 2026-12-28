@@ -8,18 +8,19 @@ const era = process.argv[2], onlyAuthored = process.argv.includes('--only-author
 const M = JSON.parse(fs.readFileSync(path.join(root, 'tools/flags', era + '_map.json'), 'utf8'));
 const slug = t => t.slice(0, -4).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase();
 const outDir = path.join(root, 'godot/assets/flags', era); fs.mkdirSync(outDir, { recursive: true });
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
 const p = await b.newPage();
 await p.setContent('<canvas id=c width=192 height=128></canvas>');
 const focus = fs.existsSync(path.join(root, 'tools/flags/focus.json')) ? JSON.parse(fs.readFileSync(path.join(root, 'tools/flags/focus.json'), 'utf8')) : {};
 await p.setContent('<canvas id=c width=192 height=128></canvas><canvas id=m width=128 height=128></canvas>');
 let ok = 0, miss = [];
 for (const [nat, v] of Object.entries(M)) {
-  let svg;
-  if (v.title && fs.existsSync(path.join(root, 'flags/src', slug(v.title) + '.svg'))) { if (onlyAuthored) continue; svg = fs.readFileSync(path.join(root, 'flags/src', slug(v.title) + '.svg'), 'utf8'); }
+  let svg; const own = path.join(root, 'flags/authored', era, nat + '.svg');                 // drawn for this era (tools/flags/historic.py): it wins over everything
+  if (fs.existsSync(own)) svg = fs.readFileSync(own, 'utf8');
+  else if (v.title && fs.existsSync(path.join(root, 'flags/src', slug(v.title) + '.svg'))) { if (onlyAuthored) continue; svg = fs.readFileSync(path.join(root, 'flags/src', slug(v.title) + '.svg'), 'utf8'); }
   else if (v.title) { const f = path.join(root, 'flags/authored', nat + '.svg'); if (!fs.existsSync(f)) { miss.push(nat); continue; } svg = fs.readFileSync(f, 'utf8'); miss.push(nat + '(emblem)'); }
   else { const f = [path.join(root, 'flags/authored', era, nat + '.svg'), path.join(root, 'flags/authored', nat + '.svg')].find(x => fs.existsSync(x)) || ''; if (!f) { miss.push(nat); continue; } svg = fs.readFileSync(f, 'utf8'); }
-  const fk = v.title ? slug(v.title) : nat;
+  const fk = fs.existsSync(own) ? era + '/' + nat : v.title ? slug(v.title) : nat;
   const fcs = focus[fk] || [.5, .5, 1.0];
   const res = await p.evaluate(async ([svg, fcs]) => {
     const m = svg.match(/viewBox="([\d.\s-]+)"/); let w = 300, h = 200;

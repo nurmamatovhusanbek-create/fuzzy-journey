@@ -51,11 +51,11 @@ Each flag is the one flown in that era, rasterised to `godot/assets/flags/coldwa
 | guatemala | Flag of Guatemala.svg | Public domain | flag-icons (MIT) |  |
 | haiti | Flag of Haiti (1859–1964).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Haiti_(1859–1964).svg) |  |
 | honduras | Flag of Honduras.svg | Public domain | flag-icons (MIT) |  |
-| hungary | Flag of Hungary (1946-1949, 1956-1957).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Hungary_(1946-1949,_1956-1957).svg) |  |
+| hungary | (authored) | CC0 | this repo | drawn from its description (historic.py) |
 | iceland | Flag of Iceland.svg | Public domain | flag-icons (MIT) |  |
 | india | Flag of India.svg | Public domain | flag-icons (MIT) |  |
 | indonesia | Flag of Indonesia.svg | Public domain | flag-icons (MIT) |  |
-| iran | Flag of Iran (1933–1964).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Iran_(1933–1964).svg) |  |
+| iran | (authored) | CC0 | this repo | drawn from its description (historic.py) |
 | iraq | Flag of Iraq (1924–1959).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Iraq_(1924–1959).svg) | Kingdom of Iraq |
 | ireland | Flag of Ireland.svg | Public domain | flag-icons (MIT) |  |
 | israel | Flag of Israel.svg | Public domain | flag-icons (MIT) |  |
@@ -85,7 +85,7 @@ Each flag is the one flown in that era, rasterised to `godot/assets/flags/coldwa
 | portugal | Flag of Portugal.svg | Public domain | flag-icons (MIT) |  |
 | puerto_rico | Flag of the United States (1912–1959).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_States_(1912–1959).svg) | US territory in 1947 (the Puerto Rican flag was banned until 1952) |
 | qatar | Flag of Qatar (1936–1949).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Qatar_(1936–1949).svg) | British protection |
-| romania | Flag of Romania (1867–1947).svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Romania_(1867–1947).svg) | Kingdom of Romania (abolished Dec 1947) |
+| romania | (authored) | CC0 | this repo | drawn from its description (historic.py) |
 | rwanda | Flag of Belgium.svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Belgium.svg) | Belgian territory in 1947: the Belgian flag |
 | saint_lucia | Flag of Saint Lucia (1939–1967).svg | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Saint_Lucia_(1939–1967).svg) | British colony |
 | samoa | Flag of New Zealand.svg | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_New_Zealand.svg) | New Zealand trust territory in 1947 |

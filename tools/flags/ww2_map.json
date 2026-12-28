@@ -10,12 +10,12 @@
   "note": ""
  },
  "albania": {
-  "title": "Flag of Albania (1939–1943).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "spain": {
-  "title": "Flag of Spain (1938–1945).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "trucial_oman": {
   "title": "Flag of the Trucial States.svg",
@@ -38,8 +38,8 @@
   "note": ""
  },
  "germany": {
-  "title": "Flag of Germany (1935–1945).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "belgium": {
   "title": "Flag of Belgium.svg",
@@ -74,8 +74,8 @@
   "note": ""
  },
  "yugoslavia": {
-  "title": "Flag of Yugoslavia (1918–1943).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "poland": {
   "title": "Flag of Poland.svg",
@@ -112,7 +112,7 @@
   "note": ""
  },
  "canada": {
-  "title": "Flag of Canada (1921–1957).svg",
+  "title": "Canadian Red Ensign (1921–1957).svg",
   "note": ""
  },
  "dominion_of_newfoundland": {
@@ -134,8 +134,8 @@
   "note": ""
  },
  "chinese_warlords": {
-  "title": "Flag of China (1912–1928).svg",
-  "note": "Five Races Under One Union, the Beiyang flag the warlords claimed"
+  "title": "Flag of the Republic of China.svg",
+  "note": "the Nationalist government"
  },
  "tibet": {
   "title": "Flag of Tibet.svg",
@@ -176,7 +176,7 @@
   "note": ""
  },
  "czechoslovakia": {
-  "title": "Flag of the Czech Republic.svg",
+  "title": "Flag of Czechoslovakia.svg",
   "note": ""
  },
  "dominica": {
@@ -206,8 +206,8 @@
   "note": "Kingdom of Egypt: a white crescent and three stars on green"
  },
  "italy": {
-  "title": "Flag of Italy (1861–1946).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "estonia": {
   "title": "Flag of Estonia.svg",
@@ -278,16 +278,16 @@
   "note": ""
  },
  "iran": {
-  "title": "Civil flag of Iran (1933–1964).svg",
-  "note": ""
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "jamaica": {
   "title": "Flag of Jamaica (1906–1957).svg",
   "note": "British colony"
  },
  "libya": {
-  "title": "Flag of Italy (1861–1946).svg",
-  "note": "Italian Libya: the Italian flag"
+  "title": null,
+  "note": "drawn from its description (historic.py)"
  },
  "saint_lucia": {
   "title": "Flag of Saint Lucia (1939–1967).svg",
@@ -322,7 +322,7 @@
   "note": ""
  },
  "mongolia": {
-  "title": "Flag of Mongolia (1924–1940).svg",
+  "title": "Flag of Mongolia (1940–1945).svg",
   "note": ""
  },
  "malawi": {
@@ -330,7 +330,7 @@
   "note": "Nyasaland, British protectorate"
  },
  "union_of_south_africa": {
-  "title": "Flag of South Africa (1928–1994, dark colors).svg",
+  "title": "Flag of South Africa (1928-1994).svg",
   "note": ""
  },
  "nicaragua": {
@@ -382,7 +382,7 @@
   "note": ""
  },
  "sudan": {
-  "title": "Flag of Anglo-Egyptian Sudan.svg",
+  "title": "Flag of the United Kingdom (3-2).svg",
   "note": "Anglo-Egyptian Sudan"
  },
  "el_salvador": {
@@ -426,7 +426,7 @@
   "note": ""
  },
  "venezuela": {
-  "title": "Flag of Venezuela (1930–2006).svg",
+  "title": "Flag of Venezuela (1930–1954).svg",
   "note": ""
  },
  "burundi": {

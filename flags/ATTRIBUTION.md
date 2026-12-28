@@ -14,3 +14,5 @@ If exact historical flags are wanted later, public-domain SVGs from Wikimedia Co
 (`Category:SVG historical flags`) can be dropped into a `flags/<slug>.svg` file and
 referenced from the manifest with `{ "file": "<slug>.svg" }` (or date-ranged `variants`).
 See `roadmap-historical-flags.md`.
+
+Flags drawn in this repository from their descriptions (`tools/flags/historic.py`, files in `flags/authored/<era>/`) contain no third-party artwork and are CC0.
