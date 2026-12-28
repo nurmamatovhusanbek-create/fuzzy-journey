@@ -109,7 +109,8 @@ func _init() -> void:
 	await process_frame
 	_check(bar.picker.value == int(slb.labels[2]["n"]), "tapping a middle mark jumps to it (%d)" % bar.picker.value)
 	bar.picker.set_value(before)
-	# the pictures
+	# the pictures (the army's size is random: the field shows a figure that ends as it begins, for a thin 1 at one end moves the ink off the middle of a line that is centred)
+	(ed[0] as LineEdit).text = "80808"
 	for i in 6: await process_frame
 	var img: Image = root.get_viewport().get_texture().get_image()
 	var rs: float = float(img.get_width()) / hr.size.x
