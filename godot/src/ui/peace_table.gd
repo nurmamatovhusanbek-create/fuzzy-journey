@@ -51,7 +51,7 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 			marks_fn.call(mk, (st["provs"] as Array).duplicate())
 	ui["refresh"] = refresh
 	# ---- land you hold: on the map (a price on every province you hold, tap one to ask for it) or, where the window covers the map, a list of switches
-	body.add_child(K.caps(T.call("terms_land"), 12, K.GOLD))
+	body.add_child(K.head(T.call("terms_land")))
 	var flip := func(pv: int) -> void:
 		if not cost_of.has(pv): return
 		var arr: Array = st["provs"]
@@ -84,11 +84,13 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	# ---- gold, a vassal, disarmament
 	var room: int = TBPeace.gold_room(g, enemy)
 	if room > 0:
-		body.add_child(K.caps(T.call("terms_gold_row"), 12, K.GOLD))
+		body.add_child(K.head(T.call("terms_gold_row")))
 		var per: float = TBPeace.gold_per_point(g, enemy)
-		body.add_child(K.slider_row(T.call("gold"), 0.0, float(room), 1.0, 0.0, func(v: float) -> void:
+		var gr := K.slider_row(T.call("gold"), 0.0, float(room), 1.0, 0.0, func(v: float) -> void:
 			st["gold"] = int(v); refresh.call(),
-			func(v: float) -> String: return "%d" % int(round(v * per))))
+			func(v: float) -> String: return "%d" % int(round(v * per)))
+		if gr.slider is TBBzParts.BzSlider: (gr.slider as TBBzParts.BzSlider).num_fmt = func(v: float) -> String: return K.fmt(v * per)          # the numerals name gold, as the figure at the end does
+		body.add_child(gr)
 	var set_vassal := func(on: bool) -> void:
 		st["vassal"] = 1 if on else 0
 		refresh.call()

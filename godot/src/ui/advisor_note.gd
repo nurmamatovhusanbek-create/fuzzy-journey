@@ -102,9 +102,9 @@ func _draw() -> void:
 	else: TBBz.draw_plate(get_canvas_item(), Rect2(0, 0, w, h), n, false)
 	var lf := _font_label(); var ls := _fs_label()
 	var ly := pad * 0.9 + 9.0 * u
-	TBBz.icon_medal(self, "lamp", Vector2(pad + 14.0 * u, h * 0.5), 29.0 * u)
+	TBBz.icon_medal(self, "lamp", Vector2(pad + 14.0 * u, h * 0.5), 29.0 * u, 0.0, false, true)
 	pad += _ind()
-	draw_string(lf, Vector2(pad, ly), TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - pad - _pad(), ls, TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
+	draw_string(lf, Vector2(pad, ly), TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - pad - _pad(), ls, TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
 	var tf := _font_text(); var ts := _fs_text()
 	draw_multiline_string(tf, Vector2(pad, ly + 7.0 * u + tf.get_ascent(ts)), line(), HORIZONTAL_ALIGNMENT_LEFT, w - pad - _pad(), ts, 4, TBTokens.c("cream"), TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE)
 	if auto:                                                                                  # where in the bag we are

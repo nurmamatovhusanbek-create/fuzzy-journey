@@ -1058,6 +1058,7 @@ func _place_province_names() -> void:
 	var unit_a := _unit
 	var tagged := {}                                   # a province with a price on it carries its name under the price
 	for mr in mark_rects: tagged[int(mr["p"])] = mr["rect"]
+	var towns_low: Dictionary = map.towns.low if map.towns != null else {}; var town_rects: Array = map.towns.rects if map.towns != null else []
 	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
 	var first := {}
 	for p in _pc:
@@ -1083,11 +1084,15 @@ func _place_province_names() -> void:
 		var off := Vector2(0, 8)
 		if tagged.has(p):
 			var tr: Rect2 = tagged[p]; off = Vector2(tr.get_center().x, tr.end.y + 4.0) - pos
+		elif towns_low.has(p): off.y = maxf(8.0, float(towns_low[p])) + (34.0 if p != map.selected and _pl.has(p) and float(_pl[p]["t"]) > 0.5 else 0.0)          # a name stands under its town, and under the army before it
 		var rect := Rect2(pos + off + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
 		var clash := _blocked(rect) or _hits_order(rect)
 		for r in placed:
 			if clash: break
 			if r.intersects(rect): clash = true
+		for q in town_rects:
+			if clash: break
+			if int(q[0]) != p and (q[1] as Rect2).intersects(rect): clash = true
 		if clash: continue
 		placed.append(rect); shown += 1
 		var old: Dictionary = _pc.get(p, {})
@@ -1321,6 +1326,7 @@ func _draw_layout() -> void:
 	TBVision.sync(g)                                                    # fog of war: a foreign army out of sight gets no marker
 	var army_lens: bool = armies_shown()
 	var routes_lens: bool = _routes_lens()
+	var towns_low: Dictionary = map.towns.low if map.towns != null else {}
 	var own_a := g.owner; var occ_a := g.occupier; var arm_a := g.army; var cap_a := g.capital; var unit_a := _unit
 	_fog_n = PackedByteArray(); _fog_n.resize(g.N1)
 	var relv := PackedInt32Array(); relv.resize(g.N1)                  # the relation to every nation, once (it was a call per province)
@@ -1359,6 +1365,7 @@ func _draw_layout() -> void:
 		if map.mode == 0:
 			limb = smoothstep(0.2, 0.55, pr.z)                         # nothing near the horizon
 		elif pr.x < -24 or pr.y < -24 or pr.x > map.size.x + 24 or pr.y > map.size.y + 24: continue
+		if towns_low.has(p) and p != sel: pr.y += float(towns_low[p]) + 15.0 if want else -float(towns_low[p]) - 26.0       # close in, the army stands before its town and the star of a capital over it
 		if p == _push_p: pr.x += _push_v.x; pr.y += _push_v.y
 		elif p == _push_sp: pr.x += _push_sv.x; pr.y += _push_sv.y
 		var shown_before := _pl.has(p) and float(_pl[p]["t"]) > 0.5
@@ -1388,7 +1395,7 @@ func _draw_layout() -> void:
 				if not _stars.has(p): _stars[p] = {"a": 0.0, "t": 1.0}
 				_stars[p]["t"] = 1.0; _stars[p]["x"] = pos.x; _stars[p]["y"] = pos.y; _stars[p]["limb"] = v[4]
 				_stars[p]["rate"] = 0
-				if ztier == 1 and g.owner[p] > 0 and not quiet:                       # country level: the standing in five stars sits under the capital, where an army figure would stand (armies stay hidden until agents have looked)
+				if ztier == 1 and g.owner[p] > 0 and not quiet and (not map.relief_look() or strong() or map.lenses.mode == "diplomatic"):                       # country level: the standing in five stars sits under the capital, where an army figure would stand (armies stay hidden until agents have looked)
 					var prr := Rect2(pos + Vector2(-32, 9), Vector2(64, 17))
 					_stars[p]["rate"] = TBStanding.stars(g, g.owner[p]); _frame_rects.append(prr)          # always there with its capital star, never claimed against neighbours: a rating that came and went made the names around it blink
 				_frame_rects.append(Rect2(pos - Vector2(8, 8), Vector2(16, 16)))          # names are placed after the markers and keep off them: a star is never printed over a name

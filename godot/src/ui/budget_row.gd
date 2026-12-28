@@ -40,7 +40,6 @@ func _init(icon: String, caption: String, value: float, effect: Callable, zone_f
 	val.custom_minimum_size.x = VAL_W; val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider = TBBzParts.BzSlider.new()
 	slider.min_value = 0; slider.max_value = 100; slider.step = step_v; slider.value = value; slider.zone_from = zone_from
-	slider.en = TBEmblem.enamel(icon)
 	TBKit.a11y(slider, caption, "slider")
 	var minus := _stepper("−", -1); var plus := _stepper("+", 1)
 	TBKit.a11y(minus, TBI18n.T("step_down", {"s": caption}), "button"); TBKit.a11y(plus, TBI18n.T("step_up", {"s": caption}), "button")

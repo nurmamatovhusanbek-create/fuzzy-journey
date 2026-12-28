@@ -15,25 +15,12 @@ const SH_ALPHA := 0.6
 const SH_M := 36                           # nine-patch margin of the shadow texture (> 3 sigma)
 
 # ---- small helpers ---------------------------------------------------------------------------------------------------------------
-## the game's shape: a rectangle whose corners are scooped out by a quarter circle of k units (the cartouche of an engraved map), from (x0, y0) to (x1, y1)
+## the game's shape: a plain sheet with square corners. (The scooped cartouche corners are gone: the only round things are the dial, the globe and the flags; `k` is kept for the callers.)
 static func notch(x0: float, y0: float, x1: float, y1: float, k: float) -> PackedVector2Array: return scoop(x0, y0, x1, y1, k)
 
 ## the same shape `inset` units inside itself: the edges move in and the scoops grow round the same centres, so the line between the two is even all the way round
-static func scoop(x0: float, y0: float, x1: float, y1: float, k: float, inset: float = 0.0) -> PackedVector2Array:
-	var kk: float = minf(k, minf(x1 - x0, y1 - y0) * 0.5)
-	var r: float = kk + inset
-	var ax: float = x0 + inset; var ay: float = y0 + inset; var bx: float = x1 - inset; var by: float = y1 - inset
-	if k <= 0.0 or r <= inset + 0.01: return PackedVector2Array([Vector2(ax, ay), Vector2(bx, ay), Vector2(bx, by), Vector2(ax, by)])
-	var a0: float = asin(clampf(inset / r, -1.0, 1.0)) if inset > 0.0 else 0.0
-	var n: int = clampi(ceili(r * 0.45), 2, 9)
-	var out := PackedVector2Array()
-	for q in 4:                                              # clockwise from the top left corner; each arc is walked so that the outline keeps turning the same way
-		var c: Vector2 = [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)][q]
-		var from: float = PI * 0.5 * (q + 1) - a0; var to: float = PI * 0.5 * q + a0
-		for i in n + 1:
-			var a: float = lerpf(from, to, float(i) / n)
-			out.append(c + Vector2(cos(a), sin(a)) * r)
-	return out
+static func scoop(x0: float, y0: float, x1: float, y1: float, _k: float, inset: float = 0.0) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(x0 + inset, y0 + inset), Vector2(x1 - inset, y0 + inset), Vector2(x1 - inset, y1 - inset), Vector2(x0 + inset, y1 - inset)])
 
 static func _pc(col: Color) -> PackedColorArray:
 	return PackedColorArray([col])
@@ -125,28 +112,32 @@ static func draw_plate(ci: RID, rect: Rect2, c: float = 12.0, shadow: bool = tru
 	var w: float = roundf(rect.size.x); var h: float = roundf(rect.size.y)
 	if w < 4.0 or h < 4.0: return
 	shift(ci, rect.position.round())
+	var o := scoop(0, 0, w, h, c)
 	if TBTokens.is_hc():
-		var o := notch(0, 0, w, h, c)
 		poly(ci, o, TBTokens.c("paper_0"))
 		var closed := o.duplicate(); closed.append(o[0])
 		RenderingServer.canvas_item_add_polyline(ci, closed, _pc(TBTokens.c("rule")), 4.0, false)
 		unshift(ci)
 		return
-	if shadow: draw_shadow(ci, w, h)
-	var top: Color = TBTokens.BZ_PLATE_TOP; var bot: Color = TBTokens.BZ_PLATE_BOT
-	if rim.a > 0.0:                                          # a tinted plate (the war declaration): warmer ground
-		top = top.lerp(rim.darkened(0.55), 0.34); bot = bot.lerp(rim.darkened(0.7), 0.26)
-	var body := scoop(0, 0, w, h, c)
-	poly_g(ci, body, vgrad(body, 0.0, h, top, bot))
-	# the light: a wash over the first 120 units, brightest at the upper edge
-	var lh: float = minf(120.0, h)
-	var c2: float = minf(c, minf(w, h) * 0.5)
-	var wash := PackedVector2Array([Vector2(c2, 1), Vector2(w - c2, 1), Vector2(w - 1, c2), Vector2(w - 1, lh), Vector2(1, lh), Vector2(1, c2)])
-	if lh > c2 + 2.0: poly_g(ci, wash, vgrad(wash, 0.0, lh, TBTokens.BZ_WASH, TBTokens.with_a(TBTokens.BZ_WASH, 0.0)))
-	var edge: Color = TBTokens.with_a(TBTokens.c("brass"), 0.62) if rim.a <= 0.0 else rim
-	outline(ci, scoop(0, 0, w, h, c, 0.6), edge, 1.2)
-	if minf(w, h) > 44.0: outline(ci, scoop(0, 0, w, h, c, 4.5), TBTokens.with_a(TBTokens.c("brass") if rim.a <= 0.0 else rim, 0.17), 1.0)
+	if shadow: draw_shadow(ci, w, h, 8.0, 0.8)
+	poly(ci, o, TBTokens.with_a(TBTokens.P_GROUND, 0.985))
+	frame(ci, w, h, TBTokens.P_LINE if rim.a <= 0.0 else rim)
 	unshift(ci)
+
+## one crisp hairline inside the edge of a w x h sheet
+static func frame(ci: RID, w: float, h: float, col: Color) -> void:
+	for r in [Rect2(0, 0, w, 1), Rect2(0, h - 1, w, 1), Rect2(0, 1, 1, h - 2), Rect2(w - 1, 1, 1, h - 2)]: RenderingServer.canvas_item_add_rect(ci, r, col)
+
+## THE SIGNATURE: a graduated limb, the scale round the End Turn dial laid out straight. It stands where a surface meets the world (the top band, the head of a window, the lens scale) and nowhere else.
+## A line at y, a short tick every 8 units, a longer one every fifth, growing up (dir -1) or down (1); `a`..`b` is where the brass pointer stands on it (none when b <= a).
+static func limb(ci: RID, x0: float, x1: float, y: float, dir: float = -1.0, a: float = 0.0, b: float = 0.0, k: float = 1.0) -> void:
+	var ln: Color = TBTokens.with_a(TBTokens.P_EDGE, k) if not TBTokens.is_hc() else TBTokens.c("rule")
+	RenderingServer.canvas_item_add_rect(ci, Rect2(x0, y, x1 - x0, 1.0), ln)
+	var n: int = int((x1 - x0) / 8.0)
+	for i in n + 1:
+		var l: float = 7.0 if i % 5 == 0 else 3.0
+		RenderingServer.canvas_item_add_rect(ci, Rect2(roundf(x0 + i * 8.0), y - l if dir < 0.0 else y + 1.0, 1.0, l), ln if i % 5 == 0 else TBTokens.with_a(ln, ln.a * 0.6))
+	if b > a: RenderingServer.canvas_item_add_rect(ci, Rect2(a, y - 1.0, b - a, 2.0), TBTokens.c("brass"))
 
 static func outline(ci: RID, pts: PackedVector2Array, col: Color, w: float = 1.0) -> void:
 	var closed := pts.duplicate(); closed.append(pts[0])
@@ -269,53 +260,32 @@ static func thin(col: Color, w: float) -> Color: return TBTokens.with_a(col, col
 static func ring_stroke(ci: RID, c: Vector2, r_out: float, w: float, col: Color) -> void:
 	RenderingServer.canvas_item_add_polyline(ci, _closed_circle(c, r_out - w * 0.5, 64), PackedColorArray([thin(col, w)]), aaw(w), true)
 
-## an enamel medallion: a disc of glass in a domain's colour, lit from above, in a brass collar. en = [deep, body, light] (TBTokens.enamel); lit 0..1 warms it (a pointer over it, the open screen)
-static func medallion(ci: RID, c: Vector2, d: float, en: Array, lit: float = 0.0, collar: float = 1.0) -> void:
+## a flat disc of one of the three materials (TBTokens.ENAMEL) with a hairline ring; lit 0..1 = a pointer over it, the open screen. For flags, count marks and the things on the map; an icon in a window stands on no disc (icon_medal)
+static func medallion(ci: RID, c: Vector2, d: float, en: Array, lit: float = 0.0, _collar: float = 1.0) -> void:
 	var r: float = d * 0.5
 	if TBTokens.is_hc():
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
-	var deep: Color = en[0]; var body: Color = en[1]
-	if lit > 0.0: deep = deep.lerp(body, 0.45 * lit); body = body.lerp(en[2], 0.42 * lit)
-	ring_stroke(ci, c + Vector2(0, d * 0.03 + 0.6), r + 3.2, 4.0, TBTokens.BZ_CAST)
-	var bw: float = clampf(d * 0.045, 1.4, 3.2)
-	disc(ci, c, r + bw * 0.6, c + Vector2(-r, -r) * 0.5, TBTokens.BZ_PRI_HA.lerp(Color.WHITE, 0.25 * lit), TBTokens.BZ_LO, d * 0.95)
-	var fr: float = r - bw * 0.4
-	disc(ci, c, fr, c + Vector2(0.0, -r * 0.45), body, deep, d * 0.86)
-	ring_stroke(ci, c, fr, 1.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45))
-	glass(ci, c, fr, 0.26 + 0.14 * lit)
+	var body: Color = (en[1] as Color).lerp(TBTokens.P_HOVER if en[1] == TBTokens.P_RAISED else en[2], 0.8 * lit)
+	disc(ci, c, r, c, body, body, r)
+	ring_stroke(ci, c, r + 0.5, 1.2, (TBTokens.P_EDGE if en[1] == TBTokens.P_RAISED else (en[2] as Color)).lerp(TBTokens.P_BRASS_HI, lit))
 
-## the light on a glass disc: a crescent along its upper edge
-static func glass(ci: RID, c: Vector2, r: float, alpha: float) -> void:
-	var n := 14
-	var pts := PackedVector2Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
-	for i in n + 1:
-		var a: float = deg_to_rad(lerpf(188.0, 330.0, float(i) / n)); var e := Vector2(cos(a), sin(a))
-		var k: float = sin(PI * float(i) / n)
-		pts.append(c + e * (r - 1.6)); cols.append(TBTokens.with_a(Color.WHITE, alpha * k))
-		pts.append(c + e * (r - 1.6 - r * 0.42 * k)); cols.append(TBTokens.with_a(Color.WHITE, 0.0))
-		if i < n: idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
-	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
+## (the crescent of light on a glass disc: gone with the glass; kept for the callers)
+static func glass(_ci: RID, _c: Vector2, _r: float, _alpha: float) -> void: pass
 
-## a brass collar w units wide round a disc of radius r, standing off the ground
-static func collar(ci: RID, c: Vector2, r: float, w: float, lit: float = 0.0) -> void:
-	ring_stroke(ci, c + Vector2(0, 1.8), r + w + 3.0, 4.5, TBTokens.BZ_CAST)
-	disc(ci, c, r + w, c + Vector2(-r, -r) * 0.55, TBTokens.BZ_PRI_HA.lerp(Color.WHITE, 0.3 * lit), TBTokens.BZ_LO, r * 2.0)
-	ring_stroke(ci, c, r + w * 0.55, 0.9, TBTokens.with_a(TBTokens.BZ_BRASS_Z, 0.7))
-	ring_stroke(ci, c, r + 1.0, 1.6, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.75))
+## the setting of a flag: a dark gap and one thin ring
+static func collar(ci: RID, c: Vector2, r: float, _w: float, lit: float = 0.0) -> void:
+	ring_stroke(ci, c, r + 3.5, 3.5, TBTokens.P_NIGHT)
+	ring_stroke(ci, c, r + 4.2, 1.2, TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, lit))
 
-## an emblem on the enamel of its domain: the game's icon wherever an icon stands by itself (dock, hero line, window heads, rows)
-static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit: float = 0.0, off: bool = false) -> void:
-	var ci := item.get_canvas_item()
-	var en: Array = TBEmblem.enamel(name) if not off else TBTokens.enamel("ink")
-	medallion(ci, c, d, en, lit)
-	var ink: Color = TBTokens.BZ_IVORY.lerp(Color.WHITE, lit) if not TBTokens.is_hc() else TBTokens.c("ink_0")
+## an icon: engraved in bone, on no coin and in no colour of its own; it turns brass when it is the one chosen. d = the room it is given
+## `night`: the icon stands on a surface that is black in every skin (the margins of the HUD, the title screen), so high contrast light must not print it in black
+static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit: float = 0.0, off: bool = false, night: bool = false) -> void:
+	var ink: Color = TBTokens.P_BONE.lerp(TBTokens.P_BRASS_HI, lit) if night or not TBTokens.is_hc() else TBTokens.c("ink_0")
 	if off: ink = TBTokens.with_a(ink, 0.45)
-	var z: float = roundf(d * 0.60)
-	if TBEmblem.active() and TBEmblem.id_of(name) != "":
-		if not TBTokens.is_hc(): TBEmblem.draw(item, name, c + Vector2(0, maxf(1.0, d * 0.026)), z, TBTokens.with_a(en[0].darkened(0.55), 0.75), true)
-		if TBEmblem.draw(item, name, c, z, ink, true): return
+	var z: float = roundf(d * 0.66)
+	if TBEmblem.active() and TBEmblem.id_of(name) != "" and TBEmblem.draw(item, name, c, z, ink, true): return
 	TBGlyph.draw_ic(item, name, c, z, ink)
 
 ## the medallion without a domain (dark lacquer glass)
@@ -328,20 +298,21 @@ static func round_btn(ci: RID, c: Vector2, d: float, ring_col: Color, hot: float
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
-	ring_stroke(ci, c + Vector2(0, 1.4), r + 2.6, 3.0, TBTokens.BZ_CAST)
-	disc(ci, c, r, c + Vector2(0, -r * 0.8), TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, hot), TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, hot), d * 0.9)
-	ring_stroke(ci, c, r + 0.8, 1.4, ring_col)
+	var f: Color = TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_HOVER, hot), 0.94)
+	disc(ci, c, r, c, f, f, r)
+	ring_stroke(ci, c, r + 0.5, 1.2, TBTokens.P_EDGE.lerp(ring_col, hot))
 
 # ---- notched button plate ---------------------------------------------------------------------------------------------------------
 enum V { SEC, PRI, DNG }
 
 ## colours of a button variant, hot 0..1: {tx, lo, a, b} (fill gradient a -> b)
 static func btn_colors(variant: int, hot: float) -> Dictionary:
-	var h: float = clampf(float(hot), 0.0, 1.0)
+	var h: float = clampf(float(hot), 0.0, 1.0); var a: Color; var lo: Color; var tx: Color = TBTokens.P_BONE
 	match variant:
-		V.PRI: return {"tx": TBTokens.BZ_PRI_TX, "lo": TBTokens.BZ_HI.lerp(Color.WHITE, 0.35 * h), "a": TBTokens.BZ_PRI_A.lerp(TBTokens.BZ_PRI_HA, h), "b": TBTokens.BZ_PRI_B.lerp(TBTokens.BZ_PRI_HB, h)}
-		V.DNG: return {"tx": TBTokens.BZ_DNG_TX.lerp(TBTokens.BZ_WHITE, h), "lo": TBTokens.BZ_DNG_HA.lerp(TBTokens.BZ_DNG_LO_HOT, h), "a": TBTokens.BZ_DNG_A.lerp(TBTokens.BZ_DNG_HA, h), "b": TBTokens.BZ_DNG_B.lerp(TBTokens.BZ_DNG_HB, h)}
-	return {"tx": TBTokens.BZ_IVORY.lerp(TBTokens.BZ_WHITE, h), "lo": TBTokens.with_a(TBTokens.BZ_BTN_LO, 0.75).lerp(TBTokens.c("brass_lt"), h), "a": TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, h), "b": TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, h)}
+		V.PRI: a = TBTokens.P_BRASS.lerp(TBTokens.P_BRASS_HI, h); lo = a; tx = TBTokens.P_NIGHT
+		V.DNG: a = TBTokens.with_a(TBTokens.P_RED_LO, 0.55).lerp(TBTokens.c("wax"), h); lo = TBTokens.P_RED; tx = TBTokens.P_RED_HI.lerp(TBTokens.c("on_wax"), h)
+		_: a = TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, h); lo = TBTokens.P_EDGE.lerp(TBTokens.P_DIM, h)
+	return {"tx": tx, "lo": lo, "a": a, "b": a}
 
 static func btn_colors_hc(variant: int, hot: bool) -> Dictionary:
 	match variant:
@@ -349,8 +320,8 @@ static func btn_colors_hc(variant: int, hot: bool) -> Dictionary:
 		V.DNG: return {"tx": TBTokens.c("on_wax"), "lo": TBTokens.c("wax_rim"), "a": TBTokens.c("wax_hover" if hot else "wax"), "b": TBTokens.c("wax_hover" if hot else "wax")}
 	return {"tx": TBTokens.c("ink_0"), "lo": TBTokens.c("ink_0"), "a": TBTokens.c("paper_hover" if hot else "paper_1"), "b": TBTokens.c("paper_hover" if hot else "paper_1")}
 
-## a button: a slab of lacquer, brass or red enamel. It stands off the panel (a cast shadow), light catches its upper half and the lower edge is in shade; hot 0..1 warms it, down 0..1 sinks it.
-## off: a flat, pale slab, plainly not for pressing. sweep 0..1: a glint of light on its way across (0 = none)
+## a button: a flat plate and a hairline. Brass = the one thing to press in this window; red outline = cannot be taken back; everything else is quiet. hot 0..1 lifts it, down 0..1 sinks it, off = plainly not for pressing.
+## sweep 0..1: a glint of light on its way across the main button (0 = none)
 static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, down: float, off: bool, k: float = 6.0, sweep: float = 0.0) -> Dictionary:
 	if TBTokens.is_hc():
 		var hcol: Dictionary = btn_colors_hc(variant, hot > 0.5)
@@ -360,25 +331,17 @@ static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, do
 		poly(ci, scoop(0, 0, w, h, k, 1.0), ha); outline(ci, scoop(0, 0, w, h, k, 1.0), hl, 2.0)
 		return hcol
 	var col: Dictionary = btn_colors(variant, hot)
-	var lo: Color = col["lo"]; var a: Color = col["a"]; var b: Color = col["b"]
-	var body := scoop(0, 0, w, h, k)
+	var lo: Color = col["lo"]; var a: Color = col["a"]
 	if off:
-		poly(ci, body, TBTokens.with_a(dim(b, 0.4, 1.0), 0.38)); outline(ci, scoop(0, 0, w, h, k, 0.5), TBTokens.with_a(dim(lo, 0.3, 1.0), 0.28), 1.0)
+		RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_RAISED, 0.45)); frame(ci, w, h, TBTokens.P_LINE)
 		return col
-	if down < 0.99: poly(ci, scoop(-0.5, 1.5, w + 0.5, h + 2.5 * (1.0 - down) + 0.5, k), TBTokens.with_a(TBTokens.BZ_CAST, TBTokens.BZ_CAST.a * (1.0 - 0.7 * down)))
-	if down > 0.0: a = a.lerp(mul_rgb(b, 0.92), 0.75 * down); b = b.lerp(mul_rgb(a, 1.0), 0.35 * down)
-	poly_g(ci, body, vgrad(body, 0.0, h, a, b))
-	var kk: float = minf(k, h * 0.5)
-	if down < 0.6:                                          # the light on its upper half, and a bright upper lip
-		var g := PackedVector2Array([Vector2(kk, 1), Vector2(w - kk, 1), Vector2(w - 1, kk), Vector2(w - 1, h * 0.48), Vector2(1, h * 0.48), Vector2(1, kk)])
-		if h * 0.48 > kk + 1.0: poly_g(ci, g, vgrad(g, 0.0, h * 0.48, TBTokens.BZ_GLOSS, TBTokens.with_a(TBTokens.BZ_GLOSS, 0.02)))
-		RenderingServer.canvas_item_add_rect(ci, Rect2(kk + 1.0, 1.4, maxf(0.0, w - 2.0 * kk - 2.0), 1.0), TBTokens.with_a(Color.WHITE, 0.20 + 0.12 * hot))
-	RenderingServer.canvas_item_add_rect(ci, Rect2(kk + 1.0, h - 2.6, maxf(0.0, w - 2.0 * kk - 2.0), 1.6), TBTokens.BZ_BEVEL)
+	if down > 0.0: a = a.lerp(mul_rgb(a, 0.8), down)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), a)
 	if sweep > 0.0 and sweep < 1.0:
 		var sx: float = lerpf(-h, w + h * 0.5, sweep); var bw: float = h * 0.8
 		var band := PackedVector2Array([Vector2(sx + h * 0.35, 0), Vector2(sx + h * 0.35 + bw, 0), Vector2(sx + bw, h), Vector2(sx, h)])
-		for pg in Geometry2D.intersect_polygons(body, band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.22 * sin(PI * sweep)))
-	outline(ci, scoop(0, 0, w, h, k, 0.6), lo, 1.2)
+		for pg in Geometry2D.intersect_polygons(scoop(0, 0, w, h, k), band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.14 * sin(PI * sweep)))
+	frame(ci, w, h, lo)
 	return col
 
 ## keyboard focus ring of a notched control: 2 unit ring 3 units outside the plate (outline: 2px solid var(--hi); outline-offset: 3px)
@@ -397,42 +360,20 @@ static func despatch(ci: RID, r: Rect2, en: Array, cw: float, heat: float = 0.0,
 		bar_plate(ci, r, 8.0)
 		RenderingServer.canvas_item_add_rect(ci, Rect2(r.position + Vector2(cw, 6.0), Vector2(1.0, h - 12.0)), TBTokens.c("rule_dark"))
 		return
-	var k := 8.0
-	draw_plate(ci, Rect2(r.position, Vector2(w, h)), k, true, TBTokens.BZ_HI if heat > 0.98 else Color.TRANSPARENT)
+	draw_plate(ci, Rect2(r.position, Vector2(w, h)), 8.0, true, edge if edge.a > 0.0 else TBTokens.P_LINE.lerp(TBTokens.P_DIM, heat))
 	shift(ci, r.position.round())
-	var body := scoop(0, 0, w, h, k, 1.2)
-	var spill := PackedVector2Array([Vector2(cw, 1.5), Vector2(minf(cw + 120.0, w - k), 1.5), Vector2(minf(cw + 120.0, w - k), h - 1.5), Vector2(cw, h - 1.5)])
-	var sc: Color = TBTokens.with_a(en[1], 0.30 + 0.14 * heat); var s0: Color = TBTokens.with_a(en[1], 0.0)
-	poly_g(ci, spill, PackedColorArray([sc, s0, s0, sc]))
-	if heat > 0.0: poly(ci, body, TBTokens.with_a(TBTokens.BZ_ROW_HOT, TBTokens.BZ_ROW_HOT.a * heat))
-	var c := Vector2(cw * 0.5, h * 0.5)
-	for cap in Geometry2D.intersect_polygons(body, PackedVector2Array([Vector2(0, 0), Vector2(cw, 0), Vector2(cw, h), Vector2(0, h)])):
-		poly_g(ci, cap, vgrad(cap, 0.0, h, (en[1] as Color).lerp(en[2], 0.10 + 0.18 * heat), en[0]))
-		for i in 20:                                                                      # engraved rays, as on the head of a window
-			var a: float = TAU * (float(i) + 0.5) / 20.0; var e := Vector2(cos(a), sin(a))
-			for seg in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([c + e * 17.0, c + e * 80.0]), cap):
-				RenderingServer.canvas_item_add_line(ci, seg[0], seg[1], TBTokens.with_a(en[2], 0.16), 1.0, true)
-	var gl := PackedVector2Array([Vector2(k, 1.6), Vector2(cw, 1.6), Vector2(cw, h * 0.46), Vector2(1.6, h * 0.46), Vector2(1.6, k)])
-	poly_g(ci, gl, vgrad(gl, 0.0, h * 0.46, TBTokens.with_a(Color.WHITE, 0.15), TBTokens.with_a(Color.WHITE, 0.02)))
-	RenderingServer.canvas_item_add_rect(ci, Rect2(cw + 1.0, 1.5, 3.0, h - 3.0), TBTokens.BZ_BEVEL)
-	RenderingServer.canvas_item_add_rect(ci, Rect2(cw - 0.5, 1.0, 1.5, h - 2.0), TBTokens.c("brass").lerp(TBTokens.BZ_HI, heat))
+	if heat > 0.0: RenderingServer.canvas_item_add_rect(ci, Rect2(1, 1, w - 2, h - 2), TBTokens.with_a(TBTokens.P_BONE, 0.05 * heat))
+	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, 3.0, h), en[1] if en[1] != TBTokens.P_RAISED else TBTokens.P_EDGE)            # what it is about: red = harm, brass = yours to answer, plain = news
 	if shine > 0.0 and shine < 1.0:
 		var sx: float = lerpf(-h * 1.6, w + h * 0.4, shine)
-		for pg in Geometry2D.intersect_polygons(body, PackedVector2Array([Vector2(sx + h * 0.5, 0), Vector2(sx + h * 1.5, 0), Vector2(sx + h, h), Vector2(sx, h)])): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.20 * sin(PI * shine)))
-	outline(ci, scoop(0, 0, w, h, k, 0.6), edge if edge.a > 0.0 else TBTokens.with_a(TBTokens.c("brass"), 0.70).lerp(TBTokens.BZ_HI, heat), 1.2)
+		for pg in Geometry2D.intersect_polygons(scoop(0, 0, w, h, 0.0), PackedVector2Array([Vector2(sx + h * 0.5, 0), Vector2(sx + h * 1.5, 0), Vector2(sx + h, h), Vector2(sx, h)])): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.08 * sin(PI * shine)))
 	unshift(ci)
 
 ## the light on a row of a list: a wash that comes from the left, brighter when the row is the chosen one, and a brass bar that grows at its left edge. heat 0..1 = the pointer, on 0..1 = chosen
 static func row_light(ci: RID, w: float, h: float, heat: float, on: float) -> void:
 	if heat <= 0.0 and on <= 0.0: return
-	var p := scoop(0, 0, w, h, 5.0)
-	var c0: Color = TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.40 * heat).lerp(TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.85), on)
-	var cols := PackedColorArray()
-	for v in p: cols.append(TBTokens.with_a(c0, c0.a * lerpf(1.0, 0.28, clampf(v.x / maxf(w, 1.0), 0.0, 1.0))))
-	poly_g(ci, p, cols)
-	var bh: float = (h - 12.0) * maxf(on, 0.45 * heat)
-	RenderingServer.canvas_item_add_rect(ci, Rect2(0.0, (h - bh) * 0.5, 3.0, bh), TBTokens.with_a(TBTokens.c("brass_lt"), maxf(on, heat)))
-	if on > 0.0: outline(ci, scoop(0, 0, w, h, 5.0, 0.5), TBTokens.with_a(TBTokens.BZ_BRASS, 0.5 * on), 1.0)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_BONE, 0.045 * heat + 0.075 * on))
+	if on > 0.0: RenderingServer.canvas_item_add_rect(ci, Rect2(0.0, h * 0.5 * (1.0 - on), 3.0, h * on), TBTokens.c("brass"))
 
 class Notch extends StyleBox:
 	var variant := 0
@@ -498,7 +439,7 @@ class Btn extends Button:
 		add_theme_font_override("font", f); add_theme_font_size_override("font_size", roundi(fsz()))
 		var tx: Color = _col(false)["tx"]
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: add_theme_color_override(fc, tx)
-		add_theme_color_override("font_disabled_color", TBBz.dim(tx))
+		add_theme_color_override("font_disabled_color", TBTokens.P_OFF if not TBTokens.is_hc() else TBBz.dim(tx))
 		var states := {"normal": [false, false, false], "hover": [true, false, false], "pressed": [true, true, false], "hover_pressed": [true, true, false], "disabled": [false, false, true]}
 		for st in states:
 			var a: Array = states[st]
@@ -570,7 +511,7 @@ class Btn extends Button:
 			for pg in clip: TBBz.poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.28))
 		var d := _items()
 		var tx: Color = col["tx"]
-		if off: tx = TBBz.dim(tx)
+		if off: tx = TBTokens.P_OFF if not TBTokens.is_hc() else TBBz.dim(tx)            # switched off: still legible, plainly not to be pressed
 		var x: float = (w - float(d["content"])) * 0.5
 		var nud := Vector2.ZERO
 		if float(d["icon"]) > 0.0:                  # the artwork does not fill its box: centre what you see, not the box
@@ -765,18 +706,8 @@ static func ticks_arc(ci: RID, c: Vector2, r: float, n: int, len_px: float, majo
 	RenderingServer.canvas_item_add_multiline(ci, pts, PackedColorArray([thin(col, w)]), aaw(w), true)
 
 ## gBrass: the diagonal brass gradient (#EBCF85 -> #B38F3E -> #6F5A27) of a disc; the colour is affine in position so a fan from the centre is exact
-static func brass_disc(ci: RID, c: Vector2, r: float, n: int = 48) -> void:
-	var a: Color = TBTokens.BZ_PRI_A; var b: Color = TBTokens.BZ_PRI_B; var z: Color = TBTokens.BZ_BRASS_Z
-	var pts := PackedVector2Array(); var cols := PackedColorArray(); var idx := PackedInt32Array()
-	pts.append(c); cols.append(b)
-	for i in n:
-		var ang: float = TAU * i / n
-		var p: Vector2 = c + Vector2(cos(ang), sin(ang)) * r
-		var t: float = clampf(((p.x - (c.x - r)) + (p.y - (c.y - r))) / (4.0 * r), 0.0, 1.0)
-		pts.append(p); cols.append(a.lerp(b, t * 2.0) if t < 0.5 else b.lerp(z, (t - 0.5) * 2.0))
-	for i in n:
-		idx.append(0); idx.append(1 + i); idx.append(1 + (i + 1) % n)
-	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
+static func brass_disc(ci: RID, c: Vector2, r: float, _n: int = 48) -> void:
+	disc(ci, c, r, c, TBTokens.P_NIGHT, TBTokens.P_NIGHT, r); ring_stroke(ci, c, r - 0.5, 1.2, TBTokens.P_DIM)
 
 static func draw_notch_focus_at(ci: RID, r: Rect2, k: float = 6.0) -> void:
 	shift(ci, r.position)
@@ -796,19 +727,14 @@ class Well extends StyleBox:
 		TBBz.draw_well(ci, roundf(rect.size.x), roundf(rect.size.y), fill, line)
 		TBBz.unshift(ci)
 
-## a well sunk into the lacquer: its ground is darker, the upper edge throws a shadow into it and the lower edge catches the light; k = the scoop of its corners
+## a well: a darker field on the surface, with no frame of its own (boxes inside boxes were half of the noise)
 static func draw_well(ci: RID, w: float, h: float, fill: Color, line: Color, k: float = 6.0) -> void:
 	if w < 3.0 or h < 3.0: return
 	if TBTokens.is_hc():
 		poly(ci, scoop(0, 0, w, h, k), TBTokens.c("paper_1")); outline(ci, scoop(0, 0, w, h, k, 1.0), line, 2.0)
 		return
-	var p := scoop(0, 0, w, h, k)
-	poly_g(ci, p, vgrad(p, 0.0, h, fill, fill.lerp(TBTokens.BZ_BTN_B, 0.26)))
-	var kk: float = minf(k, minf(w, h) * 0.5); var sh: float = minf(9.0, h * 0.4)
-	if sh > 2.0:
-		var s := PackedVector2Array([Vector2(kk, 0), Vector2(w - kk, 0), Vector2(w - kk, sh), Vector2(kk, sh)])
-		poly_g(ci, s, vgrad(s, 0.0, sh, TBTokens.BZ_BEVEL, TBTokens.with_a(TBTokens.BZ_BEVEL, 0.0)))
-	outline(ci, scoop(0, 0, w, h, k, 0.5), line, 1.0)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), TBTokens.with_a(fill, fill.a * 0.62))
+	if line != TBTokens.BZ_WELL_LINE and line.a > 0.0: frame(ci, w, h, line)            # an edge only where it says something (chosen, armed, harmful): depth alone parts the rest
 
 static func well_box(line_col: Color, pad_x: float = 12.0, pad_y: float = 10.0) -> StyleBox:
 	return Well.new(line_col, pad_x, pad_y)
@@ -847,7 +773,8 @@ class Track extends RefCounted:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(roundf((a.end.x + b.position.x) * 0.5), a.position.y + a.size.y * 0.28, TBBz.hair_w, a.size.y * 0.44), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.55))
 		if on >= 0 and r.size.x > 4.0:
 			TBBz.shift(ci, r.position + Vector2(2, 2))
-			TBBz.draw_notch(ci, r.size.x - 4.0, r.size.y - 5.0, V.PRI, 0.0, 0.0, false, 5.0)
+			RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, r.size.x - 4.0, r.size.y - 4.0), TBTokens.P_HOVER)
+			RenderingServer.canvas_item_add_rect(ci, Rect2(0, r.size.y - 6.0, r.size.x - 4.0, 2.0), TBTokens.c("brass"))
 			TBBz.unshift(ci)
 
 class CellLight extends StyleBox:                  # the light on an option under the pointer
@@ -859,7 +786,7 @@ class CellLight extends StyleBox:                  # the light on an option unde
 		var p := TBBz.scoop(rect.position.x + 2.0, rect.position.y + 2.0, rect.end.x - 2.0, rect.end.y - 2.0, 5.0)
 		TBBz.poly(ci, p, TBTokens.with_a(TBTokens.BZ_BTN_HA, a))
 
-## one option of a segmented control. The chosen one stands on the brass plate the track draws; in high contrast it is a plate of its own
+## one option of a segmented control. The chosen one stands on the lit plate with the brass pointer under it that the track draws; in high contrast it is a plate of its own
 static func style_cell(b: Button, on: bool) -> void:
 	var hc: bool = TBTokens.is_hc()
 	var v: int = V.PRI if on else V.SEC
@@ -871,8 +798,8 @@ static func style_cell(b: Button, on: bool) -> void:
 		sb.content_margin_left = 7.0; sb.content_margin_right = 7.0; sb.content_margin_top = 4.0; sb.content_margin_bottom = 4.0 if hc else 5.0
 		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", TBKit._empty)
-	var c0: Color = btn_colors_hc(v, false)["tx"] if hc else (btn_colors(v, 0.0)["tx"] if on else TBTokens.BZ_DIM)
-	var c1: Color = btn_colors_hc(v, true)["tx"] if hc else (btn_colors(v, 1.0)["tx"] if on else TBTokens.BZ_WHITE)
+	var c0: Color = btn_colors_hc(v, false)["tx"] if hc else (TBTokens.P_BONE if on else TBTokens.P_DIM)
+	var c1: Color = btn_colors_hc(v, true)["tx"] if hc else TBTokens.BZ_WHITE
 	for fc in ["font_color", "font_focus_color"]: b.add_theme_color_override(fc, c0)
 	for fc in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(fc, c1)
 	b.add_theme_font_override("font", TBKit.cinzel(700)); b.add_theme_font_size_override("font_size", roundi(TBKit.fsf(13.5)))
@@ -901,7 +828,5 @@ static func draw_key(ci: RID, r: Rect2, t: String, z: float) -> void:
 	var o := scoop(r.position.x, r.position.y, r.end.x, r.end.y - 2.0, 3.5, 0.5)
 	if hc: outline(ci, o, TBTokens.c("ink_0"), 1.5)
 	else:
-		poly(ci, scoop(r.position.x, r.position.y + 2.0, r.end.x, r.end.y, 3.5), TBTokens.BZ_CAST)
-		poly_g(ci, o, vgrad(o, r.position.y, r.size.y, TBTokens.BZ_BTN_A, TBTokens.BZ_BTN_B))
 		outline(ci, o, TBTokens.with_a(TBTokens.BZ_SCROLL, 0.9), 1.0)
 	text(ci, f, Vector2(r.position.x + (r.size.x - w) * 0.5, baseline(f, z, r.position.y, r.size.y - 2.0)), t, z, TBTokens.BZ_IVORY if not hc else TBTokens.c("ink_0"))

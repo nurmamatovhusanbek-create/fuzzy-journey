@@ -12,21 +12,7 @@ const VIEW := {"ancient": [38.0, 34.0], "roman": [14.0, 41.0], "medieval": [12.0
 	"gunpowder": [45.0, 40.0], "napoleonic": [10.0, 47.0], "victorian": [5.0, 42.0], "ww1": [18.0, 48.0], "ww2": [24.0, 48.0], "coldwar": [30.0, 50.0], "modern": [10.0, 22.0]}
 
 ## the mood of each era: the colour of the title's atmosphere while it is chosen (F1)
-static func tint(id: String) -> Color:
-	match id:
-		"ancient": return TBTokens.c("brass_lt")
-		"roman": return TBTokens.BZ_NOTICE_BAD
-		"medieval": return TBTokens.BZ_GOOD
-		"mongol": return TBTokens.BZ_REL_WARM
-		"timurid": return TBTokens.BZ_TAG_OWN
-		"discovery": return TBTokens.BZ_RIM
-		"gunpowder": return TBTokens.BZ_TAG_OWN
-		"napoleonic": return TBTokens.BZ_INFO
-		"victorian": return TBTokens.BZ_DIM
-		"ww1": return TBTokens.BZ_BAD
-		"ww2": return TBTokens.BZ_NEG_SOFT
-		"coldwar": return TBTokens.BZ_GOOD
-	return TBTokens.BZ_RIM
+static func tint(_id: String) -> Color: return TBTokens.BZ_RIM
 
 ## opts: overlay (Control), orrery (TBTitleParts.Orrery), map (TBMapView), world, era, difficulty, players, on_next(era, diff, players), on_back(), hide (Array of nodes to hide while open)
 static func open(opts: Dictionary) -> TBPanel.Handle:

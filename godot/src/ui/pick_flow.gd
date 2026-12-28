@@ -311,7 +311,7 @@ func _build_card(n: int) -> void:
 	nl.resized.connect(func(): _fit_longest_word(nl))                      # at a large text size the longest word is set smaller, never broken in the middle
 	var x := K.IconBtn.new("close", func(): pop(), 40); K.a11y(x, T.call("close"), "button"); x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; top.add_child(x)
 	if g.r_name[n] != "":                       # ruler as one text line (the portrait lives in the Nation card only)
-		var rl := TBPanel.para("%s %s · %s" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n), T.call("ruler_age", {"a": TBRulers.age(g, n)})], 14, K.DIM)
+		var rl := TBPanel.para("%s %s" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n)] + (" · " if compact else "\n") + T.call("ruler_age", {"a": TBRulers.age(g, n)}), 14, K.DIM)
 		names.add_child(rl)
 	var count: int = st["ids"].size()
 	var rt := TBNationsScreen.start_rating(g, n, st)

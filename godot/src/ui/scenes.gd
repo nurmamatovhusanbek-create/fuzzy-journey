@@ -1,33 +1,34 @@
-## The painted pictures of the windows: which one belongs to an event, a battle, a war, the end of a game, and how it is drawn. The pictures are data/scenes/<kind>_<age>[_<tradition>].webp,
-## painted by tools/gen_scenes.py: five ages (as the towns of the map, TBMapTowns) and, for scenes of a city, three ways of building. Loaded when first shown; the last few stay in memory.
+## The painted pictures of the windows: which one belongs to an event, a battle, a war, the end of a game, and how it is drawn. The pictures are data/scenes/<kind>_<age>_<land>.webp,
+## painted by tools/gen_scenes.py: six ages (as the towns of the map, TBMapTowns), and for each the land it happens in: the scenes of a city (CITY) are painted for all twelve ways of building,
+## the others for three parts of the world, west, middle and east, where people also dress and fight differently. Loaded when first shown; the last few stay in memory.
 class_name TBScenes
 extends RefCounted
 
 const KEEP := 10
 static var _have: Dictionary = {}                  # name -> texture, oldest first
-static var CITY: Array = ["court", "burn", "faith", "trade", "unrest", "triumph"]           # drawn for every way of building
-static var WAYS: Array = ["west", "middle", "east"]
+static var CITY: Array = ["court", "faith", "trade", "triumph"]           # drawn for every way of building
+static var PART: Dictionary = {"arab": "middle", "turan": "middle", "india": "middle", "africa": "middle", "steppe": "middle", "china": "east", "japan": "east", "seasia": "east"}       # way of building -> part of the world; the others are the west
 
-static func age(year: int) -> int: return 0 if year < 450 else (1 if year < 1450 else (2 if year < 1830 else (3 if year < 1935 else 4)))
+static func age(year: int) -> int: return TBMapTowns.age_of(year)
 
 ## the way of building at a nation's capital
-static func way(g: TBGame, n: int) -> int:
-	if g == null or n <= 0 or n >= g.N1: return 0
+static func way(g: TBGame, n: int) -> String:
+	if g == null or n <= 0 or n >= g.N1: return "europe"
 	var p: int = g.capital_of[n]
-	if p <= 0 or p >= g.world.lon.size(): return 0
-	return TBMapTowns._tradition(g.world.lon[p], g.world.lat[p])
+	if p <= 0 or p >= g.world.lon.size(): return "europe"
+	return TBMapTowns.STYLES[TBMapTowns.style(g.world.lon[p], g.world.lat[p], age(g.year))]
 
 static func pic(kind: String, g: TBGame, n: int = -1) -> Texture2D:
 	return named(kind, age(g.year) if g != null else 2, way(g, n if n > 0 else (g.human_id if g != null else 0)))
 
-static func named(kind: String, a: int, w: int = 0) -> Texture2D:
-	var nm := "%s_%d" % [kind, a]
-	if CITY.has(kind): nm += "_west" if a >= 4 else "_" + String(WAYS[w])
+static func named(kind: String, a: int, w: String = "europe") -> Texture2D:
+	var nm := "%s_%d_%s" % [kind, a, w if CITY.has(kind) else String(PART.get(w, "west"))]
 	if _have.has(nm):
 		var t: Texture2D = _have[nm]; _have.erase(nm); _have[nm] = t; return t
 	var raw := FileAccess.get_file_as_bytes("res://data/scenes/%s.webp" % nm)
 	var img := Image.new()
 	if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return null
+	img.adjust_bcs(0.96, 1.06, 0.55)                      # one graded palette for all the pictures: the hues stay, their strength goes down to the map's
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_have[nm] = tex
@@ -78,11 +79,23 @@ static func of_event(e: Dictionary) -> String:
 		if en.contains(String(kv[0])): return kv[1]
 	return ICON.get(String(e.get("icon", "")), "court")
 
+## words in the title of a dated event that say where it happens; without one it is the player's own land
+static var WHERE: Array = [["great wall", "china"], ["kaifeng", "china"], ["ming", "china"], ["qing", "china"], ["qin ", "china"], ["han ", "china"], ["treasure fleets", "china"], ["boxer", "china"], ["taiping", "china"], ["opium", "china"], ["movable type", "china"],
+	["baghdad", "arab"], ["jerusalem", "arab"], ["mahdi", "arab"], ["suez", "arab"], ["red sea", "arab"], ["ctesiphon", "arab"], ["templars", "europe"], ["timbuktu", "africa"], ["samarkand", "turan"], ["timur", "turan"], ["kurultai", "steppe"], ["mughal", "india"], ["sepoy", "india"], ["panipat", "india"], ["battle of diu", "india"],
+	["black ships", "japan"], ["meiji", "japan"], ["sekigahara", "japan"], ["pearl harbor", "seasia"], ["midway", "seasia"], ["hadrian", "europe"], ["berlin", "europe"], ["verdun", "europe"], ["runnymede", "europe"], ["reformation", "europe"], ["battle of britain", "europe"], ["stalingrad", "rus"], ["serfs", "rus"], ["russian", "rus"],
+	["cannae", "med"], ["trasimene", "med"], ["pantheon", "med"], ["carthago", "med"], ["clermont", "med"], ["tordesillas", "med"], ["world's desire", "med"], ["second of may", "med"], ["duce", "med"]]
+static func for_event(e: Dictionary, g: TBGame) -> Texture2D:
+	var t = e.get("title", {}); var en := (String((t as Dictionary).get("en", "")) if t is Dictionary else String(t)).to_lower()
+	if g != null and e.get("kind", "") != "rand":
+		for kv in WHERE:
+			if en.contains(String(kv[0])): return named(of_event(e), age(g.year), kv[1])
+	return pic(of_event(e), g)
+
 # ---------------------------------------------------------------------------------------------------------------- the ages of the New Game screen
-static var ERA: Dictionary = {"ancient": ["war", 0, 0], "roman": ["triumph", 0, 0], "medieval": ["frontier", 1, 0], "mongol": ["pact", 1, 0], "timurid": ["faith", 1, 1], "discovery": ["voyage", 2, 0], "gunpowder": ["war", 2, 0],
-	"napoleonic": ["triumph", 2, 0], "victorian": ["industry", 3, 0], "ww1": ["ruin", 3, 0], "ww2": ["war", 4, 0], "coldwar": ["voyage", 4, 0], "modern": ["court", 4, 0]}
+static var ERA: Dictionary = {"ancient": ["war", 0, "europe"], "roman": ["triumph", 0, "med"], "medieval": ["frontier", 1, "europe"], "mongol": ["war", 1, "steppe"], "timurid": ["faith", 1, "turan"], "discovery": ["voyage", 2, "med"], "gunpowder": ["war", 2, "arab"],
+	"napoleonic": ["war", 2, "europe"], "victorian": ["industry", 3, "europe"], "ww1": ["ruin", 3, "europe"], "ww2": ["war", 4, "europe"], "coldwar": ["voyage", 4, "europe"], "modern": ["trade", 5, "arab"]}
 static func of_era(id: String) -> Texture2D:
-	var e: Array = ERA.get(id, ["court", 2, 0])
+	var e: Array = ERA.get(id, ["court", 2, "europe"])
 	return named(e[0], e[1], e[2])
 
 ## a framed picture that keeps its proportions in a column
@@ -96,5 +109,4 @@ class Frame extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		TBScenes.cover(self, r, tex, Color.WHITE)
-		TBScenes.shade(self, Rect2(0, size.y * 0.6, size.x, size.y * 0.4), TBTokens.BZ_SHADOW, 0.0, 0.4)
-		draw_rect(r.grow(-0.5), TBTokens.with_a(TBTokens.BZ_LO, 0.9), false, 1.0); draw_rect(r.grow(-3.5), TBTokens.with_a(TBTokens.c("brass_lt"), 0.28), false, 1.0)
+		draw_rect(Rect2(0, size.y - 2.0, size.x, 2.0), TBTokens.P_EDGE)

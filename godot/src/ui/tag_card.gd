@@ -70,7 +70,7 @@ func build_nation(d: Dictionary) -> TBTagCard:
 	var pad := MarginContainer.new(); pad.add_theme_constant_override("margin_left", 15); pad.add_theme_constant_override("margin_right", 15)
 	pad.add_theme_constant_override("margin_top", 14); pad.add_theme_constant_override("margin_bottom", 12); add_child(pad)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); pad.add_child(v)
-	var c := K.caps(String(d["state"]), 10, TBTokens.ink_for(TBTokens.c("brass"))); (c as TBBz.TLabel).px = 11.0; (c as TBBz.TLabel).refit(); v.add_child(c)
+	var c := K.caps(String(d["state"]), 10, TBTokens.c("ink_1")); (c as TBBz.TLabel).px = 11.0; (c as TBBz.TLabel).refit(); v.add_child(c)
 	var t := K.title(String(d["name"]), 20, Color.TRANSPARENT, 0.06, 20.0 * 1.1); v.add_child(_margin(t, 3, 1))
 	v.add_child(K.para_bz("[i]%s[/i]" % d["ruler"], 14.0, 1.2))
 	var cells := HBoxContainer.new(); cells.add_theme_constant_override("separation", 5); cells.mouse_filter = Control.MOUSE_FILTER_IGNORE

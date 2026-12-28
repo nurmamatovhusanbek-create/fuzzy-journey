@@ -295,17 +295,46 @@ class DecisionRow extends PanelContainer:
 			cf.add_child(TBKit.chip_icon(str(int(d["mp"])), "army", "info" if g.mp[me] >= float(d["mp"]) else "neg"))
 		var fs := Control.new(); fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fs.mouse_filter = Control.MOUSE_FILTER_IGNORE; foot.add_child(fs); foot.move_child(fs, 1)
 		if not active:
-			var b := TBKit.button(TBI18n.T("dec_do"), on_enact, true, true)
+			var b := TBKit.button(TBI18n.T("dec_do"), on_enact, false, true)
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if why != "": TBKit.disable(b, reason)
 			foot.add_child(b)
+
+## one state work: its emblem, name and what a level gives, a bar with a cell for every level, and the price of the next one on its button
+const WORK_IC := {"academy": "research", "roads": "routes", "granaries": "granary", "guard": "recruit", "palace": "crown", "canals": "trade"}
+class WorkCard extends PanelContainer:
+	func _init(g: TBGame, wi: int, me: int, on_build: Callable) -> void:
+		var wd: Dictionary = TBWorks.LIST[wi]
+		var id: String = wd["id"]
+		var lvl: int = TBWorks.level(g, me, wi); var top: int = int(wd["max"])
+		var why: String = TBWorks.why_not(g, me, wi)
+		add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_GOOD if lvl >= top else TBTokens.BZ_WELL_LINE, 11.0, 11.0))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := TBKit.hbox(12); add_child(row)
+		row.add_child(TBKit.ring_icon(String(TBModals.WORK_IC.get(id, "build")), 40, why != "" and lvl == 0))
+		var col := TBKit.vbox(2); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(col)
+		var nm := TBPanel.para(TBI18n.T("works_" + id + "_t"), 15, TBTokens.c("ink_0")); nm.add_theme_font_override("font", TBKit.body_b()); col.add_child(nm)
+		col.add_child(TBPanel.para(TBI18n.T("works_" + id + "_d", {"v": int(wd["per"])}), 13, TBKit.DIM))
+		var cells := Control.new(); cells.custom_minimum_size = Vector2(0, 12); cells.mouse_filter = Control.MOUSE_FILTER_IGNORE; cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cells.draw.connect(func() -> void:
+			var w: float = minf(22.0, (cells.size.x - 3.0 * (top - 1)) / float(top))
+			for i in top: cells.draw_rect(Rect2((w + 3.0) * i, 5.0, w, 5.0), TBTokens.c("brass_lt") if i < lvl else TBTokens.BZ_WELL_LINE))
+		col.add_child(cells)
+		TBKit.a11y(self, "%s, %s" % [TBI18n.T("works_" + id + "_t"), TBI18n.T("works_lvl", {"l": lvl, "m": top})], "group")
+		tooltip_text = TBI18n.T("works_lvl", {"l": lvl, "m": top})
+		if lvl >= top:
+			row.add_child(TBKit.chip_icon(TBI18n.T("works_full"), "check", "pos")); return
+		var b := TBKit.button(TBI18n.T("works_build"), on_build, false, true, "gold", TBKit.fmt(float(TBWorks.cost(g, me, wi))))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if why != "": TBKit.disable(b, TBI18n.T("err_" + why) if TBI18n.has_key("err_" + why) else "")
+		row.add_child(b)
 
 static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle:
 	var me := g.human_id
 	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_decisions"), "decrees", {"w": 740 if K.is_phone(parent) else 900, "h": 540, "sub": T.call("dec_sub", {"n": int(g.dp[me])})})
 	var body: VBoxContainer = h.body
 	# ---- doctrine (game rules >= 1)
-	body.add_child(K.caps(T.call("doctrine")))
+	body.add_child(K.head(T.call("doctrine")))
 	body.add_child(K.para_bz(T.call("doctrine_hint", {"c": TBDoctrine.cost(g, me)}), 16.0, 1.3))
 	var items: Array = []
 	for di in range(1, TBDoctrine.IDS.size()): items.append([TBDoctrine.IDS[di], T.call("doc_" + TBDoctrine.IDS[di])])
@@ -319,6 +348,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	var refresh_adopt := func() -> void:                                        # choosing a doctrine only selects it: the player adopts it with the button
 		for c in adopt_slot.get_children(): c.queue_free()
 		var sid: String = DS["sel"]
+		adopt_slot.visible = sid != ""
 		if sid == "": return
 		var cost: int = TBDoctrine.cost(g, me)
 		var same: bool = sid == cur_id
@@ -332,14 +362,14 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 		adopt_slot.add_child(sp); adopt_slot.add_child(ab)
 	var seg := K.segmented(items, cur_id, func(id: String):
 		DS["sel"] = id
-		say.call(T.call("doc_%s_d" % id), TBTokens.ink_for(TBTokens.c("brass_lt")))
+		say.call(T.call("doc_%s_d" % id), TBTokens.c("ink_1"))
 		refresh_adopt.call(), true)                                # the same segmented control as everywhere: equal cells
 	var sm := MarginContainer.new(); sm.add_theme_constant_override("margin_top", 8); sm.add_theme_constant_override("margin_bottom", 8); sm.add_child(seg)
 	body.add_child(sm)
-	say.call(T.call("doc_%s_d" % cur_id) if cur_id != "" else T.call("doc_none"), TBTokens.ink_for(TBTokens.c("brass_lt")))
+	say.call(T.call("doc_%s_d" % cur_id) if cur_id != "" else T.call("doc_none"), TBTokens.c("ink_1"))
 	body.add_child(fx_slot)
-	body.add_child(adopt_slot); refresh_adopt.call()
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 16); gap.mouse_filter = Control.MOUSE_FILTER_IGNORE; body.add_child(gap)
+	body.add_child(adopt_slot); refresh_adopt.call(); adopt_slot.visible = cur_id != ""
+	body.add_child(K.head(T.call("dk_decisions")))
 	# ---- the decrees, in the game's order (the card carries the state: teal rule = in force, rust mark = why not)
 	var grid := GridContainer.new(); grid.columns = 3                                  # three columns on desktop too (a 900 wide panel): the whole list fits without scrolling
 	grid.add_theme_constant_override("h_separation", 10); grid.add_theme_constant_override("v_separation", 10)
@@ -348,24 +378,19 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	for i in TBDecisions.LIST.size():
 		var i2: int = i
 		grid.add_child(DecisionRow.new(g, i2, me, func(): on_cmd.call({"cmd": "decide", "id": String(TBDecisions.LIST[i2]["id"])}); h.close()))
-	body.add_child(K.caps(T.call("works_head")))
+	body.add_child(K.head(T.call("works_head")))
 	body.add_child(K.para_bz(T.call("works_hint"), 16.0, 1.3))
+	var wgrid := GridContainer.new(); wgrid.columns = 2
+	wgrid.add_theme_constant_override("h_separation", 10); wgrid.add_theme_constant_override("v_separation", 10); wgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(wgrid)
 	for wi in TBWorks.LIST.size():
-		var wi2: int = wi
-		var wd: Dictionary = TBWorks.LIST[wi]
-		var wid: String = wd["id"]
-		var lvl: int = TBWorks.level(g, me, wi)
-		var why: String = TBWorks.why_not(g, me, wi)
-		var left: String = "%s · %s · %s" % [T.call("works_" + wid + "_t"), T.call("works_level", {"l": lvl, "m": int(wd["max"])}), T.call("works_" + wid + "_d", {"v": int(wd["per"])})]
-		var right: String = ("%s ›" % K.fmt(float(TBWorks.cost(g, me, wi)))) if lvl < int(wd["max"]) else "✓"
-		var wrow := K.ListRow.new(left, right, func(): if TBWorks.why_not(g, me, wi2) == "": on_cmd.call({"cmd": "works", "id": wid}); h.close(), K.DIM if why != "" else Color.TRANSPARENT)
-		if why != "" and why != "gold": wrow.right_col = K.DIM
-		wrow.tooltip_text = T.call("err_" + why) if why != "" and TBI18n.has_key("err_" + why) else ""
-		body.add_child(wrow)
+		var wid: String = TBWorks.LIST[wi]["id"]
+		wgrid.add_child(WorkCard.new(g, wi, me, func(): on_cmd.call({"cmd": "works", "id": wid}); h.close()))
 	var vsd: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size            # fewer columns when the rows do not fit side by side
 	var cell_w := 0.0
 	for k in grid.get_children(): cell_w = maxf(cell_w, (k as Control).get_combined_minimum_size().x)
 	cell_w = maxf(cell_w, 270.0 * TBKit.text_scale)                                   # the cards wrap their text, so their minimum is tiny: a card needs room for its longest words
+	wgrid.columns = 2 if minf(740.0 if h.phone else 900.0, vsd.x - 12.0) >= 660.0 * TBKit.text_scale else 1
 	grid.columns = clampi(int((minf(740.0 if h.phone else 900.0, vsd.x - 12.0) - 40.0 + 10.0) / (cell_w + 10.0)), 1, grid.columns)
 	return h
 
@@ -517,7 +542,7 @@ static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) 
 	ids.append("diplomatic")                                  # an achievement, listed last
 	var amb := _ambitions(g, me)                                              # what the nation's own systems offer next: a name to claim, an institution to embrace
 	if not amb.is_empty():
-		h.body.add_child(K.caps(T.call("amb_title"), 12, K.GOLD))
+		h.body.add_child(K.head(T.call("amb_title")))
 		var ag := GridContainer.new(); ag.columns = 2
 		if TBKit.text_scale >= 1.4: ag.columns = 1                                  # the same rule as the victory cards below: two cards need room a large text size does not leave
 		ag.add_theme_constant_override("h_separation", 12); ag.add_theme_constant_override("v_separation", 12); ag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -529,7 +554,7 @@ static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) 
 				gc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			ag.add_child(gc)
 		h.body.add_child(ag)
-		h.body.add_child(K.caps(T.call("amb_victory"), 12, K.GOLD))
+		h.body.add_child(K.head(T.call("amb_victory")))
 	var grid := GridContainer.new(); grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 12); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.body.add_child(grid)
@@ -573,7 +598,7 @@ static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.H
 	var sub := TBI18n.year(year)
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
 	var wide: bool = not TBPanel.is_portrait(vs) and vs.x >= 720.0 and K.text_scale < 1.4
-	h.body.add_child(K.caps(sub + " · " + T.call("era_" + g.era_id) if TBI18n.has_key("era_" + g.era_id) else sub, 12, K.GOLD))
+	h.body.add_child(K.caps(sub + " · " + T.call("era_" + g.era_id) if TBI18n.has_key("era_" + g.era_id) else sub, 12, K.DIM))
 	var host: BoxContainer = BoxContainer.new(); host.vertical = not wide
 	host.add_theme_constant_override("separation", 24 if wide else 12); host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.body.add_child(host)
@@ -591,10 +616,9 @@ static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.H
 	var army := 0
 	for p in g.P:
 		if g.controller(p) == me: army += g.army[p]
-	var figs := TBPanel.flow(6)                                      # the three figures in one row, not three ledger lines (m-10)
-	figs.add_child(K.chip("%s %d" % [T.call("lands"), g.own_count(me)], "flag", "own"))
-	figs.add_child(K.chip("%s %s" % [T.call("total_army"), K.fmt(army)], "swords", "neutral"))
-	figs.add_child(K.chip("%s %s" % [T.call("gold"), K.fmt(g.gold[me])], "coins", "neutral"))
+	var figs := K.hbox(6); figs.size_flags_horizontal = Control.SIZE_EXPAND_FILL                                      # the three figures side by side, in the wells every window uses
+	for fc in [["flag", str(g.own_count(me)), T.call("lands")], ["army", K.fmt(army), T.call("cap_army")], ["gold", K.fmt(g.gold[me]), T.call("gold")]]:
+		figs.add_child(TBNationParts.StatCell.new(String(fc[0]), String(fc[1]), String(fc[2])))
 	lcol.add_child(figs)
 	var shared := TBNationsScreen.land_neighbours(g, me)
 	var order := shared.keys()
@@ -613,9 +637,9 @@ static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.H
 			rcol.add_child(rowb)
 	var al := TBAdvisor.alerts(g, me)
 	if not al.is_empty():
-		lcol.add_child(TBPanel.section(T.call("advisor")))
+		h.body.add_child(K.head(T.call("advisor")))
 		for i in mini(2, al.size()):
-			lcol.add_child(TBPanel.para(T.call("al_" + String(al[i]["id"]), {"k": int(al[i]["k"]), "kf": K.fmt(float(al[i]["k"])), "r": _ratio(int(al[i]["k"])), "a": g.dname(int(al[i]["n"])) if int(al[i]["n"]) > 0 else ""}), 13, K.TEXT))
+			h.body.add_child(TBPanel.para(T.call("al_" + String(al[i]["id"]), {"k": int(al[i]["k"]), "kf": K.fmt(float(al[i]["k"])), "r": _ratio(int(al[i]["k"])), "a": g.dname(int(al[i]["n"])) if int(al[i]["n"]) > 0 else "", "x": _alert_name(String(al[i]["id"]), int(al[i]["k"]))}), 14, K.TEXT))
 	var go := K.button(T.call("brief_begin"), func(): h.close(); on_done.call(), true)
 	h.actions(null, go)
 	return h
@@ -693,18 +717,14 @@ class EventMedal extends Control:
 const CAT_IC := {"military": "war", "crisis": "warn", "domestic": "crown", "trade": "trade", "enlightenment": "research", "diplomacy": "envoys", "disaster": "warn", "golden age": "star"}
 const CAT_BAD := ["military", "crisis", "disaster"]
 
-## the icon of a choice's ring: what its first effect touches
-static func choice_icon(effects_text: String, fallback: String = "check") -> String:
-	var t: String = effects_text.to_lower()
-	var keys := [["gold", "gold"], ["coin", "gold"], ["manpower", "people"], ["population", "people"], ["army", "army"], ["armies", "army"], ["troop", "army"], ["stability", "happy"], ["happiness", "happy"],
-		["infamy", "crown"], ["prestige", "crown"], ["research", "research"], ["intel", "spy"], ["diplomacy", "envoys"], ["relation", "envoys"], ["trade", "trade"], ["move point", "move"], ["develops", "build"]]
-	var best := 1 << 30
-	var ic := fallback
-	for kv in keys:
-		var i: int = t.find(String(kv[0]))
-		if i >= 0 and i < best:
-			best = i; ic = String(kv[1])
-	return ic
+## the icon of a choice's ring: what its first effect touches (read from the effect itself, so it is the same in every language)
+const OP_IC := {"gold": "gold", "trade": "trade", "manpower": "people", "pop": "people", "pop_pct": "people", "army": "army", "army_pct": "army", "combat": "army", "stability": "scales", "happy": "happy", "infamy": "crown",
+	"research": "research", "intel": "spy", "dp": "envoys", "mp": "move", "dev": "build", "loyalty": "crown"}
+static func effects_icon(rows: Array) -> String:
+	for r in rows:
+		var op := String(r.get("op", "")).trim_prefix("nation.")
+		if OP_IC.has(op) and (op == "dev" or float(r.get("v", r.get("delta", 0))) != 0.0): return String(OP_IC[op])
+	return "check"
 
 ## one choice row (`.row` with an inline #100d0a fill and a 1 unit inset edge, padding 9 12): ring 36, Cinzel 13 title, effect leader rows beneath
 static func event_choice(icon: String, title_text: String, chips: Array, cb: Callable, advised: bool = false) -> Control:
@@ -741,7 +761,8 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	var dp: int = int(D.DP_WAR)
 	var body: String = T.call("war_body_cb", {"cb": T.call("cb_" + cbk), "dp": dp}) if cbk != "" else T.call("war_body_nocb", {"dp": dp})
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
-	col.add_child(K.para_bz(body, 17.0, 1.4))
+	var lead := K.para_bz(body, 17.0, 1.4); (lead as TBBzParts.Para).align_c = h.announce
+	col.add_child(lead); _gap(col, 10)
 	col.add_child(TBWarParts.FaceOff.new(g, me, n))
 	var rows: Array = [[T.call("war_fx_env"), "−%d" % dp, -1]]
 	var was: int = g.get_rel(me, n)
@@ -787,7 +808,7 @@ static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable)
 	col.add_child(K.para_bz(T.call("acc_body", {"a": g.dname(n)}), 16.0, 1.4))
 	var left: int = g.access_left(me, n)
 	if left > 0: col.add_child(K.chip(T.call("acc_active", {"k": left}), "clock", "info"))
-	col.add_child(K.caps(T.call("acc_turns"), 12))
+	col.add_child(K.head(T.call("acc_turns"), 4.0))
 	var picker := K.slider_row(T.call("acc_turns"), float(TBDiplo.ACCESS_MIN), float(TBDiplo.ACCESS_MAX), 1.0, float(clampi(maxi(6, left + 1), TBDiplo.ACCESS_MIN, TBDiplo.ACCESS_MAX)),
 		Callable(), func(v: float) -> String: return TBCmdCard.unit(int(round(v)), "u_turn"))
 	col.add_child(picker)
@@ -808,7 +829,7 @@ static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable)
 				var pts: int = int(roundf(float(term[1]) * 100.0))
 				if pts != 0: why_rows.append([T.call(String(term[0])), "%s%d" % ["+" if pts > 0 else "−", absi(pts)], 1 if pts > 0 else -1])
 			why_rows.append([T.call("dv_total"), "%d / %d" % [int(roundf(float(vw["score"]) * 100.0)), int(roundf(float(vw["need"]) * 100.0))], 1 if bool(vw["ok"]) else -1])
-			holder.add_child(K.caps(T.call("dv_why"), 12))
+			holder.add_child(K.head(T.call("dv_why")))
 			holder.add_child(K.fxl(why_rows))
 		var why := ""
 		if not bool(cn["ok"]): why = T.call("err_" + String(cn["reason"])) if TBI18n.has_key("err_" + String(cn["reason"])) else String(cn["reason"])
@@ -834,7 +855,7 @@ static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable)
 static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	var win: bool = r["win"]
 	var phone: bool = K.is_phone(parent)
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("br_title"), "attack", {"classic": true, "w": 480.0 if phone else 460.0})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("br_of", {"p": r["name"]}), "attack", {"classic": true, "w": 480.0 if phone else 520.0, "sub": T.call("br_won" if win else "br_lost")})
 	var box := K.vbox(0); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(box)
 	if r.has("my0") and r.has("g") and not h.short and not h.phone and K.text_scale < 1.5:                      # B4: the armies face to face
 		var gg: TBGame = r["g"]
@@ -847,7 +868,6 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
 		box.add_child(rib); _gap(box, 10)
-		box.add_child(K.para_bz("[i]%s[/i]" % T.call("br_won" if win else "br_lost"), 16.0, 1.3)); _gap(box, 8)
 		var cf := TBPanel.flow(8)
 		cf.add_child(K.chip("%s %s" % [T.call("br_left"), str(int(r["left"]))], "flag", "neutral"))
 		if r["claimed"]: cf.add_child(K.chip(T.call("br_claimed") + " +1", "check", "pos"))
@@ -856,7 +876,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		TBFx.run(bars, 1.0, func(v: float): bars.t = v; bars.queue_redraw(), Callable(), TBFx.FULL, 0.4)
 		TBFx.run(rib, 0.5, func(v: float): rib.t = v; rib.queue_redraw(), Callable(), TBFx.FULL, 1.2)
 		var onward2 := K.button(T.call("br_onward"), func(): h.close(), true)
-		h.actions(onward2, null)
+		h.actions(null, onward2)
 		h.focus_target = onward2
 		if TBPanel.wants_focus(): onward2.grab_focus.call_deferred()
 		return h
@@ -866,9 +886,6 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	var tc := K.vbox(3); tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var kk := K.caps(T.call("br_victory" if win else "br_defeat"), 11, tone); (kk as TBBz.TLabel).wrap_ok = true; kk.custom_minimum_size.x = 40; kk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tc.add_child(kk)
-	var tl := K.title(T.call("br_of", {"p": r["name"]}), 20, TBTokens.BZ_IVORY, 0.06, 20.0 * 1.15); (tl as TBBz.TLabel).wrap_ok = true; tl.custom_minimum_size.x = 40; tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tc.add_child(tl)
-	tc.add_child(K.para_bz("[i]%s[/i]" % T.call("br_won" if win else "br_lost"), 16.0, 1.3))
 	top.add_child(tc)
 	box.add_child(top); _gap(box, 7)
 	var rows: Array = [[T.call("br_my"), "−%d" % int(r["my_loss"])], [T.call("br_foe"), "−%d" % int(r["foe_loss"])]]
@@ -876,7 +893,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	rows.append([T.call("br_left"), str(int(r["left"]))])
 	box.add_child(K.tbl(rows, true))
 	var onward := K.button(T.call("br_onward"), func(): h.close(), true)
-	h.actions(onward, null)
+	h.actions(null, onward)
 	h.focus_target = onward
 	if TBPanel.wants_focus(): onward.grab_focus.call_deferred()
 	return h
@@ -930,37 +947,34 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		icon = icon_id if (icon_id != "" and TBGlyph.ic_name(icon_id) != "") else String(CAT_IC.get(cat_raw, "star" if (not rand and e.get("world", false)) else "warn"))
 		bad = cat_raw in CAT_BAD or (cat_raw == "" and icon == "warn")
 		var cat_key := "evcat_" + cat_raw.replace(" ", "_")
-		kicker = T.call("ev_worldwide") if (not rand and e.get("world", false)) else (T.call("ev_event") if not rand else (T.call(cat_key) if TBI18n.has_key(cat_key) else String(e.get("cat", ""))))
+		kicker = T.call("ev_worldwide") if (not rand and e.get("world", false)) else (T.call("ev_event") if not rand else T.call(cat_key if TBI18n.has_key(cat_key) else "ev_event"))
 		var labels: Array = e.get("labels", [])
 		for i in int(e["count"]):
 			var ttl: String
 			var chips: Array = []
+			var pre: Array = []
 			if rand:
 				ttl = T.call("ev_%s_c%d" % [id, i])
-				chips = chips_from_preview(TBEvents.preview(g, g.human_id, TBEvents.random_effects(id, i))) if g != null else chips_from_text(T.call("ev_%s_d%d" % [id, i]))
+				pre = TBEvents.random_effects(id, i)
+				if g != null: pre = TBEvents.preview(g, g.human_id, pre); chips = chips_from_preview(pre)
+				else: chips = chips_from_text(T.call("ev_%s_d%d" % [id, i]))
 			elif i < labels.size():
 				ttl = _loc(labels[i])
 				var fx: Array = e.get("fx", [])
-				if i < fx.size(): chips = chips_from_preview(TBEvents.preview(g, g.human_id, fx[i])) if g != null else fx_chips(fx[i])
+				if i < fx.size():
+					pre = fx[i]
+					if g != null: pre = TBEvents.preview(g, g.human_id, pre); chips = chips_from_preview(pre)
+					else: chips = fx_chips(pre)
 			else: ttl = T.call("ev_ack")
-			var raw: String = " ".join(chips.map(func(c): return String(c[0])))
-			choices.append([choice_icon(raw, "check" if chips.is_empty() else "move"), ttl, chips, i])
+			choices.append([effects_icon(pre), ttl, chips, i])
 	# ---- header block: the class band (B2) or the medallion, then kicker + title
 	var use_band: bool = not h.short and not h.phone and K.text_scale < 1.5
 	if use_band:
 		var tone_cat: String = "" if e["kind"] == "prop" else String(e.get("cat", ""))
 		var band := TBEventBand.new(icon, TBEventBand.tone_of(tone_cat, bad))
-		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.pic(TBScenes.of_event(e), g), scene_high(parent, 176.0))
+		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.for_event(e, g), scene_high(parent, 176.0))
 		box.add_child(band); _gap(box, 10)
-	var top := K.hbox(14); top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not use_band: top.add_child(EventMedal.new(icon, TBTokens.BZ_BAD if bad else TBTokens.c("brass_lt")))
-	var tc := K.vbox(3); tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var kk := K.caps(kicker, 11, TBTokens.ink_for(TBTokens.BZ_BAD if bad else TBTokens.c("brass_lt"))); (kk as TBBz.TLabel).wrap_ok = true; kk.custom_minimum_size.x = 40; kk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tc.add_child(kk)
-	var tl := K.title(title, 19, TBTokens.ink_for(TBTokens.BZ_IVORY), 0.06, 19.0 * 1.15); (tl as TBBz.TLabel).wrap_ok = true; tl.custom_minimum_size.x = 40; tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tc.add_child(tl)
-	top.add_child(tc)
-	box.add_child(top); _gap(box, 10)
+	h.set_title(title); h.set_sub("%s · %s %d" % [kicker, T.call("turn"), turn] if turn > 0 else kicker)          # the window is named after what happened; its kind and the turn are the small line
 	box.add_child(K.para_bz(flavor, 17.0, 1.4)); _gap(box, 12)
 	if after != null:
 		box.add_child(after); _gap(box, 12)
@@ -1064,17 +1078,12 @@ static func game_over(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.
 # Pass-the-device curtain (hot-seat): opaque, swallows Back, one tap reveals
 # =====================================================================================================================================================
 static func pass_device(parent: Control, g: TBGame, n: int, on_ready: Callable) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, "", "", {"width": 420, "dismissable": false, "opaque": true})
 	var seat: int = g.humans().find(n)
-	var hb := K.hbox(8); hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(K.color_chip(TBPickFlow.HOT_COLORS[seat % TBPickFlow.HOT_COLORS.size()]))
-	hb.add_child(K.caps("%s %d" % [T.call("hot_seat_n"), seat + 1], 12, K.GOLD))
-	h.body.add_child(hb)
-	var cp := K.caps(T.call("hot_pass"), 12, K.DIM); cp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; h.body.add_child(cp)
-	var fl := TBFlags.chip(g, n, 1.8); fl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; h.body.add_child(fl)
-	var nl := K.title(g.dname(n), 24); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.custom_minimum_size.x = 40; h.body.add_child(nl)
-	var tl := K.label("%s %d · %s" % [T.call("turn"), g.turn, TBChron.date(g, g.turn)], 14, K.DIM); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; h.body.add_child(tl)
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, g.dname(n), "people", {"width": 420, "dismissable": false, "opaque": true, "eyebrow": "%s %d. %s" % [T.call("hot_seat_n"), seat + 1, T.call("hot_pass")]})
+	var fl := TBFlags.chip(g, n, 2.4); fl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; h.body.add_child(fl)
+	var tl := K.label("%s %d · %s" % [T.call("turn"), g.turn, TBChron.date(g, g.turn)], 15, K.DIM); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; h.body.add_child(tl)
 	var rb := K.button(T.call("hot_ready"), func(): h.close(); on_ready.call(), true)
 	h.actions(null, rb)
 	h.focus_target = rb
 	return h
+

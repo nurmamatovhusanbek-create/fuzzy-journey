@@ -100,6 +100,10 @@ class Row extends Button:
 		hb.add_child(tc)
 		_fig = TBKit.label(fig_text, 17); _fig.add_theme_font_override("font", TBKit.body_b()); _fig.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(_fig)
+		var fit := func() -> void:                                                # the row is as tall as its words: reasons that wrap (large text) push the next row down
+			var need: float = maxf(maxf(56.0, TBKit.touch() + 8.0), ceilf(tc.get_combined_minimum_size().y) + 14.0)
+			if absf(need - custom_minimum_size.y) > 0.5: custom_minimum_size.y = need
+		tc.minimum_size_changed.connect(fit); resized.connect(fit)
 		TBKit.a11y(self, "%s %s" % [name_text, fig_text], "button", why_text)
 		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw); focus_entered.connect(queue_redraw); focus_exited.connect(queue_redraw)
 		set_on(false)

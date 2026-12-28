@@ -51,7 +51,7 @@ static func _static_init() -> void:
 
 static func sync_palette() -> void:
 	BG = TBTokens.c("table"); PANEL = TBTokens.c("paper_0"); PANEL2 = TBTokens.c("paper_1"); LINE = TBTokens.c("rule")
-	TEXT = TBTokens.c("ink_0"); DIM = TBTokens.c("ink_1"); GOLD = TBTokens.c("brass_ink"); GOLD2 = TBTokens.c("oxblood")
+	TEXT = TBTokens.c("ink_0"); DIM = TBTokens.c("ink_1"); GOLD = TBTokens.c("ink_1"); GOLD2 = TBTokens.c("oxblood")
 	RED = TBTokens.c("neg"); CRIMSON = TBTokens.c("neg"); GREEN = TBTokens.c("pos"); STEEL = TBTokens.c("info")
 	BRASS_LT = TBTokens.c("brass_lt"); BRASS = TBTokens.c("brass"); CREAM = TBTokens.c("cream"); SMOKE = TBTokens.c("smoke")
 	UMBER = TBTokens.c("bar_1"); RED_LT = TBTokens.c("neg_bar"); GREEN_LT = TBTokens.c("pos_bar")
@@ -803,13 +803,7 @@ class TickRule extends Control:
 	func _draw() -> void:
 		if TBTokens.is_hc():
 			draw_rect(Rect2(0, 8, size.x, 2), TBTokens.c("rule")); return
-		var y: float = roundf(size.y * 0.5); var cx: float = roundf(size.x * 0.5)          # an engraved line that thins out to both ends, with a small brass lozenge in the middle
-		for side in [-1.0, 1.0]:
-			var x0: float = cx + side * 9.0; var x1: float = cx + side * size.x * 0.5
-			for r in [[y - 0.5, TBTokens.BZ_BRASS, 0.75], [y + 0.5, TBTokens.BZ_SHADOW, 0.6]]:
-				var c0: Color = TBTokens.with_a(r[1], float(r[2])); var c1: Color = TBTokens.with_a(r[1], 0.0)
-				draw_polygon(PackedVector2Array([Vector2(x0, r[0]), Vector2(x1, r[0]), Vector2(x1, float(r[0]) + 1.0), Vector2(x0, float(r[0]) + 1.0)]), PackedColorArray([c0, c1, c1, c0]))
-		draw_colored_polygon(PackedVector2Array([Vector2(cx - 5.0, y), Vector2(cx, y - 3.5), Vector2(cx + 5.0, y), Vector2(cx, y + 3.5)]), TBTokens.c("brass"))
+		draw_rect(Rect2(0, roundf(size.y * 0.5), size.x, 1.0), TBTokens.P_LINE)
 
 ## header rule: the graduated brass rule inset 22 units on each side in the Bezel look, a hairline otherwise
 static func header_rule(inset: int = 22) -> Control:
@@ -919,7 +913,7 @@ static func fxl(items: Array, cols: int = 0) -> Control:
 		var sg: int = int(it[2]) if it.size() > 2 else 0
 		var tone: Color = TBTokens.c("pos") if sg == 1 else (TBTokens.c("neg") if sg == -1 else (TBTokens.c("info") if sg == 2 else TBTokens.c("ink_off")))
 		var fig: String = String(it[1])
-		if fig == "": fig = "✓" if sg > 0 else ("✕" if sg < 0 else "·")
+		if fig == "": fig = "✓" if sg > 0 else ("✕" if sg < 0 else "")          # neither good nor bad: a plain line, no leader that ends in a dot
 		rows.append(row(String(it[0]), fig, tone))
 	if cols > 1:
 		var g := GridContainer.new(); g.columns = cols
@@ -965,14 +959,21 @@ static func srow(icon: String, caption: String, min_v: float, max_v: float, step
 	if cb.is_valid(): r.changed.connect(cb)
 	return r
 
+## the title of a part of a window: brass, with air above it (none when it opens the page), so every window groups its rows the same way
+const HEAD_AIR := 10.0
+static func head(text: String, air: float = HEAD_AIR) -> Control: return section(text, air)
+
 ## section caption: small caps label and one hairline (no ornament)
-static func section(text: String) -> HBoxContainer:
+static func section(text: String, air: float = HEAD_AIR) -> HBoxContainer:
 	var h := hbox(8)
-	var cp := caps(text, 12, DIM)
+	var cp := caps(text, 12, TBTokens.c("ink_1") if TBFrame.bezel else GOLD)            # a heading is told by its place, its air and the rule after it, not by a colour
+	if TBFrame.bezel:
+		cp.size_flags_vertical = Control.SIZE_SHRINK_END; h.custom_minimum_size.y = cp.custom_minimum_size.y + air
+		h.tree_entered.connect(func() -> void: if h.get_index() == 0: h.custom_minimum_size.y = 0.0)
 	if text_scale >= 1.4: cp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; cp.custom_minimum_size.x = 40; cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(cp)
 	var l := Control.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; l.custom_minimum_size = Vector2(8, 1); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.draw.connect(func(): if not TBTokens.is_hc() and not TBFrame.bezel: l.draw_rect(Rect2(0, 0, l.size.x, 1), TBTokens.c("hair")))      # the demo's captions carry no rule
+	l.draw.connect(func(): l.draw_rect(Rect2(0, 0, l.size.x, 1), TBTokens.c("hair")))
 	h.add_child(l)
 	return h
 
@@ -1468,6 +1469,7 @@ class ToggleRow extends Button:
 		queue_redraw()
 	func _draw_switch() -> void:
 		var w: float = _sw.size.x; var h: float = _sw.size.y
+		if TBFrame.bezel and not TBTokens.is_hc(): TBBzParts.draw_switch(_sw, Rect2(0, 0, w, h), TBLife.follow(_sw, "on", on, 0.14, 0.14), TBLife.follow(_sw, "hot", is_hovered())); return
 		_sw.draw_rect(Rect2(0, 0, w, h), TBTokens.c("rule"))
 		_sw.draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("act") if on else TBTokens.c("paper_1"))
 		var k: float = h - 6.0
@@ -1567,16 +1569,17 @@ static var _fig_re: RegEx
 ## an effect as a leader row: "−3 happiness" -> happiness ......... −3 (figure bold in the tone colour; the sign is never the only cue: the dotted rule carries it to the figure)
 static func fx_row(txt: String, tone: String) -> Control:
 	if _fig_re == null:
-		_fig_re = RegEx.new(); _fig_re.compile("[+−-]?\\d[\\d.,]*\\s?%?")
+		_fig_re = RegEx.new(); _fig_re.compile("[+−-]?\\d[\\d.,]*(?:[kMB]\\b)?\\s?%?")
 	var m := _fig_re.search(txt)
 	var fig := ""; var lab := txt
 	if m != null:
 		fig = m.get_string().strip_edges(); lab = (txt.substr(0, m.get_start()) + txt.substr(m.get_end())).strip_edges()
-		lab = lab.trim_prefix("·").trim_prefix(":").strip_edges()
+		lab = lab.trim_prefix("·").trim_prefix(":").strip_edges().replace("  ", " ")
+	if TBFrame.bezel and lab != "": lab = lab.substr(0, 1).to_upper() + lab.substr(1)
 	var col: Color = TBTokens.c("pos") if tone == "pos" else (TBTokens.c("neg") if tone == "neg" else (TBTokens.c("warn") if tone == "warn" else TBTokens.c("ink_0")))
 	if TBFrame.bezel:                        # the demo's fxRow: a figure, or a mark (check / cross / dot) when the effect has none
 		var zero: Color = TBTokens.c("ink_off")
-		if fig == "": fig = "✓" if tone == "pos" else ("✕" if tone == "neg" else "·")
+		if fig == "": fig = "✓" if tone == "pos" else ("✕" if tone == "neg" else "")
 		return row(lab if lab != "" else txt, fig, col if tone in ["pos", "neg", "warn", "info"] else zero)
 	if fig == "":                            # no figure to lead to: a plain line, not a leader that ends in nothing
 		var pl := label(txt, 13, col); pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; pl.custom_minimum_size.x = 40

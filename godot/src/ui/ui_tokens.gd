@@ -27,77 +27,82 @@ const LEGACY := {
 	"act": Color("D9A93C"), "act_hover": Color("E8BC4E"), "act_press": Color("CC9E34"), "act_rim": Color("F6D378"), "on_act": Color("1A130C"), "on_brass": Color("1A130C"),
 }
 
-## ---- Atlas Ledger palette (the game interface). Surfaces ink-900..500, text paper-100/300/500, one accent `signal` from the player's nation.
+## ==== TIER 1 · THE PALETTE (docs/DESIGN_SYSTEM.md) =================================================================================
+## Rule one of the game's look: the world is the only thing in colour. The interface is the instrument it is read with, made of the End Turn dial's own materials:
+## black ground, bone lettering, one brass, one red. Nothing else. A new colour is never added for a new thing; it takes one of these roles.
+const P_NIGHT := Color("0C0B09")       # wells, tracks, the space behind everything
+const P_GROUND := Color("161411")      # every surface
+const P_RAISED := Color("221F1A")      # a control standing on a surface
+const P_HOVER := Color("312D26")       # ... under the pointer
+const P_LINE := Color("3A352B")        # hairlines and quiet edges
+const P_EDGE := Color("625A47")        # the edge of a control, minor graduations
+const P_OFF := Color("8B8372")         # what cannot be used now
+const P_DIM := Color("B3AB9A")         # second-rank text
+const P_BONE := Color("EDE6D6")        # text, icons, figures
+const P_BRASS := Color("C9A24B")       # WHERE YOU ARE and THE ONE THING TO PRESS: pointers, the chosen item, the main button. Never decoration
+const P_BRASS_HI := Color("E5C77A"); const P_BRASS_LO := Color("7A6534")
+const P_RED := Color("D2603F")         # war, loss, danger. Never decoration
+const P_RED_HI := Color("EE8E6E"); const P_RED_LO := Color("5E2618")
+const P_GAIN := Color("A9BE97")        # a gain, only as the colour of a figure that has its sign
+const P_SLATE := Color("A8B6C4")       # a pact, a neutral notice: text only
+
+## ==== TIER 2 · ROLES ==============================================================================================================
+## ---- the game interface. Surfaces ink-900..500, text paper-100/300/500, one accent `signal` from the player's nation.
 static var legacy := false
 static var ver := 0                       # bumped whenever the accent changes: cache keys include it
 static var accent: Color = Color("4FB3A9")
 static var _atlas: Dictionary = {}
 
-const INK_800 := Color("171B21"); const INK_700 := Color("1F242C"); const INK_600 := Color("2A303A"); const INK_500 := Color("3A414D")
-const PAPER_100 := Color("EEE9DF"); const PAPER_300 := Color("B9B3A6"); const PAPER_500 := Color("7F7A70")
-const BAD := Color("E06A5E"); const WARN := Color("E4A94B"); const INFO := Color("7FA8E8")
+const INK_800 := P_GROUND; const INK_700 := P_RAISED; const INK_600 := P_HOVER; const INK_500 := P_LINE
+const PAPER_100 := P_BONE; const PAPER_300 := P_DIM; const PAPER_500 := P_OFF
+const BAD := P_RED_HI; const WARN := P_BRASS_HI; const INFO := P_SLATE
 
 ## Bezel brass ramp (instrument rings), the gauge track, the map-text halo, hard shadow and the hold-to-confirm bar
-const BZ_HI := Color("F1DB9C"); const BZ_BRASS := Color("D0A54C"); const BZ_LO := Color("8A7440"); const BZ_TRACK := Color("20343E")
+const BZ_HI := P_BRASS_HI; const BZ_BRASS := P_BRASS; const BZ_LO := P_EDGE; const BZ_TRACK := P_LINE
 const MAP_SHADE := Color(0.0235, 0.0314, 0.0471, 0.5); const MAP_SHADE45 := Color(0.0235, 0.0314, 0.0471, 0.45); const MAP_SHADOW := Color(0.0196, 0.0157, 0.0118, 0.35)   # the demo's map overlays: rgba(6,8,12,.5 / .45), #050403 at .35
-const MAP_FACE := Color("0C171D"); const MAP_FACE92 := Color(0.047, 0.09, 0.114, 0.94); const MAP_PLATE := Color("16262F"); const MAP_DISC_EDGE := Color("081015"); const MAP_ON_BRASS := Color("14100B")
-const MAP_BAD := Color("E0654A"); const MAP_HI := Color("E5C77A"); const MAP_BRASS_MID := Color("B38F3E"); const MAP_BRASS_A := Color("EBCF85"); const MAP_BRASS_C := Color("6F5A27"); const MAP_TICK := Color("8F7637"); const MAP_IVORY := Color("F3ECDB"); const MAP_INK := Color("05070A")
+const MAP_FACE := P_NIGHT; const MAP_FACE92 := Color(0.047, 0.09, 0.114, 0.94); const MAP_PLATE := P_RAISED; const MAP_DISC_EDGE := P_NIGHT; const MAP_ON_BRASS := P_NIGHT
+const MAP_BAD := P_RED; const MAP_HI := P_BRASS_HI; const MAP_BRASS_MID := P_BRASS; const MAP_BRASS_A := P_BRASS_HI; const MAP_BRASS_C := P_BRASS_LO; const MAP_TICK := P_EDGE; const MAP_IVORY := P_BONE; const MAP_INK := P_NIGHT
 ## Bezel demo literals used by the HUD chrome (docs/ui_variants/src: bezel_kit.js, b_demo.html), named so src/ui carries no raw colour
-const BZ_TICK := Color("8F7637"); const BZ_SHADOW := Color("02070A"); const BZ_FACE := Color("0C171D"); const BZ_BAD := Color("E0654A"); const BZ_BAD_TXT := Color("F2937A")
-const BZ_DIM2 := Color("8FA09F"); const BZ_RAIL_ICON := Color("EFDDAF"); const BZ_RULER := Color("4A5F63"); const BZ_NOTICE := Color("13222A"); const BZ_TUNER := Color("0E1B22")
-const BZ_PL_A := Color("1B2E38"); const BZ_PL_B := Color("0F1C23"); const BZ_G_A := Color("EBCF85"); const BZ_G_B := Color("B38F3E"); const BZ_G_C := Color("6F5A27")
-const BZ_SEA := Color("090C11"); const BZ_OCEAN := Color("0B1522"); const BZ_RIM := Color("5E86C4"); const BZ_GRAT := Color("C9BFA0"); const BZ_HALO := Color("03090C")
-const BZ_GOOD := Color("63CDAE"); const BZ_INFO := Color("8DB6F2"); const BZ_NOTICE_BAD := Color("EE8468"); const BZ_IVORY := Color("F3ECDB"); const BZ_DIM := Color("B4BCB3")
+const BZ_TICK := P_EDGE; const BZ_SHADOW := P_NIGHT; const BZ_FACE := P_NIGHT; const BZ_BAD := P_RED; const BZ_BAD_TXT := P_RED_HI
+const BZ_DIM2 := P_OFF; const BZ_RAIL_ICON := P_BONE; const BZ_RULER := P_EDGE; const BZ_NOTICE := P_GROUND; const BZ_TUNER := P_GROUND
+const BZ_PL_A := P_GROUND; const BZ_PL_B := P_GROUND; const BZ_G_A := P_BRASS_HI; const BZ_G_B := P_BRASS; const BZ_G_C := P_BRASS_LO
+const BZ_SEA := Color("0B0E12"); const BZ_OCEAN := Color("10151B"); const BZ_RIM := P_SLATE; const BZ_GRAT := P_DIM; const BZ_HALO := P_NIGHT
+const BZ_GOOD := P_GAIN; const BZ_INFO := P_SLATE; const BZ_NOTICE_BAD := P_RED_HI; const BZ_IVORY := P_BONE; const BZ_DIM := P_DIM
 ## the End Turn dial (renderChrono): inner ring #E5C77A, specular arc #FFF4D2, inner ticks #8A7338
 const DIAL_FACE := Color("0F0C09"); const DIAL_HOT := Color("211B14"); const DIAL_FACE_A := Color("2A2218"); const DIAL_SHADOW := Color("050403"); const DIAL_RED := Color("D2603F"); const DIAL_BRASS := Color("C9A24B"); const DIAL_HI := Color("E5C77A"); const DIAL_INK := Color("EFE6CF")   # the owner's rule: the dial keeps its look whatever the palette does
 const BZ_DIAL_RING := Color("E5C77A"); const BZ_DIAL_SPEC := Color("FFF4D2"); const BZ_DIAL_TICK := Color("8A7338")
 ## a court's answer notice (.tz.acc / .tz.dec): edge, hover edge; the decline red is the palette's #B31B1B
-const BZ_ANS_YES := Color("5A82BD"); const BZ_ANS_YES_HOT := Color("7FA8E8"); const BZ_ANS_NO := Color("8A2A2A"); const BZ_ANS_NO_HOT := Color("B31B1B")
+const BZ_ANS_YES := P_EDGE; const BZ_ANS_YES_HOT := P_BONE; const BZ_ANS_NO := P_RED_LO; const BZ_ANS_NO_HOT := P_RED
 ## the likelihood bar (lkBar): decline red, the pink and the dark figure colours
-const BZ_LK_RED := Color("B31B1B"); const BZ_LK_NO_TXT := Color("FFE9EA"); const BZ_LK_YES_TXT := Color("1B1408")
+const BZ_LK_RED := P_RED_LO; const BZ_LK_NO_TXT := P_BONE; const BZ_LK_YES_TXT := P_NIGHT
 const HALO := Color(0.02, 0.03, 0.05, 0.85); const DROP := Color(0.0, 0.0, 0.0, 0.45); const HOLD_BAR := Color(1.0, 1.0, 1.0, 0.85)
 
 ## ---- Bezel kit literals of the demo (docs/ui_variants/src/bezel.css + b_demo.html): every colour the kit draws that has no semantic token above.
 ## plate: 1 px lo hairline, vertical gradient, 3 px dark inset and a faint brass line at 4 px; buttons are notched plates (lo rim + fill)
-const BZ_PLATE_TOP := Color("1C303A"); const BZ_PLATE_BOT := Color("0F1C23"); const BZ_PLATE_LINE := Color(0.62, 0.80, 0.82, 0.13)
-const BZ_BTN_FILL := Color("213842"); const BZ_BTN_FILL_HOT := Color("2F505D")
-const BZ_BTN_A := Color("30505D"); const BZ_BTN_B := Color("1C313B"); const BZ_BTN_HA := Color("44707F"); const BZ_BTN_HB := Color("294955"); const BZ_BTN_LO := Color("6C8E95")
-const BZ_WASH := Color(0.62, 0.86, 0.92, 0.075); const BZ_GLOSS := Color(1.0, 1.0, 1.0, 0.13); const BZ_BEVEL := Color(0.0, 0.02, 0.03, 0.34); const BZ_CAST := Color(0.0, 0.02, 0.03, 0.42)
-const BZ_PRI_A := Color("F0D68C"); const BZ_PRI_B := Color("BC923C"); const BZ_PRI_HA := Color("FFEBAF"); const BZ_PRI_HB := Color("D5A94D"); const BZ_PRI_TX := Color("1B1408")
-const BZ_DNG_A := Color("DD6247"); const BZ_DNG_B := Color("A03524"); const BZ_DNG_HA := Color("EE7657"); const BZ_DNG_HB := Color("B8432F")
-const BZ_DNG_LO_HOT := Color("FF9A78"); const BZ_DNG_TX := Color("FFF0E4"); const BZ_WHITE := Color("FFFFFF")
+const BZ_PLATE_TOP := P_GROUND; const BZ_PLATE_BOT := P_GROUND; const BZ_PLATE_LINE := Color(P_BONE, 0.10)
+const BZ_BTN_FILL := P_RAISED; const BZ_BTN_FILL_HOT := P_HOVER
+const BZ_BTN_A := P_RAISED; const BZ_BTN_B := P_RAISED; const BZ_BTN_HA := P_HOVER; const BZ_BTN_HB := P_HOVER; const BZ_BTN_LO := P_EDGE
+const BZ_WASH := Color(P_BONE, 0.0); const BZ_GLOSS := Color(P_BONE, 0.0); const BZ_BEVEL := Color(P_NIGHT, 0.34); const BZ_CAST := Color(P_NIGHT, 0.42)
+const BZ_PRI_A := P_BRASS; const BZ_PRI_B := P_BRASS; const BZ_PRI_HA := P_BRASS_HI; const BZ_PRI_HB := P_BRASS_HI; const BZ_PRI_TX := P_NIGHT
+const BZ_DNG_A := P_RED_LO; const BZ_DNG_B := P_RED_LO; const BZ_DNG_HA := P_RED; const BZ_DNG_HB := P_RED
+const BZ_DNG_LO_HOT := P_RED_HI; const BZ_DNG_TX := P_BONE; const BZ_WHITE := Color("FFFFFF")
 ## round instruments: face gradient, outer shade; chips and rows: engraved well, row hover / selected washes, ink-wells (sliders)
-const BZ_FACE_A := Color("25404B"); const BZ_FACE_B := Color("0E1B22"); const BZ_SHADE := Color(0.008, 0.027, 0.039, 0.40)
-const BZ_WELL := Color("0B161C"); const BZ_WELL_LINE := Color("2A414B"); const BZ_TRACK_BG := Color("081217"); const BZ_TRACK_LINE := Color("35505B")
-const BZ_BRASS_EDGE := Color("6B5A30")
-const BZ_TAG_LINE := Color("2A414B"); const BZ_TAG_OWN := Color("D2A05A")
-const BZ_ROW_LINE := Color("20333D")
-const BZ_REL_WARM := Color("D98A4A"); const BZ_PANE_LINE := Color("2A414B")
-const BZ_ROW_HOT := Color(0.60, 0.80, 0.82, 0.10); const BZ_ROW_ON := Color(0.82, 0.65, 0.30, 0.18)
-const BZ_SCRIM := Color(0.0118, 0.0196, 0.0314, 0.62); const BZ_FOOT_LINE := Color("2A414B"); const BZ_DOTS := Color("46606A")
-const BZ_SLIDER_FILL_A := Color("E5C77A"); const BZ_SLIDER_FILL_B := Color("A8842F"); const BZ_ZONE := Color(0.88, 0.40, 0.29, 0.45)
-const BZ_TIP_DIM := Color("8FA09F"); const BZ_SCROLL := Color("4C6974"); const BZ_NOTICE_FILL := Color("13222A"); const BZ_BRASS_Z := Color("6F5A27"); const BZ_NEG_SOFT := Color("F2937A"); const BZ_SHADE_40 := Color(0.008, 0.027, 0.039, 0.45)
+const BZ_FACE_A := P_RAISED; const BZ_FACE_B := P_NIGHT; const BZ_SHADE := Color(P_NIGHT, 0.40)
+const BZ_WELL := P_NIGHT; const BZ_WELL_LINE := P_LINE; const BZ_TRACK_BG := P_NIGHT; const BZ_TRACK_LINE := P_LINE
+const BZ_BRASS_EDGE := P_EDGE
+const BZ_TAG_LINE := P_LINE; const BZ_TAG_OWN := P_BRASS
+const BZ_ROW_LINE := P_LINE
+const BZ_REL_WARM := P_RED; const BZ_PANE_LINE := P_LINE
+const BZ_ROW_HOT := Color(P_BONE, 0.06); const BZ_ROW_ON := Color(P_BRASS, 0.13)
+const BZ_SCRIM := Color(P_NIGHT, 0.66); const BZ_FOOT_LINE := P_LINE; const BZ_DOTS := P_EDGE
+const BZ_SLIDER_FILL_A := P_BRASS; const BZ_SLIDER_FILL_B := P_BRASS; const BZ_ZONE := Color(P_RED, 0.45)
+const BZ_TIP_DIM := P_DIM; const BZ_SCROLL := P_EDGE; const BZ_NOTICE_FILL := P_GROUND; const BZ_BRASS_Z := P_BRASS_LO; const BZ_NEG_SOFT := P_RED_HI; const BZ_SHADE_40 := Color(0.008, 0.027, 0.039, 0.45)
 
-## ---- enamels: every domain of the game has one, used for its medallion, its window's head and its marks, so a screen is known by its colour before it is read.
-## [deep, body, light]: the edge of the disc, its middle, and the tint for text and thin marks on the dark lacquer
+## the three materials a mark, a fill or a disc can be made of: [deep, body, light]. "ink" is everything, "gold" is the chosen one, "war" is danger. A field of the game has no colour of its own.
 const ENAMEL := {
-	"gold": [Color("6E4A12"), Color("C08A2B"), Color("F0C869")],
-	"war": [Color("5E1711"), Color("BF3F2B"), Color("F2836A")],
-	"people": [Color("0D4A41"), Color("23927F"), Color("6FD6BE")],
-	"envoy": [Color("1A3468"), Color("3F6FC4"), Color("93B8F5")],
-	"lore": [Color("3E2461"), Color("7F55B4"), Color("C3A0EC")],
-	"state": [Color("571B34"), Color("A93C62"), Color("EE8FAE")],
-	"land": [Color("2F4517"), Color("6D9138"), Color("B4D47C")],
-	"ink": [Color("16272F"), Color("35525F"), Color("A9C4CC")],
-}
-const ENAMEL_OF := {
-	"treasury": "gold", "coin": "gold", "tax": "gold", "invest": "gold", "trade": "gold", "market": "gold", "port": "gold", "goals": "gold", "crown": "gold", "star": "gold", "general": "war", "hire": "gold",
-	"host": "war", "wars": "war", "attack": "war", "fortress": "war", "fortify": "war", "recruit": "war", "spread": "war", "muster": "war", "watchtower": "war", "armory": "war", "supplycamp": "war", "skull": "war", "warning": "war",
-	"people": "people", "happy": "people", "heart": "people", "peace": "people", "council": "people",
-	"envoys": "envoy", "nations": "envoy", "pact": "envoy", "spy": "envoy", "release": "envoy", "flag": "envoy",
-	"path": "people", "research": "lore", "library": "lore", "annals": "lore", "info": "lore", "lamp": "lore", "clock": "lore",
-	"decrees": "state", "terms": "state", "claim": "state",
-	"build": "land", "develop": "land", "farm": "land", "settle": "land", "colonize": "land", "workshop": "land", "supply": "land", "terrain": "land",
+	"ink": [P_NIGHT, P_RAISED, P_DIM],
+	"gold": [P_BRASS_LO, P_BRASS, P_BRASS_HI],
+	"war": [P_RED_LO, P_RED, P_RED_HI],
 }
 static func enamel(name: String) -> Array: return ENAMEL.get(name, ENAMEL["ink"])
 
@@ -119,23 +124,22 @@ static func set_accent(player_rgb: int) -> void:
 
 
 ## the five icon colours (TBEmblem, docs/ICONS.md): brass = state, money, building, land; bone = people, peace; vermilion = war, danger; Tyrian purple = diplomacy, knowledge; smoke = controls, places
-static var ICON_PAL: Dictionary = {"b": Color("D6B05A"), "g": Color("F3ECDB"), "r": Color("F0684E"), "u": Color("C79AE8"), "i": Color("B4BCB3")}
+static var ICON_PAL: Dictionary = {"b": P_BONE, "g": P_BONE, "r": P_BONE, "u": P_BONE, "i": P_DIM}
 
 static func atlas() -> Dictionary:
 	if not _atlas.is_empty(): return _atlas
 	## Bezel palette (docs/ui_variants/src/bezel.css): sea-ink lacquer, brass where a thing can be touched, ivory ink. The nation colour lives in flags only.
-	var br := Color("D0A54C"); var hi := Color("EDCF82"); var lo := Color("B38F3E")
 	var d := {
-		"paper_0": Color("13222A"), "paper_1": Color("182A33"), "paper_2": Color("223A45"), "paper_hover": Color("1F3641"),
-		"ink_0": Color("F3ECDB"), "ink_1": Color("B4BCB3"), "ink_off": Color("869793"),
-		"oxblood": Color("F3ECDB"), "brass_ink": hi, "rule": Color("8A7440"), "hair": Color("2A414B"),
-		"bar_0": Color("0C171D"), "bar_1": Color("13222A"), "bar_2": Color("1D323C"), "table": Color("050C11"),
-		"cream": Color("F3ECDB"), "smoke": Color("B4BCB3"), "brass_lt": hi, "rule_dark": Color("8A7440"),
-		"pos": Color("63CDAE"), "neg": Color("EE8468"), "warn": Color("F0B75A"), "info": Color("8DB6F2"), "foreign": Color("B4BCB3"),
-		"pos_bar": Color("63CDAE"), "neg_bar": Color("EE8468"), "warn_bar": Color("F0B75A"), "info_bar": Color("8DB6F2"), "foreign_bar": Color("B4BCB3"),
-		"brass": br, "brass_hover": hi, "brass_press": lo,
-		"wax": Color("A8442B"), "wax_hover": Color("B44F33"), "wax_press": Color("8E3822"), "wax_rim": Color("E0795A"), "on_wax": Color("FFF0E4"),
-		"act": br, "act_hover": hi, "act_press": lo, "act_rim": Color("F1DB9C"), "on_act": Color("1B1408"), "on_brass": Color("1B1408"),
+		"paper_0": P_GROUND, "paper_1": P_RAISED, "paper_2": P_HOVER, "paper_hover": P_HOVER,
+		"ink_0": P_BONE, "ink_1": P_DIM, "ink_off": P_OFF,
+		"oxblood": P_BONE, "brass_ink": P_BRASS_HI, "rule": P_EDGE, "hair": P_LINE,
+		"bar_0": P_NIGHT, "bar_1": P_GROUND, "bar_2": P_RAISED, "table": P_NIGHT,
+		"cream": P_BONE, "smoke": P_DIM, "brass_lt": P_BRASS_HI, "rule_dark": P_EDGE,
+		"pos": P_GAIN, "neg": P_RED_HI, "warn": P_BRASS_HI, "info": P_SLATE, "foreign": P_DIM,
+		"pos_bar": P_GAIN, "neg_bar": P_RED_HI, "warn_bar": P_BRASS_HI, "info_bar": P_SLATE, "foreign_bar": P_DIM,
+		"brass": P_BRASS, "brass_hover": P_BRASS_HI, "brass_press": Color("B08C3C"),
+		"wax": Color("A2442B"), "wax_hover": Color("B04D32"), "wax_press": Color("8A3822"), "wax_rim": P_RED, "on_wax": Color("FFF4EA"),
+		"act": P_BRASS, "act_hover": P_BRASS_HI, "act_press": Color("B08C3C"), "act_rim": P_BRASS_HI, "on_act": P_NIGHT, "on_brass": P_NIGHT,
 	}
 	_atlas = d
 	return d

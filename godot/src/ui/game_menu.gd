@@ -11,13 +11,11 @@ signal size_picked(key: String)
 
 class IconCtl extends Control:
 	var icon := ""
-	var tone := "ink"
-	func _init(i: String, t: String, d: float) -> void:
-		icon = i; tone = t; custom_minimum_size = Vector2(d, d); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:                                                          # the emblem on its enamel, like everywhere else
+	func _init(i: String, d: float) -> void:
+		icon = i; custom_minimum_size = Vector2(d, d); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:                                                          # the emblem alone, bone on the sheet
 		var c := size * 0.5; var d: float = size.x - 4.0; var ink: Color = TBTokens.BZ_IVORY if not TBTokens.is_hc() else TBTokens.c("ink_0")
-		TBBz.medallion(get_canvas_item(), c, d, TBTokens.enamel(tone))
-		if not TBEmblem.draw(self, icon, c, d * 0.62, ink, true): TBBzIcons.draw(self, icon, c, d * 0.5, ink, 1.8)
+		if not TBEmblem.draw(self, icon, c, d * 0.80, ink, true): TBBzIcons.draw(self, icon, c, d * 0.68, ink, 1.8)
 
 var _plate: PanelContainer
 var _ui_key := "normal"
@@ -40,7 +38,7 @@ func setup(ui_key: String, build_text: String) -> TBGameMenu:
 		var id: String = it[2]
 		var row := K.row_box(9.0, 4.0 if ph else 6.0, func(): picked.emit(id), false)
 		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 12); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(hb)
-		hb.add_child(IconCtl.new(it[0], it[4], 30.0 if ph else 34.0))
+		hb.add_child(IconCtl.new(it[0], 30.0 if ph else 34.0))
 		var t := K.title(T.call(it[1]), 14, Color.TRANSPARENT, 0.0, 0.0); (t as TBBz.TLabel).px = 15.0 if ph else 16.5; (t as TBBz.TLabel).refit(); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(t)
 		if String(it[3]) != "":

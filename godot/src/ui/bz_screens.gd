@@ -34,7 +34,7 @@ class TimelineItem extends MarginContainer:
 		add_theme_constant_override("margin_top", 3); add_theme_constant_override("margin_bottom", 16)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(v)
-		var c := K.caps(date, 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); v.add_child(c)
+		var c := K.caps(date, 10, TBTokens.c("ink_1")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); v.add_child(c)
 		var t := K.title(head, 15, Color.TRANSPARENT, 0.08, 14.5 * 1.2); (t as TBBz.TLabel).px = 14.5; (t as TBBz.TLabel).lh = 0.0; (t as TBBz.TLabel).refit()
 		var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_top", 2); tm.add_theme_constant_override("margin_bottom", 2); tm.mouse_filter = Control.MOUSE_FILTER_IGNORE; tm.add_child(t); v.add_child(tm)
 		v.add_child(K.para_bz(body, 16.0, 1.3))
@@ -68,7 +68,7 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 	var ring := K.ring_icon(icon, 40); ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(ring)
 	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 0); hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(hv)
 	var t := K.title(name_text, 15, Color.TRANSPARENT, 0.08, 0.0); (t as TBBz.TLabel).px = 14.5; (t as TBBz.TLabel).refit(); hv.add_child(t)
-	var c := K.caps("%s  ·  %d" % [role, items.size()], 10, TBTokens.c("brass")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); hv.add_child(c)
+	var c := K.caps("%s  ·  %d" % [role, items.size()], 10, TBTokens.c("ink_1")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); hv.add_child(c)
 	var hm := MarginContainer.new(); hm.add_theme_constant_override("margin_top", 14); hm.add_theme_constant_override("margin_bottom", 6); hm.add_child(head); box.add_child(hm)
 	for it in items:
 		var sev: int = int(it["sev"])

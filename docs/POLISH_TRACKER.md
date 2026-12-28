@@ -484,3 +484,14 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Balance with and without the tree** (`tools/sim.sh 100 "1"`, one seed for each of the 13 eras, against `7779986`): states alive after 100 turns 50 > 47 to 204 > 206, the largest realm within 8 % in every era (the present day aside: 75 > 81 provinces), the concentration of land the same to 0.003, wars within 20 %. No era snowballs. One seed only: gold and army totals swing by up to half either way, in no steady direction.
 * The tutorial's last step names the History window; its rings have the plates' corners.
 * **Tune**: slider and track sizes in `bz_parts.gd` / `bz.gd`; the wordmark's metal in `TBTitleParts.BRASS_SH`.
+
+### V5 One design system (owner: "the game looks like slop now. Too many colors, too many everything. Not a design architecture, token system to follow. No hierarchy")
+* **Rules**: `docs/DESIGN_SYSTEM.md`. The world is the only thing in colour; the interface is black, bone, one brass, one red. Signature: the graduated limb (`TBBz.limb`).
+* **Pictures**: `docs/screens/design/` (three before / after pairs and the main screens).
+* **Tokens** (`ui_tokens.gd`): one tier of materials `P_*`; everything else points at it. The table of enamels per field is gone.
+* **HUD** (`hud.gd`, `hud_parts.gd`): two margins like a map sheet's; no plates, no coins; map modes are words on the bottom scale, each cell as wide as its word; the shade under the screens' names is its own control, no larger than itself (the cached pictures of the HUD's parts would cut a larger one).
+* **Windows** (`panel.gd`, `modals.gd`, `event_band.gd`, `battle_parts.gd`): flat sheets, the limb under the title, the title names the event, the scene leads, one brass button.
+* **Map** (`globe.gdshader`, `lenses.gd`): printer's inks, ink sea, no glow; the five-star standing shows only in the Diplomatic view on the painted map.
+* **Drawings**: `tools/gen_towns.py` (six atlases, one per age, twelve ways of building), `tools/gen_scenes.py` (522 scenes); graded when loaded (`TBScenes.named`).
+* **Faults found on the way**: the rows of "call allies" ran into each other at large text; the Goals button did not close its window; icons vanished on the black margins in high contrast light; battle names were pale on cream there; the top margin did not grow with 150 % text.
+* **Tune**: the inks in `TBLenses.PAL`, own land `DARK_OWN`, the materials in `ui_tokens.gd`, the strength of the side shade in `TBHud.TopShade`.

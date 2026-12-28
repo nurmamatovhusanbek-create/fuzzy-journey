@@ -599,42 +599,20 @@ static func _ignore_mouse(n: Node) -> void:
 	if n is Control: (n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE; (n as Control).focus_mode = Control.FOCUS_NONE
 	for c in n.get_children(): _ignore_mouse(c)
 
-## the head of a window: a band of enamel in the colour of its domain (gold for the treasury, lapis for the nations, vermilion for war...), so a screen is known before it is read.
-## From the medallion run the compass lines of an old sea chart, engraved in the enamel, and the domain's emblem stands large and faint at the right.
+## the head of a window: the title on the bare surface, and under it the graduated limb with the brass pointer standing under the title (a window is a sheet of the same chart).
 class HeadBand extends PanelContainer:
 	var glyph := ""
-	var at_x := 45.0                   # the middle of the medallion: the rose the lines start from
-	var centred := false                # an announcement: the medallion stands in the middle
+	var at_x := 45.0                   # where the title starts
+	var centred := false                # an announcement: the title stands in the middle
 	func _init(g: String) -> void:
 		glyph = g; clip_contents = true; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	func _draw() -> void:
-		var w: float = size.x; var h: float = size.y; var ci := get_canvas_item()
+		var w: float = size.x; var h: float = size.y
 		if w < 20.0 or h < 10.0: return
 		if TBTokens.is_hc():
 			draw_rect(Rect2(6, h - 2.0, w - 12.0, 2.0), TBTokens.c("rule")); return
-		var en: Array = TBEmblem.enamel(glyph)
-		var deep: Color = en[0]; var body: Color = en[1]
-		var clip := Geometry2D.intersect_polygons(TBBz.scoop(0, 0, w, h + 60.0, 12.0, 5.0), PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]))
-		for pg in clip:
-			var cols := PackedColorArray()
-			for v in pg:
-				var t: float = clampf(v.x / w, 0.0, 1.0)
-				cols.append(body.lerp(deep, clampf(0.18 + t * 0.9, 0.0, 1.0)).lerp(deep.darkened(0.3), v.y / h * 0.45))
-			TBBz.poly_g(ci, pg, cols)
-		var o := Vector2(at_x, h * 0.5) if not centred else Vector2(w * 0.5, minf(60.0, h * 0.4))
-		var ln := PackedVector2Array()
-		for i in 32:                                                             # the rose: 32 winds, clipped to the band by hand (each line ends where it meets an edge)
-			var d := Vector2.from_angle(TAU * (float(i) + 0.5) / 32.0)
-			var tm: float = 1e9
-			if absf(d.x) > 0.001: tm = minf(tm, ((w - 6.0 if d.x > 0.0 else 6.0) - o.x) / d.x)
-			if absf(d.y) > 0.001: tm = minf(tm, ((h - 1.0 if d.y > 0.0 else 6.0) - o.y) / d.y)
-			if tm > 34.0: ln.append(o + d * 30.0); ln.append(o + d * tm)
-		draw_multiline(ln, TBTokens.with_a(en[2], 0.13), 1.0)
-		var gz: float = h * 1.12
-		if not centred: TBEmblem.draw(self, glyph, Vector2(w - 74.0 - gz * 0.35, h * 0.52), gz, TBTokens.with_a(en[2], 0.13), true)
-		draw_rect(Rect2(5, h - 5.0, w - 10.0, 4.0), TBTokens.BZ_BEVEL)
-		draw_rect(Rect2(5, h - 1.4, w - 10.0, 1.4), TBTokens.with_a(TBTokens.BZ_BRASS, 0.85))
-		draw_rect(Rect2(17, 5, w - 34.0, 1.0), TBTokens.with_a(Color.WHITE, 0.16))
+		var a: float = w * 0.5 - 28.0 if centred else at_x
+		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)
 
 ## the head: medallion, title over an italic line, close key, all on the enamel band
 static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyph_id: String, opts: Dictionary, vp0: Vector2) -> void:
@@ -644,14 +622,12 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	var box := VBoxContainer.new(); box.add_theme_constant_override("separation", 0)
 	var hm := MarginContainer.new()
 	hm.add_theme_constant_override("margin_left", 14 if phone else 22); hm.add_theme_constant_override("margin_right", 14 if phone else 22)
-	hm.add_theme_constant_override("margin_top", 9 if phone else 15); hm.add_theme_constant_override("margin_bottom", 8 if phone else 13)
+	hm.add_theme_constant_override("margin_top", 9 if phone else 16); hm.add_theme_constant_override("margin_bottom", 12 if phone else 18)
 	var hb := K.hbox(12 if phone else 14)
 	hm.add_child(hb); h.head_row = hb
 	if h.form == "page":
 		var bb := K.IconBtn.new("back", func(): pop_handle(h), 36)
 		K.a11y(bb, T.call("back"), "button"); hb.add_child(bb); h.back_btn = bb
-	elif glyph_id != "":
-		hb.add_child(K.ring_icon(glyph_id, 38 if phone else 52))
 	var tb := K.vbox(0)
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var tl := K.title(title_text, 18 if phone else 25, TBTokens.BZ_WHITE if not TBTokens.is_hc() else TBTokens.c("ink_0"))
@@ -662,7 +638,7 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	tb.add_child(tl); h.title_label = tl
 	var gap5 := Control.new(); gap5.custom_minimum_size = Vector2(0, 1); gap5.mouse_filter = Control.MOUSE_FILTER_IGNORE; tb.add_child(gap5)            # `.s{margin-top:5px}` is there even when the subtitle is empty
 	var sub := TBBz.TLabel.new(K.alegreya(400, true), 15.0 if phone else 18.0, 0.0)
-	sub.add_theme_color_override("font_color", TBTokens.with_a(TBTokens.BZ_IVORY, 0.92) if not TBTokens.is_hc() else K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
+	sub.add_theme_color_override("font_color", K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tb.add_child(sub); h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
@@ -672,7 +648,7 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	if h.dismissable and h.form != "page" and not bool(opts.get("no_close", false)):
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
-	var band := HeadBand.new(glyph_id); band.at_x = (14.0 + 19.0) if phone else (22.0 + 26.0)
+	var band := HeadBand.new(glyph_id); band.at_x = 14.0 if phone else 22.0
 	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)
@@ -718,7 +694,7 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	(tl as TBBz.TLabel).wrap_ok = true
 	col.add_child(tl); h.title_label = tl
 	var sub := TBBz.TLabel.new(K.alegreya(400, true), 16.0 if phone else 19.0, 0.0)
-	sub.add_theme_color_override("font_color", TBTokens.with_a(TBTokens.BZ_IVORY, 0.92) if not TBTokens.is_hc() else K.DIM); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_theme_color_override("font_color", K.DIM); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE; sub.custom_minimum_size.x = 40
 	col.add_child(sub); h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
@@ -846,7 +822,7 @@ class ResizeGrip extends Control:
 	func _draw() -> void:
 		if not TBPanel._touch(): return
 		var c := size * 0.5
-		var col: Color = TBTokens.with_a(TBTokens.c("brass_lt"), 0.85)
+		var col: Color = TBTokens.P_EDGE if not TBTokens.is_hc() else TBTokens.c("ink_1")
 		for k in 3:
 			var d: float = 9.0 + 8.0 * float(k)
 			draw_line(c + Vector2(-5.0 - d, -5.0), c + Vector2(-5.0, -5.0 - d), col, 1.8, true)
@@ -1049,11 +1025,11 @@ static func _snap(h: Handle, to: float) -> void:
 ## wrapping paragraph
 ## a fact row of an announcement (see Handle.fact)
 static func fact_row(glyph_id: String, label_text: String, text: String, tone: String = "", phone: bool = false) -> Control:
-	var col_t: Color = TBTokens.c("warn") if tone == "warn" else TBTokens.c("brass")
+	var col_t: Color = TBTokens.c("warn") if tone == "warn" else TBTokens.c("ink_1")
 	var pc := PanelContainer.new(); pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = TBTokens.with_a(TBTokens.c("cream"), 0.03); sb.border_color = TBTokens.with_a(col_t, 0.28)
-	sb.set_border_width_all(1); sb.set_content_margin_all(10 if phone else 16)
+	var sb := StyleBoxFlat.new()                                        # a row on the sheet itself, parted from the next by a hairline: no box in the box
+	sb.bg_color = TBTokens.with_a(TBTokens.P_NIGHT, 0.0); sb.border_color = TBTokens.P_LINE if not TBTokens.is_hc() else TBTokens.c("ink_0")
+	sb.border_width_top = 1; sb.content_margin_top = 10 if phone else 14; sb.content_margin_bottom = 8 if phone else 10; sb.content_margin_left = 4; sb.content_margin_right = 4
 	pc.add_theme_stylebox_override("panel", sb)
 	var row := K.hbox(12 if phone else 18)
 	var ic := K.ring_icon(glyph_id, 34 if phone else 46)
@@ -1149,6 +1125,10 @@ class ToggleRow extends Button:
 		draw_string(f, Vector2(roundf(w - 12.0 - ww), ty), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, ink)
 		# switch: 40 x 22 plate; on = ink fill with a cream square at the right, off = paper with an ink square at the left (position + word, not colour)
 		var sx: float = roundf(w - 12.0 - ww - 12.0 - 40.0); var sy: float = roundf((h - 1.0 - 22.0) * 0.5)
+		if TBFrame.bezel and not TBTokens.is_hc():
+			TBBzParts.draw_switch(self, Rect2(sx, sy, 40, 22), TBLife.follow(self, "on", on, 0.14, 0.14), TBLife.follow(self, "hot", is_hovered()))
+			if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(false, 0, 2), Rect2(0, 0, w, h))
+			return
 		draw_rect(Rect2(sx, sy, 40, 22), TBTokens.c("rule"))
 		draw_rect(Rect2(sx + 1, sy + 1, 38, 20), TBTokens.c("ink_0") if on else TBTokens.c("paper_1"))
 		var kx: float = sx + (21.0 if on else 3.0)

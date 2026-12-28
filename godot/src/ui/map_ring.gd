@@ -382,19 +382,13 @@ func _draw() -> void:
 		return
 	# the dial: a translucent disc, a brass gradient band with graduated marks, a dotted outer ring
 	draw_circle(_c, (R + 22.0 * rs) * grow, TBTokens.MAP_SHADE)
-	var seg: int = 72
-	for i in seg:
-		var a0: float = TAU * float(i) / seg
-		var a1: float = a0 + TAU / seg + 0.03
-		draw_arc(_c, R * grow, a0, a1, 3, _gbrass((a0 + a1) * 0.5), 10.0 * rs, true)
-	draw_arc(_c, (R - 5.0 * rs) * grow, 0.0, TAU, 72, TBTokens.MAP_FACE, 2.0, true)
-	_ticks(_c, (R - 6.0 * rs) * grow, 72, 5.0 * rs, 6, TBTokens.BZ_BRASS, 0.8)
-	_dots(_c, (R + 8.0 * rs) * grow, Color(TBTokens.BZ_BRASS, 0.7), 0.6, 1.0, 5.0)
+	draw_arc(_c, R * grow, 0.0, TAU, 96, TBTokens.with_a(TBTokens.P_NIGHT, 0.55), 12.0 * rs, true)
+	draw_arc(_c, (R + 6.0 * rs) * grow, 0.0, TAU, 96, TBTokens.P_DIM, 1.2, true)
+	_ticks(_c, (R + 6.0 * rs) * grow, 72, 5.0 * rs, 6, TBTokens.P_DIM, 0.8)
 	# the centre: the army
 	var cr: float = 54.0 * rs * grow
 	draw_circle(_c, cr, TBTokens.MAP_FACE92)
-	draw_arc(_c, cr, 0.0, TAU, 48, TBTokens.with_a(TBTokens.BZ_BRASS, 0.85), 1.4, true)
-	if grow > 0.5: TBBz.glass(get_canvas_item(), _c, cr, 0.10)
+	draw_arc(_c, cr, 0.0, TAU, 48, TBTokens.P_EDGE, 1.2, true)
 	if grow > 0.5:                                                           # the centre says which province this is, and what stands in it
 		var nf: Font = K.tracked(K.display(), 1)
 		var nz: int = maxi(9, P.fs(15.0 * rs))
@@ -411,12 +405,12 @@ func _draw() -> void:
 		for li in lines.size():
 			draw_string(nf, Vector2(_c.x - P.tw(nf, lines[li], nz) * 0.5, y0 + li * lh + nf.get_ascent(nz)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, nz, TBTokens.c("cream"))
 		var ry: float = y0 + lines.size() * lh + gap * 0.5
-		draw_line(Vector2(_c.x - 14.0 * rs, ry), Vector2(_c.x + 14.0 * rs, ry), Color(TBTokens.BZ_BRASS, 0.55), 1.0)
+		draw_line(Vector2(_c.x - 14.0 * rs, ry), Vector2(_c.x + 14.0 * rs, ry), TBTokens.P_EDGE, 1.0)
 		var ic: float = 11.0 * rs
 		var wtx: String = K.fmt(float(int(roundf(g.province_value(_subj()))))) if (_subj() >= 0 and _subj() < g.P) else "0"          # what the province is worth (development, economy, people; the capital counts for more): the army is on the map
 		var tw_: float = P.tw(fb, wtx, z)
 		var gx: float = _c.x - (ic + 4.0 * rs + tw_) * 0.5
-		TBHudParts.icon(self, "coin", Vector2(gx + ic * 0.5, y0 + lines.size() * lh + gap + num_h * 0.5), ic, TBTokens.BZ_BRASS, 1.2)
+		TBHudParts.icon(self, "coin", Vector2(gx + ic * 0.5, y0 + lines.size() * lh + gap + num_h * 0.5), ic, TBTokens.P_DIM, 1.2)
 		draw_string(fb, Vector2(gx + ic + 4.0 * rs, y0 + lines.size() * lh + gap + num_h), wtx, HORIZONTAL_ALIGNMENT_LEFT, -1, z, TBTokens.c("cream"))
 		var tr: float = g.worth_trend(_subj()) if (_subj() >= 0 and _subj() < g.P) else 0.0       # rules 4: the worth moved since last turn: a small arrow after the figure
 		if absf(tr) >= 0.05:
@@ -458,7 +452,6 @@ func _draw() -> void:
 		var ename: String = String(v["id"]) if TBEmblem.id_of(String(v["id"])) != "" else String(v["glyph"])      # the verb's own emblem (spread, muster, hire...), else its glyph
 		var med: Array = TBTokens.enamel("ink") if not ok else (TBTokens.enamel("war") if danger else TBEmblem.enamel(ename))
 		if prim and ok and not danger: med = [TBTokens.BZ_PRI_B, TBTokens.BZ_PRI_HA, Color.WHITE]                   # the first thing to do here is of brass
-		if ht > 0.0: TBBezel.glow(self, pp, rr + 4.0, TBTokens.with_a(TBTokens.MAP_HI, 0.55 * ht), 10.0)
 		draw_circle(pp, rr + 4.0, TBTokens.MAP_DISC_EDGE)
 		TBBz.medallion(get_canvas_item(), pp, rr * 2.0 - 2.0, med, 0.8 * ht)
 		var ink: Color = TBTokens.MAP_ON_BRASS if (prim and ok and not danger) else TBTokens.BZ_IVORY
@@ -482,8 +475,8 @@ func _draw() -> void:
 			elif dir.x > 0.0: lp = Vector2(pp.x + rr + 8.0 + pad + 3.0 * ht, pp.y)
 			else: lp = Vector2(pp.x - rr - 8.0 - pad - lw - 3.0 * ht, pp.y)
 			var slip := TBBz.scoop(lp.x - pad, lp.y - ph_ * 0.5, lp.x + lw + pad, lp.y + ph_ * 0.5, 6.0)
-			TBBz.poly(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_PLATE_BOT.lerp(med[0], 0.55 * ht), 0.90) if not TBTokens.is_hc() else TBTokens.c("bar_0"))
-			TBBz.outline(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_BRASS, 0.35 + 0.55 * ht), 1.0)
+			TBBz.poly(get_canvas_item(), slip, TBTokens.with_a(TBTokens.P_GROUND, 0.92) if not TBTokens.is_hc() else TBTokens.c("bar_0"))
+			if ht > 0.0: draw_rect(Rect2(lp.x - pad, lp.y + ph_ * 0.5 - 2.0, (lw + 2.0 * pad) * ht, 2.0), TBTokens.c("brass"))
 			lp.y = P.base(lf, lz, lp.y)
 			var col: Color = TBTokens.MAP_IVORY.lerp(Color.WHITE, ht) if ok else TBTokens.c("ink_off")
 			draw_string(lf, lp, lab, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, col)

@@ -30,14 +30,14 @@ static var relief := true
 static var _relief_tex := {}
 static var _relief_task := -1
 static var _relief_small := false
-const PICS := ["relief", "seabed", "ground", "cover", "lakes", "lights", "towns"]
+const PICS := ["relief", "seabed", "ground", "cover", "lakes", "lights"]
 static func _load_relief() -> void:
 	var t := {}
 	for k in PICS:
 		var raw := FileAccess.get_file_as_bytes("res://data/%s.webp" % k)
 		var img := Image.new()
 		if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return
-		img.convert(Image.FORMAT_L8 if k in ["relief", "seabed", "lights", "lakes"] else (Image.FORMAT_RGBA8 if k == "towns" else Image.FORMAT_RGB8))
+		img.convert(Image.FORMAT_L8 if k in ["relief", "seabed", "lights", "lakes"] else Image.FORMAT_RGB8)
 		if k == "relief" and _relief_small: img.shrink_x2()                       # half the size where memory is short: the low and medium tiers
 		img.generate_mipmaps()
 		t[k] = img
@@ -619,6 +619,13 @@ func _labels_relayout() -> void:
 	_lbl_t = now; _lbl_pending = false
 	labels.queue_redraw()
 
+## the towns appeared, went, or are other ones: the names of the provinces find their places again (not more often than while the camera moves)
+func names_again() -> void:
+	if labels == null or g == null: return
+	var now := Time.get_ticks_msec()
+	if float(now - _lbl_t) < minf(140.0, labels.last_cost_ms * 3.0): _lbl_pending = true
+	else: _lbl_t = now; labels.queue_redraw()
+
 var _relief_set := false
 ## the relief pictures are in the shader (false until the worker thread has decoded them: the plain map shows for a moment)
 func _relief_ready() -> bool:
@@ -626,7 +633,7 @@ func _relief_ready() -> bool:
 	if _relief_task < 0 or not WorkerThreadPool.is_task_completed(_relief_task) or _relief_tex.is_empty(): return false
 	for k in PICS:
 		if _relief_tex[k] is Image: _relief_tex[k] = ImageTexture.create_from_image(_relief_tex[k])
-		if k != "towns": _mat.set_shader_parameter(k + "_tex", _relief_tex[k])
+		_mat.set_shader_parameter(k + "_tex", _relief_tex[k])
 	_relief_set = true
 	return true
 func relief_look() -> bool: return relief and atlas_look() and _relief_ready()

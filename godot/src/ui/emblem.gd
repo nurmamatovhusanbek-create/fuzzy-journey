@@ -19,7 +19,7 @@ static var KIND: Dictionary = {
 	"host": "r", "wars": "r", "attack": "r", "fortress": "r", "fortify": "r", "recruit": "r", "spread": "r", "muster": "r", "watchtower": "r", "armory": "r", "supplycamp": "r", "skull": "r", "warning": "r",
 	"envoys": "u", "nations": "u", "pact": "u", "spy": "u", "research": "u", "library": "u", "info": "u", "release": "u", "flag": "u",
 	"move": "i", "save": "i", "load": "i", "check": "i", "close": "i", "menu": "i", "more": "i", "back": "i", "chevrons": "i", "plus": "i", "minus": "i", "lock": "i", "filter": "i", "pin": "i", "terrain": "i",
-	"sound": "i", "bell": "i", "display": "i", "language": "i",
+	"sound": "i", "bell": "i", "display": "i", "language": "i", "routes": "b", "granary": "b",
 }
 
 ## every name the game's icon calls use (the old set's names, aliases, verbs) -> emblem id
@@ -33,7 +33,7 @@ static var ALIAS: Dictionary = {
 	"research": "research", "flask": "research", "lamp": "lamp", "invest": "invest", "tax": "tax", "happy": "happy", "smile": "happy", "terrain": "terrain", "menu": "menu", "flag": "flag", "lock": "lock", "crown": "crown",
 	"skull": "skull", "heart": "heart", "ship": "colonize", "dots": "more", "pin": "pin", "scales": "terms", "dove": "peace", "filter": "filter", "supply": "supply", "back": "back", "chevrons": "chevrons",
 	"plus": "plus", "minus": "minus", "hire": "hire", "raise": "recruit", "improve": "build", "develop": "develop", "settle": "settle", "colonize": "colonize", "spread": "spread", "muster": "muster", "release": "release", "terms": "terms", "peace": "peace",
-	"sound": "sound", "bell": "bell", "display": "display", "language": "language",
+	"sound": "sound", "bell": "bell", "display": "display", "language": "language", "routes": "routes", "granary": "granary",
 	"fortress": "fortress", "market": "market", "port": "port", "library": "library", "farm": "farm", "watchtower": "watchtower", "workshop": "workshop", "supplycamp": "supplycamp", "armory": "armory",
 }
 
@@ -50,8 +50,8 @@ static func id_of(name: String) -> String:
 	var id: String = String(ALIAS.get(name, ""))
 	return id if KIND.has(id) else ""
 
-## the enamel of an icon's domain ([deep, body, light], TBTokens.ENAMEL); "ink" for controls and anything without a domain
-static func enamel(name: String) -> Array: return TBTokens.enamel(String(TBTokens.ENAMEL_OF.get(id_of(name), "ink")))
+## what an icon's disc is made of: always the plain material (no field of the game has a colour of its own)
+static func enamel(_name: String) -> Array: return TBTokens.enamel("ink")
 
 static func _texture(id: String, px: float) -> Texture2D:
 	var want := int(ceilf(px))

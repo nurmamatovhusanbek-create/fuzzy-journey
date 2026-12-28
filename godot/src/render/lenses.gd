@@ -20,8 +20,8 @@ const NEUTRAL := 0x5b5142
 static func neutral() -> int: return DARK_NEUTRAL if dark_land else NEUTRAL
 
 # ---- Bezel look (in game): the demo's muted land palette `PAL` (greedy neighbour colouring), the player's nation in #2D4C78, every lens in the same dark register
-const PAL := [0x33473F, 0x4A4034, 0x34455A, 0x4D3A3A, 0x40375A, 0x4A4B33, 0x2F5550]
-const DARK_OWN := 0x2D4C78
+const PAL := [0x4B5A4A, 0x6B5C43, 0x47535C, 0x664A40, 0x58505A, 0x5F5F41, 0x7A6E57]      # printer's inks: sage, ochre, slate, madder, plum, olive, sand; one lightness, little chroma, told apart by hue and value
+const DARK_OWN := 0x38536F
 const DARK_NEUTRAL := 0x26292d                  # land nobody owns (the demo's diplomatic-lens fallback)
 const DARK_REBEL := 0x55504a
 const REGIME_DARK_MIX := 0.6                    # categorical lenses: the standard hue pulled 60 % towards the demo's ink (#0A0D12)

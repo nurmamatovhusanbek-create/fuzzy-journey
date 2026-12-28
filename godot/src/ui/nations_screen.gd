@@ -273,6 +273,9 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 		var empty := TBPanel.empty_state("globe", "", "", T.call("clear_search"), func(): search.text = ""; S["q"] = ""; (ui["apply"] as Callable).call())
 		empty.visible = false; list.add_child(empty)
 		ui["empty"] = empty
+		var part_caps: Array = []                                    # the titles of the list's three parts
+		for ck in ["nat_war", "nat_near", "nat_rest"]:
+			var pc := _cap(T.call(ck), 8.0, 4.0); pc.visible = false; list.add_child(pc); part_caps.append(pc)
 		for n in st["ids"]:
 			var nn: int = n
 			if nn == me and not pick: continue                    # the demo's list holds the other courts only
@@ -318,16 +321,21 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 			elif key == "tech": ord.sort_custom(func(a: int, b: int) -> bool: return g.tech_level[a] > g.tech_level[b] if g.tech_level[a] != g.tech_level[b] else a < b)
 			elif key == "stars": ord.sort_custom(func(a: int, b: int) -> bool: return TBStanding.stars(g, a) > TBStanding.stars(g, b) if TBStanding.stars(g, a) != TBStanding.stars(g, b) else a < b)
 			else: ord = st["by_p"].duplicate()
-			if not pick and key == "prov":                          # the neighbours first, then the rest by size
+			var part_of := func(x: int) -> int: return 0 if me > 0 and g.get_rel(me, x) == 1 else (1 if near.has(x) else 2)
+			if not pick and key == "prov":                          # the enemies, then the neighbours, then everyone else; in each part the largest army (the figure on the row) first
 				ord = ord.filter(func(x: int) -> bool: return rows.has(x))
 				ord.sort_custom(func(a: int, b: int) -> bool:
-					var ka: int = (1000000 if near.has(a) else 0) + int(st["prov"][a]); var kb: int = (1000000 if near.has(b) else 0) + int(st["prov"][b])
+					var pa: int = part_of.call(a); var pb: int = part_of.call(b)
+					if pa != pb: return pa < pb
+					var ka: int = int(st["army"][a]); var kb: int = int(st["army"][b])
 					return ka > kb if ka != kb else a < b)
+			var seen := [false, false, false]
+			for cp in part_caps: (cp as Control).visible = false
 			var shown := 0
 			for i in ord.size():
 				var nn2: int = ord[i]
 				var r2: NationRow = rows[nn2]
-				list.move_child(r2, i + 1)
+				list.move_child(r2, -1)
 				var by_army: bool = key == "army" or not pick                    # the demo's rows always show the army; the pick list shows lands unless sorted by army
 				r2.set_figure(K.fmt(float(st["army"][nn2])) if by_army else str(int(st["prov"][nn2])), T.call("cap_army") if by_army else T.call("cap_lands"))
 				var ok := true
@@ -339,6 +347,12 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 				if ok and q != "" and not String(names_l[nn2]).contains(q): ok = false
 				r2.visible = ok
 				if ok: shown += 1
+				if ok and not pick and key == "prov" and String(S["filter"]) == "all" and q == "":
+					var pt: int = part_of.call(nn2)
+					if not seen[pt]:
+						seen[pt] = true
+						var cp2: Control = part_caps[pt]; cp2.visible = true
+						list.move_child(cp2, -1); list.move_child(r2, -1)
 			cntl.text = T.call("showing_n", {"a": shown, "b": st["ids"].size()})
 			cntl.visible = pick and shown != st["ids"].size()
 			var emp: Control = ui["empty"]
@@ -476,7 +490,7 @@ static func _hide_scrollbar(sc: ScrollContainer) -> void:
 
 static func _cap(txt: String, top: float = 14.0, bottom: float = 6.0) -> Control:
 	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", int(top)); m.add_theme_constant_override("margin_bottom", int(bottom))
-	m.add_child(K.wrappable(K.caps(txt))); return m
+	m.add_child(K.wrappable(K.caps(txt, 12, K.GOLD))); return m
 
 static func _pad(c: Control, top: float = 0.0, bottom: float = 0.0) -> Control:
 	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", int(top)); m.add_theme_constant_override("margin_bottom", int(bottom))

@@ -94,7 +94,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		row.add_child(cell)
 	var rm := MarginContainer.new(); rm.add_theme_constant_override("margin_bottom", 8); rm.add_child(row); body.add_child(rm)
 	# buildings
-	var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 0); bm.add_theme_constant_override("margin_bottom", 6); bm.add_child(_cap(T.call("dossier_buildings"), 11.0)); body.add_child(bm)
+	var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 4); bm.add_theme_constant_override("margin_bottom", 6); bm.add_child(_cap(T.call("dossier_buildings"), 13.2, K.GOLD)); body.add_child(bm)
 	var grid := GridContainer.new(); grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
@@ -119,7 +119,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		tile.pressed.connect(func(): h.close(); on_cmd.call({"cmd": "build", "p": p, "b": bi}))
 		grid.add_child(tile)
 	# ledger
-	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 12); lm.add_theme_constant_override("margin_bottom", 2); lm.add_child(_cap(T.call("dossier_ledger"), 11.0)); body.add_child(lm)
+	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 14); lm.add_theme_constant_override("margin_bottom", 4); lm.add_child(_cap(T.call("dossier_ledger"), 13.2, K.GOLD)); body.add_child(lm)
 	var seen: bool = TBVision.sees(g, p)
 	var rows: Array = [[T.call("army"), str(g.army[p]) if seen else "?"], [T.call("ins_defense"), str(g.defense[p]) if seen else "?"], [T.call("dev"), str(g.dev[p])], [T.call("econ"), str(g.econ[p])],
 		[T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]])]]

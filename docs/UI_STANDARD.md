@@ -15,10 +15,9 @@ One interface for the computer and for Android (a phone held sideways gets the d
 Titles and names are Alegreya, everything else Alegreya Sans.
 
 ## Colour and shape
-* Panels are lacquer (`TBBz.draw_plate`), things inside them lie in wells (`draw_well`), corners are scooped (`scoop`). Brass is for what can be touched.
-* One enamel per field (`TBTokens.ENAMEL_OF`): money gold, war red, people green, diplomacy blue, knowledge violet, the state crimson, land olive. An icon that stands for a field sits in a medallion of its enamel (`icon_medal`).
+See `DESIGN_SYSTEM.md`: the world is the only thing in colour; the interface is black, bone, one brass (where you are, what to press) and one red (war, loss). Square flat sheets, no frames inside frames, the graduated limb under every title.
 * A control answers through `TBLife.follow`: hover in 0.1 s, out a little slower, nothing drawn once it rests. Never a colour that jumps.
-* High contrast: a word or icon made for lacquer is passed through `TBTokens.ink_for`; HUD parts stand on `bar_plate`.
+* High contrast: a word or icon made for the dark sheet is passed through `TBTokens.ink_for`; HUD parts stand on `bar_plate`.
 
 ## Density
 
@@ -27,13 +26,13 @@ The layout stage is divided by the interface size (`UI_STAGE_K`: compact 1.0, no
 ## Controls: five kinds, never mixed shapes
 | Kind | Used for | Notes |
 |---|---|---|
-| Segmented control | any choice of 2 to 6 options, including Off / On | equal-width cells filling its column; cells wrap to a second row only when they do not fit one row; drawn as one recessed track (`TBBz.Track`) with one brass plate that slides to the choice, thin dividers between the others |
+| Segmented control | any choice of 2 to 6 options, including Off / On | equal-width cells filling its column; cells wrap to a second row only when they do not fit one row; drawn as one recessed track (`TBBz.Track`) with one lit cell, underlined in brass, that slides to the choice, thin dividers between the others |
 | Stepper + figure | a number inside a range (budget shares, troop counts) | two square plates 30 x 28, one value cell, never a round button |
-| Slider | a continuous share where the shape of the range matters | track, hatched danger zone, tick scale; always paired with the stepper; the groove fills with the enamel of its field under a brass knob |
+| Slider | a continuous share where the shape of the range matters | track, hatched danger zone, tick scale; always paired with the stepper; a plain rule over its scale, filled in brass up to a brass index |
 | Button | an action | primary (brass) at most one per container; danger (rust) for irreversible acts |
 | List row | navigation between pages or topics | selected row has the brass bar; the same row in Settings categories and How to play |
 
-Around the controls: a keyboard shortcut is a keycap (`TBBz.KeyCap`), never plain text; a page of a menu opens with `TBMenuCards.head` (emblem, title, one line, a rule of brass that fades out); a notice is a despatch slip (`TBAlertTicker`), at most a headline and one line; a line thinner than a unit uses `TBBz.hair_w`.
+Around the controls: a keyboard shortcut is a keycap (`TBBz.KeyCap`), never plain text; a page of a menu opens with `TBMenuCards.head` (emblem, title, one line, a hairline); a notice is a despatch slip (`TBAlertTicker`), at most a headline and one line; a line thinner than a unit uses `TBBz.hair_w`.
 
 No drop-downs, no free-floating switches, no round buttons in a row of square ones.
 
@@ -47,7 +46,7 @@ No drop-downs, no free-floating switches, no round buttons in a row of square on
 - A plate centres what you see: the artwork of an icon is measured once (`TBEmblem.ink_box`, through `TBGlyph.ink_box`) and the icon, or icon plus words, is placed by it. No hand-measured nudges.
 
 ## Hierarchy
-1. Window title with its icon and a one-line subtitle.
+1. Window title (what it is about) with a one-line subtitle and the limb under it.
 2. Summary (what the window is about): figures on equal plates of one height.
 3. Rows or cards, each with name, effect text (never cut: wrap, do not ellipsize), control.
 4. Footer: the secondary action left (Revert, Main menu), the primary right (Done, Resume).

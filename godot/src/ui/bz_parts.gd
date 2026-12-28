@@ -273,7 +273,7 @@ static func tip(title: String, body: String, key: String = "", bbcode: bool = fa
 	pc.add_child(m)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.custom_minimum_size.x = 160
 	m.add_child(v)
-	var t := TBKit.title(title, 17, TBTokens.c("brass_lt"), 0.0, 0.0)
+	var t := TBKit.title(title, 17, TBTokens.c("ink_0"), 0.0, 0.0)
 	if t is TBBz.TLabel: (t as TBBz.TLabel).px = 17.0
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(t as TBBz.TLabel).refit()
@@ -296,8 +296,8 @@ class FadeRule extends Control:
 	func _init(pad: float = 5.0) -> void:
 		custom_minimum_size = Vector2(0, pad * 2.0 + 1.0); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	func _draw() -> void:
-		var y: float = floorf(size.y * 0.5); var c: Color = TBTokens.with_a(TBTokens.c("brass"), 0.7) if not TBTokens.is_hc() else TBTokens.ink_for(TBTokens.c("brass_lt")); var c0: Color = TBTokens.with_a(c, 0.0)
-		draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y + TBBz.hair_w), Vector2(0, y + TBBz.hair_w)]), PackedColorArray([c, c0, c0, c]))
+		var y: float = floorf(size.y * 0.5); var c: Color = TBTokens.P_LINE if not TBTokens.is_hc() else TBTokens.ink_for(TBTokens.c("brass_lt")); var c0: Color = TBTokens.with_a(c, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y + TBBz.hair_w), Vector2(0, y + TBBz.hair_w)]), PackedColorArray([c, c, c, c]))
 
 ## a notice inside a window: the same despatch as on the map (TBBz.despatch), one line high. kind: bad | dip | info | good
 class Notice extends Control:
@@ -324,7 +324,7 @@ class Notice extends Control:
 	func _tx() -> float: return _cap() + 12.0
 	func _msize() -> Vector2: return Vector2(_tx() + TBBz.tw(_f(), text, _sz()) + 10.0 + 18.0 + 12.0, 36.0 if _ph() else 42.0)
 	func _enter_tree() -> void: custom_minimum_size = _msize()
-	func _tone() -> String: return String({"bad": "war", "dip": "envoy", "good": "people"}.get(kind, "lore"))
+	func _tone() -> String: return "war" if kind == "bad" else "ink"
 	func _x_rect() -> Rect2: return Rect2(_tx() + TBBz.tw(_f(), text, _sz()) + 10.0, size.y * 0.5 - 9.0, 18.0, 18.0)       # right after the text
 	func _draw() -> void:
 		var ci := get_canvas_item()
@@ -332,7 +332,6 @@ class Notice extends Control:
 		var en: Array = TBTokens.enamel(_tone()); var hc: bool = TBTokens.is_hc()
 		TBBz.despatch(ci, Rect2(Vector2.ZERO, size), en, _cap(), ht)
 		var c := Vector2(_cap() * 0.5, size.y * 0.5); var z: float = 23.0 if _ph() else 27.0
-		if not hc: TBEmblem.draw(self, icon, c + Vector2(0, 1.2), z, TBTokens.with_a((en[0] as Color).darkened(0.6), 0.8), true)
 		if not TBEmblem.draw(self, icon, c, z, TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), true): TBGlyph.draw_ic(self, icon, c, z * 0.8, TBTokens.BZ_IVORY)
 		TBBz.text(ci, _f(), Vector2(_tx(), TBBz.baseline(_f(), _sz(), 0.0, size.y)), text, _sz(), TBTokens.c("cream"))
 		if closable: TBGlyph.draw_ic(self, "close", _x_rect().get_center(), 9.0, TBTokens.BZ_WHITE if _hover_x else TBTokens.BZ_DIM2.lerp(TBTokens.c("cream"), ht))
@@ -370,17 +369,15 @@ class Gauge extends Control:
 		var c := Vector2(r + 12.0, r + 12.0)
 		var ro: float = r + 8.0
 		if not TBTokens.is_hc():
-			TBBz.collar(ci, c, ro - 3.0, 3.0)
-			TBBz.disc(ci, c, ro - 3.0, c + Vector2(0, -ro * 0.5), TBTokens.BZ_FACE_A, TBTokens.BZ_FACE_B, ro * 1.5)
+			TBBz.disc(ci, c, ro - 1.0, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.7), TBTokens.with_a(TBTokens.P_NIGHT, 0.7), ro)
 		else:
 			TBBz.disc(ci, c, ro, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), ro)
 			TBBz.ring_stroke(ci, c, ro + 1.0, 2.0, TBTokens.c("ink_0"))
 		var a0: float = deg_to_rad(-135.0 - 90.0); var a1: float = deg_to_rad(135.0 - 90.0)
-		draw_arc(c, r - 6.0, a0, a1, 64, TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("paper_2"), TBBz.aaw(5.0), true)
+		draw_arc(c, r - 6.0, a0, a1, 64, TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("paper_2"), TBBz.aaw(3.0), true)
 		var fa: float = a0 + (a1 - a0) * maxf(0.001, f)
-		draw_arc(c, r - 6.0, a0, fa, maxi(8, int(64 * f)), col, TBBz.aaw(5.0), true)
-		draw_circle(c + Vector2(cos(a0), sin(a0)) * (r - 6.0), 2.3, col); draw_circle(c + Vector2(cos(fa), sin(fa)) * (r - 6.0), 2.3, col)
-		if not TBTokens.is_hc(): TBBz.glass(ci, c, ro - 3.0, 0.10)
+		draw_arc(c, r - 6.0, a0, fa, maxi(8, int(64 * f)), col, TBBz.aaw(3.0), true)
+		draw_line(c + Vector2(cos(fa), sin(fa)) * (r - 10.0), c + Vector2(cos(fa), sin(fa)) * (r + 3.0), TBTokens.c("brass_lt") if not TBTokens.is_hc() else col, 2.0, true)
 		if not TBTokens.is_hc(): TBBz.ticks_arc(ci, c, r + 2.0, 20, 3.0, 5, TBTokens.c("rule"), 0.8, -135.0, 270.0)
 		var fb: Font = TBKit.alegreya(700)
 		var vs: float = TBKit.fsf((0.78 if v.length() > 3 else 1.0) * maxf(11.0, r * 0.6))
@@ -400,6 +397,7 @@ class Gauge extends Control:
 class BzSlider extends HSlider:
 	var show_nums := true
 	var zone_from := -1.0            # value where the hatched zone starts (to the max); < 0 = none
+	var num_fmt := Callable()        # what a numeral under the track says for a value (default: the whole number)
 	var labels: Array = []           # [{r: position 0..1, t: text, on: bool}] drawn in place of the numerals; a tap on one emits label_picked(index)
 	signal label_picked(i: int)
 	var en: Array = TBTokens.enamel("gold")          # the enamel of what it sets (its fill and the jewel of its knob)
@@ -441,18 +439,14 @@ class BzSlider extends HSlider:
 		if hc:
 			TBBz.poly(ci, tr, _c(TBTokens.c("paper_1")))
 			RenderingServer.canvas_item_add_polyline(ci, TBBzParts.rrect(0.5, 12.5, w - 0.5, 21.5, 4.5, 8), PackedColorArray([_c(TBTokens.c("ink_0"))]), TBBz.aaw(1.0), true)
-		else:                                                                   # a groove cut into the lacquer: dark at its upper lip, a thread of light along the lower one
-			TBBz.poly(ci, TBBzParts.rrect(-1.0, 11.5, w + 1.0, 23.5, 6.0, 8), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.30 if editable else 0.15))
-			TBBz.poly(ci, TBBzParts.rrect(-1.0, 11.0, w + 1.0, 22.6, 5.8, 8), _c(TBTokens.BZ_SHADOW))
-			TBBz.poly_g(ci, tr, TBBz.vgrad(tr, 12.0, 10.0, _c(TBTokens.BZ_SHADOW), _c(TBTokens.BZ_WELL_LINE)))
+		else: RenderingServer.canvas_item_add_rect(ci, Rect2(0, 15, w, 4), _c(TBTokens.P_LINE))          # a plain rule; the scale under it does the measuring
 		if fw > 0.5:
 			for pg in Geometry2D.intersect_polygons(tr, PackedVector2Array([Vector2(0, 12), Vector2(fw, 12), Vector2(fw, 22), Vector2(0, 22)])):
 				if hc: TBBz.poly(ci, pg, TBTokens.c("ink_0"))
-				else: TBBz.poly_g(ci, pg, TBBz.vgrad(pg, 12.0, 10.0, _c((en[1] as Color).lerp(en[2], 0.65)), _c((en[1] as Color).lerp(en[0], 0.35))))
-			if not hc and fw > 8.0: TBBz.poly(ci, TBBzParts.rrect(4.0, 13.4, fw, 15.6, 1.1, 4), TBTokens.with_a(Color.WHITE, 0.30 if editable else 0.12))
+				else: RenderingServer.canvas_item_add_rect(ci, Rect2(0, 15, fw, 4), _c(en[1]))
 		if zone_from >= 0.0 and max_value > min_value and not hc:
 			var zx: float = w * clampf((zone_from - min_value) / (max_value - min_value), 0.0, 1.0)
-			var box := Geometry2D.intersect_polygons(tr, PackedVector2Array([Vector2(zx, 12), Vector2(w, 12), Vector2(w, 22), Vector2(zx, 22)]))
+			var box := Geometry2D.intersect_polygons(tr, PackedVector2Array([Vector2(zx, 13), Vector2(w, 13), Vector2(w, 21), Vector2(zx, 21)]))
 			var per := 8.4853                                      # 6 units measured along the 135 degree gradient
 			var k := 0.0
 			while k < (w - zx + 10.0) + per:
@@ -463,9 +457,15 @@ class BzSlider extends HSlider:
 		# ticks: 1 unit every 5 % (lo, 4 tall), 1 unit every 25 % (brass, 8 tall) under them, one at the right edge
 		var lo: Color = _c(TBTokens.c("rule")); var br: Color = _c(TBTokens.c("brass"))
 		if hc: lo = TBTokens.c("ink_1"); br = TBTokens.c("ink_0")
-		for q in [0.0, 0.25, 0.5, 0.75]: draw_rect(Rect2(roundf(w * q), 25, 1, 8), br)
-		draw_rect(Rect2(w - 1.0, 25, 1, 8), br)
-		for k2 in 20: draw_rect(Rect2(roundf(w * k2 * 0.05), 25, 1, 4), lo)
+		var span: float = maxf(0.0001, max_value - min_value)
+		var marks: PackedFloat32Array = []                                     # the places that carry a numeral: quarters of the track, moved to the nearest whole value, each once
+		for qi in 5:
+			var qv: float = float(roundi(min_value + span * qi / 4.0)) if labels.is_empty() else min_value + span * qi / 4.0
+			var qr: float = clampf((qv - min_value) / span, 0.0, 1.0)
+			if not marks.has(qr): marks.append(qr)
+		var steps: int = roundi(span) if span <= 20.0 and span >= 2.0 and labels.is_empty() else 20
+		for k2 in steps + 1: draw_rect(Rect2(minf(roundf(w * k2 / float(steps)), w - 1.0), 25, 1, 4), lo)
+		for q in marks: draw_rect(Rect2(minf(roundf(w * q), w - 1.0), 25, 1, 8), br)
 		if not labels.is_empty():                                              # preset marks: each stands under the place its value takes on the track
 			var lf: Font = TBKit.cinzel(500)
 			var lz: float = TBKit.fsf(10.5); var lsp: float = TBKit.trk(lz, 0.08)
@@ -479,22 +479,17 @@ class BzSlider extends HSlider:
 		elif show_nums and not phn:
 			var f: Font = TBKit.cinzel(500)
 			var z: float = TBKit.fsf(9.5); var sp: float = TBKit.trk(z, 0.1)
-			var labs: Array = ["0", "25", "50", "75", "100"]
-			if max_value != 100.0 or min_value != 0.0:
-				labs = []
-				for q2 in 5: labs.append(str(roundi(min_value + (max_value - min_value) * q2 / 4.0)))
-			var ws: Array = []
-			var tot := 0.0
-			for t in labs:
-				var tw: float = TBBz.tw(f, String(t), z, sp)
-				ws.append(tw); tot += tw
-			var gap: float = (w - tot) / 4.0
-			var x := 0.0
 			var ncol: Color = _c(TBTokens.c("ink_off"))
 			var bl: float = TBBz.baseline(f, z, 32.0, 13.0, 13.0)
-			for i in 5:
-				TBBz.text(ci, f, Vector2(x, bl), String(labs[i]), z, ncol, sp)
-				x += float(ws[i]) + gap
+			var free := -1000.0
+			for q in marks:                                                     # every numeral stands centred under its own tick
+				var nv: float = min_value + span * q
+				var t: String = String(num_fmt.call(nv)) if num_fmt.is_valid() else str(roundi(nv))
+				var tw: float = TBBz.tw(f, t, z, sp) - sp
+				var nx: float = clampf(w * q - tw * 0.5, -tw * 0.5, w - tw * 0.5)
+				if nx < free: continue                                          # a short track: a numeral with no room is left out
+				TBBz.text(ci, f, Vector2(nx, bl), t, z, ncol, sp)
+				free = nx + tw + 6.0
 		# thumb
 		var tc := Vector2(w * ratio, 17.0)
 		var lit: bool = ((_hot or _drag or (has_focus() and TBFrame.kbd_nav)) and editable)
@@ -505,18 +500,21 @@ class BzSlider extends HSlider:
 			TBBz.ring_stroke(ci, tc, 14.0, 2.0, TBTokens.c("ink_0"))
 			draw_rect(Rect2(tc.x - 1.0, 8, 2, 8), TBTokens.c("ink_0"))
 		else:
-			TBBzParts.soft_disc(ci, tc + Vector2(0, 3), 12.0, 4.0, _c(TBTokens.with_a(Color.BLACK, 0.6)))
-			if ht > 0.0: TBBzParts.soft_disc(ci, tc, 13.0 * tk_, 8.0, TBTokens.with_a(en[2], 0.42 * ht))
-			var kr: float = 12.5 * tk_
-			TBBz.disc(ci, tc, kr, tc + Vector2(-6, -7), _c(TBTokens.BZ_PRI_HA), _c(TBTokens.BZ_LO), 25.0)
-			for i in 24:                                                         # the knurled edge the fingers turn
-				var e2 := Vector2.from_angle(TAU * float(i) / 24.0)
-				draw_line(tc + e2 * (kr - 2.6), tc + e2 * (kr - 0.5), _c(TBTokens.with_a(TBTokens.BZ_SHADOW, 0.42)), 1.0, true)
-			TBBz.ring_stroke(ci, tc, kr - 2.6, 1.0, _c(TBTokens.with_a(TBTokens.BZ_SHADOW, 0.55)))
-			TBBz.disc(ci, tc, kr - 3.6, tc + Vector2(0, -4), _c((en[1] as Color).lerp(en[2], 0.25 + 0.35 * ht)), _c(en[0]), 16.0)
-			TBBz.glass(ci, tc, kr - 3.6, 0.42)
-			TBBz.disc(ci, tc, 1.9, tc, _c(TBTokens.BZ_IVORY), _c(TBTokens.BZ_IVORY), 1.9)
+			var pw: float = 5.0 * tk_; var col: Color = _c((en[1] as Color).lerp(en[2], ht))                      # the pointer of the instrument: a brass index whose tip stands on the scale
+			var ix := PackedVector2Array([Vector2(tc.x - pw, 5.0 - 2.0 * dn), Vector2(tc.x + pw, 5.0 - 2.0 * dn), Vector2(tc.x + pw, 18.0), Vector2(tc.x, 25.0), Vector2(tc.x - pw, 18.0)])
+			TBBz.poly(ci, Transform2D(0.0, Vector2(0, 1.5)) * ix, TBTokens.with_a(TBTokens.P_NIGHT, 0.6)); TBBz.poly(ci, ix, col); TBBz.outline(ci, ix, col, 1.0)
+			draw_rect(Rect2(tc.x - 0.75, 8.0, 1.5, 9.0), TBTokens.with_a(TBTokens.P_NIGHT, 0.7))
 		if has_focus() and TBFrame.kbd_nav: TBBz.ring_stroke(ci, tc, 18.0, 2.0, TBTokens.c("brass_lt") if not hc else TBTokens.c("ink_0"))
+
+## an On / Off switch: a square groove and a key that slides; brass when it is on. on / hot run 0..1
+static func draw_switch(c: Control, r: Rect2, on: float, hot: float) -> void:
+	var ci := c.get_canvas_item()
+	var x0 := r.position.x; var y0 := r.position.y; var x1 := r.end.x; var y1 := r.end.y
+	var rad := r.size.y * 0.5
+	RenderingServer.canvas_item_add_rect(ci, r, TBTokens.P_NIGHT.lerp(TBTokens.P_BRASS_LO, 0.55 * on))
+	TBBz.shift(ci, r.position); TBBz.frame(ci, r.size.x, r.size.y, TBTokens.P_EDGE.lerp(TBTokens.P_BRASS, maxf(on, hot * 0.6))); TBBz.unshift(ci)
+	var kw: float = rad * 1.5; var kx: float = lerpf(x0 + 3.0, x1 - 3.0 - kw, on)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(kx, y0 + 3.0, kw, y1 - y0 - 6.0), TBTokens.P_OFF.lerp(TBTokens.P_BRASS_HI, on))
 
 ## `.stp`: a 34 unit round stepper with a figure (− / +) in Alegreya 700 19; ring lo 1.5 outside, hi on hover; scale .94 while pressed
 class Stp extends Button:
@@ -551,7 +549,7 @@ class Stp extends Button:
 		TBBz.round_btn(ci, c, minf(size.x, size.y), TBBz.dim(ring, 0.3, 0.4) if off else ring, ht)
 		var f: Font = TBKit.alegreya(700)
 		var z: float = TBKit.fsf(19.0 * minf(size.x, size.y) / 34.0)
-		var ink: Color = TBTokens.BZ_WHITE if hot else TBTokens.c("brass_lt")
+		var ink: Color = TBTokens.BZ_WHITE if hot else TBTokens.P_BONE
 		if TBTokens.is_hc(): ink = TBTokens.c("ink_0")
 		if off: ink = TBBz.dim(ink, 0.3, 0.4)
 		var ib: Rect2 = TBKit.ink_box(f, int(round(z)), _txt)                         # the sign itself, not its line box, sits in the middle of the ring

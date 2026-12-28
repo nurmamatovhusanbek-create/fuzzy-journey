@@ -119,18 +119,19 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 
-## a soft fall of dark under the top bar, so that the small captions keep their contrast over bright land. Two still quads of vertex colour: nothing to bake, nothing that moves
+## the dark the HUD's words stand on where they lie on the map itself: on a phone a soft fall under the top row; on a desktop a fall from the left edge, under the names of the screens.
+## Still quads of vertex colour, no larger than what they shade
 class TopShade extends Control:
-	const DEPTH := 176.0
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE; set_anchors_preset(Control.PRESET_FULL_RECT)
+	var left := false
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var d: float = minf(DEPTH * TBKit.text_scale, size.y * 0.3)
-		var steps: Array = [[0.0, 0.50], [0.45, 0.36], [0.76, 0.14], [1.0, 0.0]]
+		var d: float = size.x if left else size.y
+		var steps: Array = [[0.0, 0.80], [0.52, 0.60], [0.80, 0.18], [1.0, 0.0]] if left else [[0.0, 0.50], [0.45, 0.36], [0.76, 0.14], [1.0, 0.0]]
 		for i in steps.size() - 1:
 			var y0: float = d * float(steps[i][0]); var y1: float = d * float(steps[i + 1][0])
-			var c0 := Color(TBTokens.BZ_WELL, float(steps[i][1])); var c1 := Color(TBTokens.BZ_WELL, float(steps[i + 1][1]))
-			draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0, y1)]), PackedColorArray([c0, c0, c1, c1]))
+			var c0 := TBTokens.with_a(TBTokens.P_NIGHT, float(steps[i][1])); var c1 := TBTokens.with_a(TBTokens.P_NIGHT, float(steps[i + 1][1]))
+			if left: draw_polygon(PackedVector2Array([Vector2(y0, 0), Vector2(y1, 0), Vector2(y1, size.y), Vector2(y0, size.y)]), PackedColorArray([c0, c1, c1, c0]))
+			else: draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0, y1)]), PackedColorArray([c0, c0, c1, c1]))
 var _shade: TopShade
 
 # ================================================================== build
@@ -229,8 +230,9 @@ static func profile_for(vp: Vector2) -> int:
 static func demo_layout(vp: Vector2, phone: bool) -> Dictionary:
 	var d := {"phone": phone, "W": vp.x, "H": vp.y, "m": 8.0 if phone else 28.0}
 	if phone: d.merge({"med": 25.0, "gr": 15.0, "gsz": 56.0, "railD": 40.0, "railStep": 49.0, "railX": 12.0, "chr": 38.0, "mmR": 0.0, "tunW": 380.0, "panelX": 60.0, "panelY": 8.0, "panelH": vp.y - 16.0, "alertW": 330.0, "ar": 360.0})
-	else: d.merge({"med": 46.0, "gr": 30.0, "gsz": 84.0, "railD": 52.0, "railStep": 78.0, "railX": 28.0, "chr": 60.0, "mmR": 74.0, "tunW": 560.0, "panelX": 340.0, "panelY": 190.0, "panelH": vp.y - 190.0 - 130.0, "alertW": 400.0, "ar": 560.0})
+	else: d.merge({"med": 30.0, "gr": 30.0, "gsz": 84.0, "railD": 52.0, "railStep": 78.0, "railX": 28.0, "chr": 60.0, "mmR": 74.0, "tunW": 560.0, "panelX": 300.0, "panelY": 112.0, "panelH": vp.y - 112.0 - 84.0, "alertW": 400.0, "ar": 560.0})
 	d["axis"] = float(d["m"]) + maxf(float(d["med"]), maxf(float(d["mmR"]), float(d["railD"]) * 0.5))
+	d["top"] = 0.0 if phone else 80.0; d["bot"] = 0.0 if phone else 52.0            # the two margins of the sheet (HeroPlate)
 	return d
 
 var _L: Dictionary = {}
@@ -319,38 +321,36 @@ func _layout_demo(vp: Vector2) -> void:
 	# ---- top row
 	_nat.compact = ph; _nat.show_name = not ph
 	_nat.max_name_w = clampf(vp.x * 0.22, 200.0, 440.0)                       # a long name breaks onto a second line instead of running under the gauges
-	_nat.size = Vector2(_nat.desired_w(), 2.0 * med + 8.0); _nat.position = Vector2(axis - med - 4.0, m - 4.0); _nat.visible = true
-	var gear: float = 40.0 if ph else 46.0
 	var strip_h: float = 0.0 if ph else (_chips["gold"] as P.Chip).desired_h()
-	_menu_btn.framed = true; _menu_btn.ticks_n = 0; _menu_btn.icon_px = 20.0 if ph else 24.0
+	var band: float = L["top"] if ph else maxf(float(L["top"]), ceilf(strip_h) + 12.0); var foot: float = L["bot"]        # large text: the margin grows with its figures
+	if not ph: L["panelY"] = band + 32.0; L["panelH"] = vp.y - float(L["panelY"]) - foot - 32.0
+	var cy: float = m + med if ph else roundf((band - 6.0) * 0.5)                       # the middle of the top row: its limb takes the lowest units of the band
+	_nat.size = Vector2(_nat.desired_w(), 2.0 * med + 8.0); _nat.position = Vector2((axis - med - 4.0) if ph else m - 4.0, cy - med - 4.0); _nat.visible = true
+	var gear: float = 40.0 if ph else 46.0
+	_menu_btn.framed = true; _menu_btn.bare = not ph; _menu_btn.ticks_n = 0; _menu_btn.icon_px = 20.0 if ph else 26.0
 	_menu_btn.size = Vector2(gear, gear); _menu_btn.visible = true; _menu_btn.sq = gear
 	_date.compact = ph; _date.visible = true
-	var hy: float = m + med - strip_h * 0.5
 	if ph:
-		_date.size = Vector2(_date.medal(), _date.medal()); _date.position = Vector2(vp.x - m - _date.medal(), m + med - 23.0)
-		_menu_btn.position = Vector2(vp.x - m - 54.0 - gear, m + med - 20.0)
+		_date.size = Vector2(_date.medal(), _date.medal()); _date.position = Vector2(vp.x - m - _date.medal(), cy - 23.0)
+		_menu_btn.position = Vector2(vp.x - m - 54.0 - gear, cy - 20.0)
 	else:
-		_date.size = Vector2(_date.desired_w(), strip_h); _date.position = Vector2(vp.x - m - 18.0 - _date.size.x, hy)
-		_menu_btn.position = Vector2(_date.position.x - 14.0 - gear, m + med - gear * 0.5)
-		_hero_r.position = Vector2(_menu_btn.position.x - 12.0, hy); _hero_r.size = Vector2(vp.x - m - _hero_r.position.x, strip_h)
-		_hero_r.set_look(Color.TRANSPARENT, 0.0, PackedFloat32Array([gear + 18.0]))
-	_hero.visible = not ph; _hero_r.visible = not ph
-	var gap_c: float = 8.0 if ph else 10.0
+		_menu_btn.position = Vector2(vp.x - m - gear + 8.0, cy - gear * 0.5)
+		_date.size = Vector2(_date.desired_w(), strip_h); _date.position = Vector2(_menu_btn.position.x - 14.0 - _date.size.x, cy - strip_h * 0.5)
+	_hero.visible = not ph; _hero_r.visible = not ph; _hero_r.bottom = true
+	_shade.left = not ph; _shade.position = Vector2(0, band); _shade.size = Vector2(vp.x, minf(176.0 * TBKit.text_scale, vp.y * 0.3)) if ph else Vector2(400.0 * maxf(1.0, TBKit.text_scale * 0.85), vp.y - foot - band); _shade.queue_redraw()
+	_hero.position = Vector2.ZERO; _hero.size = Vector2(vp.x, band); _hero_r.position = Vector2(0, vp.y - foot); _hero_r.size = Vector2(vp.x, foot)
+	_apply_year()
+	var gap_c: float = 8.0 if ph else 26.0
 	var x0: float = axis + med + 14.0
-	if not ph: x0 = _nat.position.x + _nat.size.x + 26.0                     # the figures start where the name ends
-	var x1: float = _menu_btn.position.x - (12.0 if ph else 30.0)
-	var chips_bottom: float = _flow_chips(x0, x1, (m + med - (_chips["gold"] as P.Chip).desired_h() * 0.5), gap_c, ph)
-	if not ph:
-		_hero.position = Vector2(axis - 6.0, hy); _hero.size = Vector2(_chips_right + 8.0 - _hero.position.x, strip_h)
-		var sp := PackedFloat32Array()
-		for k in _shown_chips: sp.append((k as Control).position.x - _hero.position.x - gap_c * 0.5 - 1.0)
-		_hero.set_look(_nat_color(), x0 - _hero.position.x + 40.0, sp)
-	_ribbon_h = maxf(m + 2.0 * med + 4.0, chips_bottom)
+	if not ph: x0 = _nat.position.x + _nat.size.x + 44.0                     # the figures start where the name ends
+	var x1: float = _date.position.x - 40.0 if not ph else _menu_btn.position.x - 12.0
+	var chips_bottom: float = _flow_chips(x0, x1, (cy - (_chips["gold"] as P.Chip).desired_h() * 0.5), gap_c, ph)
+	_ribbon_h = maxf(m + 2.0 * med + 4.0, chips_bottom) if ph else band
 	# ---- rail (the six screens on a shallow arc, ruler beside it)
 	var D: float = L["railD"]; var st: float = L["railStep"]
 	var bx: float = axis - D * 0.5
-	var top_b: float = m + med * 2.0 + (8.0 if ph else 78.0)
-	var bot_b: float = vp.y - m - (10.0 if ph else (float(L["mmR"]) * 2.0 + 66.0))
+	var top_b: float = m + med * 2.0 + 8.0 if ph else band + 30.0
+	var bot_b: float = vp.y - m - 10.0 if ph else vp.y - foot - float(L["mmR"]) * 2.0 - 44.0
 	# the rail ends above the minimap (desktop profile): on a short stage (a phone held sideways, drawn large) the spacing squeezes first, then the last screens fold into "More"
 	var avail: float = (bot_b - top_b) if not ph else (vp.y - 6.0 - top_b)
 	var cnt: int = PRIMARY
@@ -381,7 +381,7 @@ func _layout_demo(vp: Vector2) -> void:
 	# ---- bottom left: the round mini-globe and its zoom buttons (desktop), zoom beside End Turn (phone)
 	# the minimap: a desktop shows it bottom left under the rail with its caption; a phone held sideways shows a smaller one just right of the (straight) rail, no caption
 	var r_mm: float = MM_R_PHONE if ph else float(L["mmR"])
-	var cy_mm: float = vp.y - m - r_mm - (8.0 if ph else 26.0)
+	var cy_mm: float = vp.y - m - r_mm - 8.0 if ph else vp.y - foot - r_mm - 18.0
 	var show_mm: bool = vp.y >= (340.0 if ph else 520.0)
 	_minimap_ok = show_mm
 	_mm_globe = true
@@ -390,7 +390,7 @@ func _layout_demo(vp: Vector2) -> void:
 	var mm_top: float = vp.y - m
 	if show_mm:
 		var mw: float = 2.0 * r_mm + 20.0
-		_minimap.size = Vector2(mw, 2.0 * r_mm + 20.0 + (0.0 if ph else 14.0))
+		_minimap.size = Vector2(mw, 2.0 * r_mm + 20.0)
 		_minimap.position = Vector2((axis - float(L["railD"]) * 0.5 + float(L["railD"]) + 2.0) if ph else (axis - mw * 0.5), cy_mm - r_mm - 10.0)
 		mm_top = cy_mm - r_mm
 	for z in [_zin, _zout]:
@@ -403,11 +403,11 @@ func _layout_demo(vp: Vector2) -> void:
 	_zout.position = _zin.position + Vector2(0, 42.0)
 	_mm_btn.visible = false
 	# ---- lens tuner (bottom centre)
-	var th_: float = 40.0 if ph else 58.0
+	var th_: float = 40.0 if ph else foot
 	_set_tuner_items(ph)
-	var tw_: float = L["tunW"] if ph else clampf(float(_mode.items.size()) * 100.0 + 28.0, 380.0, maxf(380.0, vp.x - 600.0))
+	var tw_: float = L["tunW"] if ph else clampf(float(_mode.items.size()) * 104.0 + 28.0, 380.0, maxf(380.0, vp.x - 330.0))
 	_mode.compact = ph
-	_mode.size = Vector2(tw_, th_); _mode.position = Vector2(roundf((vp.x - tw_) * 0.5), vp.y - m - th_); _mode.visible = true
+	_mode.size = Vector2(tw_, th_); _mode.position = Vector2(roundf((vp.x - tw_) * 0.5), vp.y - m - th_) if ph else Vector2(roundf(minf((vp.x - tw_) * 0.5, vp.x - 190.0 - tw_)), vp.y - foot); _mode.visible = true
 	_lens_btn.framed = true; _lens_btn.ticks_n = 0; _lens_btn.size = Vector2(34.0, 34.0); _lens_btn.icon_px = 34.0 * 0.46
 	_lens_btn.position = Vector2(_mode.position.x + tw_ + 12.0, _mode.position.y + (th_ - 34.0) * 0.5); _lens_btn.visible = ph
 	_lens_btn.glyph = "dots"
@@ -429,7 +429,7 @@ func _layout_demo(vp: Vector2) -> void:
 		_ticker.row_w = aw
 		_ticker.position = Vector2(tx, m)
 	else:
-		_ticker.position = Vector2(vp.x - m - aw, m + 2.0 * med + 22.0)
+		_ticker.position = Vector2(vp.x - m - aw, band + 18.0)
 	_ticker._layout()
 	# ---- inspector + drawer areas
 	var tk_bottom: float = _ticker.position.y
@@ -452,6 +452,12 @@ func _show_advice() -> void:
 	_advice.show_note()
 func _hide_advice() -> void:
 	if _advice != null: _advice.hide_note()
+
+## how much of the year is gone, as the brass part of the limb under the date
+func _apply_year() -> void:
+	if _hero == null or _date == null or _date.compact: return
+	var x0: float = _date.position.x; var x1: float = _menu_btn.position.x + _menu_btn.size.x
+	_hero.set_mark(x0, x0 + (x1 - x0) * clampf(_date.phase, 0.0, 1.0))
 
 ## place the End Turn dial: unchanged drawing, centred on the demo's dial centre
 func _seal_geom(vp: Vector2, m: float, rc: float, ph: bool) -> void:
@@ -483,6 +489,7 @@ func _layout_portrait(vp: Vector2) -> void:
 	for b in all: (b as Control).visible = false
 	var bh: float = 56.0
 	_hero.visible = false; _hero_r.visible = false
+	_shade.left = false; _shade.position = Vector2.ZERO; _shade.size = Vector2(vp.x, minf(176.0 * TBKit.text_scale, vp.y * 0.3)); _shade.queue_redraw()
 	_bottom.position = Vector2(0, vp.y - bh); _bottom.size = Vector2(vp.x, bh)
 	var cell: float = vp.x / 5.0
 	for i in 4:
@@ -598,6 +605,7 @@ func _layout_bar() -> void:
 		layout_for(_vp)
 		return
 	_apply_dates()
+	_apply_year()
 	for c4 in [_nat, _date, _war, _inf]: (c4 as Control).queue_redraw()
 	_sync_seal()
 
@@ -639,6 +647,8 @@ func keepouts() -> Array:
 	if _mode.visible: out.append(_mode.get_global_rect().grow(4.0))
 	if _legend.visible: out.append(_legend.get_global_rect().grow(4.0))
 	if _strip.visible: out.append(_strip.get_global_rect().grow(4.0))
+	for band in [_hero, _hero_r]:
+		if (band as Control).visible: out.append((band as Control).get_global_rect())
 	return out
 
 ## vertical space the top row occupies

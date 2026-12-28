@@ -216,7 +216,7 @@ static func lens_glyph(lens: String) -> String:
 	match lens:
 		"political": return "flag"
 		"diplomatic": return "dove"
-		"routes": return "link"
+		"routes": return "routes"
 		"economic": return "coins"
 		"military": return "swords"
 		"wars": return "skull"
@@ -517,42 +517,25 @@ static func card_box(radius: float = 16.0, fill_a: float = 0.97) -> StyleBox:
 	return sbox(al(tk("bar_0"), fill_a), tk("rule"), radius, 1)
 
 # ---------------------------------------------------------------- the hero line
-## the lacquer strip the top row lies on. Its left end is dyed in the nation's own colour (a sash behind the flag and the name) and fades into the lacquer where the figures begin; fine
-## engraved lines part the figures. `side` 1 = the strip at the right with the calendar.
+## a margin of the sheet: the world lies between two of them, as a chart lies between its margins. A plain band across the whole window whose inner edge is the graduated limb
+## (TBBz.limb); `bottom` = the lower one (its limb is its upper edge). `mark` = where the brass pointer stands on the limb, in the band's units (the year on the top one).
 class HeroPlate extends Control:
-	var tint := Color.TRANSPARENT
-	var tint_w := 0.0
-	var seps: PackedFloat32Array = PackedFloat32Array()
+	var bottom := false
+	var mark := Vector2.ZERO
 	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func set_look(t: Color, tw_: float, sp: PackedFloat32Array) -> void:
-		if t == tint and tw_ == tint_w and sp == seps: return
-		tint = t; tint_w = tw_; seps = sp; queue_redraw()
+	func set_mark(a: float, b: float) -> void:
+		var v := Vector2(roundf(a), roundf(b))
+		if v != mark: mark = v; queue_redraw()
 	func _draw() -> void:
-		var ci := get_canvas_item()
-		var w: float = roundf(size.x); var h: float = roundf(size.y); var k: float = minf(11.0, h * 0.22)
+		var ci := get_canvas_item(); var w: float = size.x; var h: float = size.y
 		if w < 20.0 or h < 12.0: return
-		if TBTokens.is_hc():
-			TBBz.bar_plate(ci, Rect2(Vector2.ZERO, Vector2(w, h)), k)
-			return
-		TBBz.draw_shadow(ci, w, h, 7.0, 0.85)
-		var body := TBBz.scoop(0, 0, w, h, k)
-		TBBz.poly_g(ci, body, TBBz.vgrad(body, 0.0, h, TBTokens.with_a(TBTokens.BZ_PLATE_TOP, 0.97), TBTokens.with_a(TBTokens.BZ_PLATE_BOT, 0.95)))
-		if tint.a > 0.0 and tint_w > 10.0:
-			var t: Color = tint
-			t = t.lerp(t.darkened(0.5), clampf((t.get_luminance() - 0.10) * 1.3, 0.15, 0.62))          # a pale colour is dyed darker, so that ivory letters stand on it
-			var full: float = tint_w * 0.62
-			for part in [[0.0, full, 0.95, 0.95], [full, tint_w, 0.95, 0.0]]:
-				var q := PackedVector2Array([Vector2(float(part[0]), 0), Vector2(float(part[1]), 0), Vector2(float(part[1]), h), Vector2(float(part[0]), h)])
-				for pg in Geometry2D.intersect_polygons(TBBz.scoop(0, 0, w, h, k, 1.0), q):
-					var cols := PackedColorArray()
-					for v in pg: cols.append(TBTokens.with_a(t.lerp(t.darkened(0.38), v.y / h), lerpf(float(part[2]), float(part[3]), clampf((v.x - float(part[0])) / maxf(1.0, float(part[1]) - float(part[0])), 0.0, 1.0))))
-					TBBz.poly_g(ci, pg, cols)
-		var hi := PackedVector2Array([Vector2(k, 1), Vector2(w - k, 1), Vector2(w - k, h * 0.5), Vector2(k, h * 0.5)])
-		TBBz.poly_g(ci, hi, TBBz.vgrad(hi, 0.0, h * 0.5, TBTokens.BZ_GLOSS, TBTokens.with_a(TBTokens.BZ_GLOSS, 0.0)))
-		for x in seps:
-			draw_rect(Rect2(roundf(x), h * 0.2, 1.0, h * 0.6), TBTokens.BZ_BEVEL); draw_rect(Rect2(roundf(x) + 1.0, h * 0.2, 1.0, h * 0.6), TBTokens.BZ_PLATE_LINE)
-		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, k, 0.6), TBTokens.with_a(TBTokens.BZ_BRASS, 0.75), 1.2)
-		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, k, 4.0), TBTokens.with_a(TBTokens.BZ_BRASS, 0.16), 1.0)
+		var y: float = 0.0 if bottom else h - 1.0
+		draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_GROUND, 0.95) if not TBTokens.is_hc() else TBTokens.c("bar_0"))
+		if not TBTokens.is_hc():                                              # the sheet throws a little shade on the world
+			var sh: float = 14.0; var a: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.45); var z: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.0)
+			if bottom: draw_polygon(PackedVector2Array([Vector2(0, -sh), Vector2(w, -sh), Vector2(w, 0), Vector2(0, 0)]), PackedColorArray([z, z, a, a]))
+			else: draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h + sh), Vector2(0, h + sh)]), PackedColorArray([a, a, z, z]))
+		TBBz.limb(ci, 0.0, w, y, 1.0 if bottom else -1.0, mark.x, mark.y)
 
 # ---------------------------------------------------------------- resource gauge
 ## one figure of the hero line: an enamel medallion with the thing's emblem, ringed by a gauge arc; beside it the number, and under the number its name and how it changes.
@@ -587,14 +570,14 @@ class Chip extends Hit:
 		_shown = NAN; _floats.clear()
 	func _small() -> bool: return compact or tight
 	func gr() -> float: return 12.0 if _small() else 21.0              # radius of the medallion
-	func gbox() -> float: return 2.0 * (gr() + (5.0 if _small() else 6.0))
+	func gbox() -> float: return 2.0 * (gr() + 5.0) if _small() else 2.0 * gr()
 	func medal() -> float: return gbox()
 	func fval() -> int: return TBHudParts.fu(15.0 if _small() else 23.0)
 	func fcap() -> int: return TBHudParts.fu(14.0)
 	func val_font() -> Font: return TBHudParts.fal(800)
 	func cap_text() -> String: return caption
 	func has_sub() -> bool: return (sub_text != "" or (delta_on and has_delta)) and not _small()
-	func _tx() -> float: return gbox() + (4.0 if _small() else 16.0)
+	func _tx() -> float: return gbox() + (4.0 if _small() else 8.0)
 	func dtext() -> String:
 		if sub_text != "": return sub_text
 		return ("+%s" % K.fmt(float(delta))) if delta >= 0 else ("−%s" % K.fmt(float(-delta)))
@@ -637,29 +620,28 @@ class Chip extends Hit:
 		if _shown == _target and state < 1 and _floats.is_empty() and _pulse > 0.5: set_process(false)
 	func _draw() -> void:
 		var sm: bool = _small()
-		var c := Vector2(gbox() * 0.5 + (0.0 if sm else 6.0), size.y * 0.5)
-		var tone: Color = glyph_col if glyph_col.a > 0.0 else TBBezel.BRASS
-		var edge: Color = tone
+		var c := Vector2(gbox() * 0.5, size.y * 0.5)
+		var edge: Color = TBTokens.P_DIM
 		if state == 2: edge = TBTokens.BZ_BAD
 		elif state == 1: edge = TBHudParts.tk("warn_bar")
 		var ht: float = heat()
 		var k: float = 1.0 + 0.05 * ht
 		if _pulse < 0.5 and not TBHudParts.reduced_motion(): k += 0.16 * sin(PI * clampf(_pulse / 0.5, 0.0, 1.0))
 		if ht > 0.0 and not sm and not TBTokens.is_hc():                              # the cell lights up under the pointer
-			var cell := TBBz.scoop(0, 4, size.x - 2.0, size.y - 4.0, 7.0)
-			TBBz.poly_g(get_canvas_item(), cell, TBBz.vgrad(cell, 0.0, size.y, TBTokens.with_a(tone, 0.20 * ht), TBTokens.with_a(tone, 0.05 * ht)))
+			draw_rect(Rect2(0, 6, size.x - 2.0, size.y - 12.0), TBTokens.with_a(TBTokens.P_BONE, 0.06 * ht))
 		if k != 1.0: draw_set_transform(c, 0.0, Vector2(k, k)); c = Vector2.ZERO
 		var d: float = gr() * 2.0
-		TBBz.icon_medal(self, glyph, c, d, ht)
-		if frac >= 0.0:
+		TBBz.icon_medal(self, glyph, c, d * (1.0 if sm else 1.12), ht, false, true)
+		if frac >= 0.0 and sm:
 			var ar: float = gr() + (3.6 if sm else 4.6); var aw_: float = 2.0 if sm else 3.0
 			TBBezel.arc_deg(self, c, ar, -150.0, 150.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.75), aw_ + 1.2)
 			TBBezel.arc_deg(self, c, ar, -150.0, -150.0 + 300.0 * maxf(0.004, clampf(frac, 0.0, 1.0)), edge, aw_, true)
 		if state >= 1:
 			var pulse: float = 0.5 + 0.5 * sin(_t * 3.14) if not TBHudParts.reduced_motion() else 1.0
-			draw_arc(c, gr() + (6.6 if sm else 8.0), 0.0, TAU, 48, TBHudParts.al(edge, 0.30 + 0.45 * pulse), 1.6, true)
+			if sm: draw_arc(c, gr() + 6.6, 0.0, TAU, 48, TBHudParts.al(edge, 0.30 + 0.45 * pulse), 1.6, true)
+			else: draw_rect(Rect2(c.x - gr(), c.y + gr() + 1.0, gr() * 2.0, 2.0), TBHudParts.al(edge, 0.45 + 0.55 * pulse))
 		if k != 1.0: draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var x: float = _tx() + (0.0 if sm else 2.0)
+		var x: float = _tx()
 		var fb: Font = val_font(); var z: int = fval()
 		var vc: Color = val_col if val_col.a > 0.0 else TBHudParts.tk("cream")
 		if state == 2: vc = TBTokens.BZ_NOTICE_BAD if not TBTokens.is_hc() else vc
@@ -702,11 +684,11 @@ class NationChip extends Hit:
 	var rank_text: String = ""
 	var compact: bool = false           # phone landscape: medallion 25, no name
 	var max_name_w: float = 100000.0    # a name wider than this breaks into two lines (the bar sets it from the window width)
-	func med() -> float: return 25.0 if compact else 46.0
+	func med() -> float: return 25.0 if compact else 30.0
 	func medal() -> float: return 2.0 * med()
 	func name_font() -> Font: return K.titling(800)
-	func fname() -> int: return TBHudParts.fu(27.0)
-	func fsub() -> int: return TBHudParts.fu(17.0)
+	func fname() -> int: return TBHudParts.fu(24.0)
+	func fsub() -> int: return TBHudParts.fu(15.0)
 	func name_text() -> String: return nation
 	## the name on one line, or on two when it is wider than max_name_w and has a space to break at (the split that makes the wider line shortest)
 	func name_lines() -> PackedStringArray:
@@ -729,14 +711,14 @@ class NationChip extends Hit:
 		if not show_name: return ceilf(w)
 		var tn: float = name_w()
 		var ts: float = TBHudParts.tw(TBHudParts.fal(400, true), subtitle, fsub()) if subtitle != "" else 0.0
-		w = 2.0 * med() + 22.0 + maxf(tn, ts) + 6.0
+		w = 2.0 * med() + 20.0 + maxf(tn, ts) + 6.0
 		if seat >= 0: w += 34.0
 		return ceilf(w)
 	func _draw() -> void:
 		var m: float = med()
 		var c := Vector2(m + 4.0, m + 4.0)
 		var ht: float = heat()
-		var pr: float = m - (4.0 if compact else 7.0)
+		var pr: float = m - 4.0
 		if TBTokens.is_hc(): TBBz.medallion(get_canvas_item(), c, 2.0 * pr, TBTokens.enamel("ink"))
 		else: TBBz.collar(get_canvas_item(), c, pr, 3.0 if compact else 5.0, ht)
 		if flag != null:                                                    # the flag fills its circle (an era flag is pre-cropped on its main element: tools/flags/focus.json)
@@ -751,7 +733,7 @@ class NationChip extends Hit:
 			draw_colored_polygon(pts, Color.WHITE, uvs, flag)
 			if not TBTokens.is_hc(): TBBz.glass(get_canvas_item(), c, pr, 0.30 + 0.16 * ht)
 		if show_name:
-			var x: float = 2.0 * m + 22.0
+			var x: float = 2.0 * m + 20.0
 			var fb: Font = name_font()
 			var fn: int = fname()
 			var lines: PackedStringArray = name_lines()
@@ -763,7 +745,7 @@ class NationChip extends Hit:
 			if subtitle != "":
 				var f2: Font = TBHudParts.fal(400, true)
 				var z2: int = fsub()
-				TBHudParts.txtl(self, f2, x, top + lh * float(lines.size()) + roundf(sh * 0.8), subtitle, z2, TBTokens.with_a(TBTokens.c("cream"), 0.86))
+				TBHudParts.txtl(self, f2, x, top + lh * float(lines.size()) + roundf(sh * 0.8), subtitle, z2, TBTokens.c("smoke"))
 		if seat >= 0:
 			var sx: float = size.x - 22.0
 			TBHudParts.seat_shape(self, Vector2(sx, c.y - 6.0), 10.0, seat, TBHudParts.tk("brass_lt"))
@@ -793,20 +775,17 @@ class DateText extends Control:
 			var fb: Font = TBHudParts.fal(800); var z: int = TBHudParts.fu(16.0)
 			if TBTokens.is_hc(): TBBz.bar_disc(get_canvas_item(), Vector2(cx, size.y * 0.5), 34.0)
 			else: TBBz.medallion(get_canvas_item(), Vector2(cx, size.y * 0.5), 34.0, TBTokens.enamel("ink"))
-			TBBezel.arc_deg(self, Vector2(cx, size.y * 0.5), 20.5, 0.0, minf(359.9, 360.0 * clampf(phase, 0.0, 1.0)), TBBezel.BRASS, 2.0)
+			TBBezel.arc_deg(self, Vector2(cx, size.y * 0.5), 19.5, 0.0, minf(359.9, 360.0 * clampf(phase, 0.0, 1.0)), TBBezel.BRASS, 2.0)
 			TBHudParts.txtl(self, fb, cx, TBHudParts.base(fb, z, size.y * 0.5), str(turn_no) if turn_no > 0 else "", z, TBTokens.c("cream"), 0.0, 1)
 			return
 		var z1: int = TBHudParts.fu(24.0); var z2: int = TBHudParts.fu(14.0)
 		var h1: float = roundf(float(z1) * 0.98); var h2: float = roundf(float(z2) * 1.2)
-		var y: float = roundf((size.y - h1 - h2 - 5.0) * 0.5)
+		var y: float = roundf((size.y - h1 - h2) * 0.5)
 		TBHudParts.txtl(self, _fy(), cx, y + roundf(h1 * 0.84), year, z1, TBTokens.c("cream"), 0.0, 1)
 		TBHudParts.txtl(self, TBHudParts.fcz(false), cx, y + h1 + roundf(h2 * 0.8), turn_cap, z2, TBTokens.c("smoke"), 0.0, 1)
-		var bw: float = minf(size.x, 64.0); var by: float = y + h1 + h2 + 3.0
-		draw_rect(Rect2(cx - bw * 0.5, by, bw, 2.0), TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("rule_dark"))
-		draw_rect(Rect2(cx - bw * 0.5, by, bw * clampf(phase, 0.0, 1.0), 2.0), TBTokens.c("brass_lt"))
 
 # ---------------------------------------------------------------- lens tuner
-## the bar of map lenses: a strip of lacquer with one cell per lens (emblem over name); the lit cell slides to the lens that is on, and a cell warms under the pointer
+## the map lenses: their names along the graduated limb of the lower margin, and one brass pointer that slides to the lens that is on
 class ModeSwitch extends Hit:
 	signal picked(id: String)
 	var items: Array = []               # [[id, label]]
@@ -817,13 +796,13 @@ class ModeSwitch extends Hit:
 	func _init() -> void:
 		super._init(); set_meta("no_tip", true); press_to = 1.0                 # its cells are lettered: a tooltip would only say the same
 		mouse_exited.connect(func(): _over = -1; queue_redraw())
-	var _px: float = -1.0                # the pointer's x offset, eased toward the active lens (the demo: .4 s cubic-bezier(.3,1.4,.5,1))
+	var _px: float = -1.0                # where the pointer is, in cells (2.5: between the third and the fourth), eased toward the active lens (.4 s cubic-bezier(.3,1.4,.5,1))
 	var _from: float = 0.0
 	var _to: float = 0.0
 	var _t: float = 1.0
 	func plate_w() -> float: return size.x if size.x > 40.0 else (380.0 if compact else 560.0)       # the plate takes the width the HUD gives it (ten lenses on a desktop)
 	func plate_h() -> float: return size.y if size.y > 20.0 else (40.0 if compact else 58.0)
-	func fz() -> int: return TBHudParts.fu(11.0 if compact else 14.5)
+	func fz() -> int: return TBHudParts.fu(11.0 if compact else 15.5)
 	func _font(on: bool) -> Font: return TBHudParts.fcz(on)
 	func _lab(i: int) -> String: return String(items[i][1])
 	func desired_w() -> float: return plate_w()
@@ -832,8 +811,7 @@ class ModeSwitch extends Hit:
 		for i in items.size():
 			if String(items[i][0]) == id: idx = i
 		current = id
-		var w: float = plate_w()
-		var tgt: float = (w - 28.0) * idx / maxf(1.0, float(items.size())) if idx >= 0 else _to
+		var tgt: float = float(idx) if idx >= 0 else _to
 		if _px < 0.0 or TBHudParts.reduced_motion(): _px = tgt; _to = tgt; _from = tgt; _t = 1.0
 		elif tgt != _to:
 			_from = _px; _to = tgt; _t = 0.0; set_process(true)
@@ -866,44 +844,46 @@ class ModeSwitch extends Hit:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			var i: int = _cell_at((e as InputEventMouseButton).position)
 			if i >= 0: picked.emit(String(items[i][0])); accept_event()
+	var _zz := 0                         # the size the names are set in
+	## one cell per name, as wide as the name needs, the air between them equal; all in one size, the largest that fits the bar
+	func _measure(w: float, h: float) -> void:
+		var f0: Font = _font(true); var n: int = items.size(); var room: float = w - 28.0; var air: float = 6.0 if compact else 18.0
+		_zz = fz(); _rects.clear()
+		var ws: Array = []; var sum := 0.0
+		while true:
+			ws.clear(); sum = 0.0
+			for i in n: ws.append(TBHudParts.tw(f0, _lab(i), _zz)); sum += float(ws[i])
+			if sum + air * float(n) <= room or _zz <= 8: break
+			_zz -= 1
+		var pad: float = (room - sum) / maxf(1.0, float(n)); var x := 14.0
+		for i in n:
+			_rects.append(Rect2(x, 0.0, float(ws[i]) + pad, h)); x += float(ws[i]) + pad
 	func _draw() -> void:
 		var w: float = plate_w(); var h: float = plate_h(); var ci := get_canvas_item(); var hc: bool = TBTokens.is_hc()
-		var n: int = items.size(); var cw: float = (w - 28.0) / maxf(1.0, float(n))
+		var n: int = items.size()
 		if hc: TBBz.bar_plate(ci, Rect2(0, 0, w, h), 8.0)
-		else:
-			TBBz.draw_shadow(ci, w, h, 5.0, 0.8)
-			var body := TBBz.scoop(0, 0, w, h, 9.0)
-			TBBz.poly_g(ci, body, TBBz.vgrad(body, 0.0, h, TBTokens.with_a(TBTokens.BZ_PLATE_TOP, 0.96), TBTokens.with_a(TBTokens.BZ_PLATE_BOT, 0.96)))
-		_rects.clear()
-		for i in n: _rects.append(Rect2(14.0 + cw * i, 0.0, cw, h))
-		if current != "" and _px >= 0.0 and n > 0:                                      # the lit cell
-			var lx: float = 14.0 + _px + 2.0; var lw_: float = cw - 4.0
-			if hc: draw_rect(Rect2(lx, h - 6.0, lw_, 3.0), TBTokens.c("brass_lt"))
+		elif compact:
+			draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_GROUND, 0.95)); TBBz.limb(ci, 0.0, w, 0.0, 1.0)
+		_measure(w, h)
+		if current != "" and _px >= 0.0 and n > 0:                                      # the pointer: a brass index that slides along the scale and hangs over the lens that is on
+			var a: Rect2 = _rects[clampi(int(floorf(_px)), 0, n - 1)]; var b: Rect2 = _rects[clampi(int(floorf(_px)) + 1, 0, n - 1)]; var fr: float = _px - floorf(_px)
+			var px0: float = lerpf(a.position.x, b.position.x, fr); var cw: float = lerpf(a.size.x, b.size.x, fr); var cx0: float = px0 + cw * 0.5
+			if hc: draw_rect(Rect2(px0 + 2.0, h - 6.0, cw - 4.0, 3.0), TBTokens.c("brass_lt"))
 			else:
-				var cell := TBBz.scoop(lx, 4.0, lx + lw_, h - 4.0, 6.0)
-				TBBz.poly_g(ci, cell, TBBz.vgrad(cell, 4.0, h - 8.0, TBTokens.BZ_BTN_HA, TBTokens.BZ_BTN_HB))
-				TBBz.outline(ci, cell, TBTokens.with_a(TBTokens.BZ_HI, 0.8), 1.1)
-				draw_rect(Rect2(lx + lw_ * 0.5 - 12.0, h - 6.5, 24.0, 2.5), TBTokens.c("brass_lt"))
-		var f0: Font = _font(true)
-		var zz: int = fz()                                                            # one size for all the names: the widest has to fit its cell
-		for i0 in n:
-			var lw: float = TBHudParts.tw(f0, _lab(i0), zz)
-			if lw > cw - 8.0: zz = maxi(8, int(floorf(float(zz) * (cw - 8.0) / lw)))
-		var isz: float = 16.0 if compact else 22.0
+				var hw: float = 5.0 if compact else 7.0
+				TBBz.poly(ci, PackedVector2Array([Vector2(cx0 - hw, -1.0), Vector2(cx0 + hw, -1.0), Vector2(cx0, hw + 1.0)]), TBTokens.c("brass"))
+				draw_rect(Rect2(px0 + 8.0, -1.0, cw - 16.0, 2.0), TBTokens.c("brass"))
+		var zz: int = _zz
 		for i in n:
-			var cx: float = 14.0 + cw * (i + 0.5)
+			var cx: float = (_rects[i] as Rect2).get_center().x
 			var on: bool = String(items[i][0]) == current
 			var ht: float = TBLife.follow(self, "c%d" % i, i == _over and not on)
 			var lit: float = TBLife.follow(self, "o%d" % i, on, 0.18, 0.2)
-			if ht > 0.0 and not hc:
-				var hv := TBBz.scoop(14.0 + cw * i + 2.0, 4.0, 14.0 + cw * (i + 1) - 2.0, h - 4.0, 6.0)
-				TBBz.poly(ci, hv, TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.42 * ht))
 			var gc: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), maxf(ht, lit))
-			var iy: float = (h * 0.34 if not compact else 13.0) - 2.0 * ht
-			if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), isz * (1.0 + 0.10 * maxf(ht, lit)), TBTokens.c("brass_lt") if lit > 0.5 and not hc else gc, true):
-				TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), isz, gc)
-			TBHudParts.txtl(self, _font(on), cx, h - (12.5 if not compact else 7.0), _lab(i), zz, gc, 0.0, 1)
-		if not hc: TBBz.outline(ci, TBBz.scoop(0, 0, w, h, 9.0, 0.6), TBTokens.with_a(TBTokens.BZ_BRASS, 0.75), 1.2)
+			if compact:
+				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc)
+				TBHudParts.txtl(self, _font(on), cx, h - 7.0, _lab(i), zz, gc, 0.0, 1)
+			else: TBHudParts.txtl(self, _font(on), cx, TBHudParts.base(_font(on), zz, h * 0.5 + 3.0), _lab(i), zz, gc, 0.0, 1)       # only the word: eleven pictures in a row were noise
 		if has_focus(): TBHudParts.focus_box(self, Rect2(0, 0, w, h).grow(3.0))
 
 # ---------------------------------------------------------------- dock / lens / menu icon button
@@ -920,7 +900,8 @@ class IconBtn extends Hit:
 	var icon_px: float = 24.0
 	var show_label: bool = true
 	var hint: String = ""               # hotkey text (menus)
-	var framed: bool = false            # stands alone on the map: a bare medallion
+	var framed: bool = false            # stands alone on the map: a small round key
+	var bare: bool = false              # framed, but on a margin: the icon alone
 	var ticks_n: int = 24               # ring ticks of a framed medallion (the zoom buttons have none)
 	var compact: bool = false           # phone landscape: rail icon 20, no label
 	var dia: float = 52.0               # the medallion's diameter in a rail row (railD)
@@ -952,8 +933,8 @@ class IconBtn extends Hit:
 			var ht: float = heat()
 			var ring: Color = TBTokens.with_a(TBTokens.BZ_BRASS, 0.8).lerp(TBTokens.c("brass_lt"), maxf(ht, 1.0 if active else 0.0))
 			if TBTokens.is_hc(): TBBz.bar_disc(get_canvas_item(), c, d - 6.0, maxf(ht, 0.7 if active else 0.0))
-			else: TBBz.round_btn(get_canvas_item(), c, d - 6.0, ring, maxf(ht, 0.7 if active else 0.0))
-			var col: Color = TBHudParts.tk("brass_lt").lerp(Color.WHITE, 0.6 * ht)
+			elif not bare: TBBz.round_btn(get_canvas_item(), c, d - 6.0, ring, maxf(ht, 0.7 if active else 0.0))
+			var col: Color = TBHudParts.tk("cream").lerp(TBTokens.c("brass_lt"), 1.0 if active else ht)
 			var spin: float = 0.0
 			if ic == "settings" and TBFx.on(TBFx.LIGHT): spin = ht * PI / 6.0                 # the gear turns by a tooth
 			if ic == "plus" or ic == "minus":                                              # the zoom buttons: a 12-box + / -
@@ -984,26 +965,20 @@ class IconBtn extends Hit:
 			var x1: float = size.x - 6.0 + 6.0 * g; var y0: float = roundf((size.y - ph_) * 0.5)
 			if TBTokens.is_hc(): TBBz.bar_plate(ci, Rect2(D * 0.5, y0, x1 - D * 0.5, ph_), 6.0)
 			else:
-				var slip := TBBz.scoop(D * 0.4, y0, x1, y0 + ph_, 7.0)
-				var en: Array = TBEmblem.enamel(ic)
-				var a0: Color = TBTokens.with_a(TBTokens.BZ_PLATE_TOP.lerp(en[0], 0.75 * lit + 0.35 * ht2), 0.94)
-				var a1: Color = TBTokens.with_a(TBTokens.BZ_PLATE_BOT.lerp(en[0], 0.45 * lit), lerpf(0.70, 0.94, g))
-				var cols := PackedColorArray()
-				for q in slip: cols.append(a0.lerp(a1, clampf((q.x - D * 0.4) / maxf(1.0, x1 - D * 0.4), 0.0, 1.0)))
-				TBBz.poly(ci, TBBz.scoop(D * 0.4, y0 + 2.0, x1, y0 + ph_ + 2.5, 7.0), TBTokens.with_a(TBTokens.BZ_CAST, 0.3))
-				TBBz.poly_g(ci, slip, cols)
-				TBBz.outline(ci, slip, TBTokens.with_a(TBTokens.BZ_BRASS, 0.30 + 0.6 * g), 1.0)
+				if g > 0.0:                                                          # a light from the left, only under the pointer or on the open screen
+					var b0: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.75 * g); var b1: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.0)
+					draw_polygon(PackedVector2Array([Vector2(0, y0 - 4.0), Vector2(size.x + 24.0, y0 - 4.0), Vector2(size.x + 24.0, y0 + ph_ + 4.0), Vector2(0, y0 + ph_ + 4.0)]), PackedColorArray([b0, b1, b1, b0]))
 			var lc: Color = TBTokens.c("cream").lerp(Color.WHITE, g)
-			if not TBTokens.is_hc() and g < 1.0: lc = TBTokens.with_a(lc, 0.88 + 0.12 * g)
-			TBHudParts.txtl(self, f, D + 10.0 + 3.0 * g, TBHudParts.base(f, z, size.y * 0.5), _lab(), z, lc)
+			TBHudParts.txtl(self, f, D + 4.0 + 3.0 * g, TBHudParts.base(f, z, size.y * 0.5), _lab(), z, lc, 0.0, 0, 2.0, TBTokens.with_a(TBTokens.P_NIGHT, 0.7))
 		var mk: float = 1.0 + 0.09 * ht2 + 0.04 * lit
 		if mk != 1.0: draw_set_transform(c2, 0.0, Vector2(mk, mk))
-		TBBz.icon_medal(self, ic, c2 if mk == 1.0 else Vector2.ZERO, D - 6.0, g)
-		if lit > 0.0 and not TBTokens.is_hc(): TBBezel.arc_deg(self, c2 if mk == 1.0 else Vector2.ZERO, D * 0.5 + 2.0, 0.0, 359.9 * lit, TBTokens.c("brass_lt"), 2.0)
+		TBBz.icon_medal(self, ic, c2 if mk == 1.0 else Vector2.ZERO, D - 6.0, g, false, true)
 		if mk != 1.0: draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if lit > 0.0 and not TBTokens.is_hc():                                                 # the same brass index as on the lens scale: it stands on the arc and points at the open screen
+			TBBz.poly(ci, PackedVector2Array([Vector2(-5.0, c2.y - 7.0 * lit), Vector2(4.0, c2.y), Vector2(-5.0, c2.y + 7.0 * lit)]), TBTokens.c("brass"))
 		if badge > 0:
-			var bc: Vector2 = c2 + Vector2(D * 0.39, -D * 0.39)
-			draw_circle(bc, 8.0, TBTokens.BZ_BAD if badge_crit else TBHudParts.tk("brass_lt"))
+			var bc: Vector2 = c2 + Vector2(D * 0.30, -D * 0.28)
+			draw_circle(bc, 8.0, TBTokens.BZ_BAD if badge_crit else TBTokens.c("cream"))
 			var fbm: Font = K.mono_b()
 			var s4: String = str(mini(badge, 99))
 			draw_string(fbm, Vector2(bc.x - TBHudParts.tw(fbm, s4, 12) * 0.5, TBHudParts.base(fbm, 12, bc.y)), s4, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TBHudParts.tk("table"))
@@ -1017,8 +992,8 @@ class IconBtn extends Hit:
 		var R: float = d * 0.5
 		var c: Vector2 = Vector2(size.x * 0.5, R + 2.0 + oy) if labelled else Vector2(size.x * 0.5, size.y * 0.5 + oy)
 		var lit: float = TBLife.follow(self, "on", active, 0.16, 0.24)
-		TBBz.icon_medal(self, ic, c, 2.0 * R - 5.0, maxf(heat(), lit))
-		if lit > 0.0: TBBezel.arc_deg(self, c, R + 1.0, 0.0, 359.9 * lit, TBHudParts.tk("brass_lt"), 1.8)
+		TBBz.icon_medal(self, ic, c, 2.0 * R - 5.0, maxf(heat(), lit), false, true)
+		if lit > 0.0: draw_rect(Rect2(c.x - R * lit, 0.0, 2.0 * R * lit, 2.0), TBHudParts.tk("brass"))
 		if labelled:
 			var f2: Font = TBHudParts.fcz(active)
 			var z2: int = TBHudParts.fs(13.0)
@@ -1059,8 +1034,8 @@ class Surface extends Control:
 					var l: float = 6.5 if q % 5 == 0 else 3.5
 					if q % 5 == 0: maj.append(Vector2(o - l, q * 8.0)); maj.append(Vector2(o, q * 8.0))
 					else: mnr.append(Vector2(o - l, q * 8.0)); mnr.append(Vector2(o, q * 8.0))
-				for i2 in range(0, mnr.size() - 1, 2): draw_line(mnr[i2], mnr[i2 + 1], TBBezel.BRASS_LO, 1.0, false)
-				for i3 in range(0, maj.size() - 1, 2): draw_line(maj[i3], maj[i3 + 1], TBBezel.BRASS, 1.0, false)
+				for i2 in range(0, mnr.size() - 1, 2): draw_line(mnr[i2], mnr[i2 + 1], TBTokens.with_a(TBTokens.P_DIM, 0.45), 1.0, false)
+				for i3 in range(0, maj.size() - 1, 2): draw_line(maj[i3], maj[i3 + 1], TBTokens.P_DIM, 1.0, false)
 
 	var ruler_r: float = 560.0
 	## how far right a rail point `y` (in a rail `h` tall) sits: a shallow circle bulging toward the map, zero at both ends

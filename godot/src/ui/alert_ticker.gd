@@ -52,15 +52,15 @@ static func tone_of(e: Dictionary) -> String:
 		"answer": return "people" if bool(e["ok"]) else "war"
 		"war", "revolt": return "war"
 		"event": return "state"
-		"offer": return "war" if bool(e.get("ult", false)) or String(e["id"]) == "call" else ("gold" if String(e["id"]) == "trade" else "envoy")
-	return "gold" if String(e["id"]) != "attrition" else "land"
+		"offer": return "war" if bool(e.get("ult", false)) or String(e["id"]) == "call" else "gold"
+	return "ink"
 
 # ---------------------------------------------------------------- rows
 ## what every slip has in common: the plate with its end piece, the emblem or flag, a headline of one or two lines, one line under it
 class Slip extends P.Hit:
 	var text: String = ""
 	var detail: String = ""              # dropped when the headline needs both lines
-	var tone: String = "lore"            # the enamel (TBTokens.ENAMEL)
+	var tone: String = "ink"            # what it is about (TBTokens.ENAMEL): war = harm, gold = yours to answer, ink = news
 	var icon: String = "info"
 	var tex: Texture2D = null            # a flag in the end piece; the emblem becomes a small badge on it
 	var badge: String = ""
@@ -102,7 +102,6 @@ class Slip extends P.Hit:
 				else: TBBz.medallion(ci, b, bd, TBTokens.enamel(badge_tone))
 				if not TBEmblem.draw(self, badge, b, bd * 0.68, ivory, true): TBBzIcons.draw(self, badge, b, bd * 0.6, ivory, 2.0)
 		else:
-			if not hc: TBEmblem.draw(self, icon, c + Vector2(0, 1.4), z, TBTokens.with_a((en[0] as Color).darkened(0.6), 0.8), true)
 			if not TBEmblem.draw(self, icon, c, z, ivory, true): TBBzIcons.draw(self, icon, c, z * 0.8, ivory, 1.8)
 		var f: Font = font(); var fz_: int = fz(); var x: float = r.position.x + text_x(); var w: float = r.end.x - x - right
 		var col: Color = TBTokens.c("cream") if not muted else TBTokens.c("smoke")
@@ -201,7 +200,7 @@ class AlertRow extends Slip:
 		var pr := Rect2(0.0, 0.0, size.x, bh)
 		if done:                                                                           # settled: green enamel and a tick, then it folds away
 			var keep := [tone, icon, tex, detail]
-			tone = "people"; icon = "check"; tex = null; detail = ""
+			tone = "ink"; icon = "check"; tex = null; detail = ""
 			paint(pr, text_right(), true)
 			tone = keep[0]; icon = keep[1]; tex = keep[2]; detail = keep[3]
 		else: paint(pr, text_right())
@@ -209,12 +208,12 @@ class AlertRow extends Slip:
 			var ci := get_canvas_item(); var hc: bool = TBTokens.is_hc()
 			var d: float = btn_d(); var cy: float = bh * 0.5
 			var yes_c := Vector2(size.x - 10.0 - d * 0.5, cy); var no_c := Vector2(yes_c.x - d - 6.0, cy)
-			for b in [[no_c, "ink", "close", 0.40], [yes_c, "people", "check", 0.56]]:
+			for b in [[no_c, "ink", "close", 0.40], [yes_c, "gold", "check", 0.56]]:
 				if hc: TBBz.bar_disc(ci, b[0], d - 4.0)
 				else: TBBz.medallion(ci, b[0], d - 2.0, TBTokens.enamel(b[1]), 0.5 * heat())
-				if not TBEmblem.draw(self, b[2], b[0], d * float(b[3]), TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), true): TBBzIcons.draw(self, b[2], b[0], d * float(b[3]), TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), 2.0)
+				if not TBEmblem.draw(self, b[2], b[0], d * float(b[3]), (TBTokens.P_NIGHT if b[1] == "gold" else TBTokens.P_BONE) if not hc else TBTokens.c("cream"), true): TBBzIcons.draw(self, b[2], b[0], d * float(b[3]), (TBTokens.P_NIGHT if b[1] == "gold" else TBTokens.P_BONE) if not hc else TBTokens.c("cream"), 2.0)
 		elif dismissible and not drawer and not done: paint_close(pr)
-		elif not dismissible and not drawer and not done: TBBzIcons.draw(self, "chev", Vector2(size.x - 18.0 + 2.0 * heat(), bh * 0.5), 12.0, TBTokens.c("brass").lerp(TBTokens.BZ_HI, heat()) if not TBTokens.is_hc() else TBTokens.c("cream"), 1.8)
+		elif not dismissible and not drawer and not done: TBBzIcons.draw(self, "chevrons", Vector2(size.x - 18.0 + 2.0 * heat(), bh * 0.5), 12.0, TBTokens.c("brass").lerp(TBTokens.BZ_HI, heat()) if not TBTokens.is_hc() else TBTokens.c("cream"), 1.8)
 		if flash > 0.0:
 			var line: PackedVector2Array = TBBz.scoop(0, 0, size.x, bh, 8.0, -1.5)
 			line.append(line[0])
@@ -244,7 +243,7 @@ class InfoRow extends Slip:
 	func set_msg(t: String, k: String, d: String = "", ic: String = "") -> void:
 		text = t; kind = k; detail = d
 		icon = ic if ic != "" else ("warning" if k == "warn" else ("annals" if k == "report" else "check"))
-		tone = "war" if k == "warn" else ("lore" if k == "report" else ("people" if icon in ["check", "save"] else String(TBTokens.ENAMEL_OF.get(TBEmblem.id_of(icon), "people"))))
+		tone = "war" if k == "warn" else "ink"
 		set_a11y(t + (". " + d if d != "" else "")); queue_redraw()
 	## height for a max row width (also decides the line count)
 	func measure(w: float) -> float:

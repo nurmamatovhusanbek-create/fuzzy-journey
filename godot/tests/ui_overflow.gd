@@ -1,5 +1,5 @@
 extends SceneTree
-## Overflow audit: opens the main screens and lists labels / buttons that are wider than the room they were given and children that stick
+## Overflow audit: opens every screen and lists labels / buttons that are wider than the room they were given and children that stick
 ## out of their panel. Usage: -- <w> <h> <text_scale> <lang>
 var _bad := []
 func _walk(n: Node, tag: String) -> void:
@@ -27,7 +27,7 @@ func _walk(n: Node, tag: String) -> void:
 		var par := c.get_parent()
 		if par is Control and not (par is ScrollContainer) and not (par is Container) and c.size.x > 4.0:
 			var pr := Rect2(Vector2.ZERO, (par as Control).size)
-			if c.position.x > -5000.0 and (c.position.x < -2.0 or c.position.x + c.size.x > pr.size.x + 2.0) and not (par as Control).clip_contents and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and not c.has_meta("side") and not (c is TBMapView):             # (a window's resize handles are centred on its corner on purpose)
+			if pr.size.x > 0.0 and c.position.x > -5000.0 and (c.position.x < -2.0 or c.position.x + c.size.x > pr.size.x + 2.0) and not (par as Control).clip_contents and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and not c.has_meta("side") and not (c is TBMapView):             # (a window's resize handles are centred on its corner on purpose)
 				_bad.append("%s sticks out of its parent: %s (%.0f..%.0f in %.0f) widest: %s" % [tag, c.get_path(), c.position.x, c.position.x + c.size.x, pr.size.x, _widest(c)])
 	for k in n.get_children(): _walk(k, tag)
 
@@ -82,6 +82,15 @@ func _overlaps(root_n: Node, tag: String) -> void:
 			if ov.get_area() > 0.2 * minf(ri.get_area(), rj.get_area()):
 				_bad.append("%s text overlaps text: '%s' x '%s' (%.0f x %.0f px)" % [tag, (ls[i] as Label).text.left(24), (ls[j] as Label).text.left(24), ov.size.x, ov.size.y])
 
+## every scroll area of the open windows turned to its end: the lower half of a long page is looked at too
+func _scroll_end(n: Node) -> void:
+	for i in 8: await process_frame
+	var st: Array = [n]
+	while not st.is_empty():
+		var c: Node = st.pop_back()
+		if c is ScrollContainer and (c as ScrollContainer).is_visible_in_tree() and (c as ScrollContainer).vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED: (c as ScrollContainer).scroll_vertical = 100000
+		st.append_array(c.get_children())
+
 func _widest(c: Control) -> String:
 	var best: Control = c
 	var guard := 0
@@ -109,6 +118,7 @@ func _init() -> void:
 	for i in 20: await process_frame
 	main.cfg["text_scale"] = sc; main.cfg["lang"] = lang; main.cfg["seal_seen"] = true; main.cfg["tutorial"] = true
 	if OS.get_environment("TB_PERF") != "": main.cfg["perf"] = true                                                          # tests: the performance line on
+	if OS.get_environment("HC") != "": main.cfg["hc"] = OS.get_environment("HC"); main._on_setting_changed("hc")                # HC=dark or HC=light: the high-contrast skins
 	main._on_setting_changed("lang")                                              # main._ready read the language from the saved settings (en): apply the one under test
 	assert(TBI18n.lang == lang)
 	main._begin_pick("napoleonic", "normal")
@@ -154,10 +164,40 @@ func _init() -> void:
 			"labels": ch2.map(func(c): return c.get("label", {})), "fx": ch2.map(func(c): return c.get("effects", [])), "world": String(ev.get("scope", "world")) == "world"}
 		tests["sched_" + kind] = func(): TBModals.event_prompt(main._overlay, pend, func(c): pass, g)
 	tests["dossier"] = func(): main._open_dossier(g.capital_of[fr])
-	tests["title"] = func(): main.show_menu()
+	# the rest of the windows: the realm page and its parts, war and peace, the host, saves, help, honours, the small cards on the map
+	var nocmd := func(_c = null) -> void: pass
+	tests["realm"] = func(): main._open_realm_page()
+	tests["realm_end"] = func(): main._open_realm_page(); _scroll_end.call_deferred(main)
+	tests["budget_end"] = func(): main._open_budget(); _scroll_end.call_deferred(main)
+	tests["decisions_end"] = func(): main._open_decisions(); _scroll_end.call_deferred(main)
+	tests["nations_end"] = func(): main._open_nations(sp); _scroll_end.call_deferred(main)
+	tests["settings_end"] = func(): main._open_menu_hub("settings"); _scroll_end.call_deferred(main)
+	tests["howto"] = func(): main._open_menu_hub("howto")
+	tests["honours"] = func(): main._open_menu_hub("honours")
+	tests["gear"] = func(): main._open_game_menu()
+	tests["outliner"] = func(): main.hud.outliner_pressed.emit()
+	tests["host"] = func(): main.hud.host_pressed.emit()
+	tests["call"] = func(): g.set_rel(fr, au, TBData.REL_WAR); TBCallSheet.open(main._overlay, g, au, nocmd)
+	tests["terms"] = func(): g.set_rel(fr, au, TBData.REL_WAR); main._open_terms(au)
+	tests["war_confirm"] = func(): TBModals.war_confirm(main._overlay, g, sp, func(): pass)
+	tests["access"] = func(): TBModals.access_picker(main._overlay, g, sp, nocmd)
+	tests["battle"] = func(): TBModals.battle_report(main._overlay, {"win": true, "name": "Vienna", "my_loss": 800, "foe_loss": 2100, "claimed": true, "left": 3200, "my0": 4000, "foe0": 2100, "g": g, "me_n": fr, "foe_n": au})
+	tests["confirm"] = func(): TBPanel.confirm(main._overlay, TBI18n.T("confirm_break_t", {"a": g.dname(sp)}), TBI18n.T("confirm_break_b"), TBI18n.T("break_pact"), func(): pass, true, "warning")
+	tests["mp_soon"] = func(): main._multiplayer_entry()
+	tests["tutorial"] = func(): TBModals.tutorial(main._overlay, func(): pass)
+	tests["briefing"] = func(): TBModals.briefing(main._overlay, g, func(): pass)
+	tests["comfort"] = func(): TBMenuHub.comfort(main._overlay, main.cfg, nocmd)
+	tests["pass_device"] = func(): TBModals.pass_device(main._overlay, g, fr, func(): pass)
+	tests["plate"] = func(): main._open_country_plate(sp)
+	tests["amount"] = func(): main._close_country_plate(); main._open_amount("recruit", g.capital_of[fr])
+	tests["foreign"] = func(): main._close_amount(); main._select(g.capital_of[sp])
+	tests["game_over"] = func(): main._select(-1); g.winner = fr; g.victory_kind = "conquest"; TBModals.game_over(main._overlay, g, func(): pass)
+	tests["title"] = func(): g.winner = 0; main.show_menu()
 	tests["era"] = func(): main.show_menu(); main._open_era_picker()                  # the real route: the title first (it decides the era picker's layout)
 	tests["pick"] = func(): main._clear_overlay(); main._begin_pick("napoleonic", "normal"); main._pick_flow.select_nation(fr, false)
+	var only: PackedStringArray = OS.get_environment("ONLY").split(",", false)                    # ONLY=realm,terms: just these screens
 	for k in tests:
+		if not only.is_empty() and not only.has(k): continue
 		main._clear_overlay(); main._select(-1)
 		g.set_rel(fr, au, TBData.REL_PEACE)
 		(tests[k] as Callable).call()

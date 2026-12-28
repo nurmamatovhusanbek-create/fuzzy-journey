@@ -8,7 +8,6 @@ static var T: Callable = TBI18n.T
 static var _live: WeakRef = null                                   # the open screen, told when the state changes
 
 const ROWS := ["crown", "war", "own", "gold", "mind"]
-const TINT := {"crown": "state", "war": "war", "own": "envoy", "gold": "gold", "mind": "lore"}
 const ICON := {
 	"crown1": "annals", "crown2a": "decrees", "crown2b": "council", "crown3a": "supply", "crown3b": "terms", "war1": "recruit", "war2a": "attack", "war2b": "fortress", "war3a": "wars", "war3b": "settle",
 	"gold1": "coin", "gold2a": "trade", "gold2b": "workshop", "gold3a": "market", "gold3b": "develop", "mind1": "library", "mind2a": "star", "mind2b": "research", "mind3a": "crown", "mind3b": "lamp",
@@ -64,7 +63,6 @@ class Node_ extends Button:
 	var st := 0
 	var nm := ""
 	var sub := ""
-	var tint := "ink"
 	var sel := false
 	var stacked := false                     # the medallion above its name (a narrow tree)
 	var part := 0.0                          # of the work, 0..1
@@ -86,18 +84,17 @@ class Node_ extends Button:
 			draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("paper_1")); draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("ink_0") if sel else TBTokens.c("rule"), false, 3.0 if sel else 1.0)
 		else:
 			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.60 if st == St.OPEN or st == St.NOW else (0.42 if st == St.DONE else (0.20 if st == St.FAR else 0.08))) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
-			var edge: Color = TBTokens.with_a(TBTokens.c("brass_lt"), clampf((0.50 if st == St.OPEN else (0.85 if st == St.NOW else 0.40)) + 0.3 * ht + 0.6 * on, 0.0, 1.0)) if live else TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.9 if st == St.FAR else 0.45).lerp(TBTokens.c("brass_lt"), clampf(0.45 * ht + 0.85 * on, 0.0, 1.0))
+			var edge: Color = TBTokens.P_EDGE.lerp(TBTokens.c("brass"), clampf((1.0 if st == St.NOW else 0.0) + 0.3 * ht + on, 0.0, 1.0)) if live else TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.9 if st == St.FAR else 0.45).lerp(TBTokens.c("brass_lt"), clampf(0.45 * ht + 0.85 * on, 0.0, 1.0))
 			TBBz.draw_well(ci, w, h, fill, edge)
 		var c := med_c(); var d: float = med_d() * (1.0 + 0.05 * maxf(ht, on))
-		TBBz.medallion(ci, c, d, TBTokens.enamel(tint if live else "ink"), maxf(0.7 * ht, on))
 		var ic: String = TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star")
 		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.45 if st == St.SHUT else 0.8)
 		var bl: Color = TBTokens.ink_for(TBTokens.c("brass_lt"))
-		if not TBEmblem.draw(self, ic, c, d * 0.5, gc, true): TBBzIcons.draw(self, ic, c, d * 0.46, gc)
+		if (st == St.NOW or st == St.DONE) and not TBTokens.is_hc(): gc = bl                          # brass: where you are and where you have been
+		if not TBEmblem.draw(self, ic, c, d * 0.62, gc, true): TBBzIcons.draw(self, ic, c, d * 0.56, gc)
 		if st == St.DONE:
-			draw_arc(c, d * 0.5 + 3.0, 0.0, TAU, 48, TBTokens.with_a(bl, 0.85), 1.6, true)
 			var k := c + Vector2(d * 0.36, d * 0.36)
-			TBBz.medallion(ci, k, 17.0, TBTokens.enamel("people")); TBBzIcons.draw(self, "check", k, 10.0, TBTokens.ink_for(TBTokens.BZ_IVORY), 2.4)
+			draw_circle(k, 8.0, TBTokens.P_NIGHT if not TBTokens.is_hc() else TBTokens.c("paper_0")); TBBzIcons.draw(self, "check", k, 11.0, bl, 2.4)
 		elif st == St.NOW:
 			draw_arc(c, d * 0.5 + 4.0, 0.0, TAU, 48, TBTokens.with_a(TBTokens.c("brass"), 0.25), 3.0, true)
 			draw_arc(c, d * 0.5 + 4.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(0.02, part), 48, bl, 3.0, true)
@@ -162,11 +159,11 @@ class Tree_ extends Control:
 	func _init(gg: TBGame, me: int) -> void:
 		g = gg; n = me; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for i in TBPath.NODES.size():
-			var b := Node_.new(i); b.tint = TBPathView.TINT[String(TBPath.NODES[i]["b"])] if i != TBPath.LEGACY else "gold"; b.big = i == TBPath.LEGACY
+			var b := Node_.new(i); b.big = i == TBPath.LEGACY
 			b.pressed.connect(func(): chosen.emit(i))
 			nodes.append(b); add_child(b)
 		for r in TBPathView.ROWS:
-			var l := K.caps(String(TBPathView.T.call("path_b_" + r, {"n": g.dname(n)})), 12, TBTokens.c("brass")); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; heads.append(l); add_child(l)
+			var l := K.caps(String(TBPathView.T.call("path_b_" + r, {"n": g.dname(n)})), 12, TBTokens.c("ink_1")); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; heads.append(l); add_child(l)
 		resized.connect(_place)
 		refresh()
 	func _ready() -> void:
@@ -268,17 +265,13 @@ class Tree_ extends Control:
 		draw_circle(c, rad + 1.5, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.6))
 		draw_circle(c, rad, [TBTokens.BZ_WELL_LINE, TBTokens.BZ_SCROLL, TBTokens.c("brass"), TBTokens.c("brass_lt")][kind])
 	## the lamp at the end of a branch: a stone in a brass collar, dark until the branch is finished
-	func _lamp(c: Vector2, lit: bool, tint: String) -> void:
+	func _lamp(c: Vector2, lit: bool) -> void:
 		var q := func(d: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0)])
 		if TBTokens.is_hc():
 			draw_colored_polygon(q.call(8.0), TBTokens.c("ink_0"))
 			if not lit: draw_colored_polygon(q.call(5.5), TBTokens.c("paper_0"))
 			return
-		draw_colored_polygon(q.call(10.5), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.6))
-		draw_colored_polygon(q.call(9.0), TBTokens.c("brass_lt") if lit else TBTokens.BZ_LO)
-		var en: Array = TBTokens.enamel(tint)
-		draw_colored_polygon(q.call(6.5), en[1] if lit else TBTokens.BZ_WELL)
-		if lit: draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6.5), c + Vector2(6.5, 0), c + Vector2(-6.5, 0)]), TBTokens.with_a(en[2], 0.55))
+		draw_colored_polygon(q.call(8.0), TBTokens.c("brass") if lit else TBTokens.P_EDGE); draw_colored_polygon(q.call(6.5), TBTokens.c("brass_lt") if lit else TBTokens.P_NIGHT)
 	func _kind(a: Node_, b: Node_) -> int:
 		if a.st == St.SHUT or b.st == St.SHUT: return Ln.SHUT
 		if a.st == St.DONE and (b.st == St.DONE or b.st == St.NOW): return Ln.LIT
@@ -286,12 +279,8 @@ class Tree_ extends Control:
 	func _draw() -> void:
 		var band := _band()
 		var right: float = size.x if narrow else size.x - LAST_W - BUS
-		for r in 5:                                                       # a branch lies on its own strip of enamel
-			var en: Array = TBTokens.enamel(TBPathView.TINT[TBPathView.ROWS[r]])
-			if TBTokens.is_hc(): draw_rect(Rect2(0, band * float(r), right, band - 6.0), TBTokens.c("rule"), false, 1.0); continue
-			TBBz.shift(get_canvas_item(), Vector2(0.0, band * float(r)))
-			TBBz.draw_well(get_canvas_item(), right, band - 8.0, TBTokens.with_a(en[0] as Color, 0.34), TBTokens.with_a(en[1] as Color, 0.35))
-			TBBz.unshift(get_canvas_item())
+		for r in range(1, 5):                                             # a hairline between the branches
+			draw_rect(Rect2(0, roundf(band * float(r)) - 5.0, right - 14.0, 1.0), TBTokens.P_LINE if not TBTokens.is_hc() else TBTokens.c("rule"))
 		# gather first, then draw from the quietest to the brightest, so where lines share a run the brighter one is the one seen
 		var ls: Array = []; var dots: Array = []; var lamps: Array = []
 		for b in nodes:
@@ -328,13 +317,13 @@ class Tree_ extends Control:
 				ls.append([kd3, elbow(Vector2(ce, b.port_y()), xe, lamp), t2])
 				if t2 >= 1.0: dots.append([Vector2(ce, b.port_y()), 3.0, kd3])
 			ls.append([Ln.LIT if fin else Ln.FAR, elbow(lamp, xb2, goal), t2])
-			if t2 >= 1.0: lamps.append([lamp, fin, TBPathView.TINT[TBPathView.ROWS[r]]])
+			if t2 >= 1.0: lamps.append([lamp, fin])
 		if t2 >= 1.0: dots.append([goal, 3.5, Ln.LIT if lg.st != St.FAR else Ln.FAR])
 		ls.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 		for l in ls: _line(cut(l[1], float(l[2])), int(l[0]))
 		dots.sort_custom(func(a: Array, b: Array) -> bool: return int(a[2]) < int(b[2]))
 		for d in dots: _dot(d[0], float(d[1]), int(d[2]))
-		for l in lamps: _lamp(l[0], bool(l[1]), String(l[2]))
+		for l in lamps: _lamp(l[0], bool(l[1]))
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the page of a step
 static func _rows(box: VBoxContainer, rows: Array) -> void:
@@ -351,10 +340,10 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	var t := K.title(name_of(g, n, i), 22, TBTokens.c("ink_0")); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 60
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14)
 	var live: bool = st != St.FAR and st != St.SHUT
-	var md := Medal_.new(String(ICON.get(String(nd["id"]), "star")), ("gold" if i == TBPath.LEGACY else String(TINT[String(nd["b"])])) if live else "ink")
+	var md := Medal_.new(String(ICON.get(String(nd["id"]), "star")))
 	top.add_child(md); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(t); v.add_child(top)
 	v.add_child(K.para_bz("[i]%s[/i]" % line_of(g, n, i), 16.0, 1.32, TBTokens.ink_for(TBTokens.BZ_DIM)))
-	v.add_child(_air(4)); v.add_child(K.caps(T.call("path_gives"), 12, TBTokens.c("brass")))
+	v.add_child(_air(4)); v.add_child(K.caps(T.call("path_gives"), 12, TBTokens.c("ink_1")))
 	_rows(v, gains(g, n, nd["fx"]))
 	if st == St.DONE:
 		var y := year_done(g, n, i)
@@ -371,7 +360,7 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 		v.add_child(K.para_bz(T.call("err_path_shut"), 15.0, 1.3, TBTokens.ink_for(TBTokens.BZ_DIM)))
 		return v
 	var c := TBPath.can_start(g, n, i)
-	v.add_child(_air(4)); v.add_child(K.caps(T.call("path_asks"), 12, TBTokens.c("brass")))
+	v.add_child(_air(4)); v.add_child(K.caps(T.call("path_asks"), 12, TBTokens.c("ink_1")))
 	var asks: Array = []
 	var pre: Array = nd["pre"]
 	if not pre.is_empty() and not TBPath.reached(g, n, i):
@@ -384,7 +373,7 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 		var line := HBoxContainer.new(); line.add_theme_constant_override("separation", 8)
 		var mk := Label.new(); mk.text = "✓" if a[0] else "✗"; mk.custom_minimum_size.x = 18; mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.add_theme_color_override("font_color", TBTokens.c("pos_bar") if a[0] else TBTokens.c("neg_bar"))
-		var tx := K.label(String(a[1]), 15, TBTokens.c("ink_1") if a[0] else TBTokens.c("smoke")); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tx.custom_minimum_size.x = 60
+		var tx := K.label(String(a[1]), 15, TBTokens.c("ink_1") if a[0] else TBTokens.ink_for(TBTokens.BZ_DIM)); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tx.custom_minimum_size.x = 60
 		line.add_child(mk); line.add_child(tx); v.add_child(line)
 	var r := TBPath.rival(i)
 	if r >= 0: v.add_child(K.para_bz(T.call("path_fork", {"x": name_of(g, n, r)}), 15.0, 1.3, TBTokens.c("warn")))
@@ -401,11 +390,9 @@ static func _air(h: float) -> Control:
 
 class Medal_ extends Control:
 	var icon := ""
-	var tint := "ink"
-	func _init(ic: String, tn: String) -> void: icon = ic; tint = tn; custom_minimum_size = Vector2(60, 60); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _init(ic: String) -> void: icon = ic; custom_minimum_size = Vector2(48, 48); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		TBBz.medallion(get_canvas_item(), size * 0.5, 58.0, TBTokens.enamel(tint))
-		if not TBEmblem.draw(self, icon, size * 0.5, 30.0, TBTokens.ink_for(TBTokens.BZ_IVORY), true): TBBzIcons.draw(self, icon, size * 0.5, 28.0, TBTokens.ink_for(TBTokens.BZ_IVORY))
+		if not TBEmblem.draw(self, icon, size * 0.5, 44.0, TBTokens.ink_for(TBTokens.BZ_IVORY), true): TBBzIcons.draw(self, icon, size * 0.5, 40.0, TBTokens.ink_for(TBTokens.BZ_IVORY))
 
 class ProgressLine extends Control:
 	var part := 0.0
@@ -469,7 +456,7 @@ class View extends BoxContainer:
 			var tt := TBPathView.gains(g, n, TBPathView.total(g, n))
 			if not tt.is_empty():
 				var gap := Control.new(); gap.custom_minimum_size.y = 10; side.add_child(gap)
-				side.add_child(K.caps(TBPathView.T.call("path_sofar"), 12, TBTokens.c("brass"))); TBPathView._rows(side, tt)
+				side.add_child(K.caps(TBPathView.T.call("path_sofar"), 12, TBTokens.c("ink_1"))); TBPathView._rows(side, tt)
 			if asked and TBFx.on(TBFx.LIGHT): TBFx.tween(page, {"modulate:a": 1.0}, 0.16, TBFx.LIGHT, {"modulate:a": 0.0})
 			side_sc.scroll_vertical = 0
 		elif asked:

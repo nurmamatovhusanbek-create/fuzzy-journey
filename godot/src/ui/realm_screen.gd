@@ -8,7 +8,7 @@ static var T: Callable = TBI18n.T
 
 static func _cap(txt: String, top: float = 14.0, bottom: float = 6.0) -> Control:
 	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", int(top)); m.add_theme_constant_override("margin_bottom", int(bottom))
-	m.add_child(K.wrappable(K.caps(txt))); return m
+	m.add_child(K.wrappable(K.caps(txt, 12, K.GOLD))); return m
 
 static func _pad(c: Control, top: float = 0.0, bottom: float = 0.0) -> Control:
 	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", int(top)); m.add_theme_constant_override("margin_bottom", int(bottom))

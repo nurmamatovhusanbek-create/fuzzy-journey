@@ -36,8 +36,9 @@ func _init() -> void:
 	for nme in TBGlyph.G.keys(): _check(TBEmblem.id_of(nme) != "" or keep.has(nme), "glyph name %s has an emblem" % nme)
 	# colours
 	var brass := Color("D9B660")
-	_check(TBEmblem.tint("host", brass).is_equal_approx(Color(TBEmblem.PAL["r"].r, TBEmblem.PAL["r"].g, TBEmblem.PAL["r"].b, 1.0)) or TBEmblem.tint("host", brass).r > 0.8, "war is vermilion")
-	_check(TBEmblem.tint("envoys", brass).b > TBEmblem.tint("envoys", brass).g, "diplomacy is purple")
+	var bone: Color = TBEmblem.tint("host", brass)                              # the design system: an icon is bone, whatever field it stands for (docs/DESIGN_SYSTEM.md)
+	_check(bone.s < 0.2 and bone.get_luminance() > 0.7, "an icon is bone (%s)" % bone)
+	for q in ["envoys", "treasury", "people", "research", "decrees"]: _check(TBEmblem.tint(q, brass).is_equal_approx(bone), "%s has no colour of its own" % q)
 	_check(absf(TBEmblem.tint("treasury", Color(brass, 0.4)).a - 0.4) < 0.001, "the alpha of the call is kept")
 	_check(TBEmblem.tint("people", Color("8F8268")).get_luminance() < TBEmblem.tint("people", brass).get_luminance(), "a dim (disabled) icon stays dim")
 	_check(TBEmblem.tint("move", Color("1B160D")).is_equal_approx(Color("1B160D")), "dark ink on a brass plate stays dark")
@@ -68,11 +69,13 @@ func _init() -> void:
 	pad.mono = false; pad.queue_redraw()
 	for i in 4: await process_frame
 	var img3 := vp.get_texture().get_image()
-	var violet3 := 0
+	var plain := 0; var tinted := 0
 	for y in range(20, 100): for x in range(20, 100):
 		var px3 := _px(img3, x, y)
-		if px3.get_luminance() > 0.3 and px3.b > px3.g: violet3 += 1
-	_check(violet3 > 200, "colour: the same emblem is purple (%d violet)" % violet3)
+		if px3.get_luminance() > 0.5:
+			if px3.s < 0.25: plain += 1
+			else: tinted += 1
+	_check(plain > 200 and tinted < plain / 10, "without mono: the same emblem is bone (%d bone, %d tinted)" % [plain, tinted])
 	TBEmblem.mode = "classic"
 	_check(not TBEmblem.draw(pad, "treasury", Vector2(10, 10), 24.0, brass), "classic mode: the old drawing")
 	TBEmblem.mode = "colour"

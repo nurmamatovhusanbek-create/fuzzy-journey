@@ -52,8 +52,9 @@ static func open(parent: Control, g: TBGame, cfg: Dictionary, selected: int, on_
 	var me := g.human_id
 	var data := rows(g, me, cfg)
 	for sec in [["projects", "ol_projects"], ["armies", "ol_armies"], ["wars", "ol_wars"], ["pins", "ol_pins"]]:
-		h.body.add_child(TBPanel.section(T.call(String(sec[1]))))
 		var list: Array = data[String(sec[0])]
+		if list.is_empty() and String(sec[0]) == "pins": continue                    # no pins: no empty heading at the foot of the page
+		h.body.add_child(TBPanel.section(T.call(String(sec[1]))))
 		if list.is_empty() and String(sec[0]) != "pins": h.body.add_child(TBPanel.para(T.call("ol_none"), 14, K.DIM)); continue
 		for r in list:
 			var pv: int = int(r[1])

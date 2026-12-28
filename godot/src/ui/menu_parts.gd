@@ -106,7 +106,7 @@ class ToolChip extends Button:
 		var col: Color = TBTokens.c("brass_lt") if hot else TBTokens.c("cream")
 		var x0: float = 10.0
 		if glyph != "":
-			TBBz.icon_medal(self, glyph, Vector2(20, roundf(size.y * 0.5)), 25.0, TBLife.follow(self, "hot", hot)); x0 = 40.0
+			TBBz.icon_medal(self, glyph, Vector2(20, roundf(size.y * 0.5)), 25.0, TBLife.follow(self, "hot", hot), false, true); x0 = 40.0
 		var f := TBKit.body_b()
 		var fsz := TBKit.fs(14)
 		TBMenuParts.glow_text(self, f, Vector2(x0, roundf(size.y * 0.5 + f.get_ascent(fsz) * 0.5 - 2.0)), _lbl, size.x - x0 - 6.0, fsz, col)

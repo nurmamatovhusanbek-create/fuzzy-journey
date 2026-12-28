@@ -83,7 +83,8 @@ class Painting extends Control:
 		var h: float = size.y * 0.66; var r := Rect2(0, 0, size.x, h); var tb: Color = TBTokens.c("table")
 		TBScenes.cover(self, r, tex, TBTokens.with_a(Color.WHITE, TBFx.smooth(t / 0.25)), 1.0 + 0.07 * (1.0 - TBFx.smooth(t)), 0.55)
 		draw_rect(r, TBTokens.with_a(tb, 0.30))
-		TBScenes.shade(self, Rect2(0, h * 0.30, size.x, h * 0.70 + 1.0), tb, 0.0, 1.0)
+		TBScenes.shade(self, Rect2(0, h * 0.30, size.x, h * 0.42), tb, 0.0, 0.78)                  # in two steps: it eases out and leaves no edge where the picture ends
+		TBScenes.shade(self, Rect2(0, h * 0.72, size.x, h * 0.28 + 1.0), tb, 0.78, 1.0)
 
 static func _milestones(g: TBGame) -> Array:
 	var me: int = g.human_id
@@ -163,7 +164,7 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	for m in ms:
 		var row := K.hbox(int(18.0 * u))
 		var yr := TBChron.date(g, int(m[0]))
-		var yl := K.caps(yr, int(13.0 * u), TBTokens.c("brass_lt")); yl.custom_minimum_size.x = 96.0 * u; row.add_child(yl)
+		var yl := K.caps(yr, int(13.0 * u), TBTokens.c("smoke")); yl.custom_minimum_size.x = 96.0 * u; row.add_child(yl)
 		var tl := K.label(String(m[1]), int(17.0 * u), TBTokens.c("cream")); tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tl.custom_minimum_size.x = 40
 		row.add_child(tl)
 		chron.add_child(row); chron.add_child(K.hair()); lines.append(row); sections.append([row, 0.60 + 0.06 * float(lines.size() - 1)])

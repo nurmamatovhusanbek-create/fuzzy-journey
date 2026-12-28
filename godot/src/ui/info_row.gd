@@ -35,9 +35,8 @@ class IconCell extends Control:
 		icon = i; tone = t; custom_minimum_size = Vector2(44, 44); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if TBTokens.is_hc() or not TBFrame.bezel: TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, TBTokens.c(tone)); return
-		var en: Array = TBTokens.enamel("war") if tone.begins_with("neg") else TBEmblem.enamel(icon)            # an angry or lagging one is set in red enamel
-		TBBz.medallion(get_canvas_item(), Vector2(22, 22), 42.0, en, 0.0)
-		if not TBEmblem.draw(self, icon, Vector2(22, 22), 24.0, TBTokens.BZ_IVORY, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 24.0, TBTokens.BZ_IVORY)
+		var col: Color = TBTokens.BZ_BAD_TXT if tone.begins_with("neg") else TBTokens.BZ_IVORY                  # the sign alone; an angry or lagging one is red
+		if not TBEmblem.draw(self, icon, Vector2(22, 22), 30.0, col, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, col)
 
 class Meters extends Control:
 	var items: Array

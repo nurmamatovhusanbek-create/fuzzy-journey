@@ -1,12 +1,16 @@
-## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age and its part of the world;
-## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns.webp (tools/gen_towns.py). Drawn only when the camera, the game or a building changes.
+## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age (six) and of its land (twelve ways of building);
+## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.webp (tools/gen_towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
+## They belong to the close view: they are gone three quarters of the way out to the view of whole countries, and a map mode shows only the ones it is about (SHOWS).
 class_name TBMapTowns
 extends Control
 
 const D = preload("res://src/engine/data.gd")
 const CELL := Vector2(176, 132)
-const FOOT := 0.80                       # where a model stands in its cell, from the top
-const FROM := 4.6; const FULL := 6.2     # zoom of the globe where the towns appear, and where they are all there
+const FOOT := 0.77                       # where a model stands in its cell, from the top
+const AWAY := 0.75; const FULL := 0.44    # how far out the camera is between the closest view (0) and the view of countries (1) where the towns are gone, and where they are all there
+enum { TOWNS = 1, FORTS = 2, WORKS = 4 }
+static var SHOWS: Dictionary = {"political": 7, "buildings": 7, "military": FORTS, "economic": WORKS, "population": TOWNS}      # map mode -> the pictures it is about; any other mode: none
+static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe"]       # the rows of the pictures
 enum { FORT1 = 5, FORT2, PORT, WORK, FARM }
 
 var map: TBMapView
@@ -16,7 +20,10 @@ var _slow := 0
 var _slow_t := 0.0
 var _unit := PackedVector3Array()
 var _span := PackedFloat32Array()        # half the width of a province, radians
-var _row := PackedByteArray()            # its building tradition
+var _row := PackedByteArray()            # its way of building: a row of the picture
+var _row_age := -1
+static var _atlas: Texture2D = null; static var _atlas_age := -1       # the pictures of one age
+static var _task := -1; static var _task_age := -1; static var _img: Image = null
 var _q := [0, 0, 0, 0]                   # people needed for each size of town
 var _shore := {}                         # province -> Vector3 on its coast, or null
 var _up := {}                            # "province:column" -> time a building appeared (it rises when it is finished)
@@ -29,42 +36,72 @@ func _init() -> void:
 func attach(view: TBMapView) -> void: map = view
 
 func set_game(game: TBGame) -> void:
-	g = game; _shore.clear(); _had.clear(); _up.clear(); _sig = 0
+	g = game; _shore.clear(); _had.clear(); _up.clear(); _sig = 0; _row_age = -1
 	var w := g.world
 	_unit.resize(g.P); _span.resize(g.P); _row.resize(g.P)
 	for p in g.P:
 		var la := deg_to_rad(w.lat[p]); var lo := deg_to_rad(w.lon[p])
 		_unit[p] = Vector3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo))
 		_span[p] = sqrt(maxf(4.0, float(w.area[p])) * maxf(0.12, cos(la)) / PI) * TAU / float(w.W)
-		_row[p] = _tradition(w.lon[p], w.lat[p])
 	queue_redraw()
 
-## 0 west, 1 middle (flat roofs, domes, brick of mud), 2 east (curved roofs)
-static func _tradition(lon: float, lat: float) -> int:
-	if lon > 97.0 and lat > -11.0 and lat < 56.0: return 2
-	if lon > 78.0 and lat > 27.0 and lat < 50.0: return 2                     # Tibet and western China
-	if lon > 44.0 and lon <= 97.0 and lat > -12.0 and lat < 45.5: return 1
-	if lon > 26.5 and lon <= 44.0 and lat < 41.6: return 1
-	if lon > -20.0 and lon <= 26.5 and lat < 36.0: return 1
-	if lon < -60.0 and lat < 33.0 and lat > -24.0: return 1                   # the south-west, Mexico, the Andes
+## how people build in a place and age: an index into STYLES
+static func style(lon: float, lat: float, a: int) -> int:
+	if lon < -30.0:                                                                    # the Americas
+		if lat < 32.5 and not (lat > 24.5 and lon > -98.0): return 10
+		if lat > 62.0 or a < 2 or (a == 2 and lon < -98.0): return 11
+		return 0
+	if lon > 110.0 and lat < -11.0: return 11 if a < 3 else 0                            # Australia, New Zealand
+	if lon > 129.4 and lat > 29.0 and lat < 46.0 and not (lat > 37.6 and lon < 136.0) and not (lat > 42.5 and lon < 139.5): return 7
+	if (lon > 92.3 and lat < 20.6) or (lon > 92.3 and lon < 98.6 and lat < 27.0): return 8
+	if lon > 97.0: return (11 if lat > 42.0 and lon < 119.0 and lat < 53.0 else (6 if lat < 50.0 else (11 if a < 2 else 2)))
+	if lon > 78.5 and lat > 28.6 and lat < 36.0: return 6                                # Tibet
+	if lon > 66.6 and lat < (34.6 if lon < 73.0 else 36.2): return 5
+	if lon > 44.8 and lat > 25.0 and lat < 44.4 and lon < 93.0 and not (lon < 47.8 and lat < 34.5) and not (lon < 49.5 and lat > 41.8): return 4       # Persia, Turan, Kashgar
+	if lon > 93.0 and lat < 43.0: return 6
+	if lon > 47.0 and lat >= 44.4 and lat < 52.5: return 11
+	if lon > 60.0 and lat >= 44.4: return 11 if a < 2 else 2
+	if lon > -19.0 and lon < 52.5 and lat < 19.0 and not (lon > 42.4 and lat > 12.4): return 9
+	if lat < (35.95 if lon < -1.0 else (37.3 if lon < 11.6 else (34.0 if lon < 26.0 else 37.0))) or (lon >= 44.0 and lat < 37.0): return 3
+	if lon > 26.0 and lon < 45.0 and lat < 41.9: return 1 if a == 0 else 3                # Asia Minor
+	if a < 2 and lat > 44.4 and ((lon > 30.5 and lat < 48.8) or (lon > 37.5 and lat < 53.0)): return 11      # the steppe north of the Black Sea and on the lower Volga
+	if (lon > 27.8 and lat > 44.4 and not (lat > 60.5 and lon < 30.5)) or (lon > 23.5 and lat > 49.8 and lat < 54.0): return 2
+	if lat < 44.4 or (lon > 7.0 and lon < 13.8 and lat < 46.3): return 1
 	return 0
 
-func _age() -> int:
-	var y: int = g.year
-	return 0 if y < 450 else (1 if y < 1450 else (2 if y < 1830 else (3 if y < 1935 else 4)))
+static func age_of(y: int) -> int: return 0 if y < 450 else (1 if y < 1450 else (2 if y < 1830 else (3 if y < 1935 else (4 if y < 1980 else 5))))
 
+static func _load(a: int) -> void:
+	var raw := FileAccess.get_file_as_bytes("res://data/towns_%d.webp" % a); var im := Image.new()
+	if raw.is_empty() or im.load_webp_from_buffer(raw) != OK: return
+	im.convert(Image.FORMAT_RGBA8); im.generate_mipmaps(); _img = im
+## the pictures of this age, decoded on a worker thread; null until they are there
+static func atlas(a: int) -> Texture2D:
+	if _atlas_age == a: return _atlas
+	if _task < 0: _task_age = a; _img = null; _task = WorkerThreadPool.add_task(_load.bind(a)); return null
+	if not WorkerThreadPool.is_task_completed(_task): return null
+	WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	if _task_age != a: return null
+	_atlas = ImageTexture.create_from_image(_img) if _img != null else null; _atlas_age = a; _img = null
+	return _atlas
+
+func _what() -> int: return int(SHOWS.get(map.lenses.mode, 0)) if map.lenses != null else 7
+
+## 1 close to the ground, 0 from three quarters of the way out to the view of countries
 func fade() -> float:
-	if g == null or g.human_id <= 0 or map == null or not map.relief_look(): return 0.0
-	if map.lenses != null and ["routes", "diplomatic"].has(map.lenses.mode): return 0.0
-	var k: float = 1.0 if map.mode == 0 else 1.33
-	return smoothstep(FROM * k, FULL * k, map.zoom)
+	if g == null or g.human_id <= 0 or map == null or _what() == 0 or not map.relief_look(): return 0.0
+	var near: float = 14.0 if map.mode == 0 else 24.0; var far: float = map.labels.name_switch() if map.labels != null else 5.2
+	return 1.0 - smoothstep(FULL, AWAY, log(near / maxf(0.1, map.zoom)) / log(near / far))
 
 func _process(d: float) -> void:
 	if g == null or map == null or not is_visible_in_tree(): return
 	var a := fade()
 	if a <= 0.0:
-		if _sig != 0: _sig = 0; queue_redraw()
+		if _sig != 0:
+			_sig = 0; queue_redraw()
+			if not low.is_empty(): low.clear(); rects.clear(); _low_sig = 0; map.names_again()
 		return
+	if atlas(age_of(g.year)) == null: return
 	_slow_t -= d
 	if _slow_t <= 0.0 or _slow == 0:
 		_slow_t = 0.4; _slow = hash([hash(g.b_lv), g.turn, g.year, g.human_id, map.lenses.mode if map.lenses != null else ""])
@@ -101,14 +138,21 @@ func _coast(p: int) -> Variant:
 	_shore[p] = best
 	return best
 
+## what the pictures cover, for the names: province -> how far below its middle the town reaches (a name stands under its town), and the rectangles of the larger towns
+var low := {}
+var rects: Array = []
+static var REACH: Array = [10.9, 14.4, 21.6, 25.2, 27.9]        # of each size of town: points of its cell below its foot
+var _low_sig := 0
 static var draws := 0                    # tests
 func _draw() -> void:
 	var al := fade()
-	if al <= 0.0 or not TBMapView._relief_tex.has("towns"): return
-	draws += 1
+	if al <= 0.0 or _atlas == null: return
+	draws += 1; var what := _what(); low.clear(); rects.clear()
 	_sizes()
-	var tex: Texture2D = TBMapView._relief_tex["towns"]
-	var age := _age(); var me: int = g.human_id
+	var tex := _atlas; var me: int = g.human_id
+	if _row_age != _atlas_age:
+		_row_age = _atlas_age
+		for p in g.P: _row[p] = style(g.world.lon[p], g.world.lat[p], _row_age)
 	TBVision.sync(g)
 	var R := map.radius_px(); var c := map.view_centre(); var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var flat: bool = map.mode != 0; var fl: float = map.flat_local() if flat else 0.0
@@ -125,22 +169,26 @@ func _draw() -> void:
 		var pop: int = g.pop[p]; var sz := 0
 		for q in 4:
 			if pop >= int(_q[q]): sz = q + 1
-		if g.capital[p] != 0: sz = mini(4, sz + 1)
+		if g.capital[p] != 0: sz = mini(4, maxi(sz + 1, 4 if g.own_count(g.owner[p]) >= 20 else 2))           # the seat of a great empire is a great city
 		all.append([sz, px, p, pos, lim])
 	all.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[2] < b[2])      # the great cities claim their place first
 	var taken := {}; var out: Array = []
 	for e in all:
 		var p: int = e[2]; var px: float = e[1]; var pos: Vector2 = e[3]
 		var w: float = clampf(px * 1.75, 40.0, 172.0) * [0.70, 0.78, 0.86, 1.0, 1.12][int(e[0])]
-		if px < 9.0 or not _claim(taken, pos, w * 0.42): continue
+		if g.capital[p] != 0: w = maxf(w, 40.0 + 14.0 * float(e[0]))
+		if (px < 9.0 and g.capital[p] == 0) or not _claim(taken, pos, w * 0.42): continue
 		var la: float = al * float(e[4])
-		var row: int = age * 3 + int(_row[p]) if age < 4 else 12
-		out.append([pos.y - 9.0, int(e[0]), row, pos + Vector2(0, -9), w, la])
+		var row: int = _row[p]
+		if what & TOWNS and al > 0.5:
+			var dn: float = w / CELL.x * float(REACH[int(e[0])]); low[p] = dn - 5.0
+			if int(e[0]) >= 2: rects.append([p, Rect2(pos.x - w * 0.33, pos.y - 9.0 - dn, w * 0.66, dn * 2.0)])
+		if what & TOWNS: out.append([pos.y - 9.0, int(e[0]), row, pos + Vector2(0, -9), w, la])
 		if g.b_lv.is_empty() or not TBVision.sees_fast(g, p): continue
 		var bw: float = clampf(px * 1.35, 36.0, 132.0)
 		var f: int = g.bl(p, D.B_FORTRESS)
-		if f > 0: out.append(_built(p, FORT1 + mini(f, 2) - 1, row, _beside(p, pos, Vector2(-w * 0.52 - bw * 0.16, bw * 0.02 - 6.0)), bw, la))
-		if px < 24.0: continue
+		if f > 0 and what & FORTS: out.append(_built(p, FORT1 + mini(f, 2) - 1, row, _beside(p, pos, Vector2(-w * 0.52 - bw * 0.16, bw * 0.02 - 6.0)), bw, la))
+		if px < 24.0 or not (what & WORKS): continue
 		if g.bl(p, D.B_WORKSHOP) > 0: out.append(_built(p, WORK, row, _beside(p, pos, Vector2(w * 0.55 + bw * 0.14, -bw * 0.20)), bw * 0.82, la))
 		if g.bl(p, D.B_FARM) > 0: out.append(_built(p, FARM, row, _beside(p, pos, Vector2(w * 0.40, bw * 0.46 + 14.0)), bw * 0.78, la))
 		if g.bl(p, D.B_PORT) > 0:
@@ -153,6 +201,8 @@ func _draw() -> void:
 					var z0 := u.x * sl + u.z * cl; at = Vector2(c.x + R * (u.x * cl - u.z * sl), c.y - R * (u.y * c0 - z0 * s0))
 				out.append(_built(p, PORT, row, at + Vector2(0, bw * 0.10), bw * 0.92, la))
 	out.sort_custom(func(a, b): return a[0] < b[0])
+	var ls := hash(low.keys())
+	if ls != _low_sig: _low_sig = ls; map.names_again.call_deferred()
 	for e in out:
 		var w: float = e[4]; var hgt: float = w * CELL.y / CELL.x; var at: Vector2 = e[3]; var k: float = e[6] if e.size() > 6 else 1.0
 		var dst := Rect2(at.x - w * 0.5, at.y - hgt * FOOT * k, w, hgt * k)

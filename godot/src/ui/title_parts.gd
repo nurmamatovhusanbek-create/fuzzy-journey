@@ -103,30 +103,26 @@ class Orrery extends Control:
 			var p := Vector2(fposmod(stars[i].x * size.x + par * (0.4 + star_a[i]), size.x), stars[i].y * size.y)
 			if p.distance_squared_to(c) < clear2: continue
 			draw_rect(Rect2(p, Vector2(sc, sc) * (1.4 if star_a[i] > 0.6 else 1.0)), TBTokens.with_a(TBTokens.BZ_IVORY, star_a[i] * (0.55 + 0.45 * (1.0 - open))))
-		# atmosphere: a wide faint glow of the era's colour in the dark behind the globe, then a soft skin just outside the limb
+		# a soft skin of light just outside the limb
 		var rim: Color = rim_col
-		if wide and not TBTokens.is_hc(): TBBz.disc(get_canvas_item(), c, R * 2.3, c, TBTokens.with_a(rim, 0.13 * dim), TBTokens.with_a(rim, 0.0), R * 2.3, 72)
 		var nk: int = clampi(int(R / 26.0), 9, 30)                                 # a big globe needs more steps, or the glow shows its rings
 		for k in nk:
 			var f: float = float(k) / float(nk - 1)
-			draw_arc(c, R * (1.004 + f * 0.075), 0.0, TAU, 128, TBTokens.with_a(rim, 0.20 * pow(1.0 - f, 2.0) * dim), maxf(R * 0.108 / float(nk), 1.0), true)
+			draw_arc(c, R * (1.004 + f * 0.075), 0.0, TAU, 128, TBTokens.with_a(rim, 0.10 * pow(1.0 - f, 2.0) * dim), maxf(R * 0.108 / float(nk), 1.0), true)
 		var rs: float = ring_scale() * (1.0 + 0.30 * open)
 		if not wide:                                                           # compact: the dark annulus and the dimming disc keep the text readable on the globe
 			var ink := TBTokens.c("table")
 			draw_arc(c, R * 1.026, 0.0, TAU, 180, TBTokens.with_a(ink, 0.97 * a), R * 0.056, true)
 			draw_circle(c, R * 1.0, TBTokens.with_a(ink, 0.50 * a))
-		if wide and not TBTokens.is_hc():                                       # the ring is a band of brass: a dark seat, a wash of gold
-			draw_arc(c, R * (rs + 0.03), 0.0, TAU, 180, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.55 * a), R * 0.066, true)
-			draw_arc(c, R * (rs + 0.03), 0.0, TAU, 180, TBTokens.with_a(TBTokens.BZ_PLATE_TOP, 0.75 * a), R * 0.056, true)
-		draw_arc(c, R * rs, 0.0, TAU, 180, TBTokens.with_a(gold, 0.95 * a), 1.5, true)
-		draw_arc(c, R * (rs + (0.06 if wide else 0.04)), 0.0, TAU, 180, TBTokens.with_a(gold, 0.40 * a), 1.0, true)
+		# the graduated limb of the instrument, the same scale that runs along every edge of the interface: a hairline and its ticks; brass only at the index
+		draw_arc(c, R * rs, 0.0, TAU, 180, TBTokens.with_a(TBTokens.P_DIM, 0.70 * a), 1.2, true)
 		var r_in: float = R * rs
-		for i in 72:                                                           # one tick every 5 degrees, a long one every 30, turning with the globe
-			var ang := i * TAU / 72.0 + spin
+		for i in 180:                                                          # one tick every 2 degrees, a longer one every 10, turning with the globe
+			if not wide and i % 5 != 0: continue
+			var ang := i * TAU / 180.0 + spin
 			var d := Vector2(cos(ang), sin(ang))
-			var long := i % 6 == 0
-			var r1: float = r_in + R * ((0.06 if long else 0.034) if wide else (0.04 if long else 0.02))
-			draw_line(c + d * r_in, c + d * r1, TBTokens.with_a(gold if long else lo, (0.9 if long else 0.55) * a), 2.0 if long else 1.0, true)
+			var long := i % 5 == 0
+			draw_line(c + d * r_in, c + d * (r_in + R * (0.034 if long else 0.016)), TBTokens.with_a(TBTokens.P_DIM if long else TBTokens.P_EDGE, (0.85 if long else 0.70) * a), 1.2 if long else 1.0, true)
 		if wide:
 			if not eras.is_empty() and era_a > 0.01: _draw_eras(c, R, rs, a * era_a)
 		else:
@@ -150,16 +146,16 @@ class Orrery extends Control:
 			var is_top: bool = absf(fposmod(float(i) - top + float(n) * 0.5, float(n)) - float(n) * 0.5) < 0.5
 			var is_hov: bool = i == hover_i and not is_top
 			var pd: Vector2 = c + d * R * rs
-			var col: Color = TBTokens.c("brass_lt") if is_top else (TBTokens.c("cream") if is_hov else TBTokens.BZ_DIM2)
-			var s: float = R * (0.035 if is_top else 0.02)
+			var col: Color = TBTokens.c("brass") if is_top else (TBTokens.c("cream") if is_hov else TBTokens.P_DIM)
+			var s: float = R * (0.045 if is_top else 0.014)
 			var t := d.orthogonal()
-			var dia := PackedVector2Array([pd + d * s, pd + t * s * 0.7, pd - d * s, pd - t * s * 0.7])
-			draw_colored_polygon(dia, TBTokens.with_a(TBTokens.c("brass_lt") if is_hov else col, a * (1.0 if (is_top or is_hov) else 0.8)))
+			var dia := PackedVector2Array([pd + d * R * 0.05 + t * s * 0.6, pd + d * R * 0.004, pd + d * R * 0.05 - t * s * 0.6]) if is_top else PackedVector2Array([pd + d * s, pd + t * s, pd - d * s, pd - t * s])        # the index over the chosen world
+			draw_colored_polygon(dia, TBTokens.with_a(col, a * (1.0 if (is_top or is_hov) else 0.8)))
 			var txt: String = eras[i][1]
 			var lp0: Vector2 = c + d * R * (rs + 0.15)
 			var fs2: int = fsz + (2 if (is_top or is_hov) else 0)
 			var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-			draw_string(f, lp0 - Vector2(tw * 0.5, -f.get_ascent(fs2) * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, TBTokens.with_a(col, a))
+			draw_string(f, lp0 - Vector2(tw * 0.5, -f.get_ascent(fs2) * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, TBTokens.with_a(TBTokens.P_BONE if (is_top or is_hov) else TBTokens.P_OFF, a))
 			if interactive and (is_top or is_hov) and eras[i].size() > 2:
 				var nm: String = String(eras[i][2])
 				var nw: float = nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz).x
@@ -171,7 +167,7 @@ class Orrery extends Control:
 					var cp := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))          # the point of the name's box nearest the ring's centre
 					if cp.distance_to(c) >= clear: break
 					base += d * 2.0
-				draw_string(nf, base, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz, TBTokens.with_a(TBTokens.c("brass_lt") if is_top else TBTokens.c("smoke"), a))
+				draw_string(nf, base, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz, TBTokens.with_a(TBTokens.P_BONE if is_top else TBTokens.P_DIM, a))
 
 # ================================================================================================================================ the Continue card (style 4)
 ## A notched card: flag medal (or a globe glyph), title in tracked caps, an italic line below and a chevron. `kind`: "continue" shows the flag, "new" the globe.
@@ -201,24 +197,20 @@ class CardBtn extends Button:
 		var down: bool = get_draw_mode() == BaseButton.DRAW_PRESSED
 		var ht: float = TBLife.follow(self, "hot", hot); var dn: float = TBLife.follow(self, "down", down, 0.05, 0.16)
 		var ci := get_canvas_item()
-		var pts := TBBz.scoop(0, 0, w, h, 11.0 * u)
-		var top: Color = TBTokens.BZ_BTN_A.lerp(TBTokens.BZ_BTN_HA, ht); var bot: Color = TBTokens.BZ_BTN_B.lerp(TBTokens.BZ_BTN_HB, ht)
-		var cols := PackedColorArray()
-		for p in pts: cols.append(TBTokens.with_a(top.lerp(bot, clampf(p.y / h, 0.0, 1.0)).lerp(TBTokens.BZ_PLATE_BOT, clampf(p.x / w, 0.0, 1.0) * (0.75 - 0.45 * ht)).darkened(0.18 * dn), 0.96))
-		TBBz.poly(ci, TBBz.scoop(0, 4.0 * u, w, h + 5.0 * u, 11.0 * u), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45 * (1.0 - dn)))
-		TBBz.poly_g(ci, pts, cols)
-		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, 11.0 * u, 0.5), TBTokens.BZ_LO.lerp(TBTokens.BZ_HI, 0.35 + 0.65 * ht), 1.5)
-		TBBz.outline(ci, TBBz.scoop(0, 0, w, h, 11.0 * u, 4.5 * u), TBTokens.with_a(TBTokens.BZ_HI, 0.16 + 0.24 * ht), 1.0)
+		if TBTokens.is_hc(): TBBz.bar_plate(ci, Rect2(0, 0, w, h), 0.0)
+		else:
+			draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, ht).darkened(0.18 * dn), 0.94))
+			draw_rect(Rect2(0, 0, 3.0, h), TBTokens.c("brass"))                        # the one thing to press here
 		var cy: float = h * 0.5 + dn
 		var cx: float = 16.0 * u + 26.0 * u
 		var md: float = 54.0 * u * (1.0 + 0.04 * ht)
 		if flag != null: TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), md)
-		else: TBBz.icon_medal(self, glyph if glyph != "" else "globe", Vector2(cx, cy), md, ht)
+		else: TBBz.icon_medal(self, glyph if glyph != "" else "globe", Vector2(cx, cy), md, ht, false, true)
 		var tx: float = cx + 27.0 * u + 14.0 * u
 		var maxw: float = w - tx - 38.0 * u
 		var f := TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.titling(800)
 		var fsz := TBTitleParts.fit(f, title, TBKit.fs(23.0 * u), maxw)
-		var ink: Color = TBTokens.c("cream").lerp(TBTokens.c("brass_lt"), ht)
+		var ink: Color = TBTokens.c("cream")
 		var two := sub != ""
 		var ty: float = cy - (9.0 * u if two else 0.0) + (f.get_ascent(fsz) - f.get_descent(fsz)) * 0.5
 		draw_string(f, Vector2(tx, roundf(ty)), title, HORIZONTAL_ALIGNMENT_LEFT, maxw, fsz, ink, TextServer.JUSTIFICATION_NONE)
@@ -229,7 +221,7 @@ class CardBtn extends Button:
 		# the arrow head steps forward under the pointer
 		var chx: float = w - (24.0 - 5.0 * ht) * u
 		var s: float = 5.5 * u
-		draw_polyline(PackedVector2Array([Vector2(chx - s * 0.5, cy - s), Vector2(chx + s * 0.5, cy), Vector2(chx - s * 0.5, cy + s)]), TBTokens.c("brass_lt"), 2.0, true)
+		draw_polyline(PackedVector2Array([Vector2(chx - s * 0.5, cy - s), Vector2(chx + s * 0.5, cy), Vector2(chx - s * 0.5, cy + s)]), TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, ht), 2.0, true)
 
 # ================================================================================================================================ the quiet rows
 ## A row: brass diamond, caps text, a hairline below. Disabled rows are dimmed (and say why in the tooltip).
@@ -260,12 +252,11 @@ class RowBtn extends Button:
 		var down: bool = get_draw_mode() == BaseButton.DRAW_PRESSED and not disabled
 		var dim: float = 0.45 if disabled else 1.0
 		var ht: float = TBLife.follow(self, "hot", hot)
-		if ht > 0.0:                                                                    # a wash of light from the left, under the words
-			draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht)]))
-		draw_polygon(PackedVector2Array([Vector2(0, h - 1.0), Vector2(w, h - 1.0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim)]))
+		if ht > 0.0: draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_BONE, 0.05 * ht)); draw_rect(Rect2(0, 0, 3.0, h), TBTokens.with_a(TBTokens.c("brass"), ht))
+		draw_rect(Rect2(0, h - 1.0, w, 1.0), TBTokens.with_a(TBTokens.P_LINE, dim))
 		var cy: float = h * 0.5 + (1.0 if down else 0.0)
 		var dx: float = 26.0 * u
-		if emblem != "": TBBz.icon_medal(self, emblem, Vector2(20.0 * u, cy), (27.0 + 3.0 * ht) * u, ht, disabled)
+		if emblem != "": TBBz.icon_medal(self, emblem, Vector2(24.0 * u, cy), (30.0 + 3.0 * ht) * u, ht, disabled, true)
 		else:
 			dx = 14.0 * u
 			var s: float = (3.6 + 2.2 * ht) * u
@@ -277,14 +268,12 @@ class RowBtn extends Button:
 		var tag_tw: float = tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tsz).x if tag != "" else 0.0
 		var tag_w: float = tag_tw + 16.0 * u if tag != "" else 0.0
 		var fsz := TBTitleParts.fit(f, title, TBKit.fs(18.5 * u), w - dx - 30.0 * u - 22.0 * u - (tag_w + 2.0 * u if tag != "" else 0.0))
-		var ink: Color = TBTokens.c("brass_lt") if down else TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.35 + 0.65 * ht)
+		var ink: Color = TBTokens.c("cream") if down else TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.35 + 0.65 * ht)
 		draw_string(f, Vector2(dx + (20.0 + 5.0 * ht) * u, roundf(cy + (f.get_ascent(fsz) - f.get_descent(fsz)) * 0.5)), title, HORIZONTAL_ALIGNMENT_LEFT, w - dx - 30.0 * u, fsz, TBTokens.with_a(ink, dim), TextServer.JUSTIFICATION_NONE)
 		if tag != "":
 			var th: float = tsz + 11.0 * u
 			var tr := Rect2(w - 8.0 * u - tag_w, cy - th * 0.5, tag_w, th)
-			var tcol: Color = TBTokens.with_a(TBTokens.BZ_HI if hot else TBTokens.BZ_LO, 0.9)
-			var slip := TBBz.scoop(tr.position.x, tr.position.y, tr.end.x, tr.end.y, 4.0 * u, 0.5)
-			TBBz.poly(get_canvas_item(), slip, TBTokens.with_a(TBTokens.BZ_LO, 0.14)); TBBz.outline(get_canvas_item(), slip, tcol, 1.0)
+			var tcol: Color = TBTokens.P_OFF if not TBTokens.is_hc() else TBTokens.P_DIM
 			draw_string(tf, Vector2(roundf(tr.position.x + (tag_w - tag_tw) * 0.5), roundf(cy + tf.get_ascent(tsz) * 0.5 - 1.0)), tag, HORIZONTAL_ALIGNMENT_LEFT, tag_tw + 2.0, tsz, tcol, TextServer.JUSTIFICATION_NONE)
 
 # ================================================================================================================================ the one selection bracket
@@ -315,11 +304,11 @@ class SelFrame extends Control:
 		if not _has: return
 		var r := rect.grow(-_boost * 3.0 * u)
 		var ci := get_canvas_item()
-		for q in 3: TBBz.outline(ci, TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, 12.0 * u, -float(q) * 1.5 * u), TBTokens.with_a(TBTokens.BZ_HI, (0.22 + 0.3 * _boost) / float(q + 1)), 2.0)
-		TBBz.outline(ci, TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, 12.0 * u), TBTokens.with_a(TBTokens.BZ_HI, 0.9), 1.2)
-		for c in [Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y)]:                   # a lozenge of brass at either end holds the frame
-			var z: float = 4.0 * u
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -z), c + Vector2(z, 0), c + Vector2(0, z), c + Vector2(-z, 0)]), TBTokens.BZ_HI)
+		var k: float = 11.0 * u; var col: Color = TBTokens.c("brass") if not TBTokens.is_hc() else TBTokens.c("cream")
+		for sx in [0.0, 1.0]:                                                    # four corners, as a surveyor marks a sheet
+			for sy in [0.0, 1.0]:
+				var c := Vector2(lerpf(r.position.x, r.end.x, sx), lerpf(r.position.y, r.end.y, sy)); var ix: float = 1.0 - 2.0 * sx; var iy: float = 1.0 - 2.0 * sy
+				RenderingServer.canvas_item_add_rect(ci, Rect2(c, Vector2(k * ix, 1.5 * iy)).abs(), col); RenderingServer.canvas_item_add_rect(ci, Rect2(c, Vector2(1.5 * ix, k * iy)).abs(), col)
 
 # ================================================================================================================================ the campaign card (right side)
 ## the realm you left: its flag, name, ruler and date, and under a rule its provinces, soldiers and treasury (saves made before 1.6.2 have no figures: the card is shorter)
@@ -344,7 +333,7 @@ class Campaign extends Control:
 			TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 72.0 * u); TBBz.glass(ci, Vector2(cx, cy), 32.0 * u, 0.22)
 		var tx: float = 98.0 * u; var maxw: float = w - tx - 12.0 * u
 		# four lines set one under another by their own heights, so the largest text does not run them together; a block too tall for the card is set smaller as a whole
-		var lines: Array = [[TBKit.alegreya(700), head, 12.5, TBTokens.c("smoke"), 1.0], [TBKit.titling(800), nation, 25.0, TBTokens.c("brass_lt"), 0.95], [TBKit.body_i(), line1, 13.5, TBTokens.c("cream"), 1.05], [TBKit.body_i(), line2, 12.5, TBTokens.c("smoke"), 1.05]]
+		var lines: Array = [[TBKit.alegreya(700), head, 12.5, TBTokens.c("smoke"), 1.0], [TBKit.titling(800), nation, 25.0, TBTokens.c("cream"), 0.95], [TBKit.body_i(), line1, 13.5, TBTokens.c("smoke"), 1.05], [TBKit.body_i(), line2, 12.5, TBTokens.c("smoke"), 1.05]]
 		var zs := PackedInt32Array(); var tot := 0.0
 		for l in lines:
 			var z: int = TBTitleParts.fit(l[0], l[1], TBKit.fs(float(l[2]) * u), maxw); zs.append(z); tot += (l[0] as Font).get_height(z) * float(l[4])
@@ -362,47 +351,20 @@ class Campaign extends Control:
 		for fg in figs: fz = mini(fz, TBTitleParts.fit(ff, String(fg[1]), fz, step - 36.0 * u))                        # the three figures share one size
 		for i in figs.size():
 			var c := Vector2(x0 + step * i + 13.0 * u, y + 27.0 * u)
-			TBBz.icon_medal(self, String(figs[i][0]), c, 25.0 * u)
+			TBBz.icon_medal(self, String(figs[i][0]), c, 25.0 * u, 0.0, false, true)
 			draw_string(ff, Vector2(c.x + 19.0 * u, roundf(c.y + (ff.get_ascent(fz) - ff.get_descent(fz)) * 0.5)), String(figs[i][1]), HORIZONTAL_ALIGNMENT_LEFT, step - 32.0 * u, fz, TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
 
 # ================================================================================================================================ the wordmark
-## the name of the game as cast brass: lit from above, a darker belly, and on Full one sweep of light when the title comes up
-const BRASS_SH := "shader_type canvas_item;
-uniform vec4 hi : source_color; uniform vec4 mid : source_color; uniform vec4 lo : source_color;
-uniform float top = 0.0; uniform float pitch = 100.0; uniform float cap = 70.0; uniform float w = 300.0; uniform float sweep = -1.0;
-varying vec2 at; varying float ink;
-void vertex() { at = VERTEX; ink = step(0.35, dot(COLOR.rgb, vec3(0.33))); }
-void fragment() {
-	float y = at.y - top; float t = clamp((y - pitch * max(floor((y + (pitch - cap) * 0.5) / pitch), 0.0)) / cap, 0.0, 1.0);
-	vec3 c = t < 0.55 ? mix(hi.rgb, mid.rgb, smoothstep(0.05, 0.55, t)) : mix(mid.rgb, lo.rgb, smoothstep(0.55, 1.05, t));
-	float d = abs((at.x + at.y * 0.35) / w - sweep);
-	c += vec3(0.55, 0.5, 0.4) * smoothstep(0.10, 0.0, d);
-	COLOR.rgb = mix(COLOR.rgb, c, ink);
-}"
-static var _brass: Shader
+## the name of the game: bone, cut plain like the names on the map. (It used to be a gradient of gold; colour is the world's, not the lettering's.)
 static func cast(l: Label) -> void:
-	if TBTokens.is_hc(): return
-	if _brass == null: _brass = Shader.new(); _brass.code = BRASS_SH
-	var m := ShaderMaterial.new(); m.shader = _brass; l.material = m
-	m.set_shader_parameter("hi", TBTokens.BZ_PRI_HA); m.set_shader_parameter("mid", TBTokens.c("brass_lt")); m.set_shader_parameter("lo", TBTokens.BZ_LO.lerp(TBTokens.c("brass_lt"), 0.35))
-	var f: Font = l.get_theme_font("font"); var z: int = l.get_theme_font_size("font_size")
-	m.set_shader_parameter("top", f.get_ascent(z) - 0.72 * float(z)); m.set_shader_parameter("cap", 0.74 * float(z)); m.set_shader_parameter("pitch", f.get_height(z) + float(l.get_theme_constant("line_spacing")))
-	var fit_ := func(): m.set_shader_parameter("w", maxf(l.size.x, 1.0))
-	l.resized.connect(fit_); fit_.call()
-	l.ready.connect(func(): TBFx.run(l, 1.3, func(t: float): m.set_shader_parameter("sweep", lerpf(-0.2, 1.6, t)), func(): m.set_shader_parameter("sweep", -1.0), TBFx.FULL, 0.7))
+	l.add_theme_color_override("font_color", TBTokens.c("cream"))
 
-## the ornament under the wordmark: a lozenge and a line of brass that fades out (to the right in the wide layout, to both sides in the centred one)
+## the rule under the wordmark: a length of the graduated limb with its brass index
 class Flourish extends Control:
 	var left := true
 	func _init(from_left: bool) -> void:
 		left = from_left; custom_minimum_size = Vector2(0, 12); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	func _draw() -> void:
-		var c := Vector2(6.0 if left else roundf(size.x * 0.5), 6.0)
-		var g: Color = TBTokens.with_a(TBTokens.c("brass_lt"), 0.85); var g0 := TBTokens.with_a(g, 0.0)
-		for r in [5.0, 2.2]:
-			var p := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
-			if r > 3.0: p.append(p[0]); draw_polyline(p, g, 1.2, true)
-			else: draw_colored_polygon(p, g)
-		for side in ([1.0] if left else [1.0, -1.0]):
-			var hh: float = TBBz.hair_w * 0.5; var a: float = c.x + side * 11.0; var b: float = size.x * 0.92 if side > 0.0 else size.x * 0.08
-			draw_polygon(PackedVector2Array([Vector2(a, c.y - hh), Vector2(b, c.y - hh), Vector2(b, c.y + hh), Vector2(a, c.y + hh)]), PackedColorArray([g, g0, g0, g]))
+		var w: float = size.x
+		if TBTokens.is_hc(): draw_rect(Rect2(0, 6, w, 2), TBTokens.c("rule")); return
+		TBBz.limb(get_canvas_item(), 0.0, w, 9.0, -1.0, 0.0 if left else w * 0.5 - 28.0, 56.0 if left else w * 0.5 + 28.0)

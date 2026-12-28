@@ -26,47 +26,19 @@ func paint(tex: Texture2D, high: float) -> TBEventBand:
 	return self
 
 func _painted() -> void:
-	var r := Rect2(0, 0, size.x, size.y - 20.0)
+	var r := Rect2(0, 0, size.x, size.y)
 	draw_rect(r, TBTokens.BZ_PLATE_BOT)
 	TBScenes.cover(self, r, scene, Color.WHITE, 1.0 + 0.09 * near)
-	TBScenes.shade(self, Rect2(r.position + Vector2(0, r.size.y * 0.62), Vector2(r.size.x, r.size.y * 0.38)), TBTokens.BZ_SHADOW, 0.0, 0.55)
-	TBScenes.shade(self, Rect2(r.position, Vector2(r.size.x, 14.0)), TBTokens.BZ_SHADOW, 0.45, 0.0)
-	draw_rect(r.grow(-0.5), TBTokens.with_a(TBTokens.BZ_LO, 0.9), false, 1.0); draw_rect(r.grow(-3.5), TBTokens.with_a(tone, 0.30), false, 1.0)
-	var c := Vector2(size.x * 0.5, r.end.y - 6.0)
-	TBScenes.shade(self, Rect2(0, r.end.y - 1.0, size.x, 1.0), tone, 0.8, 0.8)
-	draw_circle(c, 29.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45), true, -1.0, true)
-	TBBezel.ring(self, c, 25.0, 28, TBTokens.BZ_FACE, true, false, 1.0)
-	draw_arc(c, 24.3, 0.0, TAU, 48, TBTokens.with_a(tone, 0.9), 1.4, true)
-	TBGlyph.draw_ic(self, glyph, c, 27.0, tone, 1.5)
+	draw_rect(Rect2(0, r.end.y - 2.0, r.size.x, 2.0), tone if tone == TBTokens.BZ_NOTICE_BAD else TBTokens.P_EDGE)       # the foot of the picture: red when it is a loss
 
+## without a picture: the sign of the event on the bare surface
 func _draw() -> void:
 	if scene != null: _painted(); return
-	var w := size.x; var h := size.y
-	var c := Vector2(w * 0.5, h * 0.52)
-	# ground and a coloured glow
-	draw_rect(Rect2(0, 0, w, h), TBTokens.BZ_PLATE_BOT)
-	for k in 8:
-		var f: float = float(k) / 7.0
-		draw_circle(c, (h * 1.25) * (1.0 - f * 0.8), TBTokens.with_a(wash, 0.028 + 0.012 * k))
-	# engraved rays and two rings
-	for i in 36:
-		var a: float = float(i) / 36.0 * TAU
-		var d := Vector2(cos(a), sin(a))
-		draw_line(c + d * 58.0, c + d * (58.0 + (h * 1.3 if i % 3 == 0 else h * 0.9)), TBTokens.with_a(tone, 0.14 if i % 3 == 0 else 0.07), 1.0)
-	draw_arc(c, 66.0, 0.0, TAU, 64, TBTokens.with_a(tone, 0.22), 1.0, true)
-	draw_arc(c, 82.0, 0.0, TAU, 64, TBTokens.with_a(tone, 0.12), 1.0, true)
-	# the medallion
-	var r: float = 38.0
-	TBBezel.ring(self, c, r, 36, TBTokens.BZ_FACE, true, false, 1.0)
-	draw_arc(c, r - 0.7, 0.0, TAU, 48, TBTokens.with_a(tone, 0.9), 1.4, true)
-	TBGlyph.draw_ic(self, glyph, c, 40.0, tone, 1.5)
-	# ruler along the bottom edge and a hairline on top
-	var x := 0.0
-	while x < w:
-		draw_line(Vector2(x, h), Vector2(x, h - (7.0 if int(x / 8.0) % 5 == 0 else 4.0)), TBTokens.with_a(TBTokens.BZ_LO, 0.7), 1.0)
-		x += 8.0
-	draw_line(Vector2(0, h - 0.5), Vector2(w, h - 0.5), TBTokens.with_a(TBTokens.BZ_LO, 0.8), 1.0)
-	draw_line(Vector2(0, 0.5), Vector2(w, 0.5), TBTokens.with_a(TBTokens.BZ_LO, 0.5), 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), TBTokens.with_a(TBTokens.P_NIGHT, 0.6))
+	var col: Color = tone if tone == TBTokens.BZ_NOTICE_BAD else TBTokens.P_BONE
+	var c := size * 0.5
+	if not TBEmblem.draw(self, glyph, c, 56.0, col, true): TBGlyph.draw_ic(self, glyph, c, 52.0, col, 1.5)
+	draw_rect(Rect2(0, size.y - 2.0, size.x, 2.0), col if col != TBTokens.P_BONE else TBTokens.P_EDGE)
 
 ## tone of an event class: what hurts is rust, what pays is brass; trade and diplomacy read blue
 static func tone_of(cat: String, bad: bool) -> Color:

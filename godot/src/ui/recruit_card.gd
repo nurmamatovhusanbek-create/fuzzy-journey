@@ -118,4 +118,4 @@ func place(_map: TBMapView, host: Control) -> void:
 	custom_minimum_size.x = clampf(host.size.x - 48.0, 520.0, 920.0 if TBKit.text_scale < 1.4 else 1240.0)
 	reset_size()
 	var sz := size
-	position = Vector2(floorf((host.size.x - sz.x) * 0.5), floorf(host.size.y - sz.y - 84.0))
+	position = Vector2(floorf((host.size.x - sz.x) * 0.5), floorf(host.size.y - sz.y - 100.0))

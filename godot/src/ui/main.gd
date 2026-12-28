@@ -98,7 +98,7 @@ func _ready() -> void:
 	hud.lens_selected.connect(func(n): map.set_lens(n); hud.set_lens_legend(n))
 	hud.nations_pressed.connect(func(): if not _toggle_window("nations"): _open_nations())
 	hud.path_pressed.connect(func(): if not _toggle_window("path") and g != null: TBPathView.open(_overlay, g, func(c: Dictionary): _on_command(c)))
-	hud.goals_pressed.connect(func(): if not _toggle_window("council"): _open_council("goals"))
+	hud.goals_pressed.connect(func(): if not _toggle_window("goals"): _open_council("goals"))
 	hud.host_pressed.connect(func(): if not _toggle_window("host") and g != null: TBHostPanel.open(_overlay, g, _goto_province, func(c: Dictionary): _on_command(c, false), func(pp: int): _open_amount("disband", pp)))
 	hud.outliner_pressed.connect(func(): if not _toggle_window("outliner") and g != null: TBOutliner.open(_overlay, g, cfg, selected, _goto_province, _save_cfg, _light_province))
 	hud.decisions_pressed.connect(func(): if not _toggle_window("decrees"): _open_decisions())

@@ -86,7 +86,7 @@ static func run(parent: Control, what_key: String, nation: String, view: Diction
 	card.add_theme_stylebox_override("panel", TBFrame.plate(TBTokens.c("paper_0"), TBTokens.c("rule"), TBTokens.CUT_PANEL, 2, 30, 20))
 	holder.add_child(card)
 	var col := K.vbox(8); col.alignment = BoxContainer.ALIGNMENT_CENTER; card.add_child(col)
-	var title := K.caps(T.call("nego_with", {"what": T.call(what_key), "a": nation}), 13, TBTokens.ink_for(TBTokens.c("brass_lt")))
+	var title := K.caps(T.call("nego_with", {"what": T.call(what_key), "a": nation}), 13, TBTokens.c("ink_0"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	var dial := Dial.new()
@@ -100,7 +100,7 @@ static func run(parent: Control, what_key: String, nation: String, view: Diction
 	var verdict := K.title("", 22, TBTokens.c("cream"))
 	verdict.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; verdict.custom_minimum_size = Vector2(0, 30)
 	col.add_child(verdict)
-	var why := K.label(T.call("dvb_" + String(view["blocked"])) if dial.blocked else "", 14, TBTokens.c("neg"))
+	var why := K.label(T.call("dvb_" + String(view["blocked"])) if dial.blocked else "", 14, TBTokens.ink_for(TBTokens.BZ_DIM))
 	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(why)
 	var skip := K.label(T.call("nego_skip"), 12, TBTokens.c("ink_off")); skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

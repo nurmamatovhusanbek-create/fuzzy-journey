@@ -49,7 +49,7 @@ class SlotMark extends Control:
 ## a figure with its emblem (provinces, soldiers, gold) in the line under a save's name
 static func figure(icon: String, text: String) -> Control:
 	var h := K.hbox(5); h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(K.glyph(icon, 16, TBTokens.ink_for(TBTokens.c("brass_lt"))))
+	h.add_child(K.glyph(icon, 16, TBTokens.c("ink_1")))
 	var l := K.label(text, 14, TBTokens.c("ink_0")); l.add_theme_font_override("font", TBKit.alegreya(700)); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(l)
 	return h
@@ -199,7 +199,7 @@ static func honour(id: String, icon: String, got: bool, year: String, prog: Arra
 	var row := K.hbox(14); box.add_child(row)
 	row.add_child(Medal.new(icon, got))
 	var col := K.vbox(2); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(col)
-	var nm := K.title(T.call("honour_" + id), 17, TBTokens.ink_for(TBTokens.c("brass_lt")) if got else TBTokens.c("ink_0"))
+	var nm := K.title(T.call("honour_" + id), 17, TBTokens.c("ink_0") if got else TBTokens.c("ink_1"))
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.custom_minimum_size.x = 40
 	col.add_child(nm)
 	col.add_child(TBPanel.para(T.call("honour_" + id + "_d"), 14, K.DIM))
