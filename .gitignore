@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.godot/
+*.import
+*.translation
+export/
+build/
+.claude/worktrees/
+__pycache__/
+*.pyc

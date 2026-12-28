@@ -1,0 +1,10 @@
+{
+  "name": "terra-bellum-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bake": "node tools/bake.mjs",
+    "test:ref": "node --test reference/engine-js/engine.test.js"
+  },
+  "devDependencies": { "topojson-client": "^3.1.0" }
+}
