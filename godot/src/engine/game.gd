@@ -560,9 +560,13 @@ func hold_levy_mul(n: int) -> void:
 
 func levy_cap(p: int) -> int:
 	var n := owner[p]
-	var e: int = era[n] if n > 0 else 0
-	var c: float = float(pop[p]) * float(LEVY_SHARE[e]) * (0.5 + float(stab[p]) / 200.0)
-	if n > 0: c *= _lm if _lm_n == n else levy_mul(n)
+	return levy_cap_with(p, (_lm if _lm_n == n else levy_mul(n)) if n > 0 else 1.0)
+
+## the same with the nation's multiplier (levy_mul) already in hand: a sum over a whole nation works it out once, not once per province
+func levy_cap_with(p: int, mul: float) -> int:
+	var n := owner[p]
+	var c: float = float(pop[p]) * float(LEVY_SHARE[era[n] if n > 0 else 0]) * (0.5 + float(stab[p]) / 200.0)
+	if n > 0: c *= mul
 	if bl(p, D.B_ARMORY) > 0: c *= 1.25
 	return maxi(4, int(floor(c)))
 
@@ -622,18 +626,21 @@ func keep() -> int: return 0
 
 func levy_total(n: int) -> int:
 	var t := 0
-	for p in owned(n): t += mini(levy[p], levy_cap(p))                   # a pool never counts for more than its cap (the cap falls with stability)
+	var m := levy_mul(n) if n > 0 else 1.0
+	for p in owned(n): t += mini(levy[p], levy_cap_with(p, m))                   # a pool never counts for more than its cap (the cap falls with stability)
 	return t
 
 ## bring every pool of n back under its cap (the cap moves with stability, pop and armories, after a pool has filled)
 func normalize_levy(n: int) -> void:
+	var m := levy_mul(n) if n > 0 else 1.0
 	for p in owned(n):
-		var c: int = levy_cap(p)
+		var c: int = levy_cap_with(p, m)
 		if levy[p] > c: levy[p] = c
 
 func levy_cap_total(n: int) -> int:
 	var t := 0
-	for p in owned(n): t += levy_cap(p)
+	var m := levy_mul(n) if n > 0 else 1.0
+	for p in owned(n): t += levy_cap_with(p, m)
 	return t
 
 ## (lowest, highest, first) number of men one Recruit may raise in p: rules < 4 the old 5..30; rules 4 whatever the province's pool holds
@@ -798,10 +805,11 @@ func income(n: int) -> Dictionary:
 	out["gold"] = gld; out["manpower"] = man; out["upkeep"] = upkeep; out["tax"] = tax; out["production"] = prod; out["admin"] = admin
 	out["net"] = gld - admin - upkeep
 	out["manCap"] = maxi(120 + era[n] * 50, own.size() * 30 + era[n] * 35)
-	var gain := 0
+	var gain := 0; var cap_sum := 0; var lm := levy_mul(n) if n > 0 else 1.0
 	for p in own:
-		if occupier[p] == 0: gain += levy_gain(p)
-	out["manpower"] = gain; out["manCap"] = levy_cap_total(n)
+		var lc := levy_cap_with(p, lm); cap_sum += lc
+		if occupier[p] == 0: gain += maxi(1, int(floor(float(lc) * LEVY_REFILL)))              # = levy_gain(p)
+	out["manpower"] = gain; out["manCap"] = cap_sum
 	out["pop"] = tp; out["happyAvg"] = int(round(hs / float(own.size()))); out["researchBonus"] = rb
 	return out
 

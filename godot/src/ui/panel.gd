@@ -460,6 +460,7 @@ static func open(parent: Control, kind: int, title_text: String = "", glyph_id: 
 		sc0.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc0.add_child(wrap); wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sp.add_child(sc0); h.scroll = sc0
+		sc0.add_child(EdgeFade.new())
 		var psc := ScrollContainer.new()
 		psc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		psc.follow_focus = true; psc.scroll_deadzone = 12
@@ -475,6 +476,7 @@ static func open(parent: Control, kind: int, title_text: String = "", glyph_id: 
 		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sc.add_child(wrap); wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		outer.add_child(sc); h.scroll = sc
+		sc.add_child(EdgeFade.new())
 	else:
 		wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -966,6 +968,35 @@ static func _queue_fit(h: Handle) -> void:
 static func _deferred_fit(h: Handle) -> void:
 	h.fit_pending = false
 	if h.is_open(): _fit_bz(h) if (h.bz and h.form in ["dialog", "drawer", "panel"]) else _fit_dialog(h)
+
+## where a page goes on beyond the edge of its window it sinks into the window's ground there instead of being cut through its words. Drawn over the page by an item of its own
+## (a ScrollContainer draws beneath its children); redrawn only when the page moves or changes size
+class EdgeFade extends Node:
+	const DEEP := 30.0
+	var _it := RID()
+	var _sc: ScrollContainer
+	func _enter_tree() -> void:
+		_sc = get_parent() as ScrollContainer
+		_it = RenderingServer.canvas_item_create(); RenderingServer.canvas_item_set_parent(_it, _sc.get_canvas_item()); RenderingServer.canvas_item_set_z_index(_it, 1)
+		var b := _sc.get_v_scroll_bar()
+		if not b.value_changed.is_connected(_paint): b.value_changed.connect(_paint); b.changed.connect(_paint); _sc.resized.connect(_paint)
+		_paint()
+	func _exit_tree() -> void:
+		if _it.is_valid(): RenderingServer.free_rid(_it); _it = RID()
+	func _paint(_v: float = 0.0) -> void:
+		if not _it.is_valid(): return
+		RenderingServer.canvas_item_clear(_it)
+		var b := _sc.get_v_scroll_bar(); var most := b.max_value - b.page
+		if most < 2.0 or TBTokens.is_hc() or _sc.size.y < DEEP * 3.0: return                     # high contrast keeps every word at full strength
+		var w := _sc.size.x - (b.size.x if b.visible else 0.0)
+		_edge(w, _sc.size.y, -1.0, clampf((most - b.value) / DEEP, 0.0, 1.0))
+		_edge(w, 0.0, 1.0, clampf(b.value / DEEP, 0.0, 1.0))
+	func _edge(w: float, y: float, dir: float, k: float) -> void:
+		if k <= 0.0: return
+		var on := TBTokens.with_a(TBTokens.P_GROUND, 0.96 * k); var mid := TBTokens.with_a(TBTokens.P_GROUND, 0.55 * k); var no := TBTokens.with_a(TBTokens.P_GROUND, 0.0)
+		var m := y + dir * DEEP * 0.45; var e := y + dir * DEEP
+		RenderingServer.canvas_item_add_polygon(_it, PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, m), Vector2(0, m)]), PackedColorArray([on, on, mid, mid]))
+		RenderingServer.canvas_item_add_polygon(_it, PackedVector2Array([Vector2(0, m), Vector2(w, m), Vector2(w, e), Vector2(0, e)]), PackedColorArray([mid, mid, no, no]))
 
 ## a dialog is as tall as its content, capped to the viewport (a ScrollContainer reports zero height, so it is sized by hand)
 static func _fit_dialog(h: Handle) -> void:

@@ -495,3 +495,15 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Drawings**: `tools/gen_towns.py` (six atlases, one per age, twelve ways of building), `tools/gen_scenes.py` (522 scenes); graded when loaded (`TBScenes.named`).
 * **Faults found on the way**: the rows of "call allies" ran into each other at large text; the Goals button did not close its window; icons vanished on the black margins in high contrast light; battle names were pale on cream there; the top margin did not grow with 150 % text.
 * **Tune**: the inks in `TBLenses.PAL`, own land `DARK_OWN`, the materials in `ui_tokens.gd`, the strength of the side shade in `TBHud.TopShade`.
+
+## V6: speed without a change in the picture, and the last loud spots
+
+* **Turn** (`game.gd`, `ai.gd`): `levy_mul(n)` is worked out once for a sum over a nation (`levy_cap_with`), not once per province. Headless, 30 turns, seed 7: 1804 1401 to 765 ms a turn, medieval 1163 to 586, WW2 1645 to 839, cold war 1343 to 540 (four processes side by side). `TBSave.digest` after turns 10, 20 and 30 is the same as before in all four.
+* **Names on the map** (`map_labels.gd`): the clash boxes of a place are kept between the strict and the loose round, a name wholly off the screen is not searched, letters are drawn from their glyphs (`_glyphs`, shaped once). Script time per pan step, 1804, medium: zoom 5 93 to 7.7 ms, zoom 9 28.7 to 8.2, zoom 20 13.2 to 7.3. The names stand in the same places and their pixels are the same.
+* **Fault found**: armies beyond the screen's edge used up places of `max_labels`, so counters in view were missing close in. The one intended change in the picture.
+* **Map modes** (`lenses.gd`): `ECON_DARK`, `POP_DARK`, `STAB_DARK`, `REGIME_DARK`, `BUILD_DARK`; free land (`DISCOVERABLE`) shows in the political and routes views only.
+* **Towns** (`map_towns.gd`): `AWAY` 0.42, `FULL` 0.16; a hamlet needs a province 26 px wide each way.
+* **Portraits** (`portrait.gd`) drawn anew: twelve kinds of headwear by land, year and government.
+* **Windows** (`panel.gd` `EdgeFade`): drawn only when the page moves; off in high contrast.
+* **Uzbek names**: `names_uz.json` holds every nation of every era; `tools/uz_normalize.py` now covers all four Uzbek files.
+* **Known, not ours**: a test script that stands in for the main loop can abort while the engine shuts down (the engine frees the loop, then a late cleanup still uses its lock). The game itself closes cleanly.

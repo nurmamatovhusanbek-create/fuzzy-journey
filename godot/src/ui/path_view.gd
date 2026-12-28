@@ -424,7 +424,8 @@ class View extends BoxContainer:
 		if with_side:
 			var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; sc.scroll_deadzone = 12
 			sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			sc.add_child(tree); add_child(sc)
+			var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_right", 12); tm.size_flags_horizontal = Control.SIZE_EXPAND_FILL        # the last box stands clear of the scrollbar
+			tm.add_child(tree); sc.add_child(tm); sc.add_child(TBPanel.EdgeFade.new()); add_child(sc)
 			side_sc = ScrollContainer.new(); side_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; side_sc.custom_minimum_size.x = 280; side_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; side_sc.scroll_deadzone = 12
 			side = K.vbox(8); side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; side_sc.add_child(side)
 			var mc := MarginContainer.new(); mc.size_flags_vertical = Control.SIZE_EXPAND_FILL; mc.add_child(side_sc); add_child(mc)

@@ -67,7 +67,7 @@ func check(q: int, from: int = -2) -> Dictionary:
 			out["reason"] = String(pl["err"]); return out
 		out["valid"] = true; out["kind"] = String(pl["kind"]); out["reason"] = ""; out["far"] = true
 		var way: PackedInt32Array = pl["path"]
-		out["via"] = way.slice(1, way.size() - 1)
+		out["via"] = way.slice(1, maxi(1, way.size() - 1))
 		out["turns"] = int(pl["turns"])
 		out["preview"] = pl["kind"] == "attack" and (g.army[q] > 0 or g.controller(q) != 0)
 		out["explicit_only"] = true                                     # a march is ordered with Move (or a right click), never by a stray tap

@@ -24,12 +24,15 @@ const PAL := [0x4B5A4A, 0x6B5C43, 0x47535C, 0x664A40, 0x58505A, 0x5F5F41, 0x7A6E
 const DARK_OWN := 0x38536F
 const DARK_NEUTRAL := 0x26292d                  # land nobody owns (the demo's diplomatic-lens fallback)
 const DARK_REBEL := 0x55504a
-const REGIME_DARK_MIX := 0.6                    # categorical lenses: the standard hue pulled 60 % towards the demo's ink (#0A0D12)
+## categorical lenses in the same printer's inks as the nations: told apart by hue and value, none brighter than the land around it
+const REGIME_DARK := [0x433f36, 0x4b3f30, 0x554c37, 0x334557, 0x4a3232, 0x3d513f, 0x593026, 0x303236, 0x4b3a2a, 0x324c4e, 0x3d3d3d]
+const BUILD_DARK := [0, 0x7c4336, 0x7c5a38, 0x456a6c, 0x8a774a, 0x665a43, 0x5c6b42, 0x55657f, 0x53704f, 0x75563e]
 const TERRAIN_DARK := [0x3d4a2f, 0x52483a, 0x4a4a45, 0x2f4234, 0x3a4a44, 0x5c5238]    # the demo's terrain lens colours (+2 for the game's six)
-const POP_DARK := [0x0f1822, 0x1b2f48, 0x2f4f7c, 0x4f7bb8]
+## a quantity is LIGHT: little of it is dark ground, much of it bone. The hue only leans the way of the lens (slate for people, ochre for wealth), so no map mode is louder than the political one
+const POP_DARK := [0x15181c, 0x262e37, 0x44525f, 0x8593a0]
 const ARMY_DARK := [0x1b1511, 0x3d2419, 0x683421, 0x8a4028]                           # shades of the demo's military #D2603F
-const ECON_DARK := [0x1b1710, 0x3f3318, 0x6a5428, 0x9a7d38]
-const STAB_DARK := [0x4a1f1a, 0x7a4a2a, 0x8f7a38, 0x5a9a88]
+const ECON_DARK := [0x181612, 0x332d22, 0x61563f, 0xa1906c]
+const STAB_DARK := [0x5c2418, 0x6a4430, 0x565145, 0x7c8a74]
 const REL_DARK := {0: 0x433e33, 1: 0x542619, 2: 0x2a4841, 3: 0x33435c, 4: 0x4a3a5c}    # the demo's shade(relCol, .4)
 const DISCOVERABLE := 0x6a5d46
 
@@ -83,8 +86,8 @@ static func _apply_palettes() -> void:
 	var on := cvd != "off"
 	var dk := dark_land and not on
 	if dk:
-		REGIME_COL = REGIME_STD.map(func(c: int) -> int: return lerp_rgb(c, 0x0A0D12, REGIME_DARK_MIX))
-		BUILD_COL = BUILD_STD.map(func(c: int) -> int: return lerp_rgb(c, 0x0A0D12, REGIME_DARK_MIX) if c != 0 else 0)
+		REGIME_COL = REGIME_DARK
+		BUILD_COL = BUILD_DARK
 		TERRAIN_COL = TERRAIN_DARK; POP_RAMP = POP_DARK; ARMY_RAMP = ARMY_DARK; ECON_RAMP = ECON_DARK; STAB_RAMP = STAB_DARK
 		REL_COL = REL_DARK; SELF_COL = DARK_OWN
 		return
@@ -360,7 +363,7 @@ func route_lit(o: int) -> bool: return route_kind == "" or o == g.human_id or (o
 
 func color(p: int) -> int:
 	var o := g.owner[p]
-	if g.discoverable[p] != 0 and o == 0: return DISCOVERABLE
+	if g.discoverable[p] != 0 and o == 0: return DISCOVERABLE if (not dark_land or mode == "political" or mode == "routes") else neutral()        # free land shows where nations are the subject; elsewhere it is no value at all
 	var me := g.human_id
 	match mode:
 		"political": return nat_rgb[o] if o != 0 else neutral()

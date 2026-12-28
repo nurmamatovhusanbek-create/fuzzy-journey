@@ -31,7 +31,7 @@ func _init() -> void:
 	TBI18n.load_lang("ru")
 	_check(TBI18n.place("Khujand") == "Худжанд", "Russian: Худжанд (%s)" % TBI18n.place("Khujand"))
 	TBI18n.load_lang("uz")
-	_check(TBI18n.place("Khujand") == "Xo‘jand", "Uzbek: Xo‘jand (%s)" % TBI18n.place("Khujand"))
+	_check(TBI18n.place("Khujand") == "Xoʻjand", "Uzbek: Xoʻjand (%s)" % TBI18n.place("Khujand"))
 	print("covered provinces: ", names.size(), " historical names")
 	print("HIST_NAMES OK" if fails == 0 else "HIST_NAMES FAIL %d" % fails)
 	quit(fails)

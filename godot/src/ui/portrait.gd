@@ -1,140 +1,170 @@
-## Ruler cameo: a flat paper tile with an ink bust (art bible 5.4, review A-9). No medallion, no rim ticks, no wash, no saturated colour: only
-## TBTokens (paper-1 tile, 1 px rule, ink silhouette, detail in paper negative space). Headgear follows the regime, the beard and hair are derived from
-## the ruler's name so the same ruler always looks the same, and the hair lightens with age. Chip sizes: 32 (silhouette + headgear), 48 (+ beard, ear),
-## 72 and above (+ brow, age lines, collar detail).
+## A ruler's likeness: a cameo cut in bone on a dark disc, inside the same graduated ring as every other instrument of the game (docs/DESIGN_SYSTEM.md). A profile looking right;
+## what the head wears follows the age and the land (a turban in Samarkand, a crown in medieval Paris, a bicorne under Napoleon, a plain coat today), the beard and the hair come
+## from the ruler's name, so the same ruler always looks the same, and the hair pales with age.
 class_name TBPortrait
 extends Control
 
-const _FACE := [[0.2, -0.46], [0.3, -0.34], [0.43, -0.2], [0.34, -0.15], [0.35, -0.1], [0.38, -0.06], [0.33, -0.01], [0.3, 0.07], [0.12, 0.13], [-0.1, 0.0], [0.0, -0.4]]
+enum { BARE, LAUREL, CROWN, TURBAN, FUR, PLUMES, BICORNE, CAP, SCARF, TALL, SPIRE, QUEUE }
+## the head and neck, clockwise from the back of the collar (units: the disc's radius; the curve runs smoothly through the points)
+const HEAD := [[-0.30, 0.46], [-0.25, 0.26], [-0.27, 0.10], [-0.37, -0.06], [-0.41, -0.28], [-0.32, -0.52], [-0.08, -0.65], [0.14, -0.60], [0.26, -0.46], [0.285, -0.33], [0.275, -0.265], [0.33, -0.17],
+	[0.405, -0.075], [0.385, -0.04], [0.315, -0.02], [0.335, 0.025], [0.305, 0.05], [0.325, 0.085], [0.285, 0.125], [0.305, 0.19], [0.24, 0.255], [0.08, 0.225], [0.02, 0.31], [0.06, 0.48]]
+const HAIR := [[-0.34, 0.10], [-0.42, -0.08], [-0.44, -0.30], [-0.34, -0.55], [-0.08, -0.69], [0.15, -0.63], [0.24, -0.50], [0.10, -0.47], [-0.02, -0.38], [-0.05, -0.22], [-0.10, -0.12], [-0.17, -0.04], [-0.20, 0.10]]
+const BUST := [[-1.1, 1.2], [-0.96, 0.82], [-0.70, 0.62], [-0.30, 0.47], [-0.10, 0.52], [0.06, 0.46], [0.34, 0.56], [0.66, 0.74], [0.90, 1.0], [0.95, 1.2]]
 
-var _regime := 2
+var _wear := BARE
 var _age := 40
-var _seed := 0
-var _trait := 0
-var _plate: TBFrame
-var _plate_mode := -1
 var _beard := 0
-var _brow := 0.0
+var _suit := false
 
-## px is snapped to the chip variants 32 / 48 / 72 (larger values keep the 72 detail, scaled)
 func setup(g: TBGame, n: int, px: float = 48.0) -> TBPortrait:
-	var snapped_px: float = px
-	if px < 40.0: snapped_px = 32.0
-	elif px < 60.0: snapped_px = 48.0
-	elif px < 80.0: snapped_px = 72.0
-	custom_minimum_size = Vector2(snapped_px, snapped_px)
+	custom_minimum_size = Vector2(px, px)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_regime = g.regime[n]
 	_age = TBRulers.age(g, n) if g.r_name[n] != "" else 40
-	_seed = hash(String(g.r_name[n]) + str(g.r_num[n]) + str(n))
-	var rng := RandomNumberGenerator.new(); rng.seed = _seed
+	var rng := RandomNumberGenerator.new(); rng.seed = hash(String(g.r_name[n]) + str(g.r_num[n]) + str(n))
 	_beard = rng.randi() % 3
-	_brow = rng.randf()
-	_trait = g.r_trait[n]
-	queue_redraw()
+	var cap: int = maxi(0, g.capital_of[n])
+	var land: String = TBMapTowns.STYLES[TBMapTowns.style(g.world.lon[cap], g.world.lat[cap], TBMapTowns.age_of(g.year))]
+	dress(land, g.year, g.regime[n])
 	return self
 
-func _pt(c: Vector2, r: float, x: float, y: float) -> Vector2: return c + Vector2(x, y) * r
+## what is worn in a land at a time under a government
+func dress(land: String, year: int, regime: int) -> void:
+	_suit = year >= 1840 and not (land in ["steppe", "mesoam"] and year < 1920)
+	if year >= 1900:
+		_wear = SCARF if land == "arab" and regime in [1, 2] else (CAP if regime in [6, 7] else BARE)
+	else:
+		match land:
+			"arab", "turan", "india": _wear = TURBAN if year >= 640 else (SPIRE if land == "india" else CROWN)
+			"steppe", "rus": _wear = FUR if year < 1700 or land == "steppe" else (BARE if year >= 1830 else QUEUE)
+			"china": _wear = FUR if year >= 1200 and year < 1368 else TALL
+			"japan": _wear = TALL if year < 1868 else BARE
+			"seasia": _wear = SPIRE
+			"mesoam", "africa": _wear = PLUMES
+			_:
+				if year < 500: _wear = LAUREL
+				elif year < 1550: _wear = LAUREL if regime == 3 else CROWN
+				elif year < 1790: _wear = QUEUE
+				elif year < 1830: _wear = BICORNE if regime in [2, 4] else QUEUE
+				else: _wear = BARE
+	if _wear in [TURBAN, SCARF, FUR]: _beard = maxi(_beard, 1)
+	if _wear in [BICORNE, QUEUE]: _beard = 0
+	queue_redraw()
 
-func _fill(c: Vector2, r: float, pts: Array, col: Color) -> void:
-	var p := PackedVector2Array()
-	for v in pts: p.append(_pt(c, r, v[0], v[1]))
-	draw_colored_polygon(p, col)
+var _c := Vector2.ZERO
+var _r := 1.0
+var _disc := PackedVector2Array()
 
-func _line(c: Vector2, r: float, pts: Array, col: Color, w: float, closed: bool = false) -> void:
+func _curve(pts: Array, closed := true) -> PackedVector2Array:
+	var out := PackedVector2Array(); var n := pts.size()
+	for i in (n if closed else n - 1):
+		var a: Array = pts[(i - 1 + n) % n] if closed or i > 0 else pts[0]
+		var b: Array = pts[i]; var c: Array = pts[(i + 1) % n]
+		var d: Array = pts[(i + 2) % n] if closed or i + 2 < n else pts[n - 1]
+		for k in 4: out.append(_c + Vector2(b[0], b[1]).cubic_interpolate(Vector2(c[0], c[1]), Vector2(a[0], a[1]), Vector2(d[0], d[1]), k / 4.0) * _r)
+	if not closed: out.append(_c + Vector2(pts[n - 1][0], pts[n - 1][1]) * _r)
+	return out
+
+## a filled shape, kept inside the disc, with an even edge
+func _shape(pts: Array, col: Color, smooth := true) -> void:
 	var p := PackedVector2Array()
-	for v in pts: p.append(_pt(c, r, v[0], v[1]))
-	if closed: p.append(p[0])
-	draw_polyline(p, col, w, true)
+	if smooth: p = _curve(pts)
+	else:
+		for v in pts: p.append(_c + Vector2(v[0], v[1]) * _r)
+	for q in Geometry2D.intersect_polygons(p, _disc):
+		if q.size() < 3 or Geometry2D.triangulate_polygon(q).is_empty(): continue
+		draw_colored_polygon(q, col)
+		var e: PackedVector2Array = q.duplicate(); e.append(q[0]); draw_polyline(e, col, 1.0, true)
+
+func _cut(pts: Array, col: Color, w: float) -> void: draw_polyline(_curve(pts, false), col, maxf(1.0, w * _r), true)
 
 func _draw() -> void:
-	var s: float = minf(size.x, size.y)
-	if s < 8.0: return
-	if _plate == null or _plate_mode != TBTokens.sig():
-		_plate = TBFrame.plate(TBTokens.c("paper_1"), TBTokens.c("rule"), 2, 0, 0, 0)
-		_plate_mode = TBTokens.sig()
-	draw_style_box(_plate, Rect2(Vector2.ZERO, size))
-	var ink: Color = TBTokens.c("ink_0")
-	var ink2: Color = TBTokens.c("ink_1")
-	var tile: Color = TBTokens.c("paper_1")
-	var c := size * 0.5 + Vector2(0, s * 0.04)
-	var r: float = s * 0.46
-	var detail: int = 0 if s < 40.0 else (1 if s < 60.0 else 2)
-	var w: float = maxf(1.0, s / 40.0)
-	var grey: float = clampf((_age - 42) / 28.0, 0.0, 1.0)
-	var hair: Color = ink.lerp(ink2, grey)
-	# shoulders and neck, clipped to the tile by staying inside [-1, 1]
-	_fill(c, r, [[-0.92, 1.0], [-0.84, 0.62], [-0.62, 0.46], [-0.26, 0.34], [0.22, 0.32], [0.6, 0.46], [0.84, 0.62], [0.92, 1.0]], ink)
-	_fill(c, r, [[-0.12, 0.02], [0.17, 0.02], [0.2, 0.34], [-0.3, 0.34]], ink)
-	# head: skull ellipse + profile (nose, lips, chin) facing right
-	var skull := PackedVector2Array()
-	for i in 24: skull.append(_pt(c, r, cos(i * TAU / 24.0) * 0.31 - 0.03, sin(i * TAU / 24.0) * 0.38 - 0.28))
-	draw_colored_polygon(skull, ink)
-	_fill(c, r, _FACE, ink)
-	# hair at the back and temple (lighter ink with age)
-	_fill(c, r, [[-0.33, -0.2], [-0.33, -0.45], [-0.12, -0.62], [0.12, -0.6], [0.24, -0.5], [0.0, -0.46], [-0.12, -0.36], [-0.16, -0.12]], hair)
-	if detail >= 1:
-		if _beard >= 1:
-			var low: float = 0.3 if _beard == 2 else 0.17
-			_fill(c, r, [[0.28, -0.04], [0.34, -0.0], [0.28, 0.1 + low * 0.4], [0.1, 0.12 + low], [-0.08, 0.04 + low * 0.5], [-0.14, -0.08], [0.0, 0.0], [0.2, -0.05]], hair)
-		draw_circle(_pt(c, r, 0.2, -0.26), maxf(1.0, r * 0.03), tile)                       # eye in negative space
-		_line(c, r, [[-0.05, -0.24], [-0.1, -0.18], [-0.04, -0.1]], tile, w * 0.8)          # ear
-	if detail >= 2:
-		_line(c, r, [[0.13, -0.32 - _brow * 0.03], [0.28, -0.33 + _brow * 0.04]], tile, w * 1.1)
-		if _age > 50:
-			_line(c, r, [[0.24, -0.2], [0.18, -0.17]], tile, w * 0.6)
-			_line(c, r, [[0.1, -0.36], [0.2, -0.38]], tile, w * 0.6)
-	_headgear(c, r, w, ink, tile, detail)
-	if detail >= 1: _collar(c, r, w, tile, detail)
+	var s := minf(size.x, size.y)
+	if s < 12.0: return
+	var hc := TBTokens.is_hc()
+	_c = size * 0.5; _r = s * 0.5 - 3.0
+	var night: Color = TBTokens.c("paper_0") if hc else TBTokens.P_NIGHT
+	var bone: Color = TBTokens.c("ink_0") if hc else TBTokens.P_BONE
+	var mid: Color = TBTokens.c("ink_1") if hc else TBTokens.P_DIM
+	var dark: Color = TBTokens.c("ink_1") if hc else TBTokens.P_EDGE
+	draw_circle(_c, _r + 2.0, night, true, -1.0, true)
+	draw_arc(_c, _r + 2.0, 0.0, TAU, 72, TBTokens.c("rule") if hc else TBTokens.P_EDGE, 1.0, true)
+	_disc = PackedVector2Array()
+	for i in 56: _disc.append(_c + Vector2.from_angle(TAU * i / 56.0) * (_r - 1.0))
+	var hair: Color = dark.lerp(mid, clampf((_age - 38) / 30.0, 0.0, 1.0))
+	if _wear == QUEUE or _wear == BICORNE: hair = mid if _wear == QUEUE else dark
+	if _wear == SCARF: _shape([[-0.42, -0.30], [-0.10, -0.68], [0.22, -0.52], [0.10, -0.30], [0.0, 0.10], [0.02, 0.62], [-0.62, 0.74], [-0.56, 0.2]], mid)
+	_shape(BUST, dark if _suit else mid)
+	_shape(HEAD, bone)
+	if not _wear in [TURBAN, SCARF]: _shape(HAIR, hair)
+	else: _shape([[-0.38, 0.06], [-0.44, -0.2], [-0.36, -0.44], [-0.10, -0.40], [-0.12, -0.16], [-0.22, 0.02]], hair)
+	if _wear == QUEUE: _shape([[-0.34, 0.0], [-0.44, 0.14], [-0.50, 0.44], [-0.42, 0.58], [-0.36, 0.40], [-0.24, 0.10]], hair)
+	if _beard == 1: _shape([[0.02, 0.02], [0.14, 0.09], [0.26, 0.095], [0.33, 0.16], [0.25, 0.31], [0.10, 0.29], [-0.06, 0.14]], hair)
+	elif _beard == 2: _shape([[-0.02, -0.04], [0.12, 0.09], [0.27, 0.095], [0.35, 0.20], [0.29, 0.50], [0.17, 0.66], [0.04, 0.44], [-0.10, 0.18]], hair)
+	if _beard > 0: _cut([[0.20, 0.015], [0.29, 0.0], [0.33, 0.02]], hair, 0.045)
+	# the burin's lines: brow, eye, wing of the nose, ear, the edge of the jaw
+	_cut([[0.13, -0.315], [0.20, -0.345], [0.275, -0.325]], night, 0.04)
+	_cut([[0.155, -0.235], [0.205, -0.265], [0.25, -0.235], [0.20, -0.22]], night, 0.032)
+	_cut([[0.315, -0.075], [0.29, -0.05], [0.30, -0.025]], night, 0.025)
+	if not _wear in [SCARF]: _cut([[-0.06, -0.20], [-0.13, -0.24], [-0.16, -0.14], [-0.11, -0.04], [-0.07, -0.06]], night, 0.034)
+	if _beard == 0: _cut([[-0.08, 0.06], [0.02, 0.17], [0.12, 0.215]], night, 0.022)
+	if _age > 50: _cut([[0.25, -0.06], [0.235, 0.02]], night, 0.022)
+	_headwear(bone, mid, dark, night)
+	_coat(bone, mid, dark, night)
 
-func _headgear(c: Vector2, r: float, w: float, ink: Color, tile: Color, detail: int) -> void:
-	match _regime:
-		0:      # tribal: headband and two feathers
-			_line(c, r, [[-0.32, -0.5], [0.0, -0.57], [0.26, -0.5]], ink, w * 1.6)
-			_line(c, r, [[-0.05, -0.56], [-0.12, -0.86]], ink, w * 1.3)
-			_line(c, r, [[0.08, -0.55], [0.18, -0.84]], ink, w * 1.3)
-		1:      # feudal: coronet
-			var pts: Array = [[-0.3, -0.5], [-0.3, -0.64], [-0.17, -0.56], [-0.02, -0.7], [0.13, -0.56], [0.26, -0.64], [0.26, -0.5]]
-			_fill(c, r, pts, ink)
-			if detail >= 1: _line(c, r, [[-0.3, -0.54], [0.26, -0.54]], tile, w * 0.9)
-		2:      # monarchy: arched crown
-			var pts2: Array = [[-0.32, -0.46], [-0.34, -0.7], [-0.18, -0.6], [-0.02, -0.8], [0.14, -0.6], [0.3, -0.7], [0.28, -0.46]]
-			_fill(c, r, pts2, ink)
-			draw_circle(_pt(c, r, -0.02, -0.84), r * 0.05, ink)
-			if detail >= 1: _line(c, r, [[-0.32, -0.55], [0.28, -0.55]], tile, w)
-		3, 9:   # republic / city-state: laurel wreath
-			_laurel(c, r, w, ink)
-		4:      # empire: laurel with a jewel
-			_laurel(c, r, w, ink)
-			if detail >= 1: draw_circle(_pt(c, r, 0.2, -0.5), r * 0.05, tile)
-		5:      # democracy: bare head
-			pass
-		6:      # communism: peaked cap with a star
-			_fill(c, r, [[-0.34, -0.42], [-0.3, -0.66], [0.1, -0.72], [0.3, -0.56], [0.44, -0.48], [0.42, -0.42]], ink)
-			if detail >= 1: draw_circle(_pt(c, r, 0.04, -0.54), r * 0.055, tile)
-		7:      # fascism: peaked cap with a band
-			_fill(c, r, [[-0.34, -0.42], [-0.32, -0.7], [0.12, -0.74], [0.3, -0.6], [0.46, -0.5], [0.44, -0.42]], ink)
-			if detail >= 1: _line(c, r, [[-0.34, -0.5], [0.4, -0.5]], tile, w * 1.2)
-		8:      # horde: fur hat
-			_fill(c, r, [[-0.3, -0.52], [-0.24, -0.78], [0.02, -0.86], [0.26, -0.76], [0.3, -0.52]], ink)
-			if detail >= 1:
-				for i in 4: draw_circle(_pt(c, r, -0.18 + i * 0.12, -0.52), r * 0.04, tile)
+func _headwear(bone: Color, mid: Color, dark: Color, night: Color) -> void:
+	match _wear:
+		LAUREL:
+			for i in 8:
+				var a := lerpf(PI * 1.02, PI * 1.86, i / 7.0); var at := Vector2(cos(a) * 0.40 - 0.06, sin(a) * 0.40 - 0.24); var d := Vector2.from_angle(a + PI * 0.5 - 0.5) * 0.13; var w := d.orthogonal() * 0.34
+				_shape([[at.x - d.x * 0.3, at.y - d.y * 0.3], [at.x + d.x * 0.4 + w.x, at.y + d.y * 0.4 + w.y], [at.x + d.x * 1.2, at.y + d.y * 1.2], [at.x + d.x * 0.4 - w.x, at.y + d.y * 0.4 - w.y]], bone)
+			_cut([[-0.45, -0.10], [-0.54, 0.02], [-0.50, 0.16]], bone, 0.04)
+		CROWN:
+			_shape([[-0.45, -0.36], [-0.50, -0.72], [-0.33, -0.58], [-0.22, -0.84], [-0.06, -0.64], [0.10, -0.86], [0.17, -0.62], [0.34, -0.72], [0.28, -0.40], [-0.08, -0.47]], bone, false)
+			_cut([[-0.44, -0.44], [-0.08, -0.55], [0.28, -0.48]], night, 0.035)
+			for q in [[-0.50, -0.75], [-0.22, -0.87], [0.10, -0.89], [0.34, -0.75]]: draw_circle(_c + Vector2(q[0], q[1]) * _r, maxf(1.2, 0.04 * _r), bone, true, -1.0, true)
+		TURBAN:
+			_shape([[-0.46, -0.30], [-0.58, -0.52], [-0.44, -0.78], [-0.10, -0.90], [0.24, -0.80], [0.40, -0.56], [0.32, -0.38], [0.10, -0.40], [-0.16, -0.34]], bone)
+			_cut([[-0.50, -0.42], [-0.20, -0.52], [0.14, -0.66], [0.30, -0.74]], night, 0.03)
+			_cut([[-0.55, -0.58], [-0.24, -0.68], [0.06, -0.85]], night, 0.03)
+			_cut([[-0.32, -0.36], [0.06, -0.50], [0.37, -0.58]], night, 0.03)
+			_shape([[0.22, -0.72], [0.18, -0.92], [0.30, -1.02], [0.29, -0.86]], mid)
+		FUR:
+			_shape([[-0.42, -0.50], [-0.34, -0.78], [-0.08, -0.93], [0.18, -0.80], [0.27, -0.54]], mid)
+			_shape([[-0.50, -0.30], [-0.50, -0.54], [-0.10, -0.62], [0.30, -0.56], [0.36, -0.40], [0.26, -0.34], [-0.08, -0.40], [-0.34, -0.26]], dark)
+			for i in 7: _cut([[-0.42 + i * 0.12, -0.50 - sin(i * 0.5) * 0.05], [-0.45 + i * 0.12, -0.40 - sin(i * 0.5) * 0.04]], night, 0.02)
+		PLUMES:
+			for i in 7:
+				var a := lerpf(PI * 1.08, PI * 1.72, i / 6.0); var o := Vector2(-0.07, -0.42); var t := Vector2.from_angle(a); var w := t.orthogonal() * 0.055
+				var e := o + t * 0.55
+				_shape([[o.x + t.x * 0.2, o.y + t.y * 0.2], [o.x + t.x * 0.42 + w.x, o.y + t.y * 0.42 + w.y], [e.x, e.y], [o.x + t.x * 0.42 - w.x, o.y + t.y * 0.42 - w.y]], bone if i % 2 == 0 else mid)
+			_shape([[-0.45, -0.34], [-0.42, -0.48], [-0.08, -0.58], [0.27, -0.50], [0.29, -0.40], [-0.08, -0.46]], bone)
+		BICORNE:
+			_shape([[-0.60, -0.40], [-0.46, -0.66], [-0.14, -0.92], [0.12, -0.88], [0.38, -0.60], [0.54, -0.40], [0.26, -0.47], [-0.10, -0.52], [-0.38, -0.42]], dark)
+			_cut([[-0.57, -0.42], [-0.36, -0.46], [-0.08, -0.56], [0.24, -0.51], [0.50, -0.42]], bone, 0.03)
+			draw_circle(_c + Vector2(0.10, -0.68) * _r, maxf(1.5, 0.07 * _r), bone, true, -1.0, true)
+		CAP:
+			_shape([[-0.42, -0.44], [-0.50, -0.70], [-0.12, -0.84], [0.30, -0.72], [0.28, -0.48]], dark)
+			_shape([[-0.42, -0.36], [-0.42, -0.50], [-0.04, -0.57], [0.28, -0.52], [0.30, -0.42], [-0.06, -0.46]], mid)
+			_shape([[0.20, -0.46], [0.32, -0.44], [0.48, -0.34], [0.30, -0.375]], bone)
+			draw_circle(_c + Vector2(0.18, -0.63) * _r, maxf(1.2, 0.045 * _r), bone, true, -1.0, true)
+		SCARF:
+			_cut([[-0.41, -0.34], [-0.12, -0.48], [0.24, -0.45]], dark, 0.075)
+		TALL:
+			_shape([[-0.42, -0.42], [-0.36, -0.70], [-0.30, -0.94], [0.04, -0.92], [0.08, -0.70], [0.27, -0.50], [-0.08, -0.52]], dark)
+			_cut([[-0.42, -0.45], [-0.08, -0.55], [0.26, -0.50]], bone, 0.035)
+			_cut([[-0.36, -0.66], [-0.62, -0.60], [-0.72, -0.44]], mid, 0.05)
+		SPIRE:
+			_shape([[-0.42, -0.42], [-0.36, -0.60], [-0.20, -0.68], [-0.14, -0.84], [-0.08, -0.99], [-0.02, -0.84], [0.06, -0.68], [0.22, -0.60], [0.28, -0.44], [-0.08, -0.50]], bone)
+			_cut([[-0.38, -0.53], [-0.08, -0.60], [0.25, -0.54]], night, 0.03); _cut([[-0.24, -0.70], [-0.08, -0.73], [0.09, -0.70]], night, 0.026)
 
-func _laurel(c: Vector2, r: float, w: float, col: Color) -> void:
-	for i in 9:
-		var a: float = lerpf(PI * 1.05, PI * 1.98, i / 8.0)
-		var p := _pt(c, r, cos(a) * 0.36 - 0.03, sin(a) * 0.4 - 0.3)
-		var d := Vector2(cos(a + PI * 0.5), sin(a + PI * 0.5))
-		draw_line(p - d * r * 0.08, p + d * r * 0.08, col, w * 1.8, true)
-
-func _collar(c: Vector2, r: float, w: float, tile: Color, detail: int) -> void:
-	match _regime:
-		5, 6, 7:   # lapels and a tie, in negative space
-			_line(c, r, [[-0.24, 0.34], [0.0, 0.58], [0.2, 0.32]], tile, w)
-			if detail >= 2: _line(c, r, [[0.0, 0.36], [0.0, 0.62]], tile, w * 1.3)
-		0, 8:      # fur mantle
-			if detail >= 2:
-				for i in 5: draw_circle(_pt(c, r, -0.5 + i * 0.25, 0.64), r * 0.05, tile)
-		_:         # robe edge
-			_line(c, r, [[-0.4, 0.5], [-0.1, 0.62], [0.3, 0.5]], tile, w)
+func _coat(bone: Color, mid: Color, _dark: Color, night: Color) -> void:
+	if _suit:
+		_shape([[-0.24, 0.46], [0.06, 0.42], [0.16, 0.54], [0.10, 0.96], [-0.06, 0.70]], bone, false)
+		_shape([[0.03, 0.52], [0.11, 0.54], [0.13, 0.98], [0.05, 0.84]], night, false)
+	elif _wear in [BICORNE, QUEUE]:
+		_shape([[-0.30, 0.38], [0.10, 0.36], [0.16, 0.54], [-0.10, 0.60], [-0.34, 0.52]], bone)
+		_cut([[0.12, 0.58], [0.22, 0.78], [0.26, 1.0]], night, 0.03)
+	else:
+		_cut([[-0.34, 0.50], [-0.06, 0.66], [0.30, 0.58]], night, 0.035)
+		_cut([[-0.52, 0.56], [-0.10, 0.80], [0.46, 0.66]], night, 0.025)

@@ -99,7 +99,9 @@ Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; 
 * The sea is ink, a little lighter where it is shallow. No glow at the coast.
 * Your frontier is a thin line of brass; everyone else's is dark; a front burns red.
 * Capitals carry one star. The five-star standing of a country shows in the Diplomatic view.
-* Town pictures show near the ground and in the Buildings view only.
+* Town pictures show near the ground and in the Buildings view only; a country the size of France on the screen has none.
+* A map mode that shows a quantity shows it as light: dark ground for little, bone for much, one lean of hue (ochre for wealth, slate for people). Nothing on a data map is brighter than the data; land without an owner is the darkest.
+* A ruler is a cameo (`TBPortrait`): bone on black in the same ring as a flag. What the head wears follows the land and the year (`dress`).
 * Painted scenes are graded when they are loaded (`TBScenes.named`): hues stay, their strength comes down to the map's.
 
 ## 9. Before it ships

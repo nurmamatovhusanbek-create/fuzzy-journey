@@ -97,6 +97,7 @@ static func _nation(g: TBGame, n: int) -> void:
 	while lv < levies and not army_full and g.gold[n] > 30.0 * gu and g.manpower[n] > au40(g) and g.mp[n] >= 1 and (lv > 0 or g.rng.chance(0.3 + aggr * 0.4 + (0.3 if at_war else 0.0))):
 		var best2 := -1; var bs2 := -1e9
 		var i := 0
+		g.hold_levy_mul(n)                                           # nothing is ordered while the front is looked over: the nation's levy multiplier stands
 		while i < fr.size():
 			var p := fr[i]; var q := fr[i + 1]
 			i += 2
@@ -105,6 +106,7 @@ static func _nation(g: TBGame, n: int) -> void:
 			var s: float = (3.0 if hostile else 0.5) - float(g.army[p]) / float(g.au(60.0)) + g.rng.next() * 0.3
 			if s > bs2:
 				bs2 = s; best2 = p
+		g.hold_levy_mul(0)
 		if best2 >= 0: g.apply({"cmd": "recruit", "n": n, "p": best2, "amount": clampi(_levy_spare(g, best2, at_war), 1, g.au(20.0 + (10.0 if at_war else 0.0)))})
 		lv += 1
 	# 3b. rules>=1: hoarded gold buys mercenaries (turns wealth into power; the game's main gold sink)
@@ -475,5 +477,5 @@ static func _districts(g: TBGame, n: int, own: PackedInt32Array, pers: Dictionar
 
 ## rules 4: men the AI may raise from p without draining it (it keeps 40 % of the cap at home in peace, 15 % at war: a drained province sulks and grows slowly)
 static func _levy_spare(g: TBGame, p: int, at_war: bool) -> int:
-	var keep := int(float(g.levy_cap(p)) * (0.27 if at_war else 0.40))
-	return mini(g.recruit_range(p).y, g.levy[p] - keep)
+	var lc := g.levy_cap(p)                                          # (= mini(recruit_range(p).y, levy - keep), with the cap worked out once)
+	return mini(maxi(0, mini(mini(g.levy[p], lc), g.army_cap(p) - g.army[p])), g.levy[p] - int(float(lc) * (0.27 if at_war else 0.40)))

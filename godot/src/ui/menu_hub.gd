@@ -274,7 +274,7 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 			rst.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
 			page.add_child(_srow("", rst, stacked))
 		"language":
-			page.add_child(_srow(T.call("language"), _choice([["en", "English"], ["ru", "Русский"], ["uz", "O‘zbekcha"]], String(cfg["lang"]), func(v): set.call("lang", v, true)), stacked))
+			page.add_child(_srow(T.call("language"), _choice([["en", "English"], ["ru", "Русский"], ["uz", "Oʻzbekcha"]], String(cfg["lang"]), func(v): set.call("lang", v, true)), stacked))
 		"advanced":
 			page.add_child(_switch(T.call("perf_overlay"), bool(cfg.get("perf", false)), func(v): set.call("perf", v), stacked))
 			if ctx.has("on_diag") and (ctx["on_diag"] as Callable).is_valid():

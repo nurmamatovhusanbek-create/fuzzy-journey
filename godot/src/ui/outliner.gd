@@ -58,7 +58,8 @@ static func open(parent: Control, g: TBGame, cfg: Dictionary, selected: int, on_
 		if list.is_empty() and String(sec[0]) != "pins": h.body.add_child(TBPanel.para(T.call("ol_none"), 14, K.DIM)); continue
 		for r in list:
 			var pv: int = int(r[1])
-			var row := K.ListRow.new(String(r[0]), "›", func(): _hover(on_hover, -1); h.close(); on_goto.call(pv))
+			var two := K.fact_split(String(r[0]))
+			var row := K.ListRow.new(two[0], two[1], func(): _hover(on_hover, -1); h.close(); on_goto.call(pv))
 			if on_hover.is_valid():                                           # the row lights its province on the map (the window stays open, the map stays uncovered)
 				row.mouse_entered.connect(func(): _hover(on_hover, pv))
 				row.mouse_exited.connect(func(): _hover(on_hover, -1))

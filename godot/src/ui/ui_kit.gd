@@ -158,7 +158,7 @@ static func tts_voice() -> String:
 	var lang: String = TBI18n.lang
 	var vs: PackedStringArray = DisplayServer.tts_get_voices_for_language(lang)
 	if not vs.is_empty(): return vs[0]
-	tts_warning = TBI18n.T("tts_no_voice", {"lang": {"en": "English", "ru": "Русский", "uz": "O‘zbekcha"}.get(lang, lang)})
+	tts_warning = TBI18n.T("tts_no_voice", {"lang": {"en": "English", "ru": "Русский", "uz": "Oʻzbekcha"}.get(lang, lang)})
 	var all: Array[Dictionary] = DisplayServer.tts_get_voices()
 	return String(all[0]["id"]) if not all.is_empty() else ""
 
@@ -1050,6 +1050,11 @@ class ListRow extends Button:
 		_tl.draw(get_canvas_item(), Vector2(x0, roundf((h - 1.0 - _tl.get_size().y) * 0.5)), lc)
 		_trt.draw(get_canvas_item(), Vector2(roundf(w - 12.0 - _trt.get_line_width()), roundf((h - 1.0 - _trt.get_size().y) * 0.5)), TBTokens.c("ink_off") if disabled else (right_col if right_col.a > 0.0 else ink))
 		if has_focus() or preview_state == "focus": draw_style_box(TBFrame.focus(false, 0, 2), Rect2(0, 0, w, h))
+
+## "Paris: 44.7k men" as a row: the name at the left edge, what is known of it at the right one
+static func fact_split(s: String) -> PackedStringArray:
+	var i := s.find(": ")
+	return PackedStringArray([s, ""]) if i <= 0 else PackedStringArray([s.substr(0, i), s.substr(i + 2)])
 
 static func list_row(l: String, r: String, cb: Callable, col: Color = Color.TRANSPARENT) -> Button: return ListRow.new(l, r, cb, col)
 

@@ -267,7 +267,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 		var cntl := K.label("", 13, K.DIM); cntl.visible = false; left.add_child(cntl)
 		var scroll := ScrollContainer.new(); scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; scroll.scroll_deadzone = 12
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		left.add_child(scroll)
+		left.add_child(scroll); scroll.add_child(TBPanel.EdgeFade.new())
 		var list := K.vbox(0); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
 		var empty := TBPanel.empty_state("globe", "", "", T.call("clear_search"), func(): search.text = ""; S["q"] = ""; (ui["apply"] as Callable).call())
@@ -294,7 +294,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 		# ---- detail column
 		var right := ScrollContainer.new(); right.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; right.follow_focus = true; right.scroll_deadzone = 12
 		right.size_flags_vertical = Control.SIZE_EXPAND_FILL; right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_hide_scrollbar(right)
+		_hide_scrollbar(right); right.add_child(TBPanel.EdgeFade.new())
 		var rm := MarginContainer.new()
 		rm.add_theme_constant_override("margin_left", 18 if not portrait else 0); rm.add_theme_constant_override("margin_right", 0)
 		rm.add_theme_constant_override("margin_top", 0); rm.add_theme_constant_override("margin_bottom", 0)
@@ -518,6 +518,7 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 	if g.r_name[n] != "":
 		tv.add_child(_pad(K.para_bz("[i]%s %s[/i]" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n)], 15.0, 1.25), 3.0))
 	var chips := TBPanel.flow(6); tv.add_child(_pad(chips, 7.0))
+	if g.r_name[n] != "" and not ph and K.text_scale < 1.3: top.add_child(TBPortrait.new().setup(g, n, 72))        # who you are dealing with, across from the flag
 	if pick:
 		var rt := start_rating(g, n, st)
 		chips.add_child(rating_chip(rt))
@@ -669,6 +670,9 @@ static func _actions(v: VBoxContainer, g: TBGame, n: int, ctx: Dictionary, rel: 
 			add_btn.call(T.call("dip_break"), "close", "", func():
 				TBPanel.confirm(parent, T.call("confirm_break_t", {"a": g.dname(n)}), T.call("confirm_break_b"), T.call("break_pact"), func(): done.call({"cmd": "breakPact", "t": n}), true, "warning", "",
 					TBPanel.fact_row("warn", T.call("break_costs_h"), T.call("break_costs", {"a": g.dname(n), "inf": int(TBDiplo.BREAK_ALLY_INFAMY if rel == 3 else TBDiplo.BREAK_NAP_INFAMY)}), "warn", K.is_phone(parent))))
+	if not narrow and acts.get_child_count() > 1 and acts.get_child_count() % 2 == 1:           # an odd one out takes the whole line: no half-empty row
+		var odd: Control = acts.get_child(acts.get_child_count() - 1); acts.remove_child(odd)
+		var ow := K.vbox(0); ow.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ow.add_child(odd); v.add_child(_pad(ow, 8.0))
 	if rel != 1:
 		var why: String = dpw.call(D.DP_WAR)
 		var wb: Button = K.danger(T.call("dip_war"), func():

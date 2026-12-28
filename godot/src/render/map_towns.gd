@@ -1,13 +1,13 @@
 ## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age (six) and of its land (twelve ways of building);
 ## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.webp (tools/gen_towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
-## They belong to the close view: they are gone three quarters of the way out to the view of whole countries, and a map mode shows only the ones it is about (SHOWS).
+## They belong to the close view: they are gone before a country the size of France fits the screen, and a map mode shows only the ones it is about (SHOWS).
 class_name TBMapTowns
 extends Control
 
 const D = preload("res://src/engine/data.gd")
 const CELL := Vector2(176, 132)
 const FOOT := 0.77                       # where a model stands in its cell, from the top
-const AWAY := 0.75; const FULL := 0.44    # how far out the camera is between the closest view (0) and the view of countries (1) where the towns are gone, and where they are all there
+const AWAY := 0.42; const FULL := 0.16    # how far out the camera is between the closest view (0) and the view of countries (1) where the towns are gone, and where they are all there
 enum { TOWNS = 1, FORTS = 2, WORKS = 4 }
 static var SHOWS: Dictionary = {"political": 7, "buildings": 7, "military": FORTS, "economic": WORKS, "population": TOWNS}      # map mode -> the pictures it is about; any other mode: none
 static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe"]       # the rows of the pictures
@@ -87,7 +87,7 @@ static func atlas(a: int) -> Texture2D:
 
 func _what() -> int: return int(SHOWS.get(map.lenses.mode, 0)) if map.lenses != null else 7
 
-## 1 close to the ground, 0 from three quarters of the way out to the view of countries
+## 1 close to the ground, 0 once whole countries come into view
 func fade() -> float:
 	if g == null or g.human_id <= 0 or map == null or _what() == 0 or not map.relief_look(): return 0.0
 	var near: float = 14.0 if map.mode == 0 else 24.0; var far: float = map.labels.name_switch() if map.labels != null else 5.2
@@ -175,9 +175,9 @@ func _draw() -> void:
 	var taken := {}; var out: Array = []
 	for e in all:
 		var p: int = e[2]; var px: float = e[1]; var pos: Vector2 = e[3]
-		var w: float = clampf(px * 1.75, 40.0, 172.0) * [0.70, 0.78, 0.86, 1.0, 1.12][int(e[0])]
+		var w: float = clampf(px * 1.75, 52.0, 172.0) * [0.70, 0.78, 0.86, 1.0, 1.12][int(e[0])]
 		if g.capital[p] != 0: w = maxf(w, 40.0 + 14.0 * float(e[0]))
-		if (px < 9.0 and g.capital[p] == 0) or not _claim(taken, pos, w * 0.42): continue
+		if (px < (26.0 if int(e[0]) == 0 else 15.0) and g.capital[p] == 0) or not _claim(taken, pos, w * 0.42): continue
 		var la: float = al * float(e[4])
 		var row: int = _row[p]
 		if what & TOWNS and al > 0.5:
