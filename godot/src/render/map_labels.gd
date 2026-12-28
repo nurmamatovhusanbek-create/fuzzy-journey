@@ -718,7 +718,23 @@ func _on_a_route(n: int) -> bool:
 	return g.get_rel(me, n) != 0 or (TBTrade.has(g, me, n))
 
 var _var_cache := {}
+## the everyday name of a realm whose full name begins with an adjective: "Russia" where "Russian Empire" has no room, never "Russian"
+static var SHORT: Dictionary = {"Austrian Empire": ["Austria", "Австрия", "Avstriya"], "British Empire": ["Britain", "Британия", "Britaniya"], "Russian Empire": ["Russia", "Россия", "Rossiya"], "Russian Federation": ["Russia", "Россия", "Rossiya"],
+	"Ottoman Empire": ["Ottomans", "Османы", "Usmoniylar"], "German Empire": ["Germany", "Германия", "Germaniya"], "German Confederation": ["Germany", "Германия", "Germaniya"], "Byzantine Empire": ["Byzantium", "Византия", "Vizantiya"],
+	"Roman Empire": ["Rome", "Рим", "Rim"], "Parthian Empire": ["Parthia", "Парфия", "Parfiya"], "Mongol Empire": ["Mongols", "Монголы", "Mongʻollar"], "Ptolemaic Kingdom": ["Egypt", "Египет", "Misr"], "Nabatean Kingdom": ["Nabatea", "Набатея", "Nabateya"],
+	"Dutch Republic": ["Netherlands", "Нидерланды", "Niderlandiya"], "Batavian Republic": ["Batavia", "Батавия", "Bataviya"], "Helvetic Republic": ["Helvetia", "Гельвеция", "Gelvetsiya"], "Icelandic Commonwealth": ["Iceland", "Исландия", "Islandiya"],
+	"Mauryan Empire": ["Maurya", "Маурьи", "Maurya"], "Teutonic Knights": ["Teutons", "Тевтоны", "Tevtonlar"], "Austria-Hungary": ["Austria", "Австрия", "Avstriya"]}
+var _short_of := {}                   # full name in the language of the map -> its short form
+var _short_lang := ""
+func _short(txt: String) -> String:
+	if _short_lang != TBI18n.lang:
+		_short_lang = TBI18n.lang; _short_of.clear(); _var_cache.clear()
+		var li: int = maxi(0, ["en", "ru", "uz"].find(TBI18n.lang))
+		for k in SHORT: _short_of[TBI18n.nation(k)] = SHORT[k][li]
+	return String(_short_of.get(txt, ""))
+
 func _name_variants(txt: String, atlas: bool) -> Array:
+	var short := _short(txt)
 	var key := txt + ("|A" if atlas else "|N")
 	var cached: Variant = _var_cache.get(key)
 	if cached != null: return cached
@@ -727,7 +743,8 @@ func _name_variants(txt: String, atlas: bool) -> Array:
 	if not two.is_empty(): variants.append([two[0], two[1]])
 	var core_name := _core_name(txt)
 	if core_name != txt: variants.append([core_name])                      # "Kingdom of the Two Sicilies" -> "Two Sicilies"
-	if txt.contains(" ") and not GENERIC_FIRST.has(txt.split(" ")[0]): variants.append([txt.split(" ")[0]])
+	if short != "": variants.append([short])
+	elif txt.contains(" ") and not GENERIC_FIRST.has(txt.split(" ")[0]): variants.append([txt.split(" ")[0]])
 	if atlas:
 		for vi in variants.size(): variants[vi] = (variants[vi] as Array).map(func(t: String) -> String: return t.to_upper())
 	if _var_cache.size() > 800: _var_cache.clear()
@@ -1452,6 +1469,14 @@ func _ensure_star() -> void:
 func _rating_pill(c: Vector2, n: int, al: float, mine: bool) -> void:
 	_ensure_star()
 	var k: float = mk()
+	if map.relief_look() and not strong():                              # on the painted map: just the stars it has, small, with a dark edge, like a mark in the atlas
+		var on2: Color = tk("brass_lt") if mine else tk("cream")
+		for i in n:
+			var sc: Vector2 = Vector2(1.0, 1.0) * k * 0.78; var at := Vector2(c.x + (float(i) - float(n - 1) * 0.5) * 8.4 * k, c.y - 4.0 * k)
+			draw_set_transform(at, 0.0, sc * 1.45); draw_colored_polygon(_star_poly, _a(tk("table"), 0.75 * al))
+			draw_set_transform(at, 0.0, sc); draw_colored_polygon(_star_poly, _a(on2, 0.92 * al))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var w := 60.0 * k; var h := 15.0 * k
 	var r := h * 0.5
 	draw_rect(Rect2(c.x - w * 0.5 + r, c.y - r, w - 2.0 * r, h), _a(tk("table"), 0.88 * al))

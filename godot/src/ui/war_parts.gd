@@ -164,6 +164,7 @@ class Moment extends Control:
 	var b := 0
 	var t := 0.0                      # 0..1 over the whole moment
 	var full := true
+	var scene: Texture2D
 	var _tw: Tween
 	func _init(game: TBGame, me: int, them: int, is_full: bool) -> void:
 		g = game; a = me; b = them; full = is_full
@@ -171,6 +172,7 @@ class Moment extends Control:
 		set_meta("tb_closing", true)                    # never counts as an open modal
 		z_index = 90
 		focus_mode = Control.FOCUS_ALL
+		if not TBTokens.is_hc(): scene = TBScenes.pic("war", g); texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	func play() -> void:
 		var secs: float = 2.3 if full else 1.2
 		_tw = TBFx.run(self, secs, func(v: float):
@@ -191,6 +193,12 @@ class Moment extends Control:
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
 		# veil with a rust vignette
 		draw_rect(Rect2(Vector2.ZERO, sz), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.74 * env))
+		if scene != null:                                                                            # the two armies, drawing slowly nearer, darkest where the words stand
+			var band := Rect2(0, sz.y * 0.13, sz.x, sz.y * 0.74)
+			TBScenes.cover(self, band, scene, TBTokens.with_a(Color.WHITE, 0.92 * env), 1.0 + (0.10 * t if full else 0.0), 0.8)
+			draw_rect(band, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.34 * env))
+			TBScenes.shade(self, Rect2(0, band.position.y, sz.x, band.size.y * 0.5), TBTokens.BZ_SHADOW, 0.55 * env, 0.0)
+			TBScenes.shade(self, Rect2(0, cy, sz.x, band.end.y - cy), TBTokens.BZ_SHADOW, 0.10 * env, 0.72 * env)
 		for k in 7:
 			draw_circle(Vector2(cx, cy), maxf(sz.x, sz.y) * (0.70 - k * 0.07), TBTokens.with_a(rustc, 0.035 * env))
 		if full:                                                                                      # letterbox bars slide in
@@ -200,7 +208,7 @@ class Moment extends Control:
 		var u: float = sz.y / 720.0
 		var pop: float = _ease_out((t - 0.10) / 0.22)
 		var r: float = 58.0 * u * (0.7 + 0.3 * pop)
-		var ca := Vector2(cx - 190.0 * u, cy - 40.0 * u); var cb := Vector2(cx + 190.0 * u, cy - 40.0 * u); var cm := Vector2(cx, cy - 40.0 * u)
+		var ca := Vector2(cx - 190.0 * u, cy - 58.0 * u); var cb := Vector2(cx + 190.0 * u, cy - 58.0 * u); var cm := Vector2(cx, cy - 58.0 * u)
 		var fa: float = env * pop
 		for k in 8:
 			draw_circle(cm, (70.0 - k * 7.0) * u, TBTokens.with_a(hi, (0.05 + 0.02 * k) * fa))
@@ -214,12 +222,12 @@ class Moment extends Control:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# the word
 		var tt: float = _ease_out((t - 0.26) / 0.24)
-		var f := TBKit.tracked(TBKit.wordmark(), int(18.0 * u * (1.4 - 0.4 * tt)))
-		var fsz := TBKit.fs(78.0 * u)
+		var f := TBKit.tracked(TBKit.wordmark(), int(22.0 * u * (1.4 - 0.4 * tt)))
+		var fsz := int(84.0 * u)                       # the one word of this moment, off the type scale
 		var word: String = TBWarParts.T.call("war_moment_t").to_upper()
 		var ww: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 		var wc: Color = TBTokens.BZ_DNG_TX
-		draw_string_outline(f, Vector2(roundf(cx - ww * 0.5), cy + 80.0 * u), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 8, TBTokens.with_a(rustc.darkened(0.5), env * tt))
+		draw_string_outline(f, Vector2(roundf(cx - ww * 0.5), cy + 80.0 * u), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, int(10.0 * u), TBTokens.with_a(rustc.darkened(0.7), 0.8 * env * tt))
 		draw_string(f, Vector2(roundf(cx - ww * 0.5), cy + 80.0 * u), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, TBTokens.with_a(wc, env * tt))
 		var sub: String = TBWarParts.T.call("war_moment_sub", {"a": g.dname(a), "b": g.dname(b)})
 		var sf := TBKit.body_i()

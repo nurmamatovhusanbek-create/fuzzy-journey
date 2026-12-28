@@ -28,6 +28,7 @@ run "real people per era at 10/20/30:1, growth under a ceiling" tests/pop5.gd
 run "armies in the capital only, incomes and prices at scale" tests/rules5.gd
 run "spread and muster orders" tests/mass5.gd
 run "alerts: tips can be switched off, crises never" tests/alert_prefs.gd
+run "every event, age and nation has its painted picture" tests/scenes.gd
 run "breakdown tooltips list the engine's own terms" tests/breakdown.gd
 run "undo takes orders back exactly" tests/undo.gd
 run "state works cost, effects, AI buys them" tests/works.gd

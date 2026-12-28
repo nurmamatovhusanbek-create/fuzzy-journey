@@ -669,8 +669,8 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 		float day = 0.60 + 0.52 * max(nl, 0.0);
 		col *= mix(mix(0.86, 1.06, smoothstep(0.0, 1.0, nl)), day * smoothstep(-0.34, 0.42, nl) + 0.05, out_k * 0.92 + 0.08);
 		if (lights > 0.0 && quality >= 1 && nl < 0.42) {
-			float cl = textureLod(lights_tex, uv, max(lod - 2.0, 0.0)).r;
-			col += vec3(1.0, 0.70, 0.34) * cl * cl * lights * smoothstep(0.42, -0.05, nl) * out_k * 1.5;
+			float cl = textureLod(lights_tex, uv, max(lod - 1.6, 0.0)).r; float hz = textureLod(lights_tex, uv, lod + 1.2).r;       // the lamps, and their haze round the great cities
+			col += (vec3(1.0, 0.80, 0.46) * pow(clamp(cl * 2.4, 0.0, 1.0), 1.4) * 1.5 + vec3(1.0, 0.58, 0.22) * hz * 1.1) * lights * smoothstep(0.42, 0.02, nl) * out_k;
 		}
 		if (wet > 0.0) {                                                            // the sun on open water
 			vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0)); float sp = max(dot(n, hv), 0.0);

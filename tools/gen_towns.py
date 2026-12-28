@@ -158,8 +158,8 @@ def wall_ring(sc, rx, ry, hh, col, n=9, tw=0.34):
         for j in range(m): t = (j + 0.5) / m; sc.prism(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.15, 0.17, hh, 0.14, col, None, r)
         sc.cyl(a[0], a[1], tw * 0.62, 0, hh * 1.45, col)
 
-def town(size, age, reg):
-    rng = random.Random(f"{size}{age}{reg}7"); sc = Scene()
+def town_model(size, age, reg, seed="7"):
+    rng = random.Random(f"{size}{age}{reg}{seed}"); sc = Scene()
     n = [5, 11, 22, 38, 60][size]; rx = [1.5, 2.3, 3.3, 4.4, 5.6][size]; ry = rx * 0.66; spots = []
     if size >= 1: landmark(sc, rng, -0.2 if size > 1 else 0.3, -ry * 0.10, [0, 0.72, 0.9, 1.1, 1.3][size], age, reg); spots.append((-0.1, -ry * 0.1, 0.95 + 0.25 * size))
     if size >= 3: landmark(sc, rng, rx * 0.52, ry * 0.18, 0.72, age, reg); spots.append((rx * 0.52, ry * 0.18, 1.2))
@@ -175,9 +175,10 @@ def town(size, age, reg):
         if age == 4 and size >= 1: hh = (0.5 + (1 - q) ** 1.4 * [0, 2.2, 3.6, 5.4, 7.6][size] * rng.uniform(0.55, 1.1)); w *= 0.9
         house(sc, rng, x, y, w, w * rng.uniform(0.7, 0.95), hh, age, reg); spots.append((x, y, w)); n -= 1
     if age in (0, 1) and size >= 2: wall_ring(sc, rx * 1.13, ry * 1.2, 0.5, STONE if reg != "middle" else MUD, 9 + size * 2)
-    return render(sc, [13.0, 11.2, 9.6, 8.4, 7.3][size])
+    return sc
+def town(size, age, reg): return render(town_model(size, age, reg), [13.0, 11.2, 9.6, 8.4, 7.3][size])
 
-def fort(level, age, reg):
+def fort_model(level, age, reg):
     rng = random.Random(f"f{level}{age}{reg}"); sc = Scene(); st = MUD if reg == "middle" else STONE; k = 1.0 + 0.25 * level
     if age <= 1:
         wall_ring(sc, 2.0 * k, 1.35 * k, 0.85, st, 6 + 2 * level, 0.55); sc.prism(0, -0.1, 1.15 * k, 1.0 * k, 0, 1.9 * k, st)
@@ -198,7 +199,8 @@ def fort(level, age, reg):
         for x, y, w in ((-1.7, 0.4, 1.3), (1.5, 0.7, 1.2), (0.2, -0.9, 1.4))[:2 + level]: sc.prism(x, y, w, w * 0.8, 0, 0.5, C); sc.dome(x, y, w * 0.42, 0.5, C, 0.6); sc.prism(x + w * 0.45, y + 0.25, w * 0.7, 0.1, 0.62, 0.1, GREY)
         sc.turn(0.1, 0.5, [(0.2, 0), (0.12, 1.5)], h("c4c4bd"), 8); sc.dome(0.1, 0.5, 0.62 * k, 1.45, WHITE, 1.0)
         if level: sc.prism(-0.2, 1.5, 2.6, 0.12, 0, 0.35, STONE)
-    return render(sc, 13.2 if level == 0 else 12.0)
+    return sc
+def fort(level, age, reg): return render(fort_model(level, age, reg), 13.2 if level == 0 else 12.0)
 
 def ship(sc, x, y, k, age, reg):
     hull = h("6b4a30") if age < 3 else h("4a4f57")
@@ -224,7 +226,7 @@ def port(age, reg):
     ship(sc, -0.1, 0.35, 1.05, age, reg); ship(sc, 2.0, 0.9, 0.7, age, reg)
     return render(sc, 13.0)
 
-def work(age, reg):
+def work_model(age, reg):
     rng = random.Random(f"w{age}{reg}"); sc = Scene(); hh = 0.9
     if age < 3:
         house(sc, rng, -0.8, 0, 1.6, 1.15, 0.85, age, reg); house(sc, rng, 1.0, 0.3, 1.2, 0.95, 0.7, age, reg); sc.turn(0.2, -0.6, [(0.32, 0), (0.2, 1.7), (0.26, 1.7), (0.0, 1.72)], BRICK)
@@ -233,7 +235,8 @@ def work(age, reg):
         for i in range(3): sc.prism(-1.3 + i * 1.15, 0, 1.12, 1.7, 0, hh, BRICK if age == 3 else h("b8bcbc")); sc.gable(-1.3 + i * 1.15, 0, 1.7, 1.12, hh, 0.45, SLATE if age == 3 else h("8a9094"), math.pi / 2, h("cfe0e6"))
         for i in range(2 if age == 3 else 1): smokestack(sc, 1.9 + 0.1 * i, -0.5 + i * 0.8, 1.05)
         if age == 4: sc.turn(2.2, 0.6, [(0.62, 0), (0.42, 0.8), (0.5, 1.3)], WHITE)
-    return render(sc, 13.5)
+    return sc
+def work(age, reg): return render(work_model(age, reg), 13.5)
 
 def farm(age, reg):
     rng = random.Random(f"a{age}{reg}"); sc = Scene()

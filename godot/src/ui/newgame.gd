@@ -120,6 +120,8 @@ static func open(parent: Control, opts: Dictionary) -> TBPanel.Handle:
 		S["era"] = id
 		for k in rows: (rows[k] as TBMenuParts.EraRow).selected = (k == id)
 		for c in det.get_children(): c.queue_free()
+		var art: Texture2D = null if TBTokens.is_hc() or vs.y < 640.0 or K.text_scale >= 1.4 else TBScenes.of_era(id)
+		if art != null: det.add_child(TBScenes.Frame.new(art, 150.0 if vs.y >= 800.0 else 112.0))
 		var yl := K.num(year_text(id), 15, K.DIM); det.add_child(yl)
 		var nl := K.title(T.call("era_" + id), 26); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.custom_minimum_size.x = 40
 		det.add_child(nl)

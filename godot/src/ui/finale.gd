@@ -16,21 +16,24 @@ class Medal extends Control:
 		g = game; won = is_won; u = scale_u
 		custom_minimum_size = Vector2(190, 190) * u; mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	func _leaf(p: Vector2, d: Vector2, l: float, col: Color) -> void:
+		var n := Vector2(-d.y, d.x) * l * 0.20
+		draw_colored_polygon(PackedVector2Array([p, p + d * l * 0.32 + n, p + d * l * 0.68 + n * 0.8, p + d * l, p + d * l * 0.68 - n * 0.8, p + d * l * 0.32 - n]), col)
+		draw_line(p, p + d * l * 0.9, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.35), 0.8, true)
 	func _draw() -> void:
 		var c := size * 0.5
 		draw_set_transform(c, 0.0, Vector2(u, u)); c = Vector2.ZERO
 		var tone: Color = TBTokens.c("brass_lt") if won else TBTokens.BZ_DIM2
-		draw_arc(c, 88.0, 0.0, TAU, 96, TBTokens.with_a(tone, 0.9), 1.6, true)
+		if not won: draw_arc(c, 88.0, 0.0, TAU, 96, TBTokens.with_a(tone, 0.9), 1.6, true)
 		if won:
-			draw_arc(c, 80.0, 0.0, TAU, 96, TBTokens.with_a(TBTokens.BZ_LO, 0.9), 1.0, true)
 			for side in [-1.0, 1.0]:                                           # two laurel branches
-				for i in 9:
-					var t: float = float(i) / 8.0
-					var a: float = lerpf(2.55, 0.85, t) * (1.0 if side < 0 else 1.0)
-					var p := c + Vector2(side * cos(a) * 86.0, sin(a) * 86.0)
-					var d := Vector2(side * -sin(a), -cos(a))
-					draw_line(p, p + (d * 12.0).rotated(side * 0.6), TBTokens.with_a(tone, 0.85), 2.0, true)
-					draw_line(p, p + (d * 12.0).rotated(-side * 0.6) , TBTokens.with_a(tone, 0.55), 2.0, true)
+				for i in 13:
+					var t: float = float(i) / 12.0
+					var a: float = lerpf(1.42, -0.95, t)                                  # from the knot at the foot up to beside the head
+					var p := c + Vector2(side * cos(a) * 78.0, sin(a) * 78.0)
+					var d := Vector2(side * sin(a), -cos(a))                                  # along the branch, upward
+					for o in [0.62, -0.62]: _leaf(p, d.rotated(side * o), lerpf(19.0, 12.0, t), TBTokens.with_a(tone if o > 0.0 else tone.darkened(0.28), 0.95))
+				draw_arc(c, 78.0, -0.95 if side > 0.0 else PI - 1.42, 1.42 if side > 0.0 else PI + 0.95, 40, TBTokens.with_a(tone.darkened(0.2), 0.9), 1.6, true)
 		else:
 			for i in 24:                                                       # a ring of dashes with a gap at the top: the broken seal
 				var a0: float = -PI * 0.5 + 0.25 + float(i) * (TAU - 0.5) / 24.0
@@ -69,6 +72,18 @@ class Glow extends Control:
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.32)
 		for k in 10: draw_circle(c, maxf(size.x, size.y) * (0.62 - k * 0.055), TBTokens.with_a(col, 0.045))
+
+## the painting over the upper half: the army come home, or what is left of the field; it fades into the sheet below the headline
+class Painting extends Control:
+	var tex: Texture2D
+	var t := 1.0
+	func _init(p: Texture2D) -> void:
+		tex = p; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	func _draw() -> void:
+		var h: float = size.y * 0.66; var r := Rect2(0, 0, size.x, h); var tb: Color = TBTokens.c("table")
+		TBScenes.cover(self, r, tex, TBTokens.with_a(Color.WHITE, TBFx.smooth(t / 0.25)), 1.0 + 0.07 * (1.0 - TBFx.smooth(t)), 0.55)
+		draw_rect(r, TBTokens.with_a(tb, 0.30))
+		TBScenes.shade(self, Rect2(0, h * 0.30, size.x, h * 0.70 + 1.0), tb, 0.0, 1.0)
 
 static func _milestones(g: TBGame) -> Array:
 	var me: int = g.human_id
@@ -112,7 +127,11 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	h.root = root
 	var bd := ColorRect.new(); bd.set_anchors_preset(Control.PRESET_FULL_RECT); bd.color = TBTokens.ca("table", 0.94); bd.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(bd); h.backdrop = bd
-	root.add_child(Glow.new(TBTokens.c("brass_lt") if won else TBTokens.BZ_NOTICE_BAD))
+	var art: Painting = null
+	if not TBTokens.is_hc():
+		var pt := TBScenes.pic("triumph" if won else "ruin", g)
+		if pt != null: art = Painting.new(pt); root.add_child(art)
+	if art == null: root.add_child(Glow.new(TBTokens.c("brass_lt") if won else TBTokens.BZ_NOTICE_BAD))
 	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(sc)
 	var cc := CenterContainer.new(); cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -121,7 +140,12 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	cc.add_child(v)
 	var sections: Array = []                                           # [node, start of its appearance 0..1]
 	var medal := Medal.new(g, won, u); v.add_child(medal); sections.append([medal, 0.04])
-	var head := K.title(T.call("go_won") if won else T.call("go_lost"), int(70.0 * u), tone, 0.2); head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var head := K.label(T.call("go_won") if won else T.call("go_lost"), 28, tone)
+	var hf: Font = K.titling(800); var hz: int = int(78.0 * u)                                                # the verdict at its own size, off the type scale
+	while hz > 30 and hf.get_string_size(head.text, HORIZONTAL_ALIGNMENT_LEFT, -1, hz).x > 620.0 * u: hz -= 2
+	head.add_theme_font_override("font", hf); head.add_theme_font_size_override("font_size", hz)
+	if won: TBTitleParts.cast(head)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(head); sections.append([head, 0.18])
 	var subl := TBPanel.para(sub, int(19.0 * u), TBTokens.c("cream").lerp(tone, 0.2)); subl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(subl); sections.append([subl, 0.28])
@@ -168,6 +192,7 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	# ---- the sequence
 	var step := func(t: float):
 		bd.color.a = 0.94 * TBFx.smooth(t / 0.18)
+		if art != null: art.t = t; art.queue_redraw()
 		for sec in sections:
 			if is_instance_valid(sec[0]): (sec[0] as CanvasItem).modulate.a = TBFx.smooth((t - float(sec[1])) / 0.10)
 		head.pivot_offset = head.size * 0.5

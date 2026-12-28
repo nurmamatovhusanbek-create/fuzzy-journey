@@ -1,5 +1,9 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **A painted world**: land with real mountains, rivers, lakes, forests, deserts and snow; a sea with depth; frontiers with the realm's colour gathered inside them; country names that bend along their land; the lights of the cities at night in modern times.
+* **Towns on the map**: come close and every province shows its town, built for its age and its part of the world, with its forts, harbours, workshops and farms. A finished building rises before your eyes.
+* **What happens is seen on the map**: arrows, musket smoke or shell fire where armies meet, a banner on conquered land, fire in a fallen capital or a rising, a red wave when war is declared, a line of light when peace or an alliance is signed, dust and wakes behind marches. Settings > Effects: Full, Light or Off.
+* **Paintings in the windows**: every event, the battle report, the declaration of war, victory, defeat and each age of the New Game screen has a painted scene of its own time and place, 133 in all.
 * **History tree** (key H): four branches every state has, a road of your nation's own and a last chapter. Steps cost gold and turns and last for good; most branches fork, and one way closes the other. Named after real precedents of your age, in three languages; the computer walks its own tree.
 * **A new look**: sea-ink lacquer, brass and one enamel colour for each field of the game, new type (Alegreya and Alegreya Sans, nothing under 12), medallions in place of outlines, and controls that light, lift and settle under the pointer. The End Turn dial is as it was.
 * **The history tree's lines are exact**: every connection leaves and meets a card at a marked point, forks and joins share one spine, each finished branch has its own gem before the last chapter, and a road you closed fades while the one you walk is a band of brass.

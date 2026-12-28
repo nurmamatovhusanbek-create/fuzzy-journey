@@ -839,6 +839,10 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	if r.has("my0") and r.has("g") and not h.short and not h.phone and K.text_scale < 1.5:                      # B4: the armies face to face
 		var gg: TBGame = r["g"]
 		TBAudio.cue("gain" if win else "loss")
+		if not TBTokens.is_hc():
+			var tone2: Color = TBTokens.c("brass_lt") if win else TBTokens.BZ_NOTICE_BAD
+			var sc := TBScenes.pic(("triumph" if r["claimed"] else "war") if win else "ruin", gg)
+			box.add_child(TBEventBand.new("swords", tone2).paint(sc, scene_high(parent, 160.0))); _gap(box, 8)
 		var bars := TBBattleParts.Bars.new(gg, r)
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
@@ -876,6 +880,11 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	h.focus_target = onward
 	if TBPanel.wants_focus(): onward.grab_focus.call_deferred()
 	return h
+
+## how tall a painted picture may be in a window: less where the window has little room
+static func scene_high(parent: Control, want: float) -> float:
+	var vh: float = parent.size.y if parent.size.y > 1.0 else parent.get_viewport_rect().size.y
+	return clampf(vh * 0.19, 96.0, want)
 
 static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g: TBGame = null, on_defer: Callable = Callable()) -> TBPanel.Handle:
 	var can_defer: bool = on_defer.is_valid() and not (e["kind"] == "prop" and e["id"] == "ultimatum")
@@ -940,7 +949,9 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 	var use_band: bool = not h.short and not h.phone and K.text_scale < 1.5
 	if use_band:
 		var tone_cat: String = "" if e["kind"] == "prop" else String(e.get("cat", ""))
-		box.add_child(TBEventBand.new(icon, TBEventBand.tone_of(tone_cat, bad))); _gap(box, 14)
+		var band := TBEventBand.new(icon, TBEventBand.tone_of(tone_cat, bad))
+		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.pic(TBScenes.of_event(e), g), scene_high(parent, 176.0))
+		box.add_child(band); _gap(box, 10)
 	var top := K.hbox(14); top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not use_band: top.add_child(EventMedal.new(icon, TBTokens.BZ_BAD if bad else TBTokens.c("brass_lt")))
 	var tc := K.vbox(3); tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tc.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -6,6 +6,8 @@ extends Control
 var glyph := "warn"
 var tone := Color.WHITE
 var wash := Color.WHITE
+var scene: Texture2D                     # the painted picture (TBScenes); without one the band is engraved as before
+var near := 0.0                         # 1..0 while the picture settles as the window opens
 
 func _init(g: String, tone_col: Color) -> void:
 	glyph = g; tone = tone_col; wash = tone_col
@@ -14,7 +16,31 @@ func _init(g: String, tone_col: Color) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 
+## the band as a painting with the medallion of the event class on its lower edge
+func paint(tex: Texture2D, high: float) -> TBEventBand:
+	if tex == null: return self
+	scene = tex; custom_minimum_size.y = high
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ready.connect(func():
+		if TBFx.on(TBFx.FULL): near = 1.0; TBFx.run(self, 1.6, func(v: float): near = 1.0 - TBFx.smooth(v); queue_redraw(), Callable(), TBFx.FULL))
+	return self
+
+func _painted() -> void:
+	var r := Rect2(0, 0, size.x, size.y - 20.0)
+	draw_rect(r, TBTokens.BZ_PLATE_BOT)
+	TBScenes.cover(self, r, scene, Color.WHITE, 1.0 + 0.09 * near)
+	TBScenes.shade(self, Rect2(r.position + Vector2(0, r.size.y * 0.62), Vector2(r.size.x, r.size.y * 0.38)), TBTokens.BZ_SHADOW, 0.0, 0.55)
+	TBScenes.shade(self, Rect2(r.position, Vector2(r.size.x, 14.0)), TBTokens.BZ_SHADOW, 0.45, 0.0)
+	draw_rect(r.grow(-0.5), TBTokens.with_a(TBTokens.BZ_LO, 0.9), false, 1.0); draw_rect(r.grow(-3.5), TBTokens.with_a(tone, 0.30), false, 1.0)
+	var c := Vector2(size.x * 0.5, r.end.y - 6.0)
+	TBScenes.shade(self, Rect2(0, r.end.y - 1.0, size.x, 1.0), tone, 0.8, 0.8)
+	draw_circle(c, 29.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45), true, -1.0, true)
+	TBBezel.ring(self, c, 25.0, 28, TBTokens.BZ_FACE, true, false, 1.0)
+	draw_arc(c, 24.3, 0.0, TAU, 48, TBTokens.with_a(tone, 0.9), 1.4, true)
+	TBGlyph.draw_ic(self, glyph, c, 27.0, tone, 1.5)
+
 func _draw() -> void:
+	if scene != null: _painted(); return
 	var w := size.x; var h := size.y
 	var c := Vector2(w * 0.5, h * 0.52)
 	# ground and a coloured glow

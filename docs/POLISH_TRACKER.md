@@ -96,7 +96,7 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | E1, E2, E4 | Score playback (peace = B pluck, war = C march, crossfade 2.5 s), a very quiet sea bed in a game, ducking under loud cues | done | (this commit) | Music bus + its Settings slider; Sound off silences it; not an effect, so Effects Off does not touch it | music.gd |
 | F1 | Era mood: the title's atmosphere tints by era on the ring screen (`TBEraRing.tint`) | done (small) | | Off: jumps | era_ring |
 | F2 | **Advisor's note** (the loading-tips idea; there is no loading screen): one true line of the game's own advice (12 lines, en / ru / uz, a shuffled bag) as a Bezel plate under the title menu (a new line every 12 s, a dot per line of the bag) and, in a game, above the lens bar while a turn takes more than a second; Settings > Display switch `tips` | done | (this commit) | Off / Reduce motion: no fades; Light + Full: 0.4 s fade in, 0.2 / 0.3 s on a line change; wide title only (not portrait, not the narrow title); the era ring hides it with the menu | advisor_note.gd |
-| F3-F5 | portraits / flags for more eras, event art, codex polish | queued | | | |
+| F3-F5 | portraits / flags for more eras, codex polish (event art: done, V4) | queued | | | |
 | H1 | Relief map (hills, climate ground, sea depth, water lines, war-front glow) | done | (branch claude/dazzling-dirac-a815yo) | Settings > Map style: Plain is the old map; low tier stays plain | map_partial, perf_idle, fx_still, map_a11y, relief_shots |
 | H2 | Campaign history and replay (Annals, result screen) | done | (same branch) | nothing runs unless it is opened; Pause leaves a still screen | replay.gd (headless and UI) |
 | H3 | Decisive wars, harbours, blocs and dated wars; Allies / Rivals / Wars ahead on the nation card | done | (same branch) | the Calm world keeps dated wars away from the player | blocs, aims, peace, morale; war_report.gd (figures) |
@@ -108,6 +108,7 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | V1 | The interface in lacquer and enamel: type, colours, shapes, medallions, motion under the hand, every window | done | (same branch) | Off / Reduce motion: the same look, no motion; a still screen draws nothing | the whole UI suite, fx_still, perf_idle, ui_contrast |
 | V2 | The history tree: rules, computer play, the History window | done | (same branch) | the lines draw themselves once when it opens; Off: at once | history_tree, ui_history_tree |
 | V3 | Notices as despatch slips, exact lines in the history tree, the menus (title, saves, settings, help, honours, era, nation pick), sliders, tracks, keycaps, tooltips; real present-day flags | done | (same branch) | Off / Reduce motion: plates jump, no sweep on the wordmark; a still screen draws nothing | menu_pieces, menu_grid, ui_type_floor, ui_overflow, the whole UI suite |
+| V4 | The map painted anew (land, rivers, lakes, sea depth, frontiers, curved names, towns by age and tradition, city lights), effects of events on the map, and painted scenes in the windows | done | (same branch) | Map effects through `TBFx`: Full, Light at three quarters of the time, Off none; pictures settle once on Full, then stand still; a still map draws nothing | map_fx, scenes, conquest_fade, label_stability, map_partial, perf_idle, fx_still, war_moment, finale, event_shots, battle_ui |
 
 ## 4. Change log with before / after
 
@@ -358,6 +359,18 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Screen**: `src/ui/path_view.gd`, in the dock and on H. A mark on the dock when nothing is under way and a step could begin. On a narrow screen the step opens as a card.
 * **Still open**: how much the lasting gains shift the balance over a whole campaign has not been measured on many seeds.
 * Pictures: `docs/screens/history_tree/`.
+
+### V4 · The painted world (owner: "now work on the graphics and effects. Go all in for every aspect")
+
+* **Land**: the globe is painted from data, not tinted: `tools/gen_relief.py` makes elevation, ground cover, lakes, the sea bed, river lines and city lights; `globe.gdshader` lights the slopes, adds snow, close-up ground detail, sea depth and a haze at the edge. Rivers are lines of their own (`river_layer.gd`) that widen as you come near.
+* **Frontiers**: smooth lines with the realm's colour gathered inside them (`realm_field.gd`); war fronts glow.
+* **Names**: country names bend along their own land and never run over another's; where the full name has no room it is "Russia" or "Ottomans", not "Russian" or "Ottoman" (`TBMapLabels.SHORT`, three languages). The standing of a country is a row of small stars in place of a black capsule.
+* **Towns** (`map_towns.gd`, pictures by `tools/gen_towns.py`): from zoom 5 each province shows its town, as large as its people are many, built for its age (five) and its part of the world (three), with forts, harbours, workshops and farms where they were built. A finished building rises.
+* **Effects** (`map_fx.gd`, `TBMapFx`): arrows, musket smoke or shells where armies meet, depending on the year; a banner where land is taken; fires at a fallen capital and in a rising; a red wave when war is declared, a line of light for peace, alliance and marriage; dust on land and a wake at sea behind marches. At most a few at a time; they end by themselves.
+* **Scenes** (`src/ui/scenes.gd`, `TBScenes`; pictures by `tools/gen_scenes.py`): 17 kinds of scene for five ages, six of them in three ways of building: 133 pictures, 2.5 MB. Each is a small 3-D scene made in Python (land, buildings, people, ships, sun, shadows, water, fire, smoke), then finished with a brush filter. Every one of the 253 events has its picture; so do the battle report, the declaration of war, victory and defeat, and the 13 ages of the New Game screen. The last ten stay in memory. High contrast, phones, low windows and the largest text keep the plain layout.
+* **Speed** (software drawing, ms for a full redraw at zoom 1 / 3.2 / 9): high 52 / 93 / 95 (before 86 / 194 / 451); medium 40 / 70 / 68 (39 / 65 / 68); low 25 / 34 / 33 (18 / 23 / 24).
+* **Remaking the pictures**: `python3 tools/gen_relief.py`, `tools/gen_towns.py` (20 s), `tools/gen_scenes.py [folder] [names]` (about 6 minutes for all, seconds for one); they need numpy, scipy and Pillow. All of it is made by these scripts from public-domain Natural Earth data; no outside pictures.
+* Pictures (before left, after right): `docs/screens/graphics/`.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

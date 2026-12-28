@@ -74,6 +74,8 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 		nl.add_theme_font_size_override("font_size", nz); TBTitleParts.cast(nl); head.add_child(nl)
 		var yl := K.title(TBNewGame.year_text(id), 17, TBTokens.c("cream")); head.add_child(yl)
 		det.add_child(TBTitleParts.Flourish.new(true))
+		var art: Texture2D = null if TBTokens.is_hc() or vs.y < 640.0 or K.text_scale >= 1.4 else TBScenes.of_era(id)
+		if art != null: det.add_child(TBScenes.Frame.new(art, 126.0 * u))
 		det.add_child(TBPanel.para(T.call("blurb_" + id), int(14.0 * u), TBTokens.c("cream")))
 		var card := PanelContainer.new(); var pb: StyleBox = TBBz.plate_box(11.0, true)
 		pb.content_margin_left = 18.0 * u; pb.content_margin_right = 18.0 * u; pb.content_margin_top = 14.0 * u; pb.content_margin_bottom = 14.0 * u
