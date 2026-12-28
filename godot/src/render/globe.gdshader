@@ -43,12 +43,28 @@ uniform vec3 signal_col = vec3(0.89, 0.66, 0.29);
 uniform float anim_t = 0.0;       // seconds, drives the marching dashes of the selection
 uniform int marching = 1;         // 0 = static dashes (reduced motion)
 uniform int tgt_any = 0;          // 1 while move / attack targets are lit
-// ---- relief look (TBMapView.relief): the ground's own shape and colour under the nation colours, a sea with depth. Pictures: tools/gen_relief.py
-uniform sampler2D relief_tex : filter_linear_mipmap, repeat_enable;     // grey hill shading; flat ground = 0.808
-uniform sampler2D seabed_tex : filter_linear_mipmap, repeat_enable;     // grey sea floor; dark = deep
-uniform sampler2D climate_tex : filter_linear_mipmap, repeat_enable;    // colour of the ground
-uniform int relief = 0;           // 1 = relief look
+// ---- the painted look (TBMapView.relief): real ground under the nation colours, a sea with depth, smooth strokes. Pictures: tools/gen_relief.py
+uniform sampler2D relief_tex : filter_linear_mipmap, repeat_enable;     // grey hill shading of land and sea floor; flat = 0.5
+uniform sampler2D seabed_tex : filter_linear_mipmap, repeat_enable;     // depth of the sea, white = shallow; pure white south of 60 S = Antarctica
+uniform sampler2D ground_tex : filter_linear_mipmap, repeat_enable;     // colour of the ground (square root)
+uniform sampler2D cover_tex : filter_linear_mipmap, repeat_enable;      // r = rugged, g = trees, b = dunes: what the close-up detail is made of
+uniform sampler2D lakes_tex : filter_linear_mipmap, repeat_enable;      // signed distance to a lake's shore (0.5 = shore, brighter = water)
+uniform sampler2D river_tex : filter_nearest, repeat_disable;            // TBRiverLayer: the rivers of this very view, r = water, g = bank
+uniform int river_on = 0;
+uniform sampler2D realm_tex : filter_linear, repeat_enable;             // TBRealmField: r = how far another nation's land is, g = how far the front of the player's war is (1 = REALM_R texels or more)
+uniform sampler2D lights_tex : filter_linear_mipmap, repeat_enable;     // city lights at night
+uniform int realm_on = 0;
+uniform int relief = 0;           // 1 = the painted look
 uniform float relief_wash = 1.0;  // how much of the ground's colour shows through (1 political and routes lens, 0 where the colour is the information)
+uniform float lights = 0.0;       // strength of the city lights on the night side (0 before 1880)
+uniform vec3 grade = vec3(1.0);   // the era's light
+uniform float stars = 1.0;
+// a province that changes hands: the new colour runs in from `cq_from` (id texels) with a burning edge
+const int CQ = 6;
+uniform int cq_n = 0;
+uniform int cq_id[6];
+uniform vec4 cq_col[6];           // rgb = the old colour, a = progress 0..1
+uniform vec4 cq_from[6];          // xy = where it starts, z = how far it has to run, w = 1 conquest (embers), 0 = peaceful
 uniform vec4 bg_color : source_color = vec4(0.024, 0.039, 0.078, 1.0);
 
 
@@ -294,24 +310,383 @@ float grat_cov(float lat_d, float lon_d, float step, float dppx, float dppy, flo
 	return max(clamp(1.5 - dla, 0.0, 1.0), clamp(1.5 - dlo, 0.0, 1.0));
 }
 
-// hill shading at a point as a multiplier-ready value around 0 (negative = slope in shadow); lod = mip level of the 4096 wide picture
-float hill(vec2 uv, float lod) {
-	float h = textureLod(relief_tex, uv, max(lod, 0.0)).r - 0.808;
-	return h < 0.0 ? h * 1.15 : h * 2.0;
+// ==== the painted look ==============================================================================================================================
+// Edges: near the ground (a texel covers more than a pixel or so) every id in a 3 x 3 neighbourhood gets a smooth B-spline weight. The border between the two heaviest runs where their
+// weights are equal, so (difference of weights) / (its slope on the screen) IS the distance to the border in pixels: one evaluation gives lines of any width with clean edges.
+struct Edge { int id; float nat; float coast; float prov; float war; float own; float hi; float sel; float tgt; vec2 tg; };          // distances in buffer pixels, 99 = none near
+
+bool lit_tgt(int id) { return id != 0 && texelFetch(pal, ivec2(id, 3), 0).r > 0.5; }
+bool hi_nation(int o) { return o != 0 && (o == hi_owner || o == outline_owner); }
+
+// one candidate neighbour: which strokes run between `id` and `c`, at distance d
+void stroke_to(inout Edge e, int own, float fl, int c, float d, vec2 nrm) {
+	int co = owner_of(c);
+	if (e.id == 0 || c == 0) e.coast = min(e.coast, d);
+	else if (co != own) {
+		e.nat = min(e.nat, d);
+		float cf = flags_of(c);
+		if ((fl == 2.0 && cf == 1.0) || (cf == 2.0 && fl == 1.0)) e.war = min(e.war, d);
+	} else e.prov = min(e.prov, d);
+	if (signal_owner > 0 && ((c != 0 && co == signal_owner) != (e.id != 0 && own == signal_owner))) e.own = min(e.own, d);
+	if ((hi_owner >= 0 || outline_owner >= 0) && hi_nation(co) != hi_nation(own)) e.hi = min(e.hi, d);
+	if (sel_id > 0 && (c == sel_id || e.id == sel_id)) e.sel = min(e.sel, d);
+	if (tgt_any == 1 && (lit_tgt(e.id) || lit_tgt(c)) && d < e.tgt) { e.tgt = d; e.tg = vec2(-nrm.y, nrm.x); }
 }
 
-// the sea of the relief look: colour by depth, floor shading, the engraver's water lines along the coast (dpx = logical px to the nearest land)
-vec3 deep_sea(vec2 uv, float lod, float dpx, float ms, float rings) {
-	float d = textureLod(seabed_tex, uv, max(lod - 1.0, 0.0)).r;
-	d = mix(d, 0.45, smoothstep(0.40, 0.455, abs(uv.y - 0.5)));             // the raster pinches at the poles: an even sea there
-	vec3 c = mix(vec3(0.028, 0.056, 0.092), vec3(0.050, 0.114, 0.160), smoothstep(0.05, 0.75, d));
-	c = mix(c, vec3(0.082, 0.178, 0.216), smoothstep(0.72, 1.0, d) * 0.75);
+Edge edges_near(vec2 t, vec2 dtx, vec2 dty) {
+	vec2 wv = quality >= 2 ? (vec2(vnoise(t * 0.55), vnoise(t * 0.55 + vec2(17.3, 5.1))) - 0.5) * 0.9 : vec2(0.0);           // a little warp breaks the straight runs of the raster
+	vec2 jx = dtx + clamp(dFdx(wv), vec2(-0.4), vec2(0.4)), jy = dty + clamp(dFdy(wv), vec2(-0.4), vec2(0.4));
+	vec2 tt = t + wv - 0.5;
+	ivec2 b = ivec2(floor(tt + 0.5));
+	vec2 f = tt - vec2(b);
+	vec3 wx = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x));
+	vec3 wy = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));
+	vec3 gx = vec3(f.x - 0.5, -2.0 * f.x, 0.5 + f.x), gy = vec3(f.y - 0.5, -2.0 * f.y, 0.5 + f.y);
+	int cid[9]; vec3 cw[9]; int n = 0;                                 // id; weight and its slope in texels
+	for (int j = 0; j < 3; j++) {
+		for (int i = 0; i < 3; i++) {
+			int id = id_at(b + ivec2(i - 1, j - 1));
+			vec3 w = vec3(wx[i] * wy[j], gx[i] * wy[j], wx[i] * gy[j]) * (id == 0 ? 0.72 : 1.0);
+			bool found = false;
+			for (int k = 0; k < n; k++) { if (cid[k] == id) { cw[k] += w; found = true; } }
+			if (!found) { cid[n] = id; cw[n] = w; n++; }
+		}
+	}
+	int m = 0;
+	for (int k = 1; k < n; k++) { if (cw[k].x > cw[m].x) m = k; }
+	Edge e = Edge(cid[m], 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, vec2(1.0, 0.0));
+	if (n == 1) return e;
+	int own = owner_of(e.id); float fl = flags_of(e.id);
+	for (int k = 0; k < n; k++) {
+		if (k == m) continue;
+		vec2 g = cw[m].yz - cw[k].yz;
+		vec2 gs = vec2(dot(g, jx), dot(g, jy));
+		float gl = max(length(gs), 1e-5);
+		stroke_to(e, own, fl, cid[k], (cw[m].x - cw[k].x) / gl, gs / gl);
+	}
+	return e;
+}
+
+// far out a pixel covers several texels: eight probes on a circle, and the share of them that lies across a border is the line's coverage (turned back into a distance)
+Edge edges_far(vec2 t, vec2 dtx, vec2 dty, float r) {
+	Edge e = Edge(quality >= 2 ? smooth_id(t) : id_at(ivec2(floor(t))), 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, 99.0, vec2(1.0, 0.0));
+	int own = owner_of(e.id); float fl = flags_of(e.id);
+	float c_nat = 0.0, c_coast = 0.0, c_war = 0.0, c_own = 0.0, c_hi = 0.0, c_sel = 0.0, c_tgt = 0.0;
+	vec2 nrm = vec2(0.0); bool mt = lit_tgt(e.id);
+	for (int i = 0; i < 8; i++) {
+		vec2 d = D8[i] * r;
+		int c = id_at(ivec2(floor(t + dtx * d.x + dty * d.y)));
+		if (c == e.id) continue;
+		int co = owner_of(c);
+		if (e.id == 0 || c == 0) c_coast += 1.0;
+		else if (co != own) { c_nat += 1.0; float cf = flags_of(c); if ((fl == 2.0 && cf == 1.0) || (cf == 2.0 && fl == 1.0)) c_war += 1.0; }
+		if (signal_owner > 0 && ((c != 0 && co == signal_owner) != (e.id != 0 && own == signal_owner))) c_own += 1.0;
+		if ((hi_owner >= 0 || outline_owner >= 0) && hi_nation(co) != hi_nation(own)) c_hi += 1.0;
+		if (sel_id > 0 && (c == sel_id || e.id == sel_id)) c_sel += 1.0;
+		if (tgt_any == 1 && (mt || lit_tgt(c))) { c_tgt += 1.0; nrm += D8[i]; }
+	}
+	// a straight edge at distance x leaves acos(x / r) / pi of the circle across it: x = r cos(pi share)
+	float q = PI / 8.0;
+	if (c_nat > 0.0) e.nat = r * cos(min(c_nat, 4.0) * q);
+	if (c_coast > 0.0) e.coast = r * cos(min(c_coast, 4.0) * q);
+	if (c_war > 0.0) e.war = r * cos(min(c_war, 4.0) * q);
+	if (c_own > 0.0) e.own = r * cos(min(c_own, 4.0) * q);
+	if (c_hi > 0.0) e.hi = r * cos(min(c_hi, 4.0) * q);
+	if (c_sel > 0.0) e.sel = r * cos(min(c_sel, 4.0) * q);
+	if (c_tgt > 0.0) { e.tgt = r * cos(min(c_tgt, 4.0) * q); if (length(nrm) > 0.01) { nrm = normalize(nrm); e.tg = vec2(-nrm.y, nrm.x); } }
+	return e;
+}
+float line(float d, float halfw) { return clamp(halfw - d + 0.5, 0.0, 1.0); }          // coverage of a stroke centred on the border
+
+float fbm2(vec2 p) { return vnoise(p) * 0.65 + vnoise(p * 2.13 + 7.7) * 0.35; }
+
+// close to the ground the pictures run out of detail: crags, trees and dunes are made here, in the raster's own space, so they stand still under the camera. x = light, y = how much darker trees make it
+vec2 ground_detail(vec2 t, vec3 cov, float tpp, float hs) {
+	vec2 o = vec2(0.0);
+	float a = smoothstep(0.55, 0.16, tpp);
+	if (a <= 0.0) return o;
+	if (cov.r > 0.03) {                                                 // crags: ridged noise lit from the north-west
+		vec2 p = t * 1.55; vec2 l = vec2(-0.20, -0.20);
+		p += (vec2(vnoise(t * 0.7), vnoise(t * 0.7 + 31.0)) - 0.5) * 1.6;
+		float h0 = 1.0 - abs(fbm2(p) * 2.0 - 1.0), h1 = 1.0 - abs(fbm2(p + l) * 2.0 - 1.0);
+		o.x += (h0 - h1) * 0.80 * cov.r * a;
+	}
+	if (cov.g > 0.06) {                                                 // trees: a crown in most cells of a jittered grid, light on its north-west side, a shadow to the south-east
+		float b = smoothstep(0.34, 0.13, tpp);
+		if (b > 0.0) {
+			vec2 q = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * t * 1.75 + (vec2(vnoise(t * 0.9), vnoise(t * 0.9 + 55.0)) - 0.5) * 1.1;      // turned and warped: no rows
+			vec2 c = floor(q); float rnd = hash21(c + 3.7);
+			float dens = clamp(cov.g * 1.15 - 0.16 + (vnoise(t * 0.45 + 90.0) - 0.5) * 0.9, 0.0, 1.0);
+			if (rnd < dens) {
+				vec2 d = fract(q) - 0.5 - (vec2(hash21(c + 11.0), hash21(c + 23.0)) - 0.5) * 0.44;
+				float rr = 0.15 + 0.14 * hash21(c + 41.0); float soft = tpp * 1.75 * 0.8;
+				float sh = 1.0 - smoothstep(rr - soft, rr + soft, length(d - vec2(0.09, 0.10)));
+				float cr = 1.0 - smoothstep(rr - soft, rr + soft, length(d));
+				o.x -= sh * (1.0 - cr) * 0.34 * b;
+				o.x += cr * (0.05 - dot(d, vec2(0.7071)) * 1.15) * b;
+				o.y += cr * 0.55 * b;
+			}
+		}
+	}
+	if (cov.b > 0.12) {                                                 // dunes: long warped crests
+		float w = dot(t, vec2(0.86, 0.50)) * 5.2 + vnoise(t * 0.8) * 5.0 + vnoise(t * 2.6) * 1.2;
+		float s = fract(w / 6.2832);
+		o.x += (smoothstep(0.0, 0.72, s) - smoothstep(0.72, 1.0, s) - 0.42) * 0.17 * (cov.b - 0.12) * (1.0 - cov.r) * a * smoothstep(0.42, 0.18, tpp);
+	}
+	return o;
+}
+
+// the sea: colour by depth, the floor's shape, surf along the coast, the engraver's water lines, ice toward the poles. dpx = logical px to the nearest land
+vec3 sea_paint(vec2 uv, vec2 t, float lod, float tpp, float dpx, float ms, float rings, float latd) {
+	float d = textureLod(seabed_tex, uv, max(lod - 2.0, 0.0)).r;
+	float fl = textureLod(relief_tex, uv, max(lod, 0.0)).r - 0.5;
+	vec3 c = mix(vec3(0.018, 0.042, 0.082), vec3(0.030, 0.094, 0.152), smoothstep(0.02, 0.34, d));
+	c = mix(c, vec3(0.050, 0.170, 0.222), smoothstep(0.34, 0.66, d));
+	c = mix(c, vec3(0.098, 0.270, 0.300), smoothstep(0.66, 0.92, d));
+	c *= 1.0 + fl * 1.5;
 	float x = dpx / (7.5 * ms);
 	float near = clamp(1.0 - x / 5.0, 0.0, 1.0);
-	c += vec3(0.050, 0.100, 0.105) * near * near;
+	c += vec3(0.030, 0.085, 0.092) * near * near;
 	float ring = abs(fract(x) - 0.5) * 7.5 * ms;
-	c += vec3(0.075, 0.125, 0.125) * near * rings * (1.0 - smoothstep(0.35, 1.05, ring));
+	c += vec3(0.070, 0.125, 0.128) * near * near * rings * (1.0 - smoothstep(0.30, 1.10, ring));
+	c = mix(c, vec3(0.420, 0.590, 0.600), 0.42 * (1.0 - smoothstep(0.6, 3.2, dpx / ms)) * (0.45 + 0.55 * rings));                    // surf
+	if (quality >= 2) {
+		float a = smoothstep(0.60, 0.18, tpp);                                 // a light swell once you are close
+		if (a > 0.0) c *= 1.0 + (vnoise(vec2(t.x * 1.1 + t.y * 0.5, t.y * 3.4 - t.x * 0.7)) - 0.5) * 0.16 * a;
+	}
+	if (abs(latd) > 58.0) {
+		float la = (t.x / id_size.x - 0.5) * TAU; vec2 pq = vec2(cos(la), sin(la)) * (90.0 - abs(latd)) * 11.4 + 300.0;      // seen from over the pole
+		float ic = smoothstep(66.0, 82.0, abs(latd) + (latd < 0.0 ? 5.0 : 0.0) + (fbm2(pq * 0.045) - 0.5) * 13.0);           // pack ice, broken into floes at its edge
+		float fr = smoothstep(0.42, 0.56, fbm2(pq * 0.35) + ic * 0.5 - 0.12);
+		c = mix(c, vec3(0.560, 0.660, 0.730) * (0.90 + 0.25 * vnoise(pq * 0.9)), ic * fr * 0.62);
+	}
+	if (latd < -59.0) {
+		float ant = smoothstep(0.955, 0.985, d);
+		c = mix(c, vec3(0.700, 0.760, 0.810) * (1.0 + fl * 1.7), ant * 0.86);
+		c *= 1.0 - 0.45 * smoothstep(0.93, 0.955, d) * (1.0 - ant);
+	}
 	return c;
+}
+
+// outside the globe: stars, the faint band of the Milky Way, the air lit from the upper left
+vec3 space(vec2 p) {
+	vec3 c = bg_color.rgb;
+	if (mode != 0) return c;
+	vec2 q = (p - ctr) / radius; float r = length(q);
+	vec2 sp = p / px_scale;
+	if (stars > 0.0 && quality >= 1) {
+		vec2 rot = vec2(sp.x * 0.88 + sp.y * 0.47, sp.y * 0.88 - sp.x * 0.47);
+		float band = exp(-pow((rot.y - rect_size.y / px_scale * 0.16) / (rect_size.y / px_scale * 0.26), 2.0));
+		float mist = fbm2(rot * vec2(0.0032, 0.0066) + 3.0) * fbm2(rot * vec2(0.011, 0.016) + 40.0);
+		c += vec3(0.042, 0.058, 0.098) * band * smoothstep(0.10, 0.52, mist) * stars;
+		for (int k = 0; k < 2; k++) {
+			float cell = k == 0 ? 23.0 : 61.0;
+			vec2 g = floor(sp / cell); float h = hash21(g + float(k) * 71.0);
+			float keep = k == 0 ? 0.20 + 0.30 * band : 0.34;
+			if (h < keep) {
+				vec2 o = vec2(hash21(g + 5.1), hash21(g + 9.7)) * 0.8 + 0.1;
+				float dd = length(sp - (g + o) * cell); float m = hash21(g + 13.3); m = m * m * m;
+				float br = (k == 0 ? 0.24 : 0.38) + 0.62 * m;
+				vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.68), hash21(g + 17.9));
+				c += tint * br * exp(-dd * dd / (0.42 + 0.55 * m)) * stars * (k == 0 ? 0.75 : 1.0);
+				if (k == 1 && m > 0.55) c += tint * 0.10 * exp(-dd * 0.42) * stars;
+			}
+		}
+	}
+	float side = 0.5 + 0.5 * dot(normalize(q + 1e-5), vec2(-0.66, -0.75));
+	side = 0.30 + 0.90 * side * side;
+	float h = max(r - 1.0, 0.0);
+	float veil = clamp(exp(-h * 16.0) * side * 1.6, 0.0, 1.0);
+	c *= 1.0 - 0.8 * veil;                                                  // the stars drown in the air
+	c += vec3(0.36, 0.62, 0.84) * exp(-h * 64.0) * 0.72 * side;                   // the bright skin
+	c += vec3(0.13, 0.33, 0.58) * exp(-h * 17.0) * 0.55 * side;
+	c += vec3(0.05, 0.12, 0.24) * exp(-h * 5.0) * 0.50 * side;
+	return c;
+}
+
+vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
+	vec2 dtx, dty;
+	tex_deriv(lat, n, dtx, dty);
+	float tpp = max(max(length(dtx), length(dty)), 0.0001);
+	vec2 ex = dtx * px_scale, ey = dty * px_scale;                       // texels per logical px
+	float tpl = max(length(ex), length(ey));
+	float dpp = tpl * 360.0 / id_size.x;                                  // degrees per logical px
+	float lines_k = clamp((lines_d1 - dpp) / (lines_d1 - lines_d2), 0.0, 1.0);
+	float close = smoothstep(0.050, 0.011, dpp);                          // 0 = a continent on the screen, 1 = a few provinces
+	float latd = degrees(lat);
+	vec2 uv = vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0));
+	float lod = log2(max(tpp * 8192.0 / id_size.x, 1e-4));                // mip level of an 8192 wide picture
+	float sw = ms * px_scale;                                             // stroke unit in buffer px
+	Edge e;
+	if (quality >= 1 && tpp < 0.8) e = edges_near(t, dtx, dty);
+	else e = edges_far(t, dtx, dty, max(1.25, 1.35 * sw));
+	int id = e.id; int own = owner_of(id); float fl = flags_of(id);
+	bool data = relief_wash < 0.5;                                        // a data lens: the colour is the information
+	float dcoast = texture(coast, uv).r * (id_size.x / 4096.0) / max(0.5 * (length(ex) + length(ey)), 1e-5);
+	float lake = quality >= 1 ? textureLod(lakes_tex, uv, max(lod - 1.0, 0.0)).r : 0.0;
+	float txl = 6.0 / max(0.5 * (length(ex) + length(ey)), 1e-5);              // logical px per unit of the water fields
+	float gk = mode == 0 ? cos(lat) : 1.0;
+	float hs = textureLod(relief_tex, uv, max(lod - 0.35, 0.0)).r - 0.5;
+	bool is_tgt = false;
+	float wet = 0.0;                                                      // open water: the sun glints on it
+	vec3 col;
+	if (id == 0) {
+		float rings = 0.25 + 0.75 * smoothstep(0.13, 0.05, dpp);
+		col = sea_paint(uv, t, lod, tpp, dcoast, ms, rings, latd);
+		wet = 1.0;
+		float dppx = mode == 1 ? abs(ex.x) * 360.0 / id_size.x : dpp, dppy = mode == 1 ? abs(ey.y) * 360.0 / id_size.x : dpp;
+		float w15 = smoothstep(28.0, 44.0, 15.0 / max(dppx, 1e-6));
+		float g30 = grat_cov(latd, degrees(lon), 30.0, dppx, dppy, gk), g15 = w15 > 0.0 ? grat_cov(latd, degrees(lon), 15.0, dppx, dppy, gk) * w15 : 0.0;
+		col = mix(col, vec3(0.62, 0.72, 0.70), max(g30, g15) * 0.10 * ms * grid_k * clamp(gk * 2.0, 0.0, 1.0));
+		if (data) col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))), col, 0.7) * 0.55;                       // the sea steps back
+	} else {
+		vec3 ink = texelFetch(pal, ivec2(id, 0), 0).rgb;
+		// ---- the province changes hands: the new colour runs in from the attacker's side
+		float ember = 0.0;
+		for (int i = 0; i < cq_n; i++) {
+			if (cq_id[i] != id) continue;
+			vec2 dv = wrap_dt(t - cq_from[i].xy); dv.x *= cos(lat);
+			float run = length(dv) / max(cq_from[i].z, 0.5) * 0.80 + (fbm2(t * 0.42) - 0.5) * 0.42 + (vnoise(t * 2.3) - 0.5) * 0.10;
+			float k = cq_col[i].a * 1.42 - 0.18 - run;
+			ink = mix(cq_col[i].rgb, ink, smoothstep(-0.015, 0.03, k));
+			ember = cq_from[i].w * (exp(-max(k, 0.0) * 16.0) * smoothstep(-0.03, 0.01, k) + 0.35 * exp(-abs(k) * 9.0)) * smoothstep(1.0, 0.86, cq_col[i].a);
+		}
+		vec4 occ = texelFetch(pal, ivec2(id, 2), 0);
+		if (occ.a > 0.5) {                                                  // held by an enemy: his colour in soft-edged bands
+			float st = abs(mod(lp.x + lp.y, 14.0 * ms) - 7.0 * ms);
+			ink = mix(ink, occ.rgb, clamp(st - 3.0 * ms + 0.5, 0.0, 1.0));
+		}
+		float dn = 1.0, df = 1.0;                                            // how far another nation / the front is: 0 on the border .. 1
+		if (realm_on == 1) { vec2 rf = texture(realm_tex, uv).rg; dn = rf.r; df = rf.g; }
+		vec3 cov = quality >= 1 ? textureLod(cover_tex, uv, max(lod - 2.0, 0.0)).rgb : vec3(0.0);
+		vec2 det = quality >= 2 ? ground_detail(t, cov, tpp, hs) : vec2(0.0);
+		vec3 gr = textureLod(ground_tex, uv, max(lod - 2.0, 0.0)).rgb; gr *= gr;
+		float white = smoothstep(0.42, 0.66, gr.b);                              // snow
+		gr = mix(gr, gr * vec3(0.52, 0.62, 0.50), det.y);
+		float light = 1.0 + (hs * mix(1.35, 1.75, close) + det.x) * mix(1.0, 0.65, white);
+		if (data) {
+			col = ink * clamp(1.0 + hs * 0.95, 0.55, 1.4);
+		} else {
+			float lum = dot(ink, vec3(0.2126, 0.7152, 0.0722));
+			vec3 full = max(mix(vec3(lum), ink, 1.30), vec3(0.0)) * 1.16;                         // the nation's ink
+			float gl = dot(gr, vec3(0.30, 0.55, 0.15));
+			vec3 tint = full * (0.66 + 1.10 * min(gl, 0.62));                                 // ... laid over the ground: woods stay dark, sand stays light under it
+			float dpxn = dn * 16.0 * (id_size.x / 2048.0) / max(tpl, 1e-4);                     // logical px to the frontier
+			float band = max(1.0 - smoothstep(0.0, 0.85, dn), 1.0 - smoothstep(0.0, 26.0 * ms, dpxn));      // colour gathers along the frontier, on the ground and on the screen
+			float w = mix(0.68, 0.54, close);
+			w = mix(w, 0.90, band * band);
+			if (own == 0) w = 0.12;
+			w *= 1.0 - 0.45 * white;
+			col = mix(gr * 1.05, tint, w);
+			if (own == 0) col *= 0.80;
+			float rim = realm_on == 1 && own != 0 ? exp(-dpxn / (5.0 * ms)) : 0.0;
+			col += full * 0.16 * rim;                                                       // and lights up just inside the line
+			if (df < 1.0) {                                                                // the front: heat that dies away from the line, uneven like fire
+				float q = 1.0 - df; float fn = quality >= 2 ? 0.72 + 0.56 * fbm2(t * 0.30) : 1.0;
+				float hot = q * q * q * fn;
+				col = mix(col, vec3(0.80, 0.24, 0.085), clamp(hot * 0.78, 0.0, 0.74));
+				col += vec3(0.42, 0.19, 0.045) * hot * hot * 0.55;
+			}
+		}
+		col *= clamp(light, 0.34, 1.75);
+		col += vec3(0.95, 0.44, 0.10) * ember;
+		// ---- rivers and lakes
+		if (quality >= 1) {
+			float hush = data ? 0.35 : 1.0;
+			if (river_on == 1) {
+				vec2 rv = texelFetch(river_tex, ivec2(floor(p)), 0).rg;
+				col *= 1.0 - 0.30 * min(rv.g, 1.0) * close * hush;
+				col = mix(col, vec3(0.135, 0.365, 0.450), min(rv.r, 1.0) * 0.90 * hush);
+			}
+			float lk = (lake - 0.5) * 2.0 * txl;                                 // logical px inside the shore
+			float la = clamp(lk + 0.5, 0.0, 1.0);
+			if (la > 0.0) {
+				vec3 lc = mix(vec3(0.120, 0.300, 0.340), vec3(0.036, 0.120, 0.180), smoothstep(0.0, 9.0 * ms, lk));
+				lc = mix(lc, vec3(0.34, 0.50, 0.52), 0.30 * (1.0 - smoothstep(0.4, 2.2 * ms, lk)));
+				if (data) lc = vec3(dot(lc, vec3(0.33))) * 0.55;
+				col = mix(col, lc, la); wet = la;
+			}
+			col = mix(col, vec3(0.030, 0.045, 0.060), 0.60 * line(abs(lk) * px_scale, 0.5 * sw) * (lake > 0.02 ? 1.0 : 0.0) * hush);       // the shore
+		}
+		// ---- hover, selection, pick, orders
+		is_tgt = lit_tgt(id);
+		float hv = 0.0;
+		if (quality >= 1) {
+			if (hover_id > 0 && hover_t > 0.0 && ((own != 0 && own == owner_of(hover_id) && own != signal_owner) || id == hover_id)) hv = hover_t;
+			if (hover_prev > 0 && hover_prev_t > 0.0 && ((own != 0 && own == owner_of(hover_prev) && own != signal_owner) || id == hover_prev)) hv = max(hv, hover_prev_t);
+		}
+		col *= 1.0 + 0.26 * hv; col += 0.014 * hv;
+		if (id == sel_id) {
+			col = mix(col, vec3(0.788, 0.635, 0.294) * (0.55 + dot(col, vec3(1.1))), 0.42 * sel_t);
+			col = mix(col, vec3(0.937, 0.902, 0.812), 0.45 * sel_pulse * sel_pulse);
+		}
+		if (hi_owner >= 0) col = own == hi_owner ? min(col * 1.16 + 0.03, vec3(1.0)) : mix(vec3(dot(col, vec3(0.33))), col, 0.5) * 0.34;
+		if (dim_others > 0.5 && !is_tgt && own != signal_owner && id != sel_id) col = mix(vec3(0.030, 0.052, 0.075), col, 0.42);
+	}
+	// ---- strokes
+	vec3 INK = vec3(0.024, 0.030, 0.042);
+	float far_ink = mix(1.0, 0.74, smoothstep(0.8, 2.0, tpp * tpp_k));
+	if (id != 0) {
+		if (quality >= 1) col *= 1.0 - 0.42 * lines_k * line(e.prov, 0.45 * sw) - 0.13 * lines_k * line(e.prov, 1.5 * sw);
+		if (e.nat < 90.0) col *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 4.2 * sw, e.nat));                      // a soft shadow under the frontier
+	}
+	col = mix(col, INK, far_ink * max(line(e.nat, mix(0.72, 1.05, close) * sw), 0.92 * line(e.coast, mix(0.62, 0.80, close) * sw)));
+	if (e.war < 90.0) {
+		col = mix(col, vec3(0.90, 0.30, 0.12), line(e.war, 1.15 * sw));
+		col += vec3(0.55, 0.30, 0.08) * line(e.war, 0.35 * sw);
+	}
+	if (e.own < 90.0) {                                                        // your frontier: brass, lighter down the middle
+		col = mix(col, INK, 0.70 * line(e.own, 2.0 * sw));
+		col = mix(col, vec3(0.735, 0.570, 0.245), line(e.own, 1.25 * sw));
+		col = mix(col, vec3(0.965, 0.850, 0.570), 0.75 * line(e.own, 0.35 * sw));
+	}
+	if (e.hi < 90.0 && !(signal_owner > 0 && outline_owner == signal_owner && hi_owner < 0)) col = mix(col, vec3(0.937, 0.902, 0.812), line(e.hi, 1.20 * sw));
+	if (e.sel < 90.0) {
+		col = mix(col, INK, 0.75 * sel_t * line(e.sel, 2.3 * sw));
+		col = mix(col, vec3(0.965, 0.935, 0.850), sel_t * line(e.sel, 1.35 * sw));
+	}
+	if (tgt_any == 1) {
+		if (e.tgt < 90.0) {
+			float ph = mod(dot(lp, e.tg), 13.0 * ms);
+			col = mix(col, INK, 0.6 * line(e.tgt, 2.2 * sw));
+			col = mix(col, vec3(0.960, 0.840, 0.530), line(e.tgt, 1.35 * sw) * clamp(8.0 * ms - ph + 0.5, 0.0, 1.0));
+		}
+		if (!is_tgt) {                                                          // light spills round the lit targets
+			float gl = 0.0;
+			for (int i = 0; i < 8; i++) {
+				vec2 dv = ex * D8[i].x + ey * D8[i].y;
+				if (lit_tgt(id_at(ivec2(floor(t + dv * 3.0))))) gl += 0.0625;
+				if (lit_tgt(id_at(ivec2(floor(t + dv * 7.0))))) gl += 0.0375;
+			}
+			col = mix(col, vec3(0.898, 0.780, 0.478), clamp(gl, 0.0, 1.0) * 0.5);
+		} else if (id != sel_id) col = col * 1.10 + vec3(0.040, 0.030, 0.012);
+	}
+	// ---- light
+	if (mode == 0) {
+		vec3 L = normalize(vec3(-0.46, 0.46, 0.76));
+		float nl = dot(n, L);
+		float out_k = smoothstep(0.075, 0.125, dpp / max(n.z, 0.2));                      // the whole globe is in view: day and night; close in the light is even
+		float day = 0.60 + 0.52 * max(nl, 0.0);
+		col *= mix(mix(0.86, 1.06, smoothstep(0.0, 1.0, nl)), day * smoothstep(-0.34, 0.42, nl) + 0.05, out_k * 0.92 + 0.08);
+		if (lights > 0.0 && quality >= 1 && nl < 0.42) {
+			float cl = textureLod(lights_tex, uv, max(lod - 2.0, 0.0)).r;
+			col += vec3(1.0, 0.70, 0.34) * cl * cl * lights * smoothstep(0.42, -0.05, nl) * out_k * 1.5;
+		}
+		if (wet > 0.0) {                                                            // the sun on open water
+			vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0)); float sp = max(dot(n, hv), 0.0);
+			col += (vec3(0.52, 0.60, 0.56) * pow(sp, 90.0) * 0.16 + vec3(0.22, 0.36, 0.42) * pow(sp, 14.0) * 0.12) * wet * (data ? 0.4 : 1.0) * mix(0.35, 1.0, out_k);
+		}
+		float r = length(n.xy); float rim = 1.0 - n.z;
+		float side = clamp(0.5 + 0.6 * dot(n.xy, vec2(-0.66, 0.75)), 0.0, 1.0);
+		float air = pow(rim, 2.6) * (0.25 + 0.75 * side);
+		col = mix(col, vec3(0.235, 0.440, 0.620), clamp(air * 0.80, 0.0, 0.72));                      // seen edge-on, the land sinks into the air
+		col += vec3(0.30, 0.52, 0.66) * pow(rim, 9.0) * 0.55 * side;
+		float edge = clamp((1.0 - r) * radius, 0.0, 1.0);
+		if (edge < 1.0) col = mix(space(ctr + normalize(p - ctr) * radius), col, edge);
+	}
+	col *= grade;
+	float gn = hash21(floor(p) + 0.5) - 0.5;                                     // half a step of noise: no bands in the dark sea
+	return clamp(col + gn / 255.0, 0.0, 1.0);
 }
 
 void fragment() {
@@ -322,18 +697,17 @@ void fragment() {
 	vec3 n;
 	if (!unproject(p, lon, lat, n)) {
 		vec3 c = bg_color.rgb;
-		if (mode == 0 && hc == 0) {
+		if (relief == 1 && atlas == 1) c = space(p);
+		else if (mode == 0 && hc == 0) {
 			float r = length((p - ctr) / radius);
 			float glow = smoothstep(1.14, 1.0, r);
 			c += vec3(0.16, 0.27, 0.46) * glow * 0.5;
-			if (relief == 1 && atlas == 1) {                       // air: a bright skin and a long soft falloff, stronger on the lit side
-				float side = 0.62 + 0.38 * dot(normalize(p - ctr), normalize(vec2(-0.35, -0.40)));
-				c = bg_color.rgb + vec3(0.24, 0.45, 0.60) * exp(-(r - 1.0) * 30.0) * 0.75 * side + vec3(0.10, 0.21, 0.32) * exp(-(r - 1.0) * 7.0) * 0.42 * side;
-			}
 		}
 		COLOR = vec4(c, 1.0);
 	} else {
 		vec2 t = tex_coord(lon, lat);
+		if (relief == 1 && atlas == 1) COLOR = vec4(painted(p, lp, ms, lon, lat, n, t), 1.0);
+		else {
 		ivec2 ti = ivec2(floor(t));
 		vec2 f = t - floor(t);
 		// texels per screen pixel (finite differences; robust at the lon seam)
@@ -375,14 +749,7 @@ void fragment() {
 				float cov15 = w15 > 0.0 ? grat_cov(lat_d, lon_d, 15.0, dppx, dppy, gk) * w15 : 0.0;
 				float gcov = max(cov30, cov15) * 0.4 * ms * grid_k * clamp(gk * 2.0, 0.0, 1.0);
 				col = mix(col, vec3(0.788, 0.635, 0.294), gcov);
-				if (relief == 1) {
-					vec2 ruv = vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0));
-					float dtex = texture(coast, ruv).r * (id_size.x / 4096.0);
-					float dpx = dtex / max(0.5 * (length(ex) + length(ey)), 1e-5);
-					col = deep_sea(ruv, log2(max(tpp * 4096.0 / id_size.x, 1e-4)), dpx, ms, 0.30 + 0.70 * smoothstep(0.13, 0.05, dpp));
-					col = mix(col, vec3(0.62, 0.66, 0.56), gcov * 0.32);
-					col *= mix(0.55, 1.0, relief_wash);                      // under a data lens the sea steps back: the land's colours are the information
-				} else if (quality >= 1) {
+				if (quality >= 1) {
 					// the coastal glow from the distance field (one read) instead of 8 + up to 40 probes of the id texture: land within 5 px of a sea pixel lights it (#6e8fa3 at .06),
 					// within 2 px more (#8fb0c2 at .09), both a pixel wide at their edge
 					float dtex = texture(coast, vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0))).r * (id_size.x / 4096.0);
@@ -398,35 +765,6 @@ void fragment() {
 			if (hc == 1) col = 0.35 + 0.65 * col;               // land never darker than 3:1 against the black sea
 			vec4 occ = texelFetch(pal, ivec2(id, 2), 0);
 			if (occ.a > 0.5 && mod(p.x + p.y, 8.0) < 4.0) col = occ.rgb;
-			if (relief == 1 && atlas == 1 && hc == 0) {
-				vec2 ruv = vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0));
-				float lod = log2(max(tpp * 4096.0 / id_size.x, 1e-4));
-				float hs = hill(ruv, lod);
-				vec3 grd = textureLod(climate_tex, ruv, max(lod - 2.0, 0.0)).rgb;
-				grd *= grd * 0.62;                                              // the raster is a daylight one: down to the evening light of this map
-				float edge = 0.0, front = 0.0;
-				if (quality >= 1 && relief_wash > 0.0) {
-					// how close another nation is: the colour gathers along the border and thins toward the heartland; a front at war glows
-					for (int i = 0; i < 8; i++) {
-						vec2 dv = ex * D8[i].x + ey * D8[i].y;
-						for (int k = 0; k < (quality >= 2 ? 3 : 2); k++) {
-							int c1 = id_at(ivec2(floor(t + dv * (k == 0 ? 4.0 : k == 1 ? 9.0 : 16.0) * ms)));
-							if (c1 == 0) continue;
-							if (owner_of(c1) == own) continue;
-							edge += k == 0 ? 0.075 : k == 1 ? 0.05 : 0.035;
-							float cf = flags_of(c1);
-							if ((fl == 2.0 && cf == 1.0) || (fl == 1.0 && cf == 2.0)) front += k == 0 ? 0.13 : k == 1 ? 0.07 : 0.035;
-						}
-					}
-				}
-				float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-				vec3 full = relief_wash > 0.0 ? mix(vec3(lum), col, 1.14) * 1.30 : col;                    // the nation's ink, a little richer than on the plain map
-				vec3 thin = mix(full, grd * 0.92 + full * 0.28, 0.42);
-				col = mix(full, thin, relief_wash * (1.0 - clamp(edge * 1.25, 0.0, 1.0)));
-				if (own == 0) col = mix(grd * 0.62, col, 0.35);                  // land nobody holds: the ground itself
-				col *= clamp(1.0 + hs * 1.75, 0.40, 1.62);
-				col = mix(col, vec3(0.880, 0.330, 0.130), clamp(front, 0.0, 0.62));
-			}
 			bool is_tgt = texelFetch(pal, ivec2(id, 3), 0).r > 0.5;
 			if (atlas == 1) {
 				// Bezel: no tint on targets (a dashed brass outline + glow marks them below); hover = brightness(1.28) on the whole nation (your own land: per province,
@@ -657,14 +995,11 @@ void fragment() {
 			else col *= (theme == 1) ? (0.80 + 0.3 * nl) : (0.50 + 0.62 * nl);
 			col *= hc == 1 ? 1.0 : mix(0.78, 1.0, n.z);       // limb darkening
 			float r = length(n.xy);
-			if (relief == 1 && atlas == 1 && id == 0) {            // the sun on open water
-				vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0));
-				col += vec3(0.42, 0.52, 0.52) * pow(max(dot(n, hv), 0.0), 26.0) * 0.16;
-			}
 			col += vec3(0.28, 0.38, 0.52) * smoothstep(0.88, 1.0, r) * (hc == 1 ? 0.0 : 0.28);   // rim glow
 			a = smoothstep(1.0, 0.994, r);
 			col = mix(bg_color.rgb, col, a);
 		}
 		COLOR = vec4(col, 1.0);
+		}
 	}
 }

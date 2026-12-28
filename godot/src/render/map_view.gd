@@ -29,13 +29,16 @@ var _vig: ColorRect
 static var relief := true
 static var _relief_tex := {}
 static var _relief_task := -1
+static var _relief_small := false
+const PICS := ["relief", "seabed", "ground", "cover", "lakes", "lights", "towns"]
 static func _load_relief() -> void:
 	var t := {}
-	for k in ["relief", "seabed", "climate"]:
+	for k in PICS:
 		var raw := FileAccess.get_file_as_bytes("res://data/%s.webp" % k)
 		var img := Image.new()
 		if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return
-		img.convert(Image.FORMAT_RGB8 if k == "climate" else Image.FORMAT_L8)
+		img.convert(Image.FORMAT_L8 if k in ["relief", "seabed", "lights", "lakes"] else (Image.FORMAT_RGBA8 if k == "towns" else Image.FORMAT_RGB8))
+		if k == "relief" and _relief_small: img.shrink_x2()                       # half the size where memory is short: the low and medium tiers
 		img.generate_mipmaps()
 		t[k] = img
 	_relief_tex = t
@@ -86,9 +89,15 @@ var _vp: SubViewport
 var _view_tex: TextureRect
 var labels: TBMapLabels
 var routes: TBMapRoutes
+var towns: TBMapTowns
 ## global rectangles the interface covers (dock, seal, ribbon, panel): labels keep out of them
 var keepout_fn: Callable
 var _mat: ShaderMaterial
+var _realm: TBRealmField             # distance to the next nation's land and to the front, for the painted look
+var _realm_area := Rect2i()          # what changed since it was drawn (its texels)
+var _realm_all := true
+var _rivers: TBRiverLayer
+var _river_sig: Array = []
 var _rect: ColorRect
 var _ids_tex: ImageTexture
 var _ids_tex_half: ImageTexture      # 2048x1024 copy for the low tier (4 MB instead of 16 MB of VRAM)
@@ -143,12 +152,19 @@ func setup(game: TBGame) -> void:
 		_mat.set_shader_parameter("id_size", Vector2(world.W, world.H))
 		var cz := FileAccess.get_file_as_bytes("res://data/coast.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)       # the coastal glow's distance field (tools/gen_coast.sh)
 		_mat.set_shader_parameter("coast", ImageTexture.create_from_image(Image.create_from_data(world.W / 2, world.H / 2, false, Image.FORMAT_RH, cz)))
-		if _relief_task < 0: _relief_task = WorkerThreadPool.add_task(_load_relief)
+		_realm = TBRealmField.new(); _vp.add_child(_realm)
+		if _relief_task < 0: _relief_small = quality < 2; _relief_task = WorkerThreadPool.add_task(_load_relief)
 		_pal.resize(PAL_W * 4 * 4)
 		_pal_img = Image.create_from_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex = ImageTexture.create_from_image(_pal_img)
 		_mat.set_shader_parameter("pal", _pal_tex)
+		_realm.setup(_ids_tex, _pal_tex, world.W, world.H)
+		_mat.set_shader_parameter("realm_tex", _realm.get_texture())
+		_rivers = TBRiverLayer.new(); _vp.add_child(_rivers); _rivers.setup()
+		_mat.set_shader_parameter("river_tex", _rivers.get_texture())
 		resized.connect(_push_view)
+		towns = TBMapTowns.new(); add_child(towns); towns.attach(self)
+		TBBake.attach(towns)
 		routes = TBMapRoutes.new(); add_child(routes); routes.attach(self)
 		labels = TBMapLabels.new(); add_child(labels); labels.attach(self)
 		labels.set_meta("bake_rect", func() -> Rect2: return Rect2(Vector2.ZERO, size))
@@ -163,12 +179,14 @@ func setup(game: TBGame) -> void:
 	lenses = TBLenses.new(g)
 	labels.set_game(g)
 	routes.set_game(g)
+	towns.set_game(g)
 	repaint_all()
 	_push_view()
 
 # ---------------------------------------------------------------- palette
 func repaint_all() -> void:
 	_fade.clear()
+	if not _cq.is_empty(): _cq.clear(); _cq_push()
 	TBVision.sync(g)
 	_rel_changed()
 	lenses.refresh_nations()
@@ -184,18 +202,82 @@ func repaint(dirty: PackedInt32Array, full: bool = false) -> void:
 		repaint_all(); return
 	if lenses.cvd_active() and lenses.refresh_nations():     # an owner change re-solved the adjacency colouring
 		repaint_all(); return
+	var run_ok: bool = quality >= 1 and TBFx.on(TBFx.LIGHT) and relief_look()    # the painted look: the new colour runs in from the attacker's side
 	var fade_ok: bool = quality >= 1 and TBFx.on(TBFx.FULL)                 # C2: a province that changes colour (a conquest) dissolves into its new one over 0.5 s
 	var k := 0
 	for p in dirty:
 		var o: int = (p + 1) * 4
 		var r0: int = _pal[o]; var g0: int = _pal[o + 1]; var b0: int = _pal[o + 2]
 		var had: bool = _pal[o + 3] == 255
+		var o1: int = (PAL_W + p + 1) * 4; var was: int = _pal[o1] | (_pal[o1 + 1] << 8)
 		_write(p)
+		if run_ok and had and was != g.owner[p] and _cq.size() < 6 and (_pal[o] != r0 or _pal[o + 1] != g0 or _pal[o + 2] != b0):
+			_cq_add(p, Color8(r0, g0, b0), was, 0.09 * float(_cq.size())); continue
 		if fade_ok and had and (_pal[o] != r0 or _pal[o + 1] != g0 or _pal[o + 2] != b0):
 			_fade[p] = [r0, g0, b0, int(_pal[o]), int(_pal[o + 1]), int(_pal[o + 2]), 0.0, minf(0.04 * float(k), 0.32)]
 			k += 1
 			_pal[o] = r0; _pal[o + 1] = g0; _pal[o + 2] = b0
 	_upload()
+
+## provinces whose new colour is running in: [province, old colour, start x, start y, distance to run, embers 0 / 1, elapsed, delay]
+var _cq: Array = []
+const CQ_SECS := 1.15
+func _cq_add(p: int, old: Color, was: int, delay: float) -> void:
+	for c in _cq:
+		if int(c[0]) == p: return
+	var k := Vector2(float(world.W) / 360.0, float(world.H) / 180.0)
+	var at := func(q: int) -> Vector2: return Vector2((world.lon[q] + 180.0) * k.x, (90.0 - world.lat[q]) * k.y)
+	var here: Vector2 = at.call(p); var from: Vector2 = here; var best := 1e9
+	for j in range(world.nb_off[p], world.nb_off[p + 1]):                          # from the side of the nearest province the new owner already had
+		var q: int = world.nb[j]
+		if g.owner[q] != g.owner[p]: continue
+		var v: Vector2 = at.call(q)
+		if absf(v.x - here.x) < world.W * 0.25 and v.distance_to(here) < best: best = v.distance_to(here); from = here.lerp(v, 0.55)
+	var far := 4.0; var b: int = p * 4; var cl: float = cos(deg_to_rad(world.lat[p]))
+	if b + 3 < _pbb.size():
+		for cx in [_pbb[b], _pbb[b + 2]]:
+			for cy in [_pbb[b + 1], _pbb[b + 3]]: far = maxf(far, Vector2((float(cx) - from.x) * cl, float(cy) - from.y).length())
+	var hot: bool = was != 0 and g.owner[p] != 0 and (g.get_rel(was, g.owner[p]) == TBData.REL_WAR or g.owner[p] == g.rebel or was == g.rebel or g.alive[was] == 0)
+	_cq.append([p, old, from.x, from.y, minf(far, world.W * 0.2), 1.0 if hot else 0.0, 0.0, delay])
+
+func _cq_push() -> void:
+	var ids := PackedInt32Array(); var cols := PackedVector4Array(); var froms := PackedVector4Array()
+	for c in _cq:
+		var t: float = clampf((float(c[6]) - float(c[7])) / CQ_SECS, 0.0, 1.0); var old: Color = c[1]
+		ids.append(int(c[0]) + 1); cols.append(Vector4(old.r, old.g, old.b, t * (1.6 - 0.6 * t))); froms.append(Vector4(c[2], c[3], c[4], c[5]))
+	_mat.set_shader_parameter("cq_n", _cq.size())
+	while ids.size() < 6: ids.append(0); cols.append(Vector4.ZERO); froms.append(Vector4.ZERO)
+	_mat.set_shader_parameter("cq_id", ids); _mat.set_shader_parameter("cq_col", cols); _mat.set_shader_parameter("cq_from", froms)
+
+func _cq_step(delta: float) -> void:
+	var area := Rect2(); var have := false; var all := false
+	for c in _cq:
+		c[6] += delta
+		var r := _prov_rect(int(c[0]))
+		if r.size.x < 0.0: all = true
+		elif r.size.x > 0.0: area = r if not have else area.merge(r); have = true
+	_cq = _cq.filter(func(c): return float(c[6]) < float(c[7]) + CQ_SECS)
+	_cq_push()
+	if all: _pal_gen += 1; _request_render()
+	elif have: _partial_redraw(area)
+
+## the rivers of this view (redrawn only when the camera or the buffer changed; none under the plain map, on the low tier or on a title globe)
+func _draw_rivers(vs: Vector2i, rs: float) -> void:
+	var on: bool = _rivers != null and quality >= 1 and relief_look() and prov_dpp() < 0.15
+	_mat.set_shader_parameter("river_on", 1 if on else 0)
+	if not on: return
+	var sig: Array = [vs, lon0, lat0, zoom, mode, centre_off]
+	if sig == _river_sig: return
+	_river_sig = sig
+	_rivers.draw_view(vs, {"ctr": view_centre() * rs, "lon0": lon0, "slat0": sin(lat0), "clat0": cos(lat0), "merc0": merc(lat0), "radius": radius_px() * rs, "flat_scale": flat_scale() * rs,
+		"mode": mode, "unit": size.y / 1000.0 * rs, "dpp": prov_dpp()})
+
+## the light of the age: the lamps of the cities on the night side (none before 1880), and a slight cast on the whole picture
+func _lights() -> float: return 0.0 if g == null else clampf((float(g.year) - 1880.0) / 80.0, 0.0, 1.0) * lerpf(0.55, 1.0, clampf((float(g.year) - 1940.0) / 80.0, 0.0, 1.0))
+func _grade() -> Vector3:
+	if g == null: return Vector3.ONE
+	var t: float = clampf(float(g.year) / 2000.0, 0.0, 1.0)
+	return Vector3(1.045, 1.005, 0.945).lerp(Vector3(0.985, 1.0, 1.03), t * t)
 
 var _fade := {}                              # province -> [from rgb, to rgb, elapsed, delay]
 var _rel_sig := -1
@@ -226,6 +308,12 @@ func _write(p: int) -> void:
 			elif r == 3 or r == 4: fl = 3
 			elif r == 2: fl = 4
 	var r1 := (PAL_W + id) * 4
+	if not _realm_all and (_pal[r1] != ow & 255 or _pal[r1 + 1] != (ow >> 8) & 255 or _pal[r1 + 2] != fl):          # its frontier moved: that part of the field is drawn again
+		var b: int = p * 4
+		if b + 3 >= _pbb.size() or _pbb[b + 2] < 0 or _pbb[b + 2] - _pbb[b] > world.W / 2: _realm_all = true
+		else:
+			var a := Rect2i(_pbb[b] / 2, _pbb[b + 1] / 2, (_pbb[b + 2] - _pbb[b]) / 2 + 2, (_pbb[b + 3] - _pbb[b + 1]) / 2 + 2)
+			_realm_area = a if _realm_area.size.x <= 0 else _realm_area.merge(a)
 	_pal[r1] = ow & 255; _pal[r1 + 1] = (ow >> 8) & 255; _pal[r1 + 2] = fl; _pal[r1 + 3] = 255
 	var r2 := (2 * PAL_W + id) * 4
 	var oc := g.occupier[p]
@@ -241,6 +329,15 @@ func _upload() -> void:
 	if labels != null: labels.queue_redraw()
 	_pal_img.set_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
 	_pal_tex.update(_pal_img)
+	_draw_realm()
+
+## the frontier field follows the borders (only the painted look on the medium and high tiers reads it)
+func _draw_realm() -> void:
+	if _realm == null: return
+	if quality < 1 or not relief_look(): _realm_all = true; return
+	if _realm_all: _realm.update()
+	elif _realm_area.size.x > 0: _realm.update(_realm_area)
+	_realm_all = false; _realm_area = Rect2i()
 
 ## highlight provinces (move/attack targets). Pass an empty array to clear.
 var _targets := PackedInt32Array()
@@ -370,7 +467,11 @@ func _push_view() -> void:
 	_mat.set_shader_parameter("signal_owner", g.human_id if (g != null and atlas_look()) else -1)
 	_mat.set_shader_parameter("signal_col", Vector3(TBTokens.accent.r, TBTokens.accent.g, TBTokens.accent.b))
 	_mat.set_shader_parameter("marching", 1 if TBKit.motion_ok() else 0)
+	_mat.set_shader_parameter("lights", _lights()); _mat.set_shader_parameter("grade", _grade())
+	if _realm_all and quality >= 1 and relief_look(): _draw_realm()
+	_mat.set_shader_parameter("realm_on", 1 if quality >= 1 and _realm != null and _realm.updates > 0 else 0)
 	_mat.set_shader_parameter("tgt_any", 1 if not _targets.is_empty() else 0)
+	_draw_rivers(vs, rs)
 	if _vig != null: _vig.visible = atlas_look()
 	_select_ids_texture()
 	_request_render()
@@ -405,7 +506,7 @@ func _on_drawn() -> void:
 func _request_render() -> void:
 	if _vp == null or _mat == null: return
 	var sig: Array = [_vp.size, lon0, lat0, radius_px(), flat_scale(), mode, quality, map_theme, TBTokens.is_hc(), TBLenses.cvd, atlas_look(), g.human_id if g != null else -1, TBTokens.accent,
-		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look()]
+		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0)]
 	var hl: Array = [hover, _hover_t, _hover_prev, _hover_prev_t, selected, _sel_t, _sel_pulse]
 	if _pend_full or _rend_hl.is_empty() or sig != _rend_sig or not partial_ok:
 		_full_redraw(sig, hl); return
@@ -520,9 +621,9 @@ var _relief_set := false
 func _relief_ready() -> bool:
 	if _relief_set: return true
 	if _relief_task < 0 or not WorkerThreadPool.is_task_completed(_relief_task) or _relief_tex.is_empty(): return false
-	for k in ["relief", "seabed", "climate"]:
+	for k in PICS:
 		if _relief_tex[k] is Image: _relief_tex[k] = ImageTexture.create_from_image(_relief_tex[k])
-		_mat.set_shader_parameter(k + "_tex", _relief_tex[k])
+		if k != "towns": _mat.set_shader_parameter(k + "_tex", _relief_tex[k])
 	_relief_set = true
 	return true
 func relief_look() -> bool: return relief and atlas_look() and _relief_ready()
@@ -649,6 +750,7 @@ func _process(delta: float) -> void:
 		_pal_img.set_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex.update(_pal_img)
 		busy = true
+	if not _cq.is_empty(): _cq_step(delta)
 	if _lbl_pending and float(Time.get_ticks_msec() - _lbl_t) >= minf(140.0, labels.last_cost_ms * 3.0):
 		_lbl_pending = false; _lbl_t = Time.get_ticks_msec(); labels.queue_redraw()
 	if busy:

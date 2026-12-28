@@ -81,7 +81,7 @@ func _init() -> void:
 			if not counted: st[0] += 1; counted = true
 			var ds: Array = []
 			for i in range(1, seg.size()):
-				if seg[i][2] != seg[i - 1][2]: st[4] += 1
+				if absf(float(seg[i][2]) - float(seg[i - 1][2])) > (0.06 * float(seg[i][2]) if kind == "n" and seg[i][2] is float else 0.0): st[4] += 1        # a curved name (a float size) grows and shrinks smoothly with the land it lies on: only a jump counts
 				ds.append((seg[i][1] as Vector2) - (seg[i - 1][1] as Vector2))
 			var xs := []; var ys := []
 			for d in ds: xs.append((d as Vector2).x); ys.append((d as Vector2).y)

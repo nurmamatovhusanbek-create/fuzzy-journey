@@ -169,6 +169,11 @@ func _step_names(delta: float) -> bool:
 				a = move_toward(a, t, delta * FADE_PER_S) if motion else t
 				e["a"] = a
 				moving = true
+			if e.has("so") and (float(e["so"]) != 0.0 or float(e["lo"]) != 0.0):
+				var kk: float = exp(-delta * 7.0) if motion else 0.0
+				e["so"] = float(e["so"]) * kk if absf(float(e["so"])) > 0.0004 else 0.0
+				e["lo"] = float(e["lo"]) * kk if absf(float(e["lo"])) > 0.0004 else 0.0
+				moving = true
 			if e.has("off"):
 				var o: Vector2 = e["off"]
 				if o != Vector2.ZERO:
@@ -182,6 +187,7 @@ func _step_names(delta: float) -> bool:
 ## where a nation name stands this frame is under a HUD part, or so near the globe's edge that it is squeezed to a sliver
 func _name_hidden_now(e: Dictionary) -> bool:
 	var pr := _proj_vec(e["v"])
+	if e.has("cv"): return map.mode == 0 and pr.z < 0.30
 	if map.mode == 0 and pr.z < 0.45: return true
 	var pos := Vector2(pr.x, pr.y) + (e["off"] as Vector2 if e.has("off") else Vector2.ZERO)
 	var lines: Array = e["lines"]
@@ -433,6 +439,164 @@ func _rebuild_cores() -> void:
 		var th := 0.5 * atan2(2.0 * sxy[n], sxx[n] - syy[n])
 		_ax_dir[n] = east[n] * cos(th) + north[n] * sin(th)
 		_ax_ext[n] = 1.5 * sqrt(maxf(sxx[n], syy[n]) / float(cn[n]))
+	_bend(body, n1)
+
+## The line a name is written along: a shallow arc laid through the body's provinces (weighted by their area), as [middle, half length] in radians along the body's own axis and the arc
+## y = a + b x + c x^2 across it. The axis never leans more than MAX_LEAN, so a name always reads from left to right; a tall narrow country gets a level name.
+const MAX_LEAN := 0.62                   # radians (35 degrees)
+var _cv: Array = []                      # body -> null or {o, x, y: the frame (unit vectors), m, h: middle and half length, a, b, c, t: half thickness}
+func _bend(body: PackedInt32Array, n1: int) -> void:
+	_cv = []; _cv.resize(n1)
+	var mem: Array = []; mem.resize(n1)
+	for p in g.P:
+		var o := body[p]
+		if o == 0 or _core_v[o] == Vector3.ZERO or _unit[p].dot(_core_v[o]) < 0.866: continue
+		if mem[o] == null: mem[o] = PackedInt32Array()
+		mem[o].append(p)
+	for n in range(1, n1):
+		if mem[n] == null or mem[n].size() < 3: continue
+		var o: Vector3 = _core_v[n]
+		var e := Vector3(0, 1, 0).cross(o)
+		e = e.normalized() if e.length() > 0.001 else Vector3(1, 0, 0)
+		var no := o.cross(e)
+		var th: float = atan2(_ax_dir[n].dot(no), _ax_dir[n].dot(e)) if _ax_dir[n] != Vector3.ZERO else 0.0
+		th = wrapf(th, -PI * 0.5, PI * 0.5)
+		if absf(th) > 1.05: th = 0.0                                                # nearly upright: level
+		th = clampf(th, -MAX_LEAN, MAX_LEAN)
+		var vx := 0.0; var vy := 0.0; var vc := 0.0; var mx := Vector2.ZERO                  # a round country has no long axis worth leaning to
+		for p in mem[n]: mx += Vector2(_unit[p].dot(e), _unit[p].dot(no))
+		mx /= float(mem[n].size())
+		for p in mem[n]:
+			var dx: float = _unit[p].dot(e) - mx.x; var dy: float = _unit[p].dot(no) - mx.y
+			vx += dx * dx; vy += dy * dy; vc += dx * dy
+		var dd: float = sqrt(maxf(0.0, (vx - vy) * (vx - vy) * 0.25 + vc * vc)); var mm: float = (vx + vy) * 0.5
+		th *= smoothstep(0.12, 0.42, 1.0 - sqrt(maxf(0.0, mm - dd) / maxf(mm + dd, 1e-12)))
+		var ax := e * cos(th) + no * sin(th); var up := no * cos(th) - e * sin(th)
+		var pts: Array = []; var sw := 0.0
+		for p in mem[n]:
+			var w: float = maxf(4.0, float(g.world.area[p])) * maxf(0.15, cos(deg_to_rad(g.world.lat[p])))            # id texels -> ground
+			pts.append(Vector3(_unit[p].dot(ax), _unit[p].dot(up), w)); sw += w
+		pts.sort_custom(func(u, v): return u.x < v.x)
+		var acc := 0.0; var x0: float = pts[0].x; var x1: float = pts[pts.size() - 1].x; var lo := false
+		for q in pts:                                                               # from the 6th to the 94th hundredth of the land
+			acc += q.z
+			if not lo and acc >= sw * 0.06: x0 = q.x; lo = true
+			if acc >= sw * 0.94: x1 = q.x; break
+		var m: float = (x0 + x1) * 0.5; var h: float = maxf((x1 - x0) * 0.5, 0.004)
+		var s := [0.0, 0.0, 0.0, 0.0, 0.0]; var r := [0.0, 0.0, 0.0]
+		for q in pts:
+			var x: float = (q.x - m) / h
+			if absf(x) > 1.25: continue
+			var xn := 1.0
+			for i in 5:
+				s[i] += q.z * xn
+				if i < 3: r[i] += q.z * xn * q.y
+				xn *= x
+		var reg: float = s[0] * 0.10                                                 # a pull toward the straight line: a few far provinces must not bend a name into a hook
+		var M := Basis(Vector3(s[0], s[1], s[2]), Vector3(s[1], s[2] + reg * 0.3, s[3]), Vector3(s[2], s[3], s[4] + reg))
+		if absf(M.determinant()) < 1e-12: continue
+		var k: Vector3 = M.inverse() * Vector3(r[0], r[1], r[2])
+		var c: float = clampf(k.z, -0.30 * h, 0.30 * h); var b: float = clampf(k.y, -0.35 * h, 0.35 * h)
+		var t2 := 0.0; var tw := 0.0; var a0 := 0.0
+		for q in pts:
+			var x: float = (q.x - m) / h
+			if absf(x) > 1.05: continue
+			a0 += q.z * (q.y - b * x - c * x * x); tw += q.z
+		a0 /= maxf(tw, 1e-9)
+		for q in pts:
+			var x: float = (q.x - m) / h
+			if absf(x) <= 1.05: var d: float = q.y - a0 - b * x - c * x * x; t2 += q.z * d * d
+		var cell: float = sqrt(sw / float(pts.size())) / float(g.world.W) * TAU * 0.5       # provinces are areas, not points: half of one on either side
+		_cv[n] = {"o": o, "x": ax, "y": up, "m": m, "h": h + cell * 0.7, "k": h, "a": a0, "b": b, "c": c, "t": sqrt(t2 / maxf(tw, 1e-9)) * 1.35 + cell * 0.55}
+		var on := 0
+		for i in 15: on += int(_owner_at(_on_curve(_cv[n], (float(i) / 7.0 - 1.0) * h * 0.85)) == _b_n[n])
+		if on < 10: _land_line(n, o, e, no, pts, h)
+
+func _owner_at(v: Vector3) -> int:
+	var w := g.world
+	var x := clampi(int((atan2(v.x, v.z) / TAU + 0.5) * w.W), 0, w.W - 1); var y := clampi(int((0.5 - asin(clampf(v.y, -1.0, 1.0)) / PI) * w.H), 0, w.H - 1)
+	var i := (y * w.W + x) * 2
+	var p: int = (w.ids[i] | (w.ids[i + 1] << 8)) - 1
+	return g.owner[p] if p >= 0 else -1
+
+## a realm round a sea, or broken into shores: its fitted line would run over the water. Look for the straight stretch of its own land that carries the largest name (7 leans, 9 lines each).
+func _land_line(n: int, o: Vector3, e: Vector3, no: Vector3, pts: Array, h: float) -> void:
+	var nation: int = _b_n[n]
+	var ems: float = maxf(3.0, 0.78 * float(_core_name(g.dname(nation)).length()))
+	var rad: float = 0.0
+	for q in pts: rad = maxf(rad, Vector2(q.x, q.y).length())
+	rad = minf(rad, 0.5)
+	var step: float = maxf(rad / 26.0, 0.004)
+	var best := 0.0; var got := {}
+	for li in 7:
+		var th: float = (float(li) - 3.0) / 3.0 * MAX_LEAN
+		var ax := e * cos(th) + no * sin(th); var up := no * cos(th) - e * sin(th)
+		for oi in 9:
+			var y0: float = (float(oi) - 4.0) / 4.0 * rad * 0.85
+			var run := 0; var gap := 0; var from := -1
+			for i in range(-26, 28):
+				var mine: bool = i <= 26 and _owner_at((o + ax * (float(i) * step) + up * y0).normalized()) == nation
+				if mine:
+					if from < -90 or run == 0: from = i
+					run = i - from + 1; gap = 0
+				elif run > 0:
+					gap += 1
+					if gap <= 2 and i <= 26: continue                                    # a strait or a neighbour's corner
+					var len: float = float(run) * step
+					if minf(len * 0.8 / ems, 1.0) > best * 0.9 and run >= 4:
+						var mid: float = (float(from) + float(run - 1) * 0.5) * step
+						var thick := 0.0
+						for k in 5:
+							var x: float = mid + (float(k) - 2.0) * len * 0.18
+							for sd in [-1.0, 1.0]:
+								for d in range(1, 9):
+									if _owner_at((o + ax * x + up * (y0 + sd * float(d) * step)).normalized()) != nation: break
+									thick += step / 10.0
+						var size: float = minf(len * 0.8 / ems, (thick * 2.0 + step) * 0.62)
+						if size > best: best = size; got = {"o": o, "x": ax, "y": up, "m": mid, "h": len * 0.5, "k": maxf(len * 0.5, 0.004), "a": y0, "b": 0.0, "c": 0.0, "t": thick + step * 0.5}
+					run = 0; gap = 0; from = -99
+	if not got.is_empty(): _cv[n] = got
+
+## the point of a body's line at distance s (radians) from its middle, and which way the line runs there
+func _on_curve(cv: Dictionary, s: float, lift: float = 0.0) -> Vector3:
+	var x: float = s / float(cv["k"])
+	return ((cv["o"] as Vector3) + (cv["x"] as Vector3) * (float(cv["m"]) + s) + (cv["y"] as Vector3) * (lift + float(cv["a"]) + float(cv["b"]) * x + float(cv["c"]) * x * x)).normalized()
+
+const BIG_MIN := 13.0; const BIG_MAX := 62.0
+## how a name lies along its body's line right now: {fs: size on screen, w: its length on screen, sp: extra space between letters, R}; empty when it would be too small to read
+func _span(cv: Dictionary, em: float, letters: int) -> Dictionary:
+	var R: float = map.radius_px() if map.mode == 0 else map.flat_local()
+	var tall: float = R
+	var hs: float = minf(float(cv["h"]), 0.35)
+	var pa := _proj_vec(_on_curve(cv, -hs)); var pb := _proj_vec(_on_curve(cv, hs))            # as the land lies on the screen: toward the globe's edge it is squeezed
+	if map.mode == 0:
+		var pm := _proj_vec(_on_curve(cv, 0.0)); var pu := _proj_vec(_on_curve(cv, 0.0, float(cv["t"])))
+		var full: float = R
+		R = Vector2(pa.x, pa.y).distance_to(Vector2(pb.x, pb.y)) / (2.0 * hs)
+		var along := Vector2(pb.x - pa.x, pb.y - pa.y).normalized()
+		tall = absf(along.cross(Vector2(pu.x - pm.x, pu.y - pm.y))) / maxf(float(cv["t"]), 1e-5)
+		if R < full * 0.42 or tall < full * 0.38 or pb.x < pa.x: return {}
+	var len_px: float = float(cv["h"]) * 2.0 * R; var tk_px: float = float(cv["t"]) * 2.0 * tall
+	var ts: float = TBKit.text_scale
+	var lo: float = maxf(BIG_MIN * ts, float(TBKit.min_font())); var hi: float = (BIG_MAX if map.size.y > 560.0 else 34.0) * ts
+	var fs: float = minf(len_px * 0.80 / em, tk_px * 0.62)
+	if fs < lo:
+		if len_px * 0.96 < lo * em: return {}
+		fs = lo
+	fs = minf(fs, hi)
+	var w: float = fs * em
+	var want: float = clampf(len_px * 0.74, w, w * 1.0 + fs * 0.95 * float(maxi(0, letters - 1)))          # the letters stand apart to span the land, never by more than their own width
+	return {"fs": fs, "w": want, "sp": (want - w) / float(maxi(1, letters - 1)), "R": R}
+
+## small boxes along the name, for keeping names, markers and windows apart
+func _chips(cv: Dictionary, sp: Dictionary, sh: float, lift: float) -> Array:
+	var out: Array = []; var n: int = clampi(int(ceilf(float(sp["w"]) / (float(sp["fs"]) * 1.6))), 2, 12); var fs: float = sp["fs"]
+	for i in n:
+		var pr := _proj_vec(_on_curve(cv, sh + (float(i) + 0.5 - float(n) * 0.5) / float(n) * float(sp["w"]) / float(sp["R"]), lift))
+		if map.mode == 0 and pr.z < 0.30: out.append(Rect2(-9999, -9999, 1, 1)); continue
+		var cw: float = float(sp["w"]) / float(n)
+		out.append(Rect2(pr.x - cw * 0.5, pr.y - fs * 0.52, cw, fs * 1.04))
+	return out
 
 var _nl_rects: Array = []     # nation label rects drawn this frame (province names keep out of them)
 
@@ -583,6 +747,110 @@ func _sees(p: int, me: int) -> bool:
 	if m == 1: return true
 	return p < TBVision._mask.size() and TBVision._mask[p] != 0
 
+var _chip_n: Array = []            # the boxes of the curved names placed so far
+## Write a name along its land. The whole name if it fits at a readable size, else a shorter form; it may run a little off the screen or under a window, but it keeps off other names.
+func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, prev: Dictionary, mine: bool, rel: int, seen: Dictionary) -> bool:
+	var cv: Dictionary = _cv[bd]
+	var mid := _proj_vec(_on_curve(cv, 0.0))
+	if map.mode == 0 and mid.z < 0.42: return false
+	var tries: Array = []
+	for vi in variants.size():
+		if (variants[vi] as Array).size() == 1: tries.append(vi)
+	var pv: int = int(prev.get("cvi", -1))
+	if pv >= 0 and tries.has(pv): tries.erase(pv); tries.push_front(pv)
+	var psh: float = float(prev.get("csh", 0.0)); var plf: float = float(prev.get("clf", 0.0))
+	for vi in tries:
+		var tx: String = variants[vi][0]
+		var em: float = _sw(font, tx, 100) / 100.0
+		var sp := _span(cv, em, tx.length())
+		if sp.is_empty() or (vi == 0 and tries.size() > 1 and float(sp["fs"]) <= BIG_MIN * TBKit.text_scale + 0.01 and pv != 0): continue
+		var room: float = maxf(0.0, float(cv["h"]) - float(sp["w"]) / float(sp["R"]) * 0.5)
+		var up: float = clampf(float(cv["t"]) - float(sp["fs"]) * 0.5 / float(sp["R"]), 0.0, float(sp["fs"]) * 1.5 / float(sp["R"]))
+		var places: Array = [[psh, plf]] if pv == vi else []
+		for sh in [0.0, room * 0.45, -room * 0.45, room * 0.9, -room * 0.9]:
+			for lf in [0.0, up * 0.6, -up * 0.6, up, -up]: places.append([sh, lf])
+		for strict in [true, false]:                                                     # first a place clear of every marker, then one that a marker may touch
+			for pl in places:
+				var sh: float = pl[0]; var lf: float = pl[1]
+				if absf(sh) > room + 0.0001 or absf(lf) > float(cv["t"]): continue
+				var chips := _chips(cv, sp, sh, lf)
+				var bad := 0; var hid := 0; var clash := false
+				for c in chips:
+					var r: Rect2 = c
+					if r.position.x < -9000.0: hid += 1; continue
+					if r.end.x < 24.0 or r.position.x > map.size.x - 24.0 or r.end.y < 40.0 or r.position.y > map.size.y - 24.0 or _blocked(r): hid += 1
+					if _hits_order(r): clash = true; break
+					var s: Rect2 = r.grow_individual(-r.size.x * 0.12, -r.size.y * 0.16, -r.size.x * 0.12, -r.size.y * 0.16)
+					if _hits_marker(s): bad += 1
+					for q in _chip_n:
+						if (q as Rect2).intersects(r): clash = true; break
+					if not clash:
+						for q in _nl_rects:
+							if (q as Rect2).intersects(r): clash = true; break
+					if clash: break
+				if clash or hid * 10 > chips.size() * 4 or bad * 4 > (0 if strict else chips.size()): continue
+				for c in chips:
+					if (c as Rect2).position.x > -9000.0: _chip_n.append((c as Rect2).grow(2.0)); _nl_rects.append((c as Rect2).grow(2.0))
+				var old: Dictionary = _nc.get(key, {})
+				var same: bool = old.has("cv") and String(old.get("tx", "")) == tx
+				var a0: float = float(old.get("a", 0.0)) if TBKit.motion_ok() else 1.0
+				if not old.is_empty() and not same and a0 > 0.05 and TBKit.motion_ok():               # another form of the name: one fades into the other
+					var ghost: Dictionary = old.duplicate(); ghost["t"] = 0.0; ghost.erase("miss"); _nc["g%d" % key] = ghost; a0 = 0.0
+				var o0: float = float(old["sh"]) + float(old.get("so", 0.0)) - sh if same and TBKit.motion_ok() else 0.0            # it slides along its line to a new place
+				var l0: float = float(old["lf"]) + float(old.get("lo", 0.0)) - lf if same and TBKit.motion_ok() else 0.0
+				_nc[key] = {"cv": cv, "tx": tx, "em": em, "sh": sh, "so": o0, "lf": lf, "lo": l0, "v": _on_curve(cv, sh, lf), "font": font, "mine": mine, "rel": rel, "a": a0, "t": 1.0}
+				_nstate[key] = {"cvi": vi, "csh": sh, "clf": lf}
+				seen[key] = true
+				return true
+	return false
+
+## the letters of a curved name, each standing on the line: their middles in ems from the start (kerned), worked out once per name
+var _lcache := {}
+func _letters(font: Font, tx: String) -> PackedFloat32Array:
+	var k := "%d|%s" % [font.get_instance_id(), tx]
+	if _lcache.has(k): return _lcache[k]
+	if _lcache.size() > 400: _lcache.clear()
+	var out := PackedFloat32Array(); var x := 0.0
+	for i in tx.length():
+		var nx: float = font.get_string_size(tx.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+		out.append((x + nx) * 0.5); x = nx
+	_lcache[k] = out
+	return out
+
+const RASTER := [14, 18, 23, 30, 38, 48, 62, 80, 104, 134]          # letters are cut at these sizes and scaled between them: the size may glide with the zoom
+func _draw_curved(c: CanvasItem, key: Variant, e: Dictionary, al: float) -> void:
+	var cv: Dictionary = e["cv"]; var tx: String = e["tx"]; var font: Font = e["font"]
+	var sp := _span(cv, float(e["em"]), tx.length())
+	if sp.is_empty(): return
+	var R: float = sp["R"]; var fs: float = sp["fs"]; var gap: float = sp["sp"]; var sh: float = float(e["sh"]) + float(e["so"]); var lf: float = float(e["lf"]) + float(e["lo"])
+	var mids := _letters(font, tx)
+	var rs: int = RASTER[RASTER.size() - 1]
+	for q in RASTER:
+		if float(q) >= fs * 0.98: rs = q; break
+	var k: float = fs / float(rs)
+	var asc: float = float(rs) * 0.345                                                  # half of a capital's height: the letters straddle the line
+	var n: int = tx.length(); var x0: float = -float(sp["w"]) * 0.5
+	var pos := PackedVector2Array(); var ang := PackedFloat32Array(); var lit := PackedFloat32Array(); var half := PackedFloat32Array()
+	for i in n:
+		var s: float = sh + (x0 + mids[i] * fs + gap * float(i)) / R
+		var pr := _proj_vec(_on_curve(cv, s, lf)); var p2 := _proj_vec(_on_curve(cv, s + 0.004, lf))
+		pos.append(Vector2(pr.x, pr.y)); ang.append(atan2(p2.y - pr.y, p2.x - pr.x)); lit.append(clampf((pr.z - 0.22) * 6.0, 0.0, 1.0) if map.mode == 0 else 1.0)
+		half.append(_sw(font, tx[i], rs) * 0.5)
+	if tracing: trace.append([Engine.get_frames_drawn(), "n", str(key), pos[n / 2], fs, al])
+	var big: float = clampf((fs - 16.0) / 34.0, 0.0, 1.0)                                      # large names sit in the land, small ones on it
+	var face: Color = Color(TBTokens.c("cream"), al * lerpf(0.98, 0.80, big)) if not bool(e["mine"]) else Color(TBTokens.c("cream").lerp(TBTokens.c("brass_lt"), 0.35), al * lerpf(1.0, 0.90, big))
+	var ink := TBTokens.c("bar_0")
+	for pass_i in 3:
+		for i in n:
+			if tx[i] == " " or lit[i] <= 0.01: continue
+			if pos[i].x < -40.0 or pos[i].y < -40.0 or pos[i].x > map.size.x + 40.0 or pos[i].y > map.size.y + 40.0: continue
+			c.draw_set_transform(pos[i], ang[i], Vector2(k, k))
+			var at := Vector2(-half[i], asc)
+			if pass_i == 0: c.draw_string_outline(font, at + Vector2(0, 1.5 / k), tx[i], HORIZONTAL_ALIGNMENT_LEFT, -1, rs, int(9.0 / k), Color(ink, 0.22 * al * lit[i]))
+			elif pass_i == 1: c.draw_string_outline(font, at, tx[i], HORIZONTAL_ALIGNMENT_LEFT, -1, rs, int(maxf(3.0, 3.6 / k)), Color(ink, 0.80 * al * lit[i]))
+			else: c.draw_string(font, at, tx[i], HORIZONTAL_ALIGNMENT_LEFT, -1, rs, Color(face, face.a * lit[i]))
+	c.draw_set_transform(Vector2.ZERO)
+
 var _near := {}                    # place -> every place, the nearest first (places: 11 steps along the long axis x 3 across it)
 func _places_from(ci: int, steps: Array) -> Array:
 	if not _near.has(ci):
@@ -627,6 +895,8 @@ func _place_nation_names() -> void:
 	var strong_on := strong()
 	var steps := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6]
 	var all_ci: Array = range(steps.size() * 3)
+	var curved: bool = map.relief_look() and not strong_on
+	_chip_n.clear()
 	for bd in order:
 		if shown >= 70: break
 		var n: int = _b_n[bd]; var key: int = _b_key[bd]
@@ -649,6 +919,7 @@ func _place_nation_names() -> void:
 			fs = int(clampf(px_w / (txt.length() * 0.7), 10.0, 15.0 if phone else 23.0) * tsc)
 			fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
 			if ring_c.x > -900.0 and pos_hidden_by_ring(core): continue
+			if curved and _cv[bd] != null and _place_curved(bd, key, txt, variants, font, prev, mine, rel, seen): shown += 1; continue
 		if prev.has("fs") and absi(fs - int(prev["fs"])) <= 1: fs = int(prev["fs"])     # the size follows the nation's size on screen, but a point either way is not worth a change
 		var vinfo: Array = []                                               # what does not depend on where the name goes: measured once per name, not once per try
 		for vr in variants:
@@ -699,7 +970,9 @@ func _place_nation_names() -> void:
 				var old: Dictionary = _nc.get(key, {})
 				var off: Vector2 = old.get("off", Vector2.ZERO)                     # a glide still running carries on
 				var a0: float = float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0))
-				if not old.is_empty() and a0 > 0.05 and TBKit.motion_ok() and ((old["v"] as Vector3).distance_to(v) > 0.0005 or int((old["lines"] as Array).size()) != lines.size()):
+				if old.has("cv") and a0 > 0.05 and TBKit.motion_ok():
+					var gh: Dictionary = old.duplicate(); gh["t"] = 0.0; gh.erase("miss"); _nc["g%d" % key] = gh; a0 = 0.0
+				elif not old.is_empty() and a0 > 0.05 and TBKit.motion_ok() and ((old["v"] as Vector3).distance_to(v) > 0.0005 or int((old["lines"] as Array).size()) != lines.size()):
 					var op := _proj_vec(old["v"])                                   # where the name stood a moment ago
 					var d := Vector2(op.x, op.y) - pos
 					if d.length() > 70.0:                                           # a long way: the old name fades out where it stood while the new one fades in
@@ -817,6 +1090,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 		var e: Dictionary = _nc[n]
 		var al: float = e["a"]
 		if al <= 0.01: continue
+		if e.has("cv"): _draw_curved(c, n, e, al); continue
 		var pr := _proj_vec(e["v"])
 		if map.mode == 0 and pr.z < 0.2: continue
 		var pos := Vector2(pr.x, pr.y) + (e["off"] as Vector2 if e.has("off") else Vector2.ZERO)
