@@ -240,7 +240,7 @@ static func _taste(g: TBGame, n: int) -> Array:
 
 ## AI: starts the next step it can pay for without emptying the purse (no RNG)
 static func ai_step(g: TBGame, n: int) -> void:
-	if g.human[n] != 0 or g.path_cur[n] != 0 or (g.turn + n) % 3 != 0: return
+	if g.human[n] != 0 or g.path_cur[n] != 0 or (g.turn + n) % 3 != 2: return              # state works are bought on the turns where this is 0: a purse is not emptied for one by the other
 	if g.gold[n] < g.labour(n) * 1.5: return
 	var taste := _taste(g, n)
 	var best := -1; var bs := -1.0e9

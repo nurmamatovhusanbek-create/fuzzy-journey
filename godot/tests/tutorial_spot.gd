@@ -26,7 +26,7 @@ func _init() -> void:
 	var sp: TBSpotlight = spots[0]
 	var counts := {}
 	for step in [1, 2, 3, 4, 5, 6, 7]:
-		var want: int = {1: 7, 2: 0, 3: 0, 4: 1, 5: 1, 6: 1, 7: 3}[step]
+		var want: int = {1: 8, 2: 0, 3: 0, 4: 1, 5: 1, 6: 1, 7: 4}[step]
 		counts[step] = sp.rects.size()
 		_check(sp.rects.size() == want, "step %d rings %d control(s) (%d)" % [step, want, sp.rects.size()])
 		for r in sp.rects:

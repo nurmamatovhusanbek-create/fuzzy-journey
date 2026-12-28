@@ -323,7 +323,9 @@ func _build_card(n: int) -> void:
 		cf.add_child(TBNationsScreen.rating_chip(rt))
 		_card_v.add_child(cf)
 	else:
-		var cells := HBoxContainer.new(); cells.add_theme_constant_override("separation", 6); _card_v.add_child(cells)             # what the nation is worth: its land, its army, its learning, each with its place in the world
+		var cells: Container = HBoxContainer.new() if K.text_scale < 1.6 else HFlowContainer.new()          # the largest text: the figures take a second row
+		for sp in ["separation", "h_separation", "v_separation"]: cells.add_theme_constant_override(sp, 6)
+		cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _card_v.add_child(cells)             # what the nation is worth: its land, its army, its learning, each with its place in the world
 		for ce in [["flag", str(int(st["prov"][n])), int(st["rank_p"][n]), T.call("lands")], ["host", K.fmt(float(st["army"][n])), int(st["rank_a"][n]), T.call("total_army")], ["flask", "%.1f" % g.tech_level[n], int(st["rank_t"][n]), T.call("tech")]]:
 			cells.add_child(_stat_cell(ce[0], ce[1], T.call("pk_rank", {"r": ce[2], "n": count}) if K.text_scale < 1.4 else "#%d" % int(ce[2]), ce[3]))
 		var rows := K.vbox(7); _card_v.add_child(rows)

@@ -852,7 +852,7 @@ class Pips extends Control:
 	func _draw() -> void:
 		for i in maxn:
 			var c := Vector2(7 + i * 14, roundf(size.y * 0.5))
-			if i < n: TBGlyph.draw(self, "diamond", c, 12.0, col)
+			if i < n: draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5.5), c + Vector2(5.5, 0), c + Vector2(0, 5.5), c + Vector2(-5.5, 0)]), col)
 			else:
 				var o: Color = TBTokens.with_a(col, 0.5)
 				var pts: Array = [Vector2(0, -5.5), Vector2(5.5, 0), Vector2(0, 5.5), Vector2(-5.5, 0)]

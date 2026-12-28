@@ -467,4 +467,6 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Menus** (`menu_cards.gd`, `menu_hub.gd`, `title_parts.gd`, `era_ring.gd`, `pick_flow.gd`): cards, medals, page heads. A save now records provinces, soldiers and gold (`TBSave.meta`: `lands`, `army`, `gold`); older saves show a shorter card.
 * **Flags**: the present-day map had no real flags at all; `tools/flags/modern.py` builds 251 from flag-icons 7.10.0 (MIT, `flags/LICENSE.flag-icons`).
 * **Found and fixed on the way**: the new-game window was empty at 150 % text and above (its body had no height); buttons in window footers shrank to tall strips at 200 % text; "AD" and "BC" and the saved nation's name were not translated (`TBI18n.year`); high contrast drew the steps of the era screen in dark ink on the dark sea.
+* **The tree and the computer's purse**: with the tree in place computer states bought about 40 % fewer state works (1804, 60 turns: 27 -> 16 and 37 -> 21), because both were paid on the same turn and the tree came first. They now alternate (`TBPath.ai_step`): 24 and 23 works with as many history steps as before.
+* The tutorial's last step names the History window; its rings have the plates' corners.
 * **Tune**: slider and track sizes in `bz_parts.gd` / `bz.gd`; the wordmark's metal in `TBTitleParts.BRASS_SH`.
