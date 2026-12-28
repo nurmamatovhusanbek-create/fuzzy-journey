@@ -66,6 +66,13 @@ class FxRow extends HBoxContainer:
 		var lw := 0.0
 		for wd in cap.text.split(" ", false): lw = maxf(lw, TBBz.tw(TBKit.alegreya(400), wd, TBKit.fsf(16.0)))
 		cap.custom_minimum_size.x = maxf(40.0, ceilf(lw) + 2.0)
+	## for a narrow card: a caption longer than `w` units wraps
+	func fit_narrow(w: float) -> void:
+		if cap != null and TBBz.tw(TBKit.alegreya(400), cap.text, TBKit.fsf(16.0)) > w * TBKit.text_scale:
+			_enable_wrap(); lead.visible = false
+			var drop := StyleBoxEmpty.new(); drop.content_margin_top = 3.0                 # wrapped text is set by the engine: 3 units lower to share the figure's baseline, a shade lighter to match
+			cap.add_theme_stylebox_override("normal", drop)
+			cap.add_theme_color_override("font_color", TBKit.DIM.lightened(0.18))
 	func _enter_tree() -> void:
 		var ph: bool = TBKit.is_phone(self)
 		if ph != _ph and cap != null: _apply(ph)

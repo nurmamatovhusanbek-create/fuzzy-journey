@@ -37,6 +37,8 @@ static func sphere_of(g: TBGame, n: int) -> String:
 	if lon > -170.0 and lon < -30.0:
 		if y < 1492: return "native"
 		return "west" if lat >= 25.0 else "iberia"
+	if lat >= 55.0 and lon < 25.0: return "west"                              # Scandinavia
+	if lat >= 34.5 and lat < 37.5 and lon > -2.5 and lon < 11.9: return "arab"    # Algiers, Tunis
 	if lon > 110.0 and lat < -10.0: return "west" if y >= 1788 else "sea"
 	if lon >= 124.0 and lat >= 30.0 and lat <= 46.0: return "japan"
 	if lon >= 92.0 and lat < 24.0: return "sea"
@@ -83,7 +85,7 @@ static func _load_hist() -> void:
 		if d is Dictionary: _hist = d
 
 static func is_hereditary(g: TBGame, n: int) -> bool:
-	return HEREDITARY.has(int(g.regime[n]))
+	return HEREDITARY.has(int(g.regime[n])) or TBRegimes.crowned(g, n)
 
 ## allocate and roll a ruler for every living nation (rules >= 1)
 static func init(g: TBGame) -> void:
@@ -114,7 +116,8 @@ static func roll(g: TBGame, n: int, heir: bool) -> void:
 	g.r_name[n] = "rn:%d" % idx
 	var ro := r.next()
 	g.r_num[n] = 1 if ro < 0.55 else (2 if ro < 0.85 else 3)
-	if prev == g.r_name[n]: g.r_num[n] = mini(9, g.r_num[n] + 1)
+	if not is_hereditary(g, n): g.r_num[n] = 1                              # presidents are not numbered
+	elif prev == g.r_name[n]: g.r_num[n] = mini(9, g.r_num[n] + 1)
 	g.r_born[n] = g.turn - age * 2
 	g.r_since[n] = g.turn
 	# skills: sum is 8..13, never below 1
@@ -126,7 +129,34 @@ static func age(g: TBGame, n: int) -> int:
 
 ## "Henry II" / "Trajan" in the current language
 ## i18n key for the ruler's title: republics call theirs "Consul" until the modern age, then "President"
+## (a crown of its own kind has its own title: sultan, tsar, shah, shogun, pope; the first ruler of a campaign can carry one in data/rulers.json)
+static var STYLES: Array = [["papal_states", "pope"], ["venice", "doge"], ["ptolemaic", "pharaoh"], ["ottoman", "sultan"], ["sultan", "sultan"], ["seljuk", "sultan"], ["mamluke", "sultan"],
+	["morocco", "sultan"], ["oman", "sultan"], ["muscat", "sultan"], ["zanzibar", "sultan"], ["malacca", "sultan"], ["aceh", "sultan"], ["adal", "sultan"], ["bornu", "sultan"], ["brunei", "sultan"], ["malaya", "sultan"],
+	["bengal", "sultan"], ["golkonda", "sultan"], ["songhai", "sultan"], ["darfur", "sultan"], ["funj", "sultan"], ["wadai", "sultan"], ["tuareg", "sultan"], ["caliphate", "caliph"], ["emirate", "emir"], ["nejd", "emir"],
+	["afghanistan", "emir"], ["qatar", "emir"], ["trucial", "emir"], ["shogun", "shogun"], ["persia", "shah"], ["safavid", "shah"], ["iran", "shah"], ["tsardom", "tsar"], ["bulgaria", "tsar"], ["holy_roman", "empire"], ["grand_duchy_of_moscow", "grand_prince"], ["kievan", "grand_prince"], ["principality", "prince"], ["moldova", "prince"],
+	["burgandy", "duke"], ["britany", "duke"], ["dutchy", "duke"], ["luxembourg", "duke"], ["ryazan", "grand_prince"]]
+
+static func style_key(g: TBGame, n: int) -> String:
+	var id := String(g.nat_code[n]).to_lower()
+	if g.start_year < 1000 and not id.begins_with("ptolemaic"): return ""
+	if g.start_year >= 1700 and id.begins_with("russia"): return "rt_tsar"
+	if id in ["japan", "imperial_japan"] and g.start_year >= 1492 and g.start_year < 1868: return "rt_shogun"
+	if g.start_year >= 1930 and id == "afghanistan": return ""
+	for s in STYLES: if ("_" + id).contains("_" + String(s[0])): return "rt_" + String(s[1])
+	if int(g.regime[n]) == 1 and id == "france": return "rt_monarchy"
+	return ""
+
 static func title_key(g: TBGame, n: int) -> String:
+	_load_hist()
+	for h in _hist.get(g.era_id, []):                                        # the ruler the campaign began with
+		if h.has("title") and String(h["nation"]) == String(g.nat_code[n]) and g.r_name[n].begins_with(String(h["name"].get("en", "?")) + "|"): return "rt_" + String(h["title"])
+	if g.era_id == "gunpowder" and int(g.regime[n]) == 3 and String(g.nat_code[n]) in ["netherlands", "dutch_republic"]: return "rt_stadtholder"
+	if TBRegimes.governor(g, n): return "rt_governor"
+	if TBRegimes.premier(g, n): return "rt_pm"
+	if TBRegimes.crowned(g, n): return "rt_empire" if String(g.nat_code[n]).to_lower() in ["jpn", "japan"] else "rt_monarchy"
+	if is_hereditary(g, n) or String(g.nat_code[n]) == "venice":
+		var st := style_key(g, n)
+		if st != "": return st
 	var id: String = D.REGIME_ID[g.regime[n]]
 	if id == "republic" and g.start_year >= 1750: return "rt_democracy"
 	return "rt_" + id

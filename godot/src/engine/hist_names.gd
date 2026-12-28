@@ -6,6 +6,8 @@ extends RefCounted
 
 static var ERA_CODES: Dictionary = {-218: "A", 117: "R", 1096: "M", 1300: "G", 1400: "T", 1492: "D", 1700: "U", 1804: "N", 1850: "V", 1914: "W", 1939: "X", 1947: "C"}
 static var _rules: Dictionary = {}
+static var _cities: Dictionary = {}                      # province id -> [[from year, city name], ...]: the province that holds a great city is called by it (tools/hist/cities.txt)
+const TODAY := 1992                                       # from here on the world file's own names are the right ones
 static var _loaded := false
 
 static func _load() -> void:
@@ -15,9 +17,13 @@ static func _load() -> void:
 	if FileAccess.file_exists(path):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if d is Dictionary: _rules = d
+	if FileAccess.file_exists("res://data/cities.json"):
+		var c = JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
+		if c is Dictionary: _cities = c
 
 ## the era whose start year is the latest one not after `year` ("" before the first: the modern names)
 static func code_for(year: int) -> String:
+	if year >= TODAY: return ""
 	var best := ""
 	var best_y := -1000000
 	for y in ERA_CODES:
@@ -29,8 +35,12 @@ static func names_for(world: TBWorld, year: int) -> PackedStringArray:
 	_load()
 	var out := PackedStringArray(world.name)
 	var code := code_for(year)
-	if code == "" or _rules.is_empty(): return out
 	for p in world.P:
+		var city := ""
+		for e in _cities.get(world.id[p], []):
+			if year >= int(e[0]): city = String(e[1])
+		if city != "": out[p] = city; continue
+		if code == "": continue
 		var r: Variant = _rules.get(world.id[p])
 		if r is Dictionary and (r as Dictionary).has(code): out[p] = String((r as Dictionary)[code])
 	return out

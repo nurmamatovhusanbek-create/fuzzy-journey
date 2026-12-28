@@ -161,6 +161,9 @@ func _step_names(delta: float) -> bool:
 			var e: Dictionary = cache[k]
 			var t: float = e["t"]
 			var a: float = e["a"]
+			if t > 0.0 and e.has("miss"):                                                 # its grace runs out here too: when the camera has stopped, no further layout would ever end it
+				if Engine.get_frames_drawn() - int(e["miss"]) >= GRACE_FRAMES: t = 0.0; e["t"] = 0.0
+				else: moving = true
 			if t > 0.0 and cache == _nc and _name_hidden_now(e): t = 0.0                  # between two layouts a name that the camera has carried under the HUD or to the globe's edge fades out at once
 			if a != t:
 				a = move_toward(a, t, delta * FADE_PER_S) if motion else t
@@ -303,39 +306,96 @@ var _core_n := PackedInt32Array()
 var _ax_dir := PackedVector3Array()      # unit tangent along each nation's long axis at its core
 var _ax_ext := PackedFloat32Array()      # angular half extent (radians) along that axis
 
-## the label anchor of each nation: the centroid of its main body (provinces within ~30 degrees of the province nearest the overall
-## centroid), so overseas colonies do not drag the name into the ocean. Also its long axis and extent: a colliding label slides along
-## the axis. Rebuilt only when ownership changed.
+## Where the names stand. A nation's land falls into bodies: provinces joined by land, or over a narrow strait. Its name stands on its home (the body that holds the capital) and again on every
+## large body far from there: FRANCE on France and on the Sahara, never in the sea between. Within a body the anchor is the centroid of its densest part (a window of about 30 degrees). Also each
+## body's long axis and extent: a colliding label slides along the axis. Rebuilt only when ownership changed.
+const STRAIT := 0.032                    # radians (200 km): a sea link up to this long joins two shores into one body
+const FAR_BODY := 0.24                   # radians (14 degrees): a body this far from home carries the name again ...
+const FAR_BODY_N := 6                    # ... when it is this many provinces
+const FAR_BODIES := 5                    # and at most this many times
+var _b_n := PackedInt32Array()           # body -> nation (bodies count from 1)
+var _b_cnt := PackedInt32Array()         # body -> provinces
+var _b_key := PackedInt32Array()         # body -> its name's key in _nc: the nation for its home, nation + N1 * k for the k-th body abroad
+func _bodies() -> PackedInt32Array:
+	var P := g.P; var n1 := g.N1
+	var comp := PackedInt32Array(); comp.resize(P)
+	var c_n: Array = [0]; var c_cnt: Array = [0]; var c_sum: Array = [Vector3.ZERO]
+	var of_n := {}
+	var stack := PackedInt32Array()
+	for p0 in P:
+		var o: int = g.owner[p0]
+		if o == 0 or comp[p0] != 0: continue
+		var c: int = c_n.size(); var k := 0; var sum := Vector3.ZERO
+		comp[p0] = c; stack.append(p0)
+		while not stack.is_empty():
+			var p: int = stack[stack.size() - 1]; stack.resize(stack.size() - 1)
+			k += 1; sum += _unit[p]
+			for i in range(g.nb_off[p], g.nb_off[p + 1]):
+				var q: int = g.nb[i]
+				if comp[q] != 0 or g.owner[q] != o: continue
+				if g.nb_sea[i] != 0 and _unit[p].distance_to(_unit[q]) > STRAIT: continue
+				comp[q] = c; stack.append(q)
+		c_n.append(o); c_cnt.append(k); c_sum.append(sum)
+		if not of_n.has(o): of_n[o] = []
+		(of_n[o] as Array).append(c)
+	_core_n = PackedInt32Array(); _core_n.resize(n1)
+	_b_n = PackedInt32Array([0]); _b_cnt = PackedInt32Array([0]); _b_key = PackedInt32Array([0])
+	var to_body := PackedInt32Array(); to_body.resize(c_n.size())
+	for n in of_n:
+		var cs: Array = of_n[n]
+		for c in cs: _core_n[n] += int(c_cnt[c])
+		cs.sort_custom(func(a, b): return int(c_cnt[a]) > int(c_cnt[b]) if int(c_cnt[a]) != int(c_cnt[b]) else a < b)
+		var home: int = cs[0]
+		var cap: int = g.capital_of[n]
+		if cap >= 0 and g.owner[cap] == n and int(c_cnt[comp[cap]]) >= 3: home = comp[cap]
+		var b: int = _b_n.size()
+		if int(c_cnt[home]) < 3:                                                     # islands and scraps only: all of it is one body, the window finds the densest part
+			for c in cs: to_body[c] = b
+			_b_n.append(n); _b_cnt.append(_core_n[n]); _b_key.append(n)
+			continue
+		to_body[home] = b
+		_b_n.append(n); _b_cnt.append(int(c_cnt[home])); _b_key.append(n)
+		var hv: Vector3 = (c_sum[home] as Vector3).normalized()
+		var k2 := 0
+		for c in cs:
+			if c == home or int(c_cnt[c]) < FAR_BODY_N or k2 >= FAR_BODIES: continue
+			if (c_sum[c] as Vector3).normalized().angle_to(hv) < FAR_BODY: continue
+			k2 += 1
+			to_body[c] = _b_n.size()
+			_b_n.append(n); _b_cnt.append(int(c_cnt[c])); _b_key.append(n + n1 * k2)
+	for p in P: comp[p] = to_body[comp[p]]
+	return comp
+
 func _rebuild_cores() -> void:
 	var sig: int = hash(g.owner)                         # native: one pass over the owner array, not a GDScript loop over every province
-	if sig == _core_sig and _core_v.size() == g.N1: return
+	if sig == _core_sig and _core_n.size() == g.N1: return
 	_core_sig = sig
-	var n1 := g.N1
+	var body := _bodies()
+	var n1 := _b_n.size()
 	var sum := PackedVector3Array(); sum.resize(n1)
-	_core_n = PackedInt32Array(); _core_n.resize(n1)
 	for p in g.P:
-		var o := g.owner[p]
+		var o := body[p]
 		if o == 0: continue
-		sum[o] += _unit[p]; _core_n[o] += 1
+		sum[o] += _unit[p]
 	var best := PackedInt32Array(); best.resize(n1); best.fill(-1)
 	var bd := PackedFloat32Array(); bd.resize(n1); bd.fill(-2.0)
 	for n in range(1, n1):
 		sum[n] = sum[n].normalized() if sum[n].length() > 0.0001 else Vector3.ZERO
 	for p in g.P:
-		var o := g.owner[p]
+		var o := body[p]
 		if o == 0 or sum[o] == Vector3.ZERO: continue
 		var d := _unit[p].dot(sum[o])
 		if d > bd[o]: bd[o] = d; best[o] = p
 	for _it in 3:                                       # mean shift: overseas lands (Alaska, Hawaii, colonies) pull the overall centroid off the body of the realm, so the window slides to the densest part
 		var shifted := PackedVector3Array(); shifted.resize(n1)
 		for p in g.P:
-			var o := g.owner[p]
+			var o := body[p]
 			if o == 0 or best[o] < 0: continue
 			if _unit[p].dot(_unit[best[o]]) > 0.866: shifted[o] += _unit[p]
 		var nbest := PackedInt32Array(); nbest.resize(n1); nbest.fill(-1)
 		bd.fill(-2.0)
 		for p in g.P:
-			var o := g.owner[p]
+			var o := body[p]
 			if o == 0 or shifted[o] == Vector3.ZERO: continue
 			var d := _unit[p].dot(shifted[o].normalized())
 			if d > bd[o]: bd[o] = d; nbest[o] = p
@@ -343,7 +403,7 @@ func _rebuild_cores() -> void:
 			if nbest[n] >= 0: best[n] = nbest[n]
 	var core := PackedVector3Array(); core.resize(n1)
 	for p in g.P:
-		var o := g.owner[p]
+		var o := body[p]
 		if o == 0 or best[o] < 0: continue
 		if _unit[p].dot(_unit[best[o]]) > 0.866: core[o] += _unit[p]
 	for n in range(1, n1):
@@ -362,7 +422,7 @@ func _rebuild_cores() -> void:
 		e = e.normalized() if e.length() > 0.001 else Vector3(1, 0, 0)
 		east[n] = e; north[n] = core[n].cross(e)
 	for p in g.P:
-		var o := g.owner[p]
+		var o := body[p]
 		if o == 0 or core[o] == Vector3.ZERO or _unit[p].dot(core[o]) < 0.866: continue
 		var a := _unit[p].dot(east[o]); var b := _unit[p].dot(north[o])
 		sxx[o] += a * a; syy[o] += b * b; sxy[o] += a * b; cn[o] += 1
@@ -427,7 +487,7 @@ func hover_matters() -> bool:
 	var psz := prov_px()
 	return map.prov_lines_shown() and psz >= 14.0 and psz < 40.0
 
-## on-screen length (logical px) of a nation along its long axis; falls back to a count-based guess for round nations
+## on-screen length (logical px) of a body of land along its long axis; falls back to a count-based guess for round nations
 func _nation_px(n: int, cnt: int) -> float:
 	var ext := _ax_ext[n] if n < _ax_ext.size() else 0.0
 	var sc: float = map.radius_px() if map.mode == 0 else map.flat_local()
@@ -536,12 +596,18 @@ func _place_nation_names() -> void:
 	_label_fonts()
 	var N1 := g.N1
 	_rebuild_cores()
-	var cnt := _core_n
-	var order: Array = []
+	var order: Array = []                                                  # of bodies: homes and the lands abroad, the largest first
 	var routes_only := _routes_lens() and g.human_id != 0
-	for n in range(1, N1):
-		if cnt[n] >= 3 and g.alive[n] != 0 and n != g.rebel and (not routes_only or _on_a_route(n)): order.append(n)
-	order.sort_custom(func(a, b): return (a == g.human_id) or (b != g.human_id and cnt[a] > cnt[b]))      # your own realm is placed first
+	var cnt := _b_cnt
+	var hn: int = g.human_id
+	for b in range(1, _b_n.size()):
+		var bn: int = _b_n[b]
+		if cnt[b] >= 3 and g.alive[bn] != 0 and bn != g.rebel and (not routes_only or _on_a_route(bn)): order.append(b)
+	order.sort_custom(func(a, b):                                                # your own realm is placed first; a home before a land abroad of the same size
+		var ha: bool = _b_n[a] == hn; var hb: bool = _b_n[b] == hn
+		if ha != hb: return ha
+		if cnt[a] != cnt[b]: return cnt[a] > cnt[b]
+		return _b_key[a] < _b_key[b])
 	var shown := 0
 	var lens_wars: bool = map.lenses.mode == "wars"
 	var tsc := TBKit.text_scale
@@ -549,12 +615,13 @@ func _place_nation_names() -> void:
 	var strong_on := strong()
 	var steps := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6]
 	var all_ci: Array = range(steps.size() * 3)
-	for n in order:
+	for bd in order:
 		if shown >= 70: break
-		var core: Vector3 = _core_v[n]
+		var n: int = _b_n[bd]; var key: int = _b_key[bd]
+		var core: Vector3 = _core_v[bd]
 		if core == Vector3.ZERO: continue
-		var prev: Dictionary = _nstate.get(n, {})
-		var fs := int(clampf(8.0 + sqrt(float(cnt[n])) * 0.9 * minf(map.zoom, 2.2), 12.0, 20.0) * tsc)
+		var prev: Dictionary = _nstate.get(key, {})
+		var fs := int(clampf(8.0 + sqrt(float(cnt[bd])) * 0.9 * minf(map.zoom, 2.2), 12.0, 20.0) * tsc)
 		fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
 		var mine: bool = n == g.human_id
 		var font: Font = _tracked_own if mine else _tracked
@@ -565,7 +632,7 @@ func _place_nation_names() -> void:
 		var variants: Array = _name_variants(txt, atlas)                     # the ways a name can be written: whole, on two lines, without its "Kingdom of", its first word (worked out once per name)
 		if atlas:                                                           # Bezel: Cinzel 500, uppercase, +2.4 tracking, #CFC4A6 over a 4 wide #06080c stroke, .92
 			font = label_font()
-			var px_w := _nation_px(n, cnt[n])
+			var px_w := _nation_px(bd, cnt[bd])
 			if px_w < (50.0 if phone else 70.0): continue                   # the demo hides a name once its nation is narrower than 70 units on screen
 			fs = int(clampf(px_w / (txt.length() * 0.7), 10.0, 15.0 if phone else 23.0) * tsc)
 			fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
@@ -578,8 +645,8 @@ func _place_nation_names() -> void:
 			for ln in vlines: vw = maxf(vw, _sw(font, ln, fs))
 			vinfo.append([vlines, font.get_height(fs), vw, float(fs) + 4.0 if (strong_on and (mine or rel >= 1)) else 0.0])
 		var placed_ok := false
-		var ext := _ax_ext[n]
-		var perp := core.cross(_ax_dir[n]).normalized() if _ax_dir[n] != Vector3.ZERO else Vector3.ZERO
+		var ext := _ax_ext[bd]
+		var perp := core.cross(_ax_dir[bd]).normalized() if _ax_dir[bd] != Vector3.ZERO else Vector3.ZERO
 		var cis: Array = all_ci
 		var pref_ci := int(prev.get("ci", -1))
 		if pref_ci >= 0:                                                    # where it stood and how it was written come first: it stays while it still fits
@@ -588,17 +655,17 @@ func _place_nation_names() -> void:
 		var pref_vi := int(prev.get("vi", -1))
 		if pref_vi >= 2 and pref_vi < vinfo.size(): vorder.erase(pref_vi); vorder.push_front(pref_vi)          # a shortened form it was written in stays
 		if vinfo.size() > 1 and (vinfo[1][0] as Array).size() == 2:                                            # a long name goes on two lines when one line is wider than its country shows on screen
-			var limit: float = _nation_px(n, cnt[n]) * (0.75 if pref_vi == 1 else 0.9)                         # (and returns to one line only once there is clear room: no flicker at the edge)
+			var limit: float = _nation_px(bd, cnt[bd]) * (0.75 if pref_vi == 1 else 0.9)                         # (and returns to one line only once there is clear room: no flicker at the edge)
 			if float(vinfo[0][2]) > limit: vorder.erase(1); vorder.push_front(1)
 		for ci in cis:
 			if placed_ok: break
 			var st: float = steps[ci / 3]
 			var ps: float = [0.0, 0.35, -0.35][ci % 3]
-			if (st != 0.0 or ps != 0.0) and (ext <= 0.001 or _ax_dir[n] == Vector3.ZERO): continue
+			if (st != 0.0 or ps != 0.0) and (ext <= 0.001 or _ax_dir[bd] == Vector3.ZERO): continue
 			var a: float = clampf(st * ext, -0.22, 0.22)               # never drift far from the body of the nation
 			var v := core
 			if st != 0.0 or ps != 0.0:
-				v = (core * cos(a) + _ax_dir[n] * sin(a)).normalized()
+				v = (core * cos(a) + _ax_dir[bd] * sin(a)).normalized()
 				v = (v * cos(clampf(ps * ext, -0.12, 0.12)) + perp * sin(clampf(ps * ext, -0.12, 0.12))).normalized()
 			var pr := _proj_vec(v)
 			if map.mode == 0 and pr.z < 0.5: continue                      # near the globe's edge a name is squeezed to a sliver and faint: not worth drawing
@@ -617,7 +684,7 @@ func _place_nation_names() -> void:
 					if (r as Rect2).intersects(rect): clash = true; break
 				if clash: continue
 				_nl_rects.append(rect); shown += 1; placed_ok = true
-				var old: Dictionary = _nc.get(n, {})
+				var old: Dictionary = _nc.get(key, {})
 				var off: Vector2 = old.get("off", Vector2.ZERO)                     # a glide still running carries on
 				var a0: float = float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0))
 				if not old.is_empty() and a0 > 0.05 and TBKit.motion_ok() and ((old["v"] as Vector3).distance_to(v) > 0.0005 or int((old["lines"] as Array).size()) != lines.size()):
@@ -625,13 +692,13 @@ func _place_nation_names() -> void:
 					var d := Vector2(op.x, op.y) - pos
 					if d.length() > 70.0:                                           # a long way: the old name fades out where it stood while the new one fades in
 						var ghost: Dictionary = old.duplicate(); ghost["t"] = 0.0; ghost.erase("miss")
-						_nc["g%d" % n] = ghost
+						_nc["g%d" % key] = ghost
 						a0 = 0.0; off = Vector2.ZERO
 					else: off = d + off                                             # a short way: it slides there
-				_nc[n] = {"v": v, "lines": lines, "font": font, "fs": fs, "lh": lh, "w": w, "gw": gw, "atlas": atlas, "ha": _halo_alpha(pos), "mine": mine, "rel": rel,
+				_nc[key] = {"v": v, "lines": lines, "font": font, "fs": fs, "lh": lh, "w": w, "gw": gw, "atlas": atlas, "ha": _halo_alpha(pos), "mine": mine, "rel": rel,
 					"a": a0, "t": 1.0, "off": off}
-				_nstate[n] = {"ci": ci, "vi": vi, "fs": fs}
-				seen[n] = true
+				_nstate[key] = {"ci": ci, "vi": vi, "fs": fs}
+				seen[key] = true
 				break
 	_fade_unseen(_nc, seen)
 

@@ -1,0 +1,92 @@
+fra_essonne: -400|Lutetia|Лютеция|Lyutetsiya; 500|Paris|Париж|Parij
+gbr_milton_keynes: 50|Londinium|Лондиний|Londinium; 600|London|Лондон|London
+gbr_east_lothian: 1000|Edinburgh|Эдинбург|Edinburg
+irl_waterford: 900|Dublin|Дублин|Dublin
+bel_hainaut: 1000|Brussels|Брюссель|Bryussel
+nld_noord_brabant: 1300|Amsterdam|Амстердам|Amsterdam
+dnk_hovedstaden: 1100|Copenhagen|Копенгаген|Kopengagen
+nor_akershus: 1050|Oslo|Осло|Oslo; 1624|Christiania|Христиания|Xristianiya; 1925|Oslo|Осло|Oslo
+swe_stockholm: 1250|Stockholm|Стокгольм|Stokgolm
+fin_tavastia_proper: 1550|Helsinki|Хельсинки|Xelsinki
+est_harju: 1220|Reval|Ревель|Revel; 1918|Tallinn|Таллин|Tallin
+lva_valkas: 1200|Riga|Рига|Riga
+rus_moskovsskaya: 1147|Moscow|Москва|Moskva
+rus_leningrad: 1703|Saint Petersburg|Санкт-Петербург|Sankt-Peterburg; 1914|Petrograd|Петроград|Petrograd; 1924|Leningrad|Ленинград|Leningrad; 1991|Saint Petersburg|Санкт-Петербург|Sankt-Peterburg
+pol_masovian: 1300|Warsaw|Варшава|Varshava
+cze_steck: 900|Prague|Прага|Praga
+aut_nieder_sterreich: 0|Vindobona|Виндобона|Vindobona; 900|Vienna|Вена|Vena
+hun_budapest: 100|Aquincum|Аквинк|Akvinkum; 1000|Buda|Буда|Buda; 1873|Budapest|Будапешт|Budapesht
+srb_ju_no_banatski: 100|Singidunum|Сингидун|Singidunum; 900|Belgrade|Белград|Belgrad
+bgr_grad_sofiya: 100|Serdica|Сердика|Serdika; 1400|Sofia|София|Sofiya
+rou_bucharest: 1450|Bucharest|Бухарест|Buxarest
+grc_thessalia: -1000|Athens|Афины|Afina
+tur_istanbul: -600|Byzantium|Византий|Vizantiy; 330|Constantinople|Константинополь|Konstantinopol; 1930|Istanbul|Стамбул|Istanbul
+tur_ankara: -300|Ancyra|Анкира|Ankira; 1100|Angora|Ангора|Angora; 1930|Ankara|Анкара|Anqara
+ita_roma: -700|Rome|Рим|Rim
+ita_parma: -200|Mediolanum|Медиолан|Mediolan; 600|Milan|Милан|Milan
+ita_udine: -200|Aquileia|Аквилея|Akvileya; 700|Venice|Венеция|Venetsiya
+ita_modena: 1000|Florence|Флоренция|Florensiya
+ita_caserta: -400|Neapolis|Неаполь|Neapol; 600|Naples|Неаполь|Neapol
+ita_turin: 0|Turin|Турин|Turin
+esp_madrid: 1080|Madrid|Мадрид|Madrid
+prt_set_bal: -200|Olisipo|Олисипо|Olisipo; 700|Lisbon|Лиссабон|Lissabon
+deu_berlin: 1240|Berlin|Берлин|Berlin
+mar_gharb_chrarda_b_ni_hssen: 1150|Rabat|Рабат|Rabot
+dza_alger: 950|Algiers|Алжир|Jazoir
+tun_manubah: -800|Carthage|Карфаген|Karfagen; 700|Tunis|Тунис|Tunis
+lby_al_jifarah: -400|Oea|Эа|Oea; 700|Tripoli|Триполи|Tripoli
+egy_al_jizah: -3000|Memphis|Мемфис|Memfis; 969|Cairo|Каир|Qohira
+egy_al_buhayrah: -330|Alexandria|Александрия|Iskandariya
+sdn_khartoum: 1821|Khartoum|Хартум|Xartum
+eth_oromiya: 1886|Addis Ababa|Аддис-Абеба|Addis-Abeba
+ken_central: 1899|Nairobi|Найроби|Nayrobi
+tza_dar_es_salaam: 1862|Dar es Salaam|Дар-эс-Салам|Dor us-Salom
+zaf_gauteng: 1855|Pretoria|Претория|Pretoriya
+zaf_western_cape: 1652|Cape Town|Кейптаун|Keyptaun
+syr_as_suwayda: -1000|Damascus|Дамаск|Damashq
+lbn_beqaa: -1000|Beirut|Бейрут|Bayrut
+psx_west_bank: -1000|Jerusalem|Иерусалим|Quddus
+irq_karbala: -100|Ctesiphon|Ктесифон|Ktesifon; 762|Baghdad|Багдад|Bagʻdod
+irn_mazandaran: 1786|Tehran|Тегеран|Tehron
+irn_esfahan: 0|Isfahan|Исфахан|Isfahon
+sau_ar_riyad: 1746|Riyadh|Эр-Рияд|Ar-Riyod
+sau_makkah: 0|Mecca|Мекка|Makka
+omn_muscat: 0|Muscat|Маскат|Masqat
+yem_al_hudaydah: 200|Sanaa|Сана|Sanʼo
+afg_baghlan: 700|Kabul|Кабул|Kobul
+pak_sind: 1850|Karachi|Карачи|Karachi
+ind_delhi: 1100|Delhi|Дели|Dehli
+ind_west_bengal: 1700|Calcutta|Калькутта|Kalkutta; 2001|Kolkata|Калькутта|Kalkutta
+bgd_dhaka: 1608|Dhaka|Дакка|Dakka
+npl_bagmati: 800|Kathmandu|Катманду|Katmandu
+lka_mahanuvara: 1590|Colombo|Коломбо|Kolombo
+mmr_mandalay: 1300|Ava|Ава|Ava; 1857|Mandalay|Мандалай|Mandalay
+tha_lop_buri: 1350|Ayutthaya|Аюттхая|Ayutxaya; 1782|Bangkok|Бангкок|Bangkok
+khm_k_mp_ng_cham: 1430|Phnom Penh|Пномпень|Pnompen
+vnm_thanh_h_a: 1010|Thang Long|Тханглонг|Txanglong; 1831|Hanoi|Ханой|Xanoy
+vnm_qu_ng_tr: 1600|Hue|Хюэ|Xyue
+vnm_t_y_ninh: 1698|Saigon|Сайгон|Saygon; 1976|Ho Chi Minh City|Хошимин|Xoshimin
+mys_selangor: 1857|Kuala Lumpur|Куала-Лумпур|Kuala-Lumpur
+idn_banten: 1619|Batavia|Батавия|Bataviya; 1942|Jakarta|Джакарта|Jakarta
+phl_cavite: 1571|Manila|Манила|Manila
+chn_beijing: 1000|Yanjing|Яньцзин|Yantszin; 1272|Khanbaliq|Ханбалык|Xonbaliq; 1403|Peking|Пекин|Pekin; 1928|Beiping|Бэйпин|Beypin; 1949|Beijing|Пекин|Pekin
+kor_incheon: 1394|Hanyang|Ханян|Xanyan; 1900|Keijo|Кэйдзё|Keyjo; 1945|Seoul|Сеул|Seul
+prk_hwanghae_bukto: 0|Pyongyang|Пхеньян|Pxenyan
+jpn_hy_go: 794|Kyoto|Киото|Kioto
+jpn_chiba: 1457|Edo|Эдо|Edo; 1868|Tokyo|Токио|Tokio
+mng_t_v: 1650|Urga|Урга|Urga; 1924|Ulaanbaatar|Улан-Батор|Ulan-Bator
+nzl_wellington: 1840|Wellington|Веллингтон|Vellington
+usa_district_of_columbia: 1790|Washington|Вашингтон|Vashington
+mex_distrito_federal: 1325|Tenochtitlan|Теночтитлан|Tenochtitlan; 1521|Mexico City|Мехико|Mexiko
+cub_ciudad_de_la_habana: 1519|Havana|Гавана|Gavana
+col_cundinamarca: 1538|Bogotá|Богота|Bogota
+ven_aragua: 1567|Caracas|Каракас|Karakas
+ecu_pichincha: 1000|Quito|Кито|Kito
+per_callao: 1535|Lima|Лима|Lima
+chl_regi_n_metropolitana_de_santiago: 1541|Santiago|Сантьяго|Santyago
+ury_canelones: 1726|Montevideo|Монтевидео|Montevideo
+geo_mtskheta_mtianeti: 500|Tiflis|Тифлис|Tiflis; 1936|Tbilisi|Тбилиси|Tbilisi
+arm_aragatsotn: -700|Erebuni|Эребуни|Erebuni; 700|Erivan|Эривань|Yerevan; 1936|Yerevan|Ереван|Yerevan
+ukr_kiev: 500|Kyiv|Киев|Kiyev
+che_jura: 1200|Bern|Берн|Bern
+blr_minsk: 1067|Minsk|Минск|Minsk

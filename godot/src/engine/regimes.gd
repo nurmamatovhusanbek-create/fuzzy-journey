@@ -14,14 +14,57 @@ static var EXPLICIT: Dictionary = {
 	"mongol": {"mongol_empire": 8, "ilkhanate": 8, "khanate_of_the_golden_horde": 8, "france": 2, "holy_roman_empire": 1, "mamluke_sultanate": 2, "shogun_japan_kamakura": 1},
 	"timurid": {"timurid_empire": 8, "mongol_empire": 4, "france": 2, "ottoman_empire": 4, "holy_roman_empire": 1, "shogun_japan_kamakura": 1},
 	"discovery": {"ottoman_empire": 4, "holy_roman_empire": 1, "france": 2, "ming_chinese_empire": 4, "inca_empire": 4, "grand_duchy_of_moscow": 2, "japan": 1, "golden_horde": 8},
-	"gunpowder": {"france": 2, "ottoman_empire": 4, "spanish_habsburg": 2, "mughal_empire": 4, "manchu_empire": 4, "netherlands": 3, "tokugawa_shogunate": 1, "tsardom_of_muscovy": 2, "polish_lithuanian_commonwealth": 3},
+	"gunpowder": {"france": 2, "ottoman_empire": 4, "spanish_habsburg": 2, "mughal_empire": 4, "manchu_empire": 4, "netherlands": 3, "tokugawa_shogunate": 1, "tsardom_of_muscovy": 2, "polish_lithuanian_commonwealth": 2},
 	"napoleonic": {"france": 4, "uk": 2, "united_states_of_america": 3, "russian_empire": 4, "ottoman_empire": 4, "qing_empire": 4, "austrian_empire": 4, "japan": 1},
 	"victorian": {"france": 3, "british_empire": 5, "united_states_of_america": 3, "russian_empire": 4, "ottoman_empire": 4, "austria_hungary": 4, "manchu_empire": 4, "netherlands": 2, "italy": 2, "germany": 2},
 	"ww1": {"france": 5, "british_empire": 5, "united_states": 5, "russia": 4, "german_empire": 4, "austria_hungary": 4, "ottoman_empire": 4, "italy": 2, "empire_of_japan": 4, "manchu_empire": 3, "spain": 2, "brazil": 3},
-	"ww2": {"france": 5, "british_empire": 5, "united_states": 5, "ussr": 6, "germany": 7, "italy": 7, "spain": 7, "empire_of_japan": 4, "turkey": 3, "netherlands": 2, "portugal": 7, "chinese_warlords": 3, "iran": 2, "brazil": 7, "mexico": 3},
+	"ww2": {"france": 5, "british_empire": 5, "united_states": 5, "ussr": 6, "germany": 7, "italy": 7, "spain": 7, "empire_of_japan": 4, "turkey": 3, "netherlands": 5, "portugal": 7, "chinese_warlords": 3, "iran": 2, "brazil": 7, "mexico": 3},
 	"coldwar": {"france": 5, "british_empire": 5, "usa": 5, "ussr": 6, "turkey": 3, "portugal": 7, "iran": 2, "india": 5, "spain": 7, "china": 3, "italy": 5, "yugoslavia": 6, "indonesia": 3, "mongolia": 6, "argentina": 3, "brazil": 3, "mexico": 3},
 }
 static var PRIMITIVE: Array = ["hunter", "gatherer", "farmers", "pastoral", "nomads", "culture", "cultures", "chiefdom", "tribes", "tribal", "forager", "fisher", "shellfish", "minor", "bison", "reindeer", "manioc", "savanna", "bantou", "bantu", "khoiasan", "pampas", "papuan", "inuit", "aborigin", "polynes", "melanes"]
+
+## the rest of each era's states, by form of government (space-separated nation ids; EXPLICIT above wins). Whoever is in neither table is a people without a state, an empire or a khanate by its
+## name, else a kingdom before 1914 and a republic after
+static var FORMS: Dictionary = {
+	"ancient": {0: "mon_khmer malays thai papuan arabs maan saami ainu curonians chorrera paracas chavin tungus iron_age_chieftainships", 2: "mauretania meroe macedon_and_hellenic_league qataban parthia nan_yue min_yue simhala saba dardania arakan pergamon hadramaut ptolemaic_kingdom zhangzhung_kingdom nabatean_kingdom kingdom_of_syphax kingdom_of_gala", 8: "yuezhi turcik_tribes", 9: "minor_states maya_chiefdoms_and_states teotihuaca_n monte_alba_n"},
+	"roman": {0: "sa_mi heruli ainu copena goodall_focus laurel_complex paleo_inuit dumonii hainan", 1: "moche nazca", 2: "armenia himyarite_kingdom magadha suren_kingdom meroe saka_kingdom koguryo boihaenum axum kalinga simhala chola paekche silla satavahanihara hadramaut", 9: "maya_chiefdoms_and_states teotihuaca_n monte_alba_n"},
+	"medieval": {0: "bantou sa_mi taino prussians guanahatabeyes athabaskan boethuk arawaks ainu hainan alans", 1: "burgandy britany dutchy_of_benevento principality_of_polotsk celtic_kingdoms", 3: "icelandic_commonwealth", 4: "liao xixia", 8: "mongols oghuz karakalpaks cuman_kipchak_confederation volga_bulgars karkhanids", 9: "islamic_city_states mesoamerican_city_states_and_chiefdoms maya_city_states minor_hindu_and_buddhist_states"},
+	"mongol": {0: "bantou maori taino samis siberians guanahatabeyes athabaskan beothuk hainan arawaks shuar ainus aymara_kingdoms andean_states_and_chiefdoms", 1: "britany teutonic_knights", 3: "novgorod", 4: "trebizond", 9: "islamic_city_states maya_city_states minor_hindu_and_buddhist_kingdoms"},
+	"timurid": {0: "bantou maori taino sa_mi siberians guanahatabeyes kalinago athabaskan beothuk hainan shuar ainus aymara_kingdoms andean_states_and_chiefdoms", 1: "britany teutonic_knights principality_of_wallachia moldova beylik_of_aydin", 4: "trebizond", 9: "islamic_city_states maya_city_states minor_hindu_and_buddhist_kingdoms"},
+	"discovery": {0: "bantou philippines arabs maori papua_new_guinea siberians iroquois delaware natchez sa_mi pomo mi_kma_ki apache taiwan cherookee athabaskan beothuk shuar hopi navajo comanche calusa", 1: "britany teutonic_knights ryazan", 3: "venice swiss_confederation pskov", 8: "white_horde emirate_of_the_white_sheep_turks oirat_confederation", 9: "islamic_city_states maya_city_states hausa_states malaysian_islamic_states islamic_states"},
+	"gunpowder": {0: "philippines maori papous oromo shoshoni chukchi ute osage shawnee iroquois wiradjuri warumungu wawula kokatha iningai cree t_atsaot_ine gharra koryaks gros_ventre yankontai yavapai yokuts mescalero northern_paiute quapaw iowa kiowa pawnee teton comanche illinnois potawatomi athabascan mi_kma_ki", 1: "luxembourg post_ming_warlords", 3: "venice dutch_republic swiss_confederation essequibo", 9: "hausa_states shan_states"},
+	"napoleonic": {0: "m_ori papua_new_guinea rift_valley_states sotho oromo aboriginal_tasmanians wiradjuri warumungu wawula kokatha iningai lozi luba xhosa air", 1: "swabia rajputs sikhs maratha_confederacy circars", 3: "helvetic_republic batavian_republic netherlands lombardy", 4: "habsburg_austria a_i_vie_t", 9: "hausa_states"},
+	"victorian": {0: "m_ori papua_new_guinea ngwato shona nguni ibadan ndebele yeke teke ovimbundu mbailundu mirambo_unyanyembe_ukimbu", 3: "colombia mexico peru argentina venezuela bolivia chile ecuador paraguay uruguay honduras guatemala liberia switzerland costa_rica nicaragua dominican_republic transvaal orange_free_state el_salvador", 4: "haiti kingdom_of_brazil ethiopia"},
+	"ww1": {2: "albania romania bulgaria afghanistan rattanakosin_kingdom arabia_nejd serbia greece montenegro nepal bhutan morocco tunisia malaya brunei lesotho swaziland qatar samoa uganda persia mongolia tibet", 4: "abyssinia", 5: "norway sweden belgium netherlands denmark luxembourg canada australia new_zealand switzerland"},
+	"ww2": {2: "siam afghanistan yugoslavia romania bulgaria greece hungary egypt saudi_arabia nepal bhutan albania tunisia brunei trucial_oman qatar burundi tibet", 5: "sweden norway denmark belgium netherlands luxembourg canada australia new_zealand union_of_south_africa dominion_of_newfoundland switzerland finland ireland czechoslovakia costa_rica uruguay chile colombia cuba", 6: "mongolia"},
+	"coldwar": {2: "saudi_arabia iraq thailand greece afghanistan nepal bhutan jordan oman yemen qatar united_arab_emirates brunei burundi rwanda tibet egypt", 4: "ethiopia", 5: "norway sweden denmark netherlands belgium luxembourg canada australia new_zealand south_africa ireland israel pakistan sri_lanka burma austria finland switzerland iceland philippines japan czechoslovakia lebanon uruguay chile costa_rica", 6: "poland romania bulgaria hungary albania manchuria"},
+}
+## how the head of state is styled where the form of government alone would say it wrong: a democracy that kept its crown, a premier, the governor of a colony
+static var CROWNED: Dictionary = {
+	"victorian": "british_empire",
+	"ww1": "british_empire norway sweden belgium netherlands denmark luxembourg",
+	"ww2": "sweden norway denmark belgium netherlands luxembourg",
+	"coldwar": "norway sweden denmark netherlands belgium luxembourg",
+	"modern": "gbr esp swe nor dnk nld bel lux jpn",
+}
+static var PREMIERS: Dictionary = {
+	"ww1": "canada australia new_zealand",
+	"ww2": "british_empire canada australia new_zealand union_of_south_africa ireland dominion_of_newfoundland",
+	"coldwar": "british_empire india italy canada australia new_zealand south_africa ireland israel pakistan sri_lanka burma japan greece",
+	"modern": "ita ind aus can nzl isr pak grc irl",
+}
+static var GOVERNORS: Dictionary = {
+	"napoleonic": "dutch_east_indies viceroyalty_of_the_ri_o_de_la_plata philippines rupert_s_land acadian_peninsula_uk circars",
+	"gunpowder": "luxembourg essequibo",
+	"victorian": "canada cape_colony natal new_south_wales_uk northern_territory_uk western_australia_uk south_australia_uk victoria_uk queensland_uk british_guiana dutch_guiana french_guiana spanish_guinea ceylon belize dominica sierra_leone gabon ivory_coast philippines cotonou",
+	"ww1": "kamerun philippines papua_new_guinea german_south_west_africa guyana iceland togoland togo ceylon sierra_leone suriname netherlands_indies spanish_morocco rio_de_oro french_guiana gambia_the portuguese_guinea equatorial_guinea saint_lucia dominica barbados belize puerto_rico finland azerbaijan georgia armenia",
+	"ww2": "sudan libya malawi laos guyana ceylon suriname togo bahamas belize barbados french_somaliland dominica french_guiana gambia_the guinea_bissau jamaica saint_lucia puerto_rico trinidad samoa israel",
+	"coldwar": "central_african_republic burkina_faso papua_new_guinea zaire namibia congo gabon bangladesh cameroon benin western_sahara suriname togo bahamas belize barbados djibouti dominica french_guiana equatorial_guinea saint_lucia puerto_rico trinidad samoa malaysia antarctica",
+}
+static func _in(list: String, id: String) -> bool: return (" " + list + " ").contains(" " + id + " ")
+static func crowned(g: TBGame, n: int) -> bool: return int(g.regime[n]) == 5 and _in(String(CROWNED.get(g.era_id, "")), String(g.nat_code[n]).to_lower())
+static func premier(g: TBGame, n: int) -> bool: return int(g.regime[n]) == 5 and _in(String(PREMIERS.get(g.era_id, "")), String(g.nat_code[n]).to_lower())
+static func governor(g: TBGame, n: int) -> bool: return _in(String(GOVERNORS.get(g.era_id, "")), String(g.nat_code[n]).to_lower())
 
 static func assign(g: TBGame) -> void:
 	var modern := g.era_id == "modern"
@@ -39,19 +82,17 @@ static func assign(g: TBGame) -> void:
 			else: r = 3
 		elif table.has(id): r = int(table[id])
 		else:
-			var h := TBRng.hash_str(id)
-			var prim := false
-			for k in PRIMITIVE:
-				if id.contains(k): prim = true; break
-			if prim: r = 0
-			elif id.contains("empire") or id.contains("imperial"): r = 4
-			elif id.contains("khanate") or id.contains("horde") or id.contains("khagan"): r = 8
-			elif id.contains("caliphate") or id.contains("sultanate") or id.contains("emirate") or id.contains("kingdom") or id.contains("dynasty"): r = 2 if year > 1000 else 1
-			elif year < 600: r = [1, 2, 3, 9][h % 4] if h % 3 != 0 else 1
-			elif year < 1500: r = [1, 1, 2, 9, 1][h % 5]
-			elif year < 1800: r = [2, 2, 1, 3, 2, 9][h % 6]
-			elif year < 1914: r = [2, 2, 3, 2, 5][h % 5]
-			else: r = [3, 5, 5, 2, 3, 7][h % 6] if year < 1945 else [3, 5, 5, 2, 3, 6][h % 6]
+			var forms: Dictionary = FORMS.get(g.era_id, {})
+			for k in forms:
+				if _in(String(forms[k]), id): r = int(k); break
+			if r < 0:
+				var prim := false
+				for k in PRIMITIVE:
+					if id.contains(k): prim = true; break
+				if prim: r = 0
+				elif id.contains("empire") or id.contains("imperial"): r = 4
+				elif id.contains("khanate") or id.contains("horde") or id.contains("khagan"): r = 8
+				else: r = 2 if year < 1914 else 3
 		g.regime[n] = r
 
 # ---------------------------------------------------------------------------------------------- reform of the government (rules >= 5)

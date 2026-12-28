@@ -116,12 +116,27 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 
+## a soft fall of dark under the top bar, so that the small captions keep their contrast over bright land. Two still quads of vertex colour: nothing to bake, nothing that moves
+class TopShade extends Control:
+	const DEPTH := 176.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; set_anchors_preset(Control.PRESET_FULL_RECT)
+	func _draw() -> void:
+		var d: float = minf(DEPTH * TBKit.text_scale, size.y * 0.3)
+		var steps: Array = [[0.0, 0.66], [0.5, 0.58], [0.76, 0.34], [1.0, 0.0]]
+		for i in steps.size() - 1:
+			var y0: float = d * float(steps[i][0]); var y1: float = d * float(steps[i + 1][0])
+			var c0 := Color(TBTokens.BZ_WELL, float(steps[i][1])); var c1 := Color(TBTokens.BZ_WELL, float(steps[i + 1][1]))
+			draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0, y1)]), PackedColorArray([c0, c0, c1, c1]))
+var _shade: TopShade
+
 # ================================================================== build
 func build() -> void:
 	P.sync_settings(); TBCmdCard.text_scale = P.text_scale
 	for c in get_children(): c.queue_free()
 	_chips.clear(); _suffix.clear(); _dock.clear()
 	_pop = null; _catcher = null; _tip = null; _preview = null; _active = ""
+	_shade = TopShade.new(); add_child(_shade)
 	_nat = P.NationChip.new(); _nat.set_a11y(T.call("tk_realm")); _wire(_nat, _tip_nation); _nat.pressed.connect(_open_realm); add_child(_nat)
 	_date = P.DateText.new(); add_child(_date)
 	for spec in [["gold", "coin", "gold"], ["man", "men", "manpower"], ["mp", "arrowhead", "mp"], ["dp", "dove", "dp"]]:

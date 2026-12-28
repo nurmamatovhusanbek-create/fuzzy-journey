@@ -278,7 +278,10 @@ class DecisionRow extends PanelContainer:
 		for k in tones.size():
 			var key := "dec_%s_e%d" % [id, k + 1]
 			if TBI18n.has_key(key): items.append(TBModals.fx_item(TBI18n.T(key), tones[k]))
-		if not items.is_empty(): col.add_child(TBKit.fxl(items))
+		if not items.is_empty():
+			var fx := TBKit.fxl(items); col.add_child(fx)
+			for r in fx.find_children("*", "HBoxContainer", true, false):
+				if r is TBBzParts.FxRow: (r as TBBzParts.FxRow).fit_narrow(172.0)          # a long effect wraps: one long line would force the whole list into a single column
 		if reason != "":                                  # a locked decree says why (the demo has no such state: a `.mk` rust mark)
 			col.add_child(TBKit.mark(reason, "bad"))
 		var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(sp)

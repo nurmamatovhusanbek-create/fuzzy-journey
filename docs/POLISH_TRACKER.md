@@ -100,6 +100,8 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H1 | Relief map (hills, climate ground, sea depth, water lines, war-front glow) | done | (branch claude/dazzling-dirac-a815yo) | Settings > Map style: Plain is the old map; low tier stays plain | map_partial, perf_idle, fx_still, map_a11y, relief_shots |
 | H2 | Campaign history and replay (Annals, result screen) | done | (same branch) | nothing runs unless it is opened; Pause leaves a still screen | replay.gd (headless and UI) |
 | H3 | Decisive wars, harbours, blocs and dated wars; Allies / Rivals / Wars ahead on the nation card | done | (same branch) | the Calm world keeps dated wars away from the player | blocs, aims, peace, morale; war_report.gd (figures) |
+| H4 | The world a campaign starts in: capitals, city names, governments, titles, old advances, borders and names of 1914, 1650 and the other eras | done | (same branch) | data and tables only, no effect | start_world, capitals, institutions, names_ru, places_ru, lineage |
+| H5 | Country names on their own land (home and colonies), shade under the top bar, Decrees in columns | done | (same branch) | a still picture: nothing moves, a still screen draws nothing | label_stability, capital_stars, perf_idle, decrees_grid, ui_hud_layout |
 
 ## 4. Change log with before / after
 
@@ -282,6 +284,22 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 | wars between states of 25 provinces or more | 6 | 19 |
 
 * Measured with `tests/war_report.gd -- <era> <turns> <seed>`. Cause and cure are listed in `docs/CHANGELOG.md`. Picture: `docs/screens/blocs/pick_france_1804.jpg`.
+
+### H4 · The world a campaign starts in
+* **Capitals** (`data/capitals.json`, `tools/capital_provinces.py`): each capital names its province, so a seat no longer lands in the neighbour's district because its centre is nearer.
+* **City names** (`data/cities.json`, built by `tools/hist/build_cities.py` from `tools/hist/cities.txt`): a city has the name of the year; from 1992 the modern one.
+* **Governments** (`regimes.gd`, `FORMS`): a table for each era. A state that is in no table is a monarchy before 1914 and a republic after; before, it was drawn from a hash of its name.
+* **Titles** (`rulers.gd`, `STYLES`): queen, sultan, caliph, emir, shogun, shah, tsar, pope, doge, prime minister, governor, stadtholder and more, in three languages. Elected leaders carry no number.
+* **Old advances** (`institutions.gd`, `CENTRES`): 27 world cities with the year each advance arrived. A state whose capital has had an advance for 60 years starts with it.
+* **Borders and names**: Istanbul is Ottoman and Crete Greek in 1914; the Netherlands and England own their colonies in 1650; about 45 display names corrected.
+* Check: `tests/start_world.gd` (`-- list` prints every state with its capital, ruler and government).
+
+### H5 · Names on their own land
+* `map_labels.gd` `_bodies()`: a nation's land falls into bodies joined by land or a strait of up to 200 km. The name stands on the body with the capital and again on each body of six provinces or more that is 14 degrees away (five at most). Before, one name stood at the middle of everything: France of 1914 was written in Tunisia, Denmark in the Atlantic, and Britain and Germany had no name at home.
+* A name that was blocked at the moment the camera stopped stayed on screen across another one for ever (its grace was only counted by the next layout). It now runs out by itself.
+* `hud.gd` `TopShade`: a still gradient under the top bar, so the captions of the gauges read over bright land.
+* Decrees: one long line of effect forced the whole list into a single column. It wraps now, and the window shows three columns on a desktop.
+* Pictures: `docs/screens/start/`.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

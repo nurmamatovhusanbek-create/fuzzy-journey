@@ -10,6 +10,36 @@ const LAG_RESEARCH := 0.06           # per institution behind (at most LAG_MAX o
 const LAG_INCOME := 0.02
 const LAG_MAX := 4
 static var LIST: Array = []
+## the cities that carried each advance to the rest of the world before a campaign begins: [lat, lon, the year each of the eleven arrived (in the order of data/institutions.json; the birthplace itself is in LIST)]
+static var CENTRES: Array = [
+	[42.36, -71.06, 1690, 1640, 1620, 1775, 1750, 1750, 1800, 1832, 1882, 1935, 1958],      # Boston
+	[41.88, -87.63, 1810, 1780, 1750, 1800, 1820, 1800, 1850, 1848, 1885, 1935, 1960],      # Chicago
+	[34.05, -118.24, 1850, 1840, 1770, 1850, 1855, 1850, 1890, 1869, 1890, 1935, 1957],     # Los Angeles
+	[19.43, -99.13, 1700, 1539, 1530, 1770, 1820, 1790, 1880, 1875, 1895, 1945, 1985],      # Mexico City
+	[-22.91, -43.17, 1808, 1747, 1530, 1800, 1850, 1800, 1890, 1860, 1895, 1940, 1985],     # Rio de Janeiro
+	[-34.60, -58.38, 1820, 1780, 1580, 1800, 1860, 1800, 1890, 1860, 1895, 1945, 1985],     # Buenos Aires
+	[-12.05, -77.04, 1780, 1584, 1550, 1780, 1860, 1790, 1900, 1855, 1900, 1950, 1990],     # Lima
+	[55.75, 37.62, 1770, 1564, 1720, 1700, 1800, 1765, 1850, 1850, 1895, 1920, 1970],       # Moscow
+	[56.84, 60.61, 1850, 1800, 1750, 1740, 1870, 1830, 1880, 1880, 1905, 1925, 1980],       # Yekaterinburg
+	[52.29, 104.30, 1870, 1790, 1750, 1750, 1890, 1860, 1930, 1898, 1910, 1930, 1985],      # Irkutsk
+	[41.01, 28.98, 1860, 1730, 1500, 1530, 1870, 1840, 1900, 1860, 1910, 1950, 1985],       # Istanbul
+	[30.04, 31.24, 1860, 1800, 1600, 1820, 1870, 1830, 1920, 1856, 1900, 1955, 1990],       # Cairo
+	[35.69, 51.39, 1890, 1820, 1700, 1900, 1900, 1880, 1935, 1930, 1920, 1950, 1990],       # Tehran
+	[22.57, 88.36, 1770, 1780, 1550, 1780, 1700, 1820, 1880, 1860, 1900, 1950, 1985],       # Calcutta
+	[18.94, 72.83, 1770, 1674, 1510, 1780, 1690, 1820, 1870, 1853, 1900, 1950, 1980],       # Bombay
+	[39.90, 116.40, 1850, 1450, 1420, 1700, 1880, 1880, 1900, 1890, 1900, 1950, 1985],      # Beijing
+	[31.23, 121.47, 1850, 1450, 1405, 1700, 1870, 1880, 1890, 1890, 1890, 1950, 1980],      # Shanghai
+	[35.69, 139.69, 1870, 1600, 1600, 1873, 1875, 1870, 1885, 1875, 1890, 1925, 1965],      # Tokyo
+	[37.57, 126.98, 1900, 1450, 1600, 1900, 1930, 1890, 1935, 1900, 1900, 1960, 1980],      # Seoul
+	[13.75, 100.50, 1890, 1840, 1700, 1890, 1900, 1890, 1960, 1900, 1900, 1960, 1990],      # Bangkok
+	[-6.21, 106.85, 1830, 1750, 1550, 1830, 1700, 1900, 1930, 1870, 1900, 1960, 1990],      # Jakarta
+	[-33.87, 151.21, 1817, 1800, 1790, 1860, 1830, 1800, 1880, 1860, 1890, 1910, 1975],     # Sydney
+	[-33.92, 18.42, 1837, 1800, 1660, 1860, 1850, 1850, 1900, 1870, 1890, 1930, 1980],      # Cape Town
+	[6.45, 3.39, 1895, 1860, 1600, 1900, 1910, 1920, 1970, 1900, 1920, 1965, 1995],         # Lagos
+	[-1.29, 36.82, 1900, 1890, 1600, 1900, 1910, 1950, 1970, 1900, 1920, 1965, 1995],       # Nairobi
+	[36.75, 3.06, 1850, 1840, 1550, 1840, 1850, 1850, 1920, 1865, 1900, 1950, 1990],        # Algiers
+	[41.31, 69.24, 1880, 1870, 1880, 1870, 1900, 1890, 1930, 1890, 1910, 1925, 1980]]       # Tashkent
+const OLD_ADVANCE := 60              # years: an advance this old, once it has reached the capital, has been embraced by the state
 static var _loaded := false
 
 static func ensure() -> void:
@@ -48,16 +78,25 @@ static func init(g: TBGame) -> void:
 		if int(s["year"]) > g.year: continue
 		g.inst_seen[i] = 1
 		var reach_km: float = clampf(500.0 + 9.0 * float(g.year - int(s["year"])), 500.0, 7000.0)
+		var from: Array = []                                              # [lon, lat, km it has travelled from there]
+		for c in CENTRES:
+			var y: int = int(c[2 + i]) if 2 + i < c.size() else 0
+			if y > 0 and y <= g.year: from.append([float(c[1]), float(c[0]), clampf(300.0 + 12.0 * float(g.year - y), 300.0, 2600.0)])
 		for p in g.P:
-			var km: float = TBGame.gc_dist(float(s["lon"]), float(s["lat"]), g.world.lon[p], g.world.lat[p]) * 6371.0
 			var fuzz: float = 0.55 + 0.45 * float(TBRng.hash_str("%s:%d" % [s["id"], p]) % 100) / 100.0
-			if km <= reach_km * fuzz: g.inst[p] |= (1 << i)
+			var there: bool = TBGame.gc_dist(float(s["lon"]), float(s["lat"]), g.world.lon[p], g.world.lat[p]) * 6371.0 <= reach_km * fuzz
+			for f in from:
+				if there: break
+				there = TBGame.gc_dist(f[0], f[1], g.world.lon[p], g.world.lat[p]) * 6371.0 <= float(f[2]) * fuzz
+			if there: g.inst[p] |= (1 << i)
 		g.inst[nearest(g, float(s["lat"]), float(s["lon"]))] |= (1 << i)
 	refresh(g)
 	for n in range(1, g.N1):
 		if n == g.rebel or g.alive[n] == 0: continue
 		for i in LIST.size():
-			if g.inst_seen[i] == 1 and share(g, n, i) >= 0.5: g.inst_ok[n] |= (1 << i)
+			if g.inst_seen[i] != 1: continue
+			var home: bool = g.capital_of[n] >= 0 and has(g, g.capital_of[n], i) and g.year - int(LIST[i]["year"]) >= OLD_ADVANCE
+			if home or share(g, n, i) >= 0.5: g.inst_ok[n] |= (1 << i)
 
 ## the world's share of provinces that carry each institution (kept for the lag test, which runs inside the income)
 static func refresh(g: TBGame) -> void:
