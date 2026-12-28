@@ -12,7 +12,7 @@ const D = preload("res://src/engine/data.gd")
 const VASSAL_PTS := 50.0
 const DISARM_PTS := 20.0
 const GOLD_MAX_PTS := 20
-const GOLD_SHARE := 0.5               # one point of gold asks this share of the loser's gross yearly income per turn... (income is per turn, so one point = 0.5 turns of it)
+const GOLD_SHARE := 0.2               # one point of gold asks this share of the loser's gross income of a turn (treasuries hold one or two turns of it, docs/POLISH_TRACKER.md H8)
 const CLAIM_MUL := 0.75
 const CAUSE_BONUS := 1.10
 const LIMIT_SHARE := 0.85

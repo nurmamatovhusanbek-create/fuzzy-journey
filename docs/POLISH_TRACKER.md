@@ -332,6 +332,7 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **The computer**: does not recruit on an empty purse, and after a war sends men home (`TBAI._demobilise`, a quarter of the surplus a turn). It builds state works from one turn of income in reserve (two in a war) where it used to wait for three.
 * **Shown**: the Raise and Disband bar says what the men will cost each turn (`rc_keep`); the Host tooltip shows a thousand men's upkeep in place of an old fixed price that was no longer true.
 * **Measured** (seed 5, 40 turns, before / after): upkeep of a state in peace 6 / 35 % of the income in 1850 and 4 / 21 % in 1096; median treasury 3.1 / 1.4 and 4.1 / 2.0 turns of income; wars at a time 27 / 24 and 12 / 8; provinces that changed hands 360 / 350 and 141 / 169; no state with an empty purse. One seed and two eras: the world moves much as before, and money counts.
+* **Peace table**: a point of war score buys a fifth of a turn's income (was half): the loser's purse is smaller, and gold had vanished from the table.
 * **Still open**: the few giants still pile up four to ten turns of income (before: nine to fourteen), because their orders per turn run out before their gold.
 * Also fixed: a fight between two others in the player's sight was not reported when the winner lies outside it; the war window on low screens lists its consequences in two columns (it had to be scrolled); nation facts stack under their captions at 200 % text.
 
