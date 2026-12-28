@@ -14,7 +14,7 @@ var tip: TBMapTip
 var mode := "boot"             # menu | pick | game
 var selected := -1
 var move_from := -1
-var cfg := {"perf": false, "seal_seen": false, "sound": true, "quality": "auto", "lang": "en", "view": "globe", "difficulty": "normal", "aggression": 1, "tutorial": false, "theme": "standard", "ui": "normal", "honours": {}, "era": "modern", "players": 1, "text_scale": 1.0, "readable": false, "reduce_motion": false, "touch_large": false, "hc": "off", "cvd": "off", "tts": false, "confirm": "risky", "mirror": false, "vis_alerts": false, "vol_master": 80, "vol_music": 80, "vol_sfx": 80, "vol_ui": 80, "comfort_seen": false, "navpad": "auto", "icons": "colour", "fx": "full", "era_ui": "ring", "tips": true, "turn_check": true, "alert_mute": [], "pins": [], "win": {}}
+var cfg := {"perf": false, "seal_seen": false, "sound": true, "quality": "auto", "lang": "en", "view": "globe", "difficulty": "normal", "aggression": 1, "tutorial": false, "theme": "standard", "map_look": "relief", "ui": "normal", "honours": {}, "era": "modern", "players": 1, "text_scale": 1.0, "readable": false, "reduce_motion": false, "touch_large": false, "hc": "off", "cvd": "off", "tts": false, "confirm": "risky", "mirror": false, "vis_alerts": false, "vol_master": 80, "vol_music": 80, "vol_sfx": 80, "vol_ui": 80, "comfort_seen": false, "navpad": "auto", "icons": "colour", "fx": "full", "era_ui": "ring", "tips": true, "turn_check": true, "alert_mute": [], "pins": [], "win": {}}
 var _overlay: Control          # screens/modals live here
 var _turn_thread: Thread
 var _busy := false
@@ -279,6 +279,7 @@ func _apply_quality() -> void:
 	var q: int = _auto_tier if cfg["quality"] == "auto" else {"low": 0, "medium": 1, "high": 2}.get(cfg["quality"], 1)
 	map.quality = q
 	map.map_theme = {"parchment": 1, "hc": 2}.get(cfg.get("theme", "standard"), 0)
+	TBMapView.relief = String(cfg.get("map_look", "relief")) == "relief"
 	map.render_scale = [0.6, 0.85, 1.0][q]      # fraction of logical resolution the map shader renders at
 	map.apply_a11y(cfg)
 
@@ -956,7 +957,7 @@ func _on_setting_changed(key: String) -> void:
 	match key:
 		"lang":
 			TBI18n.load_lang(cfg["lang"]); _rebuild_screens()
-		"quality", "view", "theme", "ui":
+		"quality", "view", "theme", "map_look", "ui":
 			_apply_quality(); _update_ui_scale()
 			if mode == "menu": _fit_title_globe()                      # the title is always the globe in its ring: the view setting only counts in a game
 			else: map.set_mode(0 if cfg["view"] == "globe" else 1)

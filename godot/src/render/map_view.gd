@@ -25,6 +25,20 @@ var _shader_q := -1
 const VIGNETTE := preload("res://src/render/vignette.gdshader")
 const PAL_W := 2048
 var _vig: ColorRect
+## the relief look: hills, the ground's colour, a sea with depth (cfg "map_look": relief / plain). The pictures are decoded once, on a worker thread, and shared by every map view
+static var relief := true
+static var _relief_tex := {}
+static var _relief_task := -1
+static func _load_relief() -> void:
+	var t := {}
+	for k in ["relief", "seabed", "climate"]:
+		var raw := FileAccess.get_file_as_bytes("res://data/%s.webp" % k)
+		var img := Image.new()
+		if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return
+		img.convert(Image.FORMAT_RGB8 if k == "climate" else Image.FORMAT_L8)
+		img.generate_mipmaps()
+		t[k] = img
+	_relief_tex = t
 
 var g: TBGame
 var world: TBWorld
@@ -129,6 +143,7 @@ func setup(game: TBGame) -> void:
 		_mat.set_shader_parameter("id_size", Vector2(world.W, world.H))
 		var cz := FileAccess.get_file_as_bytes("res://data/coast.bin.gz").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)       # the coastal glow's distance field (tools/gen_coast.sh)
 		_mat.set_shader_parameter("coast", ImageTexture.create_from_image(Image.create_from_data(world.W / 2, world.H / 2, false, Image.FORMAT_RH, cz)))
+		if _relief_task < 0: _relief_task = WorkerThreadPool.add_task(_load_relief)
 		_pal.resize(PAL_W * 4 * 4)
 		_pal_img = Image.create_from_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex = ImageTexture.create_from_image(_pal_img)
@@ -249,6 +264,7 @@ func set_lens(name: String) -> void:
 	if name != "routes" and lenses.route_kind != "": lenses.set_route_kind("")
 	lenses.mode = name
 	repaint_all()
+	_push_view()                                                    # the relief look shows the ground's colour only under the political colours
 
 ## low tier samples a half-resolution ID texture (built once, nearest) to save VRAM and fill-rate
 func _select_ids_texture() -> void:
@@ -349,6 +365,8 @@ func _push_view() -> void:
 	_mat.set_shader_parameter("hi_owner", _hi_owner)
 	_mat.set_shader_parameter("outline_owner", _outline_owner)
 	_mat.set_shader_parameter("atlas", 1 if atlas_look() else 0)
+	_mat.set_shader_parameter("relief", 1 if relief_look() else 0)
+	_mat.set_shader_parameter("relief_wash", 1.0 if lenses == null or lenses.mode == "political" or lenses.mode == "routes" else 0.0)
 	_mat.set_shader_parameter("signal_owner", g.human_id if (g != null and atlas_look()) else -1)
 	_mat.set_shader_parameter("signal_col", Vector3(TBTokens.accent.r, TBTokens.accent.g, TBTokens.accent.b))
 	_mat.set_shader_parameter("marching", 1 if TBKit.motion_ok() else 0)
@@ -387,7 +405,7 @@ func _on_drawn() -> void:
 func _request_render() -> void:
 	if _vp == null or _mat == null: return
 	var sig: Array = [_vp.size, lon0, lat0, radius_px(), flat_scale(), mode, quality, map_theme, TBTokens.is_hc(), TBLenses.cvd, atlas_look(), g.human_id if g != null else -1, TBTokens.accent,
-		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half]
+		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look()]
 	var hl: Array = [hover, _hover_t, _hover_prev, _hover_prev_t, selected, _sel_t, _sel_pulse]
 	if _pend_full or _rend_hl.is_empty() or sig != _rend_sig or not partial_ok:
 		_full_redraw(sig, hl); return
@@ -497,6 +515,18 @@ func _labels_relayout() -> void:
 	_lbl_t = now; _lbl_pending = false
 	labels.queue_redraw()
 
+var _relief_set := false
+## the relief pictures are in the shader (false until the worker thread has decoded them: the plain map shows for a moment)
+func _relief_ready() -> bool:
+	if _relief_set: return true
+	if _relief_task < 0 or not WorkerThreadPool.is_task_completed(_relief_task) or _relief_tex.is_empty(): return false
+	for k in ["relief", "seabed", "climate"]:
+		if _relief_tex[k] is Image: _relief_tex[k] = ImageTexture.create_from_image(_relief_tex[k])
+		_mat.set_shader_parameter(k + "_tex", _relief_tex[k])
+	_relief_set = true
+	return true
+func relief_look() -> bool: return relief and atlas_look() and _relief_ready()
+
 ## the Atlas Ledger map look (in game, standard theme, not high contrast)
 func atlas_look() -> bool:
 	return TBLenses.dark_land and map_theme == 0 and not TBTokens.is_hc()
@@ -567,6 +597,7 @@ func zoom_by(f: float, smooth: bool = false) -> void:
 func _process(delta: float) -> void:
 	if _mat == null: return
 	var busy := false
+	if relief and not _relief_set and _relief_ready(): busy = true          # the pictures have arrived
 	var motion := TBKit.motion_ok()
 	# flight
 	if not _fly.is_empty():

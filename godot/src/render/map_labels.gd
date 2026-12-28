@@ -731,6 +731,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 	var cream := tk("cream"); var halo := tk("table")
 	var hc := TBTokens.is_hc()
 	var hsz := 5 if hc else 3
+	var rl: bool = map.relief_look()
 	var mnx := 16.0
 	for n in _nc:
 		var e: Dictionary = _nc[n]
@@ -751,8 +752,10 @@ func _draw_names_now(c: CanvasItem) -> void:
 			var bp := Vector2(roundf(tx + (w - lw) * 0.5), roundf(rect.position.y + 3.0 + lh * li + font.get_ascent(fs)))
 			if tracing: trace.append([Engine.get_frames_drawn(), "n", "%s:%d" % [str(n), li], bp, fs, al])
 			if bool(e["atlas"]):
+				if rl:                                                                  # over hills and lighter ground: a soft wide shade, a firm rim and brighter letters
+					c.draw_string_outline(font, bp + Vector2(0, 1), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(0.0235, 0.0314, 0.0471, 0.26 * al))
 				c.draw_string_outline(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.0235, 0.0314, 0.0471, 0.92 * al))
-				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.812, 0.769, 0.651, 0.92 * al))
+				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.945, 0.910, 0.812, al) if rl else Color(0.812, 0.769, 0.651, 0.92 * al))
 			else:
 				c.draw_string_outline(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, hsz, _a(halo, ha))
 				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream, al))

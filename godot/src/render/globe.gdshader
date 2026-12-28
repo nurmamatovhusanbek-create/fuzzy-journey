@@ -43,6 +43,12 @@ uniform vec3 signal_col = vec3(0.89, 0.66, 0.29);
 uniform float anim_t = 0.0;       // seconds, drives the marching dashes of the selection
 uniform int marching = 1;         // 0 = static dashes (reduced motion)
 uniform int tgt_any = 0;          // 1 while move / attack targets are lit
+// ---- relief look (TBMapView.relief): the ground's own shape and colour under the nation colours, a sea with depth. Pictures: tools/gen_relief.py
+uniform sampler2D relief_tex : filter_linear_mipmap, repeat_enable;     // grey hill shading; flat ground = 0.808
+uniform sampler2D seabed_tex : filter_linear_mipmap, repeat_enable;     // grey sea floor; dark = deep
+uniform sampler2D climate_tex : filter_linear_mipmap, repeat_enable;    // colour of the ground
+uniform int relief = 0;           // 1 = relief look
+uniform float relief_wash = 1.0;  // how much of the ground's colour shows through (1 political and routes lens, 0 where the colour is the information)
 uniform vec4 bg_color : source_color = vec4(0.024, 0.039, 0.078, 1.0);
 
 
@@ -288,6 +294,26 @@ float grat_cov(float lat_d, float lon_d, float step, float dppx, float dppy, flo
 	return max(clamp(1.5 - dla, 0.0, 1.0), clamp(1.5 - dlo, 0.0, 1.0));
 }
 
+// hill shading at a point as a multiplier-ready value around 0 (negative = slope in shadow); lod = mip level of the 4096 wide picture
+float hill(vec2 uv, float lod) {
+	float h = textureLod(relief_tex, uv, max(lod, 0.0)).r - 0.808;
+	return h < 0.0 ? h * 1.15 : h * 2.0;
+}
+
+// the sea of the relief look: colour by depth, floor shading, the engraver's water lines along the coast (dpx = logical px to the nearest land)
+vec3 deep_sea(vec2 uv, float lod, float dpx, float ms, float rings) {
+	float d = textureLod(seabed_tex, uv, max(lod - 1.0, 0.0)).r;
+	d = mix(d, 0.45, smoothstep(0.40, 0.455, abs(uv.y - 0.5)));             // the raster pinches at the poles: an even sea there
+	vec3 c = mix(vec3(0.028, 0.056, 0.092), vec3(0.050, 0.114, 0.160), smoothstep(0.05, 0.75, d));
+	c = mix(c, vec3(0.082, 0.178, 0.216), smoothstep(0.72, 1.0, d) * 0.75);
+	float x = dpx / (7.5 * ms);
+	float near = clamp(1.0 - x / 5.0, 0.0, 1.0);
+	c += vec3(0.050, 0.100, 0.105) * near * near;
+	float ring = abs(fract(x) - 0.5) * 7.5 * ms;
+	c += vec3(0.075, 0.125, 0.125) * near * rings * (1.0 - smoothstep(0.35, 1.05, ring));
+	return c;
+}
+
 void fragment() {
 	float ms = rect_size.y / px_scale / 1000.0;           // the demo's map scale on the stage (cam.ms = H / 1080 * 1.08 at H = stage height)
 	vec2 p = UV * rect_size;
@@ -300,6 +326,10 @@ void fragment() {
 			float r = length((p - ctr) / radius);
 			float glow = smoothstep(1.14, 1.0, r);
 			c += vec3(0.16, 0.27, 0.46) * glow * 0.5;
+			if (relief == 1 && atlas == 1) {                       // air: a bright skin and a long soft falloff, stronger on the lit side
+				float side = 0.62 + 0.38 * dot(normalize(p - ctr), normalize(vec2(-0.35, -0.40)));
+				c = bg_color.rgb + vec3(0.24, 0.45, 0.60) * exp(-(r - 1.0) * 30.0) * 0.75 * side + vec3(0.10, 0.21, 0.32) * exp(-(r - 1.0) * 7.0) * 0.42 * side;
+			}
 		}
 		COLOR = vec4(c, 1.0);
 	} else {
@@ -345,7 +375,14 @@ void fragment() {
 				float cov15 = w15 > 0.0 ? grat_cov(lat_d, lon_d, 15.0, dppx, dppy, gk) * w15 : 0.0;
 				float gcov = max(cov30, cov15) * 0.4 * ms * grid_k * clamp(gk * 2.0, 0.0, 1.0);
 				col = mix(col, vec3(0.788, 0.635, 0.294), gcov);
-				if (quality >= 1) {
+				if (relief == 1) {
+					vec2 ruv = vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0));
+					float dtex = texture(coast, ruv).r * (id_size.x / 4096.0);
+					float dpx = dtex / max(0.5 * (length(ex) + length(ey)), 1e-5);
+					col = deep_sea(ruv, log2(max(tpp * 4096.0 / id_size.x, 1e-4)), dpx, ms, 0.30 + 0.70 * smoothstep(0.13, 0.05, dpp));
+					col = mix(col, vec3(0.62, 0.66, 0.56), gcov * 0.32);
+					col *= mix(0.55, 1.0, relief_wash);                      // under a data lens the sea steps back: the land's colours are the information
+				} else if (quality >= 1) {
 					// the coastal glow from the distance field (one read) instead of 8 + up to 40 probes of the id texture: land within 5 px of a sea pixel lights it (#6e8fa3 at .06),
 					// within 2 px more (#8fb0c2 at .09), both a pixel wide at their edge
 					float dtex = texture(coast, vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0))).r * (id_size.x / 4096.0);
@@ -361,6 +398,35 @@ void fragment() {
 			if (hc == 1) col = 0.35 + 0.65 * col;               // land never darker than 3:1 against the black sea
 			vec4 occ = texelFetch(pal, ivec2(id, 2), 0);
 			if (occ.a > 0.5 && mod(p.x + p.y, 8.0) < 4.0) col = occ.rgb;
+			if (relief == 1 && atlas == 1 && hc == 0) {
+				vec2 ruv = vec2(t.x / id_size.x, clamp(t.y / id_size.y, 0.0, 1.0));
+				float lod = log2(max(tpp * 4096.0 / id_size.x, 1e-4));
+				float hs = hill(ruv, lod);
+				vec3 grd = textureLod(climate_tex, ruv, max(lod - 2.0, 0.0)).rgb;
+				grd *= grd * 0.62;                                              // the raster is a daylight one: down to the evening light of this map
+				float edge = 0.0, front = 0.0;
+				if (quality >= 1 && relief_wash > 0.0) {
+					// how close another nation is: the colour gathers along the border and thins toward the heartland; a front at war glows
+					for (int i = 0; i < 8; i++) {
+						vec2 dv = ex * D8[i].x + ey * D8[i].y;
+						for (int k = 0; k < (quality >= 2 ? 3 : 2); k++) {
+							int c1 = id_at(ivec2(floor(t + dv * (k == 0 ? 4.0 : k == 1 ? 9.0 : 16.0) * ms)));
+							if (c1 == 0) continue;
+							if (owner_of(c1) == own) continue;
+							edge += k == 0 ? 0.075 : k == 1 ? 0.05 : 0.035;
+							float cf = flags_of(c1);
+							if ((fl == 2.0 && cf == 1.0) || (fl == 1.0 && cf == 2.0)) front += k == 0 ? 0.13 : k == 1 ? 0.07 : 0.035;
+						}
+					}
+				}
+				float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+				vec3 full = relief_wash > 0.0 ? mix(vec3(lum), col, 1.14) * 1.30 : col;                    // the nation's ink, a little richer than on the plain map
+				vec3 thin = mix(full, grd * 0.92 + full * 0.28, 0.42);
+				col = mix(full, thin, relief_wash * (1.0 - clamp(edge * 1.25, 0.0, 1.0)));
+				if (own == 0) col = mix(grd * 0.62, col, 0.35);                  // land nobody holds: the ground itself
+				col *= clamp(1.0 + hs * 1.75, 0.40, 1.62);
+				col = mix(col, vec3(0.880, 0.330, 0.130), clamp(front, 0.0, 0.62));
+			}
 			bool is_tgt = texelFetch(pal, ivec2(id, 3), 0).r > 0.5;
 			if (atlas == 1) {
 				// Bezel: no tint on targets (a dashed brass outline + glow marks them below); hover = brightness(1.28) on the whole nation (your own land: per province,
@@ -591,6 +657,10 @@ void fragment() {
 			else col *= (theme == 1) ? (0.80 + 0.3 * nl) : (0.50 + 0.62 * nl);
 			col *= hc == 1 ? 1.0 : mix(0.78, 1.0, n.z);       // limb darkening
 			float r = length(n.xy);
+			if (relief == 1 && atlas == 1 && id == 0) {            // the sun on open water
+				vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0));
+				col += vec3(0.42, 0.52, 0.52) * pow(max(dot(n, hv), 0.0), 26.0) * 0.16;
+			}
 			col += vec3(0.28, 0.38, 0.52) * smoothstep(0.88, 1.0, r) * (hc == 1 ? 0.0 : 0.28);   // rim glow
 			a = smoothstep(1.0, 0.994, r);
 			col = mix(bg_color.rgb, col, a);

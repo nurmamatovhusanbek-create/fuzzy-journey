@@ -248,7 +248,9 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 			page.add_child(_switch(T.call("turn_check"), bool(cfg.get("turn_check", true)), func(v): set.call("turn_check", v), stacked))
 		"map":
 			page.add_child(_srow(T.call("map_view"), _choice([["globe", T.call("globe")], ["flat", T.call("flat")]], String(cfg["view"]), func(v): set.call("view", v)), stacked))
-			page.add_child(_srow(T.call("map_style"), _choice([["standard", T.call("style_standard")], ["parchment", T.call("style_parchment")], ["hc", T.call("style_hc")]], String(cfg.get("theme", "standard")), func(v): set.call("theme", v)), stacked))
+			page.add_child(_srow(T.call("map_style"), _choice([["relief", T.call("style_relief")], ["standard", T.call("style_plain")], ["parchment", T.call("style_parchment")], ["hc", T.call("style_hc")]],
+				String(cfg.get("map_look", "relief")) if String(cfg.get("theme", "standard")) == "standard" and String(cfg.get("map_look", "relief")) == "relief" else String(cfg.get("theme", "standard")),
+				func(v): cfg["map_look"] = "relief" if v == "relief" else ("plain" if v == "standard" else String(cfg.get("map_look", "relief"))); set.call("theme", "standard" if v == "relief" else v)), stacked))
 			page.add_child(_srow(T.call("navpad_title"), _choice([["auto", T.call("navpad_auto")], ["on", T.call("navpad_on")], ["off", T.call("navpad_off")]], String(cfg.get("navpad", "auto")), func(v): set.call("navpad", v)), stacked))
 			page.add_child(_srow(T.call("cvd_title"), _choice([["off", T.call("cvd_off")], ["deuter", T.call("cvd_deuter")], ["protan", T.call("cvd_protan")], ["tritan", T.call("cvd_tritan")]], String(cfg.get("cvd", "off")), func(v): set.call("cvd", v)), stacked))
 		"comfort":
