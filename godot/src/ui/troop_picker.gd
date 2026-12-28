@@ -43,6 +43,7 @@ func setup(lo_: int, hi_: int, start: int, name_: String = "", compact_: bool = 
 	TBKit.a11y(_plus, TBI18n.T("step_up", {"s": caption}), "button")
 	_slider = TBKit.slider(float(lo), float(maxi(hi, lo + 1)), 1.0, float(clampi(start, lo, hi)), Callable(), caption)
 	_slider.editable = hi > lo
+	if _slider is TBBzParts.BzSlider: (_slider as TBBzParts.BzSlider).en = TBTokens.enamel("war")
 	_slider.value_changed.connect(func(v: float): _apply(int(round(v)), "slider"))
 	_edit = LineEdit.new()
 	_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER if bar else HORIZONTAL_ALIGNMENT_RIGHT

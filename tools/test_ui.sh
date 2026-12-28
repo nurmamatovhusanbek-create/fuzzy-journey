@@ -166,6 +166,8 @@ out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --pa
 echo "$out" | grep -q "CALL_GRID OK" && echo "ok: call_grid" || { echo "FAIL: call_grid"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/menu_grid.gd -- 1280 800 1.0 2>&1)
 echo "$out" | grep -q "MENU_GRID OK" && echo "ok: menu_grid" || { echo "FAIL: menu_grid"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/menu_pieces.gd 2>&1)
+echo "$out" | grep -q "MENU_PIECES OK" && echo "ok: menu_pieces" || { echo "FAIL: menu_pieces"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/budget_grid.gd -- 1280 800 1.0 en 2>&1)
 echo "$out" | grep -q "BUDGET_GRID OK" && echo "ok: budget_grid" || { echo "FAIL: budget_grid"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/decrees_grid.gd -- 1280 800 1.0 en 2>&1)

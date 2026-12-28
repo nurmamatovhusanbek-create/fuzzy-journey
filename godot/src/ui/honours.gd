@@ -7,11 +7,11 @@ const D = preload("res://src/engine/data.gd")
 
 ## id, glyph
 const LIST := [
-	["first_blood", "swords"], ["empire_30", "flag"], ["empire_60", "flag"], ["empire_100", "flag"],
+	["first_blood", "attack"], ["empire_30", "flag"], ["empire_60", "watchtower"], ["empire_100", "nations"],
 	["treasure", "coins"], ["heir", "crown"], ["infamous", "skull"], ["decreed", "scroll"],
-	["merchant", "coins"], ["matchmaker", "crown"], ["suzerain", "flag"], ["ultimatum_win", "scroll"],
-	["never_kneel", "swords"], ["five_star", "swords"], ["modern_age", "flask"], ["unifier", "flag"],
-	["veteran", "book"], ["alliances", "dove"], ["concert", "dove"], ["victor", "trophy"],
+	["merchant", "trade"], ["matchmaker", "heart"], ["suzerain", "council"], ["ultimatum_win", "scales"],
+	["never_kneel", "fortify"], ["five_star", "general_star"], ["modern_age", "flask"], ["unifier", "terrain"],
+	["veteran", "book"], ["alliances", "link"], ["concert", "dove"], ["victor", "trophy"],
 ]
 
 static func has(cfg: Dictionary, id: String) -> bool:

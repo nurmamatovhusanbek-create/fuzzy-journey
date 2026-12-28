@@ -417,11 +417,11 @@ func _layout_demo(vp: Vector2) -> void:
 	_seal_geom(vp, m, rc, ph)
 	# ---- notices (top right; phones: beside the gauges)
 	var short_desktop: bool = not ph and vp.y < 900.0                         # a desktop layout on a small screen (a phone in desktop mode): the notices are a smaller column, or they cover a fifth of the map
-	var aw: float = float(L["alertW"]) * (1.0 if ph else (0.72 if short_desktop else 0.86))                 # every notice is this wide; the desktop column stays clear of an open window
+	var aw: float = float(L["alertW"]) * (1.0 if ph else (0.80 if short_desktop else 0.86))                 # every notice is this wide; the desktop column stays clear of an open window
 	_ticker.max_rows = 1 if ph else (2 if short_desktop else 3)
 	_ticker.inline_pill = false
 	_ticker.row_w = aw
-	_ticker.gap = 10.0 if ph else 14.0
+	_ticker.gap = 8.0 if ph else 9.0
 	_ticker.compact = ph
 	if ph:                                                                      # phone: beside the gauges, between the last one (a war or infamy gauge is a fifth and a sixth) and the gear
 		var tx: float = _chips_right + 12.0
@@ -646,7 +646,7 @@ func ribbon_height() -> float: return _ribbon_h
 
 # ================================================================== refresh
 static func _year(y: int) -> String:
-	return "%d BC" % -y if y < 0 else "%d AD" % y
+	return TBI18n.year(y)
 
 func _fmt_num(v: float, compact: bool) -> String:
 	var a: float = absf(v)
@@ -766,7 +766,7 @@ func _describe(e: Dictionary) -> void:
 				e["tex"] = TBFlags.medal_of(g, int(e["n"]))
 				long += "\n" + T.call("tk_soft_hint")
 		"event":
-			text = T.call("tk_event", {"t": _event_title(int(e["uid"]), id)})
+			text = _event_title(int(e["uid"]), id)
 			long = text
 		_:
 			var key: String = "tk_" + id
@@ -777,6 +777,8 @@ func _describe(e: Dictionary) -> void:
 			text = T.call(key, vars)
 			long = T.call("al_" + id, vars)
 	e["text"] = text
+	var dk: String = "tkd_" + ("ult" if bool(e.get("ult", false)) else ("soft" if bool(e.get("soft", false)) else (String(e["cls"]) if String(e["cls"]) in ["offer", "event"] else id)))
+	e["detail"] = T.call(dk) if String(e["cls"]) != "answer" and TBI18n.has_key(dk) else ""
 	if String(e["cls"]) == "answer": e["tip"] = []; return
 	e["tip"] = [T.call("cls_" + String(e["cls"])) + (" · " + T.call("tk_critical") if int(e["sev"]) >= 2 else ""), long + "\n" + T.call("tk_tap_look") if String(e["cls"]) != "offer" else long + "\n" + T.call("tk_tap_answer")]
 
@@ -875,11 +877,11 @@ func feed_lines(count: int = 20) -> Array:
 	return feed.slice(maxi(0, feed.size() - count))
 
 ## one toast-style message at a time (a new one replaces the old); mirrored to the text feed
-func toast(msg: String, bad: bool = false) -> void:
+func toast(msg: String, bad: bool = false, icon: String = "") -> void:
 	_feed_add(msg, bad)
 	announce(msg, bad)
 	if _ticker == null: return
-	_ticker.show_info(msg, "warn" if bad else "info", clampf(5.0 + maxf(0.0, msg.length() - 40.0) * 0.05, 5.0, 7.0))
+	_ticker.show_info(msg, "warn" if bad else "info", clampf(5.0 + maxf(0.0, msg.length() - 40.0) * 0.05, 5.0, 7.0), "", icon)
 
 ## collect one end-of-turn log line (category from TBChron.category); report_flush() shows one summary chip
 func report_line(text: String, bad: bool, cat: String) -> void:
@@ -900,14 +902,16 @@ func report_flush(battles: int = 0) -> void:
 		for c in ["war", "diplo", "events", "mine", "all"]:
 			if counts.has(c): parts.append(T.call("rep_" + c, {"k": counts[c]}))
 		text = " · ".join(parts)
-	var full: String = T.call("tk_report", {"t": g.turn, "s": text})
+	var turn_t: String = T.call("tk_report_head", {"t": g.turn})
+	var head: String = turn_t if lines.size() > 1 else text                                   # one thing happened: say it; several: how many of each
+	var det: String = text if lines.size() > 1 else turn_t
 	_rep_gen += 1
 	var gen: int = _rep_gen
 	var delay: float = 0.0 if reduce_motion_now() else minf(8.0, float(battles)) * 0.22 + 0.2
 	if delay <= 0.0 or not is_inside_tree():
-		_ticker.show_info(full, "report", 7.0)
+		_ticker.show_info(head, "report", 7.0, det)
 	else:
-		get_tree().create_timer(delay).timeout.connect(func(): if gen == _rep_gen and _ticker != null: _ticker.show_info(full, "report", 7.0))
+		get_tree().create_timer(delay).timeout.connect(func(): if gen == _rep_gen and _ticker != null: _ticker.show_info(head, "report", 7.0, det))
 
 func reduce_motion_now() -> bool: return P.reduced_motion()
 
@@ -942,6 +946,7 @@ func _place_tip(c: Control, anchor: Control) -> void:
 	if y < 4.0: y = 4.0
 	x = maxf(6.0, minf(size.x - sz.x - 6.0, x))
 	c.position = Vector2(x, y)
+	P.pointer(c, ar.position.x + ar.size.x * 0.5 - x, y > ar.position.y)
 
 func _place_near(c: Control, anchor: Control) -> void:
 	var sz: Vector2 = c.get_combined_minimum_size()

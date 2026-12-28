@@ -151,9 +151,16 @@ class Handle extends RefCounted:
 		if bz:                                            # `.foot{justify-content:space-between}`: buttons keep their own width
 			var room: float = minf(bz_w if bz_w > 0.0 else 460.0, TBPanel._vs(self).x - 32.0) - 36.0 - 10.0
 			var need := 0.0
-			for b0 in [secondary, primary]: need += (b0 as Control).custom_minimum_size.x if b0 != null else 0.0
+			for b0 in [secondary, primary]:
+				if b0 == null: continue
+				if K.text_scale >= 1.4 and b0 is TBBz.Btn and not (b0 as TBBz.Btn).legacy:          # set to wrap for large text: without a width of its own it would be a strip one word wide
+					var bn := b0 as TBBz.Btn
+					if not bn._native: bn._go_native()
+					bn.custom_minimum_size.x = maxf(bn.custom_minimum_size.x, TBKit.alegreya(700).get_string_size(bn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(bn.fsz())).x + 44.0)
+				need += (b0 as Control).custom_minimum_size.x
 			if need > room:                               # a narrow screen: the labels wrap instead of pushing the card off the screen
 				for b1 in [secondary, primary]:
+					if b1 != null and K.text_scale >= 1.4: (b1 as Control).custom_minimum_size.x = 0.0
 					if b1 is TBBz.Btn and not (b1 as TBBz.Btn).legacy: (b1 as TBBz.Btn).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; (b1 as TBBz.Btn)._go_native(); (b1 as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			if secondary != null: footer.add_child(secondary)
 			var sp0 := Control.new(); sp0.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sp0.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1295,7 +1302,7 @@ class ChipBtn extends Button:
 class SegCell extends Button:
 	var on := false
 	func _draw() -> void:
-		if on: draw_rect(Rect2(0, size.y - 3, size.x, 3), TBTokens.c("oxblood"))
+		if on and not TBFrame.bezel: draw_rect(Rect2(0, size.y - 3, size.x, 3), TBTokens.c("oxblood"))
 
 class Seg extends PanelContainer:
 	signal chosen(id: String)
@@ -1304,10 +1311,11 @@ class Seg extends PanelContainer:
 	var _order: Array = []
 	var _vb: VBoxContainer
 	var _sig := ""
+	var _track := TBBz.Track.new()
 	func setup(items: Array, cur: String) -> Seg:
 		current = cur
 		add_theme_stylebox_override("panel", TBKit._empty if TBFrame.bezel else TBFrame.plate(TBTokens.c("rule"), TBTokens.c("rule"), 4, 0, 1, 1))
-		_vb = VBoxContainer.new(); _vb.add_theme_constant_override("separation", 6 if TBFrame.bezel else 1); add_child(_vb)
+		_vb = VBoxContainer.new(); _vb.add_theme_constant_override("separation", 6 if TBFrame.bezel and TBTokens.is_hc() else 1); add_child(_vb)
 		var n := items.size()
 		for i in n:
 			var id: String = items[i][0]
@@ -1328,7 +1336,8 @@ class Seg extends PanelContainer:
 			for c in r.get_children(): r.remove_child(c)
 			_vb.remove_child(r); r.queue_free()
 		for ids in rows:
-			var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6 if TBFrame.bezel else 1); _vb.add_child(row)
+			var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6 if TBFrame.bezel and TBTokens.is_hc() else 1); _vb.add_child(row)
+			row.sort_children.connect(func(): _to_plate.call_deferred(false))
 			for id in ids:
 				var b: SegCell = _btns[id]
 				b.custom_minimum_size.x = float(b.get_meta("wmin", 0.0))
@@ -1339,6 +1348,19 @@ class Seg extends PanelContainer:
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED and TBFrame.bezel: _relayout.call_deferred()
+		elif what == NOTIFICATION_SORT_CHILDREN and TBFrame.bezel: _to_plate.call_deferred(false)
+	func _cell_rect(b: Control) -> Rect2: return Rect2(b.position + (b.get_parent() as Control).position + _vb.position, b.size)
+	func _to_plate(slide: bool) -> void:
+		var b: SegCell = _btns.get(current)
+		if not is_inside_tree() or b == null or b.size.x < 2.0 or b.get_parent() == null: return
+		_track.go(self, _cell_rect(b), slide); queue_redraw()
+	func _draw() -> void:
+		if not TBFrame.bezel or _vb == null: return
+		var cells: Array = []
+		for id in _order:
+			if _btns[id].get_parent() == null: return
+			cells.append(_cell_rect(_btns[id]))
+		_track.draw(get_canvas_item(), Rect2(_vb.position, _vb.size), cells, _order.find(current))
 
 	## cells are packed into rows from the width the Seg was given: as many per row as fit with every word whole. A narrow card or a long label ("DEUTERANOPIA")
 	## makes a second row instead of squeezing a cell until a word breaks in the middle. (The cells only get their minimum width here: a container can never be
@@ -1351,6 +1373,11 @@ class Seg extends PanelContainer:
 			if not cur.is_empty() and w + 6.0 + cw > size.x + 0.5: rows.append(cur); cur = []; w = 0.0
 			w += (6.0 if not cur.is_empty() else 0.0) + cw; cur.append(id)
 		if not cur.is_empty(): rows.append(cur)
+		var most := 0.0                                                             # equal cells whenever every label fits one; otherwise the longer labels get more
+		for id in _order: most = maxf(most, float((_btns[id] as Button).get_meta("wmin", 0.0)))
+		for ids in rows:
+			var even: bool = (most + 1.0) * ids.size() <= size.x
+			for id in ids: (_btns[id] as Button).size_flags_stretch_ratio = 1.0 if even else float((_btns[id] as Button).get_meta("ratio", 1.0))
 		var sig := ""
 		for ids in rows: sig += str(ids.size()) + ","
 		if sig != _sig:
@@ -1368,9 +1395,9 @@ class Seg extends PanelContainer:
 			var longest := 0.0; var whole: float = f.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 			for wd in b.text.split(" ", false): longest = maxf(longest, f.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x)
 			b.set_meta("wmin", ceilf(longest + pad + 2.0))
-			b.size_flags_stretch_ratio = maxf(1.0, whole * 0.5 + longest * 0.5)
+			b.set_meta("ratio", maxf(1.0, whole * 0.5 + longest * 0.5)); b.size_flags_stretch_ratio = float(b.get_meta("ratio"))
 	func select(id: String, emit: bool = false) -> void:
-		current = id; _restyle()
+		current = id; _restyle(); _to_plate(true)
 		if emit: chosen.emit(id)
 	func _restyle() -> void:
 		for k in _btns:
@@ -1406,7 +1433,7 @@ static func chip_button(txt: String, selected: bool, cb: Callable) -> ChipBtn:
 ## flag + name (+ a mono figure) as a static tag, e.g. the great powers of an era
 static func flag_tag(tex: Texture2D, text: String, figure: String = "") -> Control:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", TBFrame.plate(TBTokens.c("paper_1"), TBTokens.c("rule"), TBTokens.CUT_CHIP, 0, 8, 4))
+	pc.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 10.0, 4.0) if TBFrame.bezel else TBFrame.plate(TBTokens.c("paper_1"), TBTokens.c("rule"), TBTokens.CUT_CHIP, 0, 8, 4))
 	pc.custom_minimum_size = Vector2(0, 32); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := K.hbox(6); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; pc.add_child(h)
 	if tex != null:

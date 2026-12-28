@@ -152,5 +152,9 @@
  <symbol id="n-chevrons" viewBox="0 0 48 48"><path d="M10 9l14 15-14 15M26 9l14 15-14 15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="n-plus" viewBox="0 0 48 48"><path d="M24 8v32M8 24h32" fill="none" stroke="currentColor" stroke-width="5.400" stroke-linecap="round"/></symbol>
  <symbol id="n-minus" viewBox="0 0 48 48"><path d="M8 24h32" fill="none" stroke="currentColor" stroke-width="5.400" stroke-linecap="round"/></symbol>
+ <symbol id="n-sound" viewBox="0 0 48 48"><path d="M4 18h9L25 7.500v33L13 30H4z"/><path class="k" d="M13 18v12"/><path d="M31 17.500q5 6.500 0 13M36.500 12q9 12 0 24" fill="none" stroke="currentColor" stroke-width="3.800" stroke-linecap="round"/></symbol>
+ <symbol id="n-bell" viewBox="0 0 48 48"><circle cx="24" cy="6.500" r="3.500"/><path d="M24 8c9 0 13 6.500 13 14.500 0 7 2 10 5 13.500H6c3-3.500 5-6.500 5-13.500C11 14.500 15 8 24 8z"/><path class="k" d="M10.500 31h27M17 22c0-4.500 2-7.500 5.500-8.500"/><path d="M18.500 38.500h11a5.500 5.500 0 01-11 0z"/></symbol>
+ <symbol id="n-display" viewBox="0 0 48 48"><rect x="3" y="6" width="42" height="29" rx="2.400"/><path class="k" d="M8 11h32v19H8z"/><path class="kf" d="M12 27l7-9 5 6 4-4.500 8 7.500z"/><circle class="kf" cx="33" cy="15.500" r="2.400"/><path d="M20 35h8v4.500h6V43H14v-3.500h6z"/></symbol>
+ <symbol id="n-language" viewBox="0 0 48 48"><path d="M5 5h38a2 2 0 012 2v25a2 2 0 01-2 2H23l-10 10V34H5a2 2 0 01-2-2V7a2 2 0 012-2z"/><path class="k" stroke-width="3.200" d="M16.500 28L24 10.500 31.500 28M19 22.500h10"/></symbol>
 
 </defs></svg>

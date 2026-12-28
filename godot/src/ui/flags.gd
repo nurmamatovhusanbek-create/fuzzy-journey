@@ -8,7 +8,7 @@ static var _cache := {}
 ## the era whose flags are shown (set when a game starts or loads); an era with no art for a nation falls back to the procedural flag
 static var cur_era := ""
 const DIR := "res://assets/flags/"
-const ERAS_NEWEST_FIRST := ["coldwar", "ww2", "ww1", "victorian", "napoleonic", "gunpowder", "discovery", "timurid", "mongol", "medieval", "roman", "ancient"]
+const ERAS_NEWEST_FIRST := ["modern", "coldwar", "ww2", "ww1", "victorian", "napoleonic", "gunpowder", "discovery", "timurid", "mongol", "medieval", "roman", "ancient"]
 
 ## the historical flag of `code` in `era` (res://assets/flags/<era>/<code>.png, rasterised from Wikimedia Commons: see flags/ATTRIBUTION.md), or null
 static func historical(code: String, era: String) -> Texture2D:

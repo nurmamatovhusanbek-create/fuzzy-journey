@@ -54,31 +54,39 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 	root.add_child(sc)
 	var col := K.vbox(int(10.0 * u)); col.custom_minimum_size.x = 410.0 * u
 	sc.add_child(col)
-	var steps := TBMenuParts.Steps.new(0, false); steps.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var steps := TBMenuParts.Steps.new(0, false, true); steps.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(steps)
 	var det := K.vbox(int(10.0 * u)); det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(det)
 	var go := K.button(T.call("pick_nation_btn"), func():
 		h.close()
 		(opts["on_next"] as Callable).call(String(S["era"]), String(S["diff"]), int(S["players"])), true)
-	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; go.custom_minimum_size.x = 360.0 * u
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var back := K.button(T.call("back"), func(): TBPanel.pop_handle(h))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var show := func(id: String, animate: bool) -> void:
 		S["era"] = id
 		for c in det.get_children(): c.queue_free()
-		var yl := K.num(TBNewGame.year_text(id), int(13.0 * u), TBTokens.c("smoke")); det.add_child(yl)
-		var nl := K.title(T.call("era_" + id), int(34.0 * u), TBTokens.c("brass_lt")); (nl as TBBz.TLabel).px = 40.0 * u; (nl as TBBz.TLabel).refit(); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.custom_minimum_size.x = 40
-		det.add_child(nl)
-		det.add_child(TBPanel.para(T.call("blurb_" + id), int(16.0 * u), TBTokens.c("cream")))
-		det.add_child(TBPanel.section(T.call("great_powers")))
-		TBNewGame.fill_settings(det, id, S, world, false)
+		var head := K.vbox(0); det.add_child(head)
+		var nl := K.label(T.call("era_" + id), 28, TBTokens.c("brass_lt")); nl.add_theme_font_override("font", K.titling(800))          # the name of the age at its own size, off the type scale, like the wordmark
+		var nz: int = int(42.0 * u)
+		while nz > 18 and K.titling(800).get_string_size(T.call("era_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, nz).x > 404.0 * u: nz -= 1
+		nl.add_theme_font_size_override("font_size", nz); TBTitleParts.cast(nl); head.add_child(nl)
+		var yl := K.title(TBNewGame.year_text(id), 17, TBTokens.c("cream")); head.add_child(yl)
+		det.add_child(TBTitleParts.Flourish.new(true))
+		det.add_child(TBPanel.para(T.call("blurb_" + id), int(14.0 * u), TBTokens.c("cream")))
+		var card := PanelContainer.new(); var pb: StyleBox = TBBz.plate_box(11.0, true)
+		pb.content_margin_left = 18.0 * u; pb.content_margin_right = 18.0 * u; pb.content_margin_top = 14.0 * u; pb.content_margin_bottom = 14.0 * u
+		card.add_theme_stylebox_override("panel", pb); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.set_meta("tb_paper", true)
+		var box := K.vbox(int(8.0 * u)); card.add_child(box); det.add_child(card)
+		box.add_child(TBPanel.section(T.call("great_powers")))
+		TBNewGame.fill_settings(box, id, S, world, false)
 		if TBTokens.on_paper():                                          # high contrast light: this column lies on the night sky, not on paper, so its own words are light
 			for q in det.find_children("*", "Label", true, false):
 				var host: Node = q.get_parent()
 				while host != det and not (host is PanelContainer or host is BaseButton): host = host.get_parent()
 				if host == det and (q as Label).get_theme_color("font_color").get_luminance() < 0.4: (q as Label).add_theme_color_override("font_color", TBTokens.c("smoke"))
-		var sp := Control.new(); sp.custom_minimum_size = Vector2(0, 10.0 * u); det.add_child(sp)
+		var sp := Control.new(); sp.custom_minimum_size = Vector2(0, 2.0 * u); det.add_child(sp)
 		orr.set_era(id, animate)
 		orr.set_rim(tint(id), animate)
 		if VIEW.has(id): map.fly_to(float(VIEW[id][0]), float(VIEW[id][1]))
@@ -93,7 +101,7 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 	# arrow keys step the era (the screen owns Left / Right while it is open)
 	var keys := EraKeys.new(); keys.order = order; keys.S = S; keys.show = show
 	root.add_child(keys)
-	col.add_child(go); col.add_child(back)
+	var foot := K.hbox(int(12.0 * u)); foot.add_child(back); foot.add_child(go); col.add_child(foot)
 	overlay.add_child(root)
 	# the globe moves to the right to make room for the column
 	var dx: float = vs.x * 0.125
@@ -102,12 +110,13 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 	show.call(String(S["era"]), false)
 	map.lon0 = deg_to_rad(float(VIEW[S["era"]][0])) if VIEW.has(S["era"]) else map.lon0
 	map._push_view()
+	var ring: WeakRef = weakref(orr)                                    # the ring may be gone before this screen is (a new game clears both)
 	root.tree_exiting.connect(func():
-		if is_instance_valid(orr):
-			orr.interactive = false; orr.mouse_filter = Control.MOUSE_FILTER_IGNORE; orr.hover_i = -1; orr.set_rim(TBTokens.BZ_RIM, false)
+		var o: Variant = ring.get_ref()
+		if o != null:
+			o.interactive = false; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; o.hover_i = -1; o.set_rim(TBTokens.BZ_RIM, false); o.queue_redraw()
 		if is_instance_valid(map): map.offset_left = 0.0; map.offset_right = 0.0
-		for e in was: if is_instance_valid(e[0]): (e[0] as CanvasItem).visible = bool(e[1])
-		if is_instance_valid(orr): orr.queue_redraw())
+		for e in was: if is_instance_valid(e[0]): (e[0] as CanvasItem).visible = bool(e[1]))
 	if TBPanel.wants_focus(): go.grab_focus.call_deferred()
 	return h
 

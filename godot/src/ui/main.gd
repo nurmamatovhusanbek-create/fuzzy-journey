@@ -157,6 +157,7 @@ func _update_ui_scale() -> void:
 	var k: float = float(TBTokens.UI_STAGE_K.get(cfg.get("ui", "normal"), 1.0))
 	var ppu: float = _px_per_unit(s, k)
 	w.content_scale_size = Vector2i(maxi(320, int(round(s.x / ppu))), maxi(240, int(round(s.y / ppu))))
+	TBBz.hair_w = maxf(1.2, 1.08 / maxf(ppu, 0.3))                                     # a hairline is at least one pixel thick at this scale
 	var dpi_env := OS.get_environment("TB_DPI")
 	if dpi_env != "" or DisplayServer.is_touchscreen_available():                       # a touch screen: the invisible hit area is ~7 mm whatever the stage (HUD controls; see TBHudParts.touch_phys)
 		var ppl: float = float(s.x) / float(w.content_scale_size.x)
@@ -368,13 +369,16 @@ func _title_wordmark(v: VBoxContainer, wide: bool, short: bool, portrait: bool, 
 		t.add_theme_constant_override("line_spacing", int(-34.0 * u) if wide else 0)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
 		t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_CENTER
-		wm_box.add_child(t)
+		TP_.cast(t); wm_box.add_child(t)
 	wm_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_CENTER
 	v.add_child(wm_box)
 	if not short:
-		var orn := K.ornament(); orn.col = TBTokens.ca("brass_lt", 0.7); v.add_child(orn)
+		v.add_child(TP_.Flourish.new(wide))
 		var tag := K.caps(T.call("tagline"), int(12.5 * u) if wide else 13, TBTokens.c("smoke")); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER; tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tag.custom_minimum_size.x = 40; tag.add_theme_constant_override("outline_size", 3); tag.add_theme_color_override("font_outline_color", TBTokens.ca("table", 0.9)); v.add_child(tag)
+
+func _title_row(emblem: String, b: TP_.RowBtn) -> TP_.RowBtn:
+	b.emblem = emblem; return b
 
 func show_menu(reuse: TP_.Orrery = null) -> void:
 	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = SPIN_STAGE2; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
@@ -401,7 +405,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	order.sort_custom(func(a: String, b: String) -> bool: return TBNewGame.ERA_YEAR[a] < TBNewGame.ERA_YEAR[b])
 	for id in order:
 		var yy: int = TBNewGame.ERA_YEAR[id]
-		orr.eras.append([id, ("%d BC" % -yy) if yy < 0 else str(yy), T.call("era_" + id)])
+		orr.eras.append([id, TBI18n.year(yy, true), T.call("era_" + id)])
 	orr.cur_era = String(am.get("era", cfg.get("era", "modern"))) if has_save else String(cfg.get("era", "modern"))
 	orr.top_f = float(orr._era_index(orr.cur_era))
 	if reuse == null: _overlay.add_child(orr)
@@ -441,7 +445,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	if has_save:
 		var yr: int = int(am.get("year", 0))
 		var era_id: String = String(am.get("era", ""))
-		var sub := "%s · %s %d%s" % [String(am.get("nation", "")), T.call("turn"), int(am.get("turn", 0)), (" · " + (("%d BC" % -yr) if yr < 0 else ("%d AD" % yr))) if yr != 0 else ""]
+		var sub := "%s · %s %d%s" % [TBI18n.nation(String(am.get("nation", ""))), T.call("turn"), int(am.get("turn", 0)), (" · " + TBI18n.year(yr)) if yr != 0 else ""]
 		var flag_tex: Texture2D = null
 		if am.has("code"): flag_tex = TBFlags.medal(String(am["code"]), era_id) if TBFlags.medal(String(am["code"]), era_id) != null else TBFlags.texture(String(am["code"]), int(am.get("color", 0x808080)), era_id)
 		card = TP_.CardBtn.new(T.call("continue"), sub, flag_tex, "globe", u, flash.call(_title_continue))
@@ -454,12 +458,12 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	for sl in ["auto", "1", "2", "3", "4", "5"]:
 		if not TBSave.meta(sl).is_empty(): saves += 1
 	var rows: Array = []
-	if has_save: rows.append(TP_.RowBtn.new(T.call("new_game"), u, flash.call(func(): _open_era_picker())))
-	elif unreadable: rows.append(TP_.RowBtn.new(T.call("continue"), u, Callable(), T.call("autosave_unreadable")))
-	var ld := TP_.RowBtn.new(T.call("load"), u, flash.call(func(): _open_menu_hub("saves")), T.call("no_saves_yet") if saves == 0 else "")
+	if has_save: rows.append(_title_row("nations", TP_.RowBtn.new(T.call("new_game"), u, flash.call(func(): _open_era_picker()))))
+	elif unreadable: rows.append(_title_row("warning", TP_.RowBtn.new(T.call("continue"), u, Callable(), T.call("autosave_unreadable"))))
+	var ld := _title_row("load", TP_.RowBtn.new(T.call("load"), u, flash.call(func(): _open_menu_hub("saves")), T.call("no_saves_yet") if saves == 0 else ""))
 	if saves > 0: ld.tooltip_text = T.call("n_saves", {"n": saves})
 	rows.append(ld)
-	rows.append(TP_.RowBtn.new(T.call("multiplayer"), u, flash.call(_multiplayer_entry), "", "" if TBRelease.multiplayer else T.call("coming_soon")))
+	rows.append(_title_row("people", TP_.RowBtn.new(T.call("multiplayer"), u, flash.call(_multiplayer_entry), "", "" if TBRelease.multiplayer else T.call("coming_soon"))))
 	for r in rows: items.append(r); v.add_child(r)
 	for it in items:
 		it.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_CENTER
@@ -489,10 +493,11 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 		var yr2: int = int(am.get("year", 0))
 		var rname := ""
 		if am.has("rk") and String(am.get("rn", "")) != "": rname = "%s %s" % [T.call(String(am["rk"])), TBRulers.name_of(String(am["rn"]), int(am.get("rnum", 0)))]
-		var l1: String = ("%s · %s %d" % [rname, T.call("turn"), int(am.get("turn", 0))]) if rname != "" else "%s %d" % [T.call("turn"), int(am.get("turn", 0))]
-		var l2: String = ((("%d BC" % -yr2) if yr2 < 0 else ("%d AD" % yr2)) if yr2 != 0 else "") + ((" · " + T.call("era_" + era_id2)) if era_id2 != "" and TBI18n.has_key("era_" + era_id2) else "")
-		var cp := TP_.Campaign.new(u, ft, String(am.get("nation", "")), l1, l2, T.call("title_cont_cap"), T.call("title_campaign"))
-		cp.position = Vector2(vs.x - 268.0 * u - 52.0 * u, vs.y * 0.40); cp.size = cp.custom_minimum_size
+		var l2: Array = ["%s %d" % [T.call("turn"), int(am.get("turn", 0))]]
+		if yr2 != 0: l2.append(TBI18n.year(yr2))
+		if era_id2 != "" and TBI18n.has_key("era_" + era_id2): l2.append(T.call("era_" + era_id2))
+		var cp := TP_.Campaign.new(u, ft, TBI18n.nation(String(am.get("nation", ""))), rname if rname != "" else String(l2.pop_front()), " · ".join(l2), T.call("title_campaign"), TBMenuCards.figures(am))
+		cp.size = cp.custom_minimum_size; cp.position = Vector2(vs.x - cp.size.x - 40.0 * u, vs.y * 0.5 - cp.size.y * 0.5)
 		_overlay.add_child(cp)
 	# tools row: Honours n/19, Settings, How to play, EN | RU | UZ (small text buttons, wraps in portrait)
 	var tools := HFlowContainer.new(); tools.alignment = FlowContainer.ALIGNMENT_CENTER; tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -501,13 +506,11 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	tools.add_child(MP_.ToolChip.new("trophy", "%s %d/%d" % [T.call("honours"), TBHonours.count(cfg), TBHonours.LIST.size()], func(): _open_menu_hub("honours")))
 	tools.add_child(MP_.ToolChip.new("gear", T.call("settings"), func(): _open_menu_hub("settings")))
 	tools.add_child(MP_.ToolChip.new("book", T.call("tut_help"), func(): _open_menu_hub("howto")))
-	var ls := MP_.LangSwitch.new(String(cfg["lang"]))
-	ls.chosen.connect(func(code: String):
-		cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_menu())
+	var ls := MP_.lang_switch(String(cfg["lang"]), func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_menu())
 	tools.add_child(ls)
 	frame.add_child(tools)
 	if wide:                                                                                       # back to the first stage
-		var back := MP_.ToolChip.new("", "‹  " + String(T.call("back")), _front_back)
+		var back := MP_.ToolChip.new("back", T.call("back"), _front_back)
 		back.position = Vector2(12.0, 6.0); _overlay.add_child(back)
 	var vtxt := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges().trim_prefix("v")
 	var ver := K.label("v" + (vtxt if vtxt != "" else "dev"), 12, TBTokens.c("smoke"))
@@ -557,14 +560,14 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	frame.offset_left = 12; frame.offset_right = -12; frame.offset_top = 6; frame.offset_bottom = -6
 	_overlay.add_child(frame)
 	var holder := MarginContainer.new(); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_theme_constant_override("margin_left", int(44.0 * u)); holder.add_theme_constant_override("margin_top", int(56.0 * u))
+	holder.add_theme_constant_override("margin_left", int(44.0 * u)); holder.add_theme_constant_override("margin_top", int((56.0 if K.text_scale < 1.5 else 24.0) * u))
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(holder)
 	var colw: float = 270.0 * u
 	var v := K.vbox(int(8 * u)); v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	holder.add_child(v); _title_col = v
 	_title_wordmark(v, true, false, false, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 48.0 * u); v.add_child(gap)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (48.0 if K.text_scale < 1.5 else 12.0) * u); v.add_child(gap)
 	var items: Array = []
 	var flash := func(cb: Callable) -> Callable:
 		return func():
@@ -574,9 +577,9 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	items.append(play); v.add_child(play)
 	var cg := Control.new(); cg.custom_minimum_size = Vector2(0, 14.0 * u); v.add_child(cg)
 	var rows: Array = []
-	rows.append(TP_.RowBtn.new(T.call("settings"), u, flash.call(func(): _open_menu_hub("settings"))))
-	rows.append(TP_.RowBtn.new(T.call("tut_help"), u, flash.call(func(): _open_menu_hub("howto"))))
-	rows.append(TP_.RowBtn.new(T.call("honours"), u, flash.call(func(): _open_menu_hub("honours")), "", "%d / %d" % [TBHonours.count(cfg), TBHonours.LIST.size()]))
+	rows.append(_title_row("gear", TP_.RowBtn.new(T.call("settings"), u, flash.call(func(): _open_menu_hub("settings")))))
+	rows.append(_title_row("book", TP_.RowBtn.new(T.call("tut_help"), u, flash.call(func(): _open_menu_hub("howto")))))
+	rows.append(_title_row("trophy", TP_.RowBtn.new(T.call("honours"), u, flash.call(func(): _open_menu_hub("honours")), "", "%d / %d" % [TBHonours.count(cfg), TBHonours.LIST.size()])))
 	for r in rows: items.append(r); v.add_child(r)
 	for it in items:
 		it.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -587,10 +590,9 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	_title_sel_start.call_deferred()
 	_title_intro.call_deferred()
 	var spacer := Control.new(); spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL; frame.add_child(spacer)
-	var ls := MP_.LangSwitch.new(String(cfg["lang"]))
-	ls.chosen.connect(func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_front())
-	var tools := HFlowContainer.new(); tools.alignment = FlowContainer.ALIGNMENT_CENTER; tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tools.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ls := MP_.lang_switch(String(cfg["lang"]), func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_front())
+	var tools := MarginContainer.new(); tools.mouse_filter = Control.MOUSE_FILTER_IGNORE; tools.add_theme_constant_override("margin_left", int(44.0 * u)); tools.add_theme_constant_override("margin_bottom", int((18.0 if K.text_scale < 1.5 else 4.0) * u))         # under the menu, on its left edge
+	ls.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	tools.add_child(ls); frame.add_child(tools)
 	var vtxt := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges().trim_prefix("v")
 	var ver := K.label("v" + (vtxt if vtxt != "" else "dev"), 12, TBTokens.c("smoke"))
@@ -925,7 +927,7 @@ func _place_title_note(tip: Control, items: Array, u: float) -> void:
 	for it in items:
 		if is_instance_valid(it): rows_bottom = maxf(rows_bottom, (it as Control).get_global_rect().end.y)
 	if tip.position.y < rows_bottom + 10.0 * u:
-		tip.position.x = size.x - 52.0 * u - tip.size.x
+		tip.position.x = size.x - 40.0 * u - tip.size.x
 
 ## the title's Multiplayer row: the lobby when online play is on, else a plain note that it is coming
 func _multiplayer_entry() -> void:
@@ -1426,7 +1428,7 @@ func _undo_last() -> void:
 	TBNationsScreen.refresh_live(); show_events(); hud.refresh()
 	if selected >= 0: _select(selected)
 	sfx.play("tap")
-	hud.toast(T.call("undo_done", {"k": _undo.size()}))
+	hud.toast(T.call("undo_done", {"k": _undo.size()}), false, "back")
 
 var _ident_seen := 0
 ## names, flags and colours are read again after a nation takes a new identity (the player's own proclamation, or an AI's during the turn)
@@ -1459,22 +1461,22 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		sfx.play("recruit")
 		var rp: int = int(cmd.get("p", -1))
 		if rp >= 0 and rp < g.P:
-			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}))
+			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}), false, "recruit")
 			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar"))
 	elif String(cmd.get("cmd", "")) == "spread":
 		sfx.play("march")
-		hud.toast(T.call("spread_done", {"m": TBKit.fmt(float(res.get("sent", 0))), "k": int(res.get("k", 0))}))
+		hud.toast(T.call("spread_done", {"m": TBKit.fmt(float(res.get("sent", 0))), "k": int(res.get("k", 0))}), false, "spread")
 	elif String(cmd.get("cmd", "")) == "muster":
 		sfx.play("recruit")
-		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}))
+		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}), false, "muster")
 	elif String(cmd.get("cmd", "")) == "settle":
 		sfx.play("build")
-		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}))
+		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
 	elif String(cmd.get("cmd", "")) == "release":
-		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}))
+		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}), false, "release")
 	elif String(cmd.get("cmd", "")) == "embassy":
 		sfx.play("coin")
-		hud.toast(T.call("embassy_done", {"a": g.dname(int(cmd["t"])), "k": TBMissions.EMBASSY_GRUDGE}))
+		hud.toast(T.call("embassy_done", {"a": g.dname(int(cmd["t"])), "k": TBMissions.EMBASSY_GRUDGE}), false, "envoys")
 	elif String(cmd.get("cmd", "")) in ["build", "develop", "demolish", "works"]:
 		sfx.play("build")
 	elif String(cmd.get("cmd", "")) in ["decide", "path"]:
@@ -1486,17 +1488,17 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 	elif String(cmd.get("cmd", "")) == "regime":
 		sfx.play("win"); _identity_changed(); _refresh_realm()
 	elif String(cmd.get("cmd", "")) == "ask":
-		hud.toast(T.call("ask_sent", {"a": g.dname(int(cmd["t"]))}))
+		hud.toast(T.call("ask_sent", {"a": g.dname(int(cmd["t"]))}), false, "envoys")
 	elif String(cmd.get("cmd", "")) == "callAlly":
 		var who: String = g.dname(int(cmd["t"]))
 		var rr: String = String(res.get("result", ""))
-		hud.toast(T.call("call_joined" if rr == "joined" else ("call_stays" if rr == "refused" else "call_asked"), {"a": who}), rr == "refused")
+		hud.toast(T.call("call_joined" if rr == "joined" else ("call_stays" if rr == "refused" else "call_asked"), {"a": who}), rr == "refused", "wars")
 		if rr == "joined": sfx.play("alert")
 	elif String(cmd.get("cmd", "")) == "peaceDeal":
 		sfx.play("bell")
-		hud.toast(T.call("deal_done", {"a": g.dname(int(cmd["t"]))}))
+		hud.toast(T.call("deal_done", {"a": g.dname(int(cmd["t"]))}), false, "trade")
 	elif res.has("success"):
-		hud.toast(T.call("spy_ok") if res["success"] else T.call("spy_fail"), not res["success"])
+		hud.toast(T.call("spy_ok") if res["success"] else T.call("spy_fail"), not res["success"], "spy")
 	if res["ok"] and String(cmd.get("cmd", "")) == "declareWar" and mode == "game": _call_sheet_soon(int(cmd["t"]))
 	_after_change()
 
@@ -1587,7 +1589,7 @@ func show_events() -> void:
 func _defer_event(uid: int) -> void:
 	if hud.has_method("defer_event"): hud.call("defer_event", uid)
 	else:
-		hud.toast(T.call("decide_later_toast"))
+		hud.toast(T.call("decide_later_toast"), false, "clock")
 		hud.end_turn_pressed.connect(func(): _shown_events.erase(uid), CONNECT_ONE_SHOT)
 	hud.refresh()
 	show_events()
@@ -1757,7 +1759,7 @@ func _flush_log() -> void:
 	earned.append_array(TBHonours.on_state(g))
 	if _is_hotseat(): earned.clear()
 	for id in TBHonours.record(g, cfg, earned):
-		hud.toast("%s: %s" % [T.call("honour_earned"), T.call("honour_" + id)], false)
+		hud.toast("%s: %s" % [T.call("honour_earned"), T.call("honour_" + id)], false, "goals")
 		sfx.play("event"); _save_cfg()
 	hud.report_flush(g.battle_fx.size())            # one Turn report chip instead of a toast per line; crises are alert chips (state-based)
 	if g.log.size() > 900:
@@ -1765,7 +1767,7 @@ func _flush_log() -> void:
 
 # ---------------------------------------------------------------- persistence
 func _save_slot(slot: String) -> void:
-	if TBSave.save(g, slot): hud.toast(T.call("saved"))
+	if TBSave.save(g, slot): hud.toast(T.call("saved"), false, "save")
 
 ## the autosave (serialising the whole game and writing the file) waits a few frames so the new turn appears first; skipped when another turn already started
 func _autosave_soon() -> void:
@@ -1842,13 +1844,14 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 ## a short slip over the title (the HUD toast is not available there)
 func _title_toast(text: String) -> void:
-	var pc := PanelContainer.new(); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pc.add_theme_stylebox_override("panel", TBFrame.bar(14, 8))
-	var l := K.label(text, 14, TBTokens.c("cream")); pc.add_child(l)
-	pc.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); pc.grow_horizontal = Control.GROW_DIRECTION_BOTH; pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	pc.offset_bottom = -90
+	var pc := TBAlertTicker.InfoRow.new(); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pc.focus_mode = Control.FOCUS_NONE; pc.closable = false
+	pc.set_msg(text, "report", "", "info")
+	var w: float = pc.own_w(minf(420.0, _overlay.size.x - 32.0)); var h: float = pc.measure(w)
+	pc.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	pc.offset_left = -roundf(w * 0.5); pc.offset_right = pc.offset_left + w; pc.offset_bottom = -90.0; pc.offset_top = -90.0 - h
 	_overlay.add_child(pc)
-	get_tree().create_timer(2.0).timeout.connect(pc.queue_free)
+	pc.arrive(); TBFx.tween(pc, {"modulate:a": 1.0}, 0.2, TBFx.LIGHT, {"modulate:a": 0.0})
+	get_tree().create_timer(2.4).timeout.connect(pc.queue_free)
 
 func _update_perf(delta: float) -> void:
 	if not cfg.get("perf", false):

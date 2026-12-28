@@ -81,11 +81,12 @@ func _process(delta: float) -> void:
 func _fs_label() -> int: return maxi(9, int(round(13.0 * u)))
 func _fs_text() -> int: return maxi(11, int(round(16.5 * u)))
 func _pad() -> float: return 12.0 * u
+func _ind() -> float: return 38.0 * u                     # the lamp
 func _font_label() -> Font: return TBKit.tracked(TBKit.cinzel(700), 3)
 func _font_text() -> Font: return TBKit.alegreya(400, true)
 
 func _text_h(w: float) -> float:
-	return _font_text().get_multiline_string_size(line(), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * _pad(), _fs_text(), 4, TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE).y
+	return _font_text().get_multiline_string_size(line(), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * _pad() - _ind(), _fs_text(), 4, TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE).y
 
 func _relayout() -> void:
 	var w: float = _want_w
@@ -101,12 +102,12 @@ func _draw() -> void:
 	else: TBBz.draw_plate(get_canvas_item(), Rect2(0, 0, w, h), n, false)
 	var lf := _font_label(); var ls := _fs_label()
 	var ly := pad * 0.9 + 9.0 * u
-	var d := 3.4 * u
-	draw_colored_polygon(PackedVector2Array([Vector2(pad + d, ly - 0.35 * ls - d), Vector2(pad + 2.0 * d, ly - 0.35 * ls), Vector2(pad + d, ly - 0.35 * ls + d), Vector2(pad, ly - 0.35 * ls)]), TBTokens.c("brass_lt"))
-	draw_string(lf, Vector2(pad + 2.0 * d + 5.0 * u, ly), TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * pad, ls, TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
+	TBBz.icon_medal(self, "lamp", Vector2(pad + 14.0 * u, h * 0.5), 29.0 * u)
+	pad += _ind()
+	draw_string(lf, Vector2(pad, ly), TBI18n.T("advisor_note"), HORIZONTAL_ALIGNMENT_LEFT, w - pad - _pad(), ls, TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
 	var tf := _font_text(); var ts := _fs_text()
-	draw_multiline_string(tf, Vector2(pad, ly + 7.0 * u + tf.get_ascent(ts)), line(), HORIZONTAL_ALIGNMENT_LEFT, w - 2.0 * pad, ts, 4, TBTokens.c("cream"), TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE)
+	draw_multiline_string(tf, Vector2(pad, ly + 7.0 * u + tf.get_ascent(ts)), line(), HORIZONTAL_ALIGNMENT_LEFT, w - pad - _pad(), ts, 4, TBTokens.c("cream"), TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE, TextServer.JUSTIFICATION_NONE)
 	if auto:                                                                                  # where in the bag we are
 		var cnt := KEYS.size()
 		for i in cnt:
-			draw_circle(Vector2(w - pad - float(cnt - 1 - i) * 5.4 * u - 1.5 * u, h - 11.0 * u), 1.5 * u, TBTokens.c("brass_lt") if i == _pos else TBTokens.with_a(TBTokens.c("rule_dark"), 0.7))
+			draw_circle(Vector2(w - _pad() - float(cnt - 1 - i) * 5.4 * u - 1.5 * u, h - 11.0 * u), 1.5 * u, TBTokens.c("brass_lt") if i == _pos else TBTokens.with_a(TBTokens.c("rule_dark"), 0.7))

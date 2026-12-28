@@ -103,16 +103,21 @@ class Orrery extends Control:
 			var p := Vector2(fposmod(stars[i].x * size.x + par * (0.4 + star_a[i]), size.x), stars[i].y * size.y)
 			if p.distance_squared_to(c) < clear2: continue
 			draw_rect(Rect2(p, Vector2(sc, sc) * (1.4 if star_a[i] > 0.6 else 1.0)), TBTokens.with_a(TBTokens.BZ_IVORY, star_a[i] * (0.55 + 0.45 * (1.0 - open))))
-		# atmosphere: a soft blue skin just outside the limb
+		# atmosphere: a wide faint glow of the era's colour in the dark behind the globe, then a soft skin just outside the limb
 		var rim: Color = rim_col
-		for k in 9:
-			var f: float = float(k) / 8.0
-			draw_arc(c, R * (1.004 + f * 0.075), 0.0, TAU, 96, TBTokens.with_a(rim, 0.20 * pow(1.0 - f, 2.0) * dim), maxf(R * 0.012, 1.0), true)
+		if wide and not TBTokens.is_hc(): TBBz.disc(get_canvas_item(), c, R * 2.3, c, TBTokens.with_a(rim, 0.13 * dim), TBTokens.with_a(rim, 0.0), R * 2.3, 72)
+		var nk: int = clampi(int(R / 26.0), 9, 30)                                 # a big globe needs more steps, or the glow shows its rings
+		for k in nk:
+			var f: float = float(k) / float(nk - 1)
+			draw_arc(c, R * (1.004 + f * 0.075), 0.0, TAU, 128, TBTokens.with_a(rim, 0.20 * pow(1.0 - f, 2.0) * dim), maxf(R * 0.108 / float(nk), 1.0), true)
 		var rs: float = ring_scale() * (1.0 + 0.30 * open)
 		if not wide:                                                           # compact: the dark annulus and the dimming disc keep the text readable on the globe
 			var ink := TBTokens.c("table")
 			draw_arc(c, R * 1.026, 0.0, TAU, 180, TBTokens.with_a(ink, 0.97 * a), R * 0.056, true)
 			draw_circle(c, R * 1.0, TBTokens.with_a(ink, 0.50 * a))
+		if wide and not TBTokens.is_hc():                                       # the ring is a band of brass: a dark seat, a wash of gold
+			draw_arc(c, R * (rs + 0.03), 0.0, TAU, 180, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.55 * a), R * 0.066, true)
+			draw_arc(c, R * (rs + 0.03), 0.0, TAU, 180, TBTokens.with_a(TBTokens.BZ_PLATE_TOP, 0.75 * a), R * 0.056, true)
 		draw_arc(c, R * rs, 0.0, TAU, 180, TBTokens.with_a(gold, 0.95 * a), 1.5, true)
 		draw_arc(c, R * (rs + (0.06 if wide else 0.04)), 0.0, TAU, 180, TBTokens.with_a(gold, 0.40 * a), 1.0, true)
 		var r_in: float = R * rs
@@ -232,12 +237,14 @@ class RowBtn extends Button:
 	var title := ""
 	var u := 1.0
 	var tag := ""                          # a small plate at the right edge ("Coming soon")
+	var emblem := "":                      # the icon of the entry, on its enamel
+		set(v): emblem = v; queue_redraw()
 	signal chosen(btn: RowBtn)
 	func _init(title_text: String, scale_u: float, cb: Callable, why_disabled: String = "", tag_text: String = "") -> void:
 		title = title_text; u = scale_u; tag = tag_text
 		text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
-		custom_minimum_size = Vector2(270.0 * u, maxf(40.0 * u, float(TBKit.touch())))
+		custom_minimum_size = Vector2(270.0 * u, maxf(42.0 * u, float(TBKit.touch())))
 		if why_disabled != "": disabled = true; tooltip_text = why_disabled
 		if cb.is_valid(): pressed.connect(cb)
 		TBKit.a11y(self, title_text, "button", why_disabled)
@@ -257,13 +264,16 @@ class RowBtn extends Button:
 			draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.0), TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.55 * ht)]))
 		draw_polygon(PackedVector2Array([Vector2(0, h - 1.0), Vector2(w, h - 1.0), Vector2(w, h), Vector2(0, h)]), PackedColorArray([TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.0), TBTokens.with_a(TBTokens.BZ_LO, 0.75 * dim)]))
 		var cy: float = h * 0.5 + (1.0 if down else 0.0)
-		var dx: float = 14.0 * u
-		var s: float = (3.6 + 2.2 * ht) * u
-		var dia := PackedVector2Array([Vector2(dx, cy - s), Vector2(dx + s, cy), Vector2(dx, cy + s), Vector2(dx - s, cy)])
-		draw_colored_polygon(dia, TBTokens.with_a(TBTokens.BZ_LO.lerp(TBTokens.BZ_HI, ht), dim))
+		var dx: float = 26.0 * u
+		if emblem != "": TBBz.icon_medal(self, emblem, Vector2(20.0 * u, cy), (27.0 + 3.0 * ht) * u, ht, disabled)
+		else:
+			dx = 14.0 * u
+			var s: float = (3.6 + 2.2 * ht) * u
+			draw_colored_polygon(PackedVector2Array([Vector2(dx, cy - s), Vector2(dx + s, cy), Vector2(dx, cy + s), Vector2(dx - s, cy)]), TBTokens.with_a(TBTokens.BZ_LO.lerp(TBTokens.BZ_HI, ht), dim))
 		var f := TBKit.alegreya(700) if TBKit.readable_fonts else TBKit.titling(700)
 		var tf := TBKit.tracked(TBKit.alegreya(700), 0.5)
 		var tsz := TBKit.fs(11.0 * u)                                                    # the tag is read at a glance: big enough to say "coming soon"
+		tsz = TBTitleParts.fit(tf, tag, tsz, w * 0.26)                                    # at the largest text the tag gives way, not the name of the entry
 		var tag_tw: float = tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tsz).x if tag != "" else 0.0
 		var tag_w: float = tag_tw + 16.0 * u if tag != "" else 0.0
 		var fsz := TBTitleParts.fit(f, title, TBKit.fs(18.5 * u), w - dx - 30.0 * u - 22.0 * u - (tag_w + 2.0 * u if tag != "" else 0.0))
@@ -312,36 +322,87 @@ class SelFrame extends Control:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -z), c + Vector2(z, 0), c + Vector2(0, z), c + Vector2(-z, 0)]), TBTokens.BZ_HI)
 
 # ================================================================================================================================ the campaign card (right side)
+## the realm you left: its flag, name, ruler and date, and under a rule its provinces, soldiers and treasury (saves made before 1.6.2 have no figures: the card is shorter)
 class Campaign extends Control:
 	var u := 1.0
 	var flag: Texture2D
 	var nation := ""
 	var line1 := ""
 	var line2 := ""
-	var caption := ""
 	var head := ""
-	func _init(scale_u: float, flag_tex: Texture2D, nation_name: String, l1: String, l2: String, cap: String, head_text: String) -> void:
-		u = scale_u; flag = flag_tex; nation = nation_name; line1 = l1; line2 = l2; caption = cap; head = head_text
+	var figs: Array = []                   # [[icon, "62"], ...]
+	func _init(scale_u: float, flag_tex: Texture2D, nation_name: String, l1: String, l2: String, head_text: String, figures: Array) -> void:
+		u = scale_u; flag = flag_tex; nation = nation_name; line1 = l1; line2 = l2; head = head_text; figs = figures
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(268.0 * u, 140.0 * u)
+		custom_minimum_size = Vector2(270.0 * u, (172.0 if not figs.is_empty() else 124.0) * u)
 	func _draw() -> void:
-		var w := size.x; var cap_h: float = 22.0 * u
-		var cf := TBKit.alegreya(700)
-		var csz := TBKit.fs(13.5 * u)
-		TBMenuParts.glow_text(self, cf, Vector2(0, roundf(cap_h * 0.62)), caption, w, TBTitleParts.fit(cf, caption, csz, w), TBTokens.c("smoke"))
-		var y0: float = cap_h
-		var h: float = size.y - cap_h
-		if TBTokens.is_hc(): TBBz.bar_plate(get_canvas_item(), Rect2(0, y0, w, h), 10.0 * u)
-		else: TBBz.draw_plate(get_canvas_item(), Rect2(0, y0, w, h), 10.0 * u, true)
-		var cx: float = 18.0 * u + 26.0 * u
-		var cy: float = y0 + h * 0.5
-		if flag != null: TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 60.0 * u)
-		var tx: float = cx + 26.0 * u + 16.0 * u
-		var maxw: float = w - tx - 10.0 * u
-		var hf := TBKit.alegreya(700)
-		draw_string(hf, Vector2(tx, roundf(y0 + 25.0 * u)), head, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(hf, head, TBKit.fs(12.5 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
-		var nf := TBKit.titling(800)
-		draw_string(nf, Vector2(tx, roundf(y0 + 50.0 * u)), nation, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(nf, nation, TBKit.fs(25.0 * u), maxw), TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
-		var sf := TBKit.body_i()
-		draw_string(sf, Vector2(tx, roundf(y0 + 70.0 * u)), line1, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line1, TBKit.fs(12.5 * u), maxw), TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
-		draw_string(sf, Vector2(tx, roundf(y0 + 88.0 * u)), line2, HORIZONTAL_ALIGNMENT_LEFT, maxw, TBTitleParts.fit(sf, line2, TBKit.fs(12.5 * u), maxw), TBTokens.c("brass_lt"), TextServer.JUSTIFICATION_NONE)
+		var ci := get_canvas_item(); var w := size.x; var h := size.y; var hc: bool = TBTokens.is_hc()
+		if hc: TBBz.bar_plate(ci, Rect2(0, 0, w, h), 11.0 * u)
+		else: TBBz.draw_plate(ci, Rect2(0, 0, w, h), 11.0 * u, true)
+		var cy: float = 62.0 * u; var cx: float = 50.0 * u
+		if flag != null:
+			TBFlags.draw_flag_medal(self, flag, Vector2(cx, cy), 72.0 * u); TBBz.glass(ci, Vector2(cx, cy), 32.0 * u, 0.22)
+		var tx: float = 98.0 * u; var maxw: float = w - tx - 12.0 * u
+		# four lines set one under another by their own heights, so the largest text does not run them together; a block too tall for the card is set smaller as a whole
+		var lines: Array = [[TBKit.alegreya(700), head, 12.5, TBTokens.c("smoke"), 1.0], [TBKit.titling(800), nation, 25.0, TBTokens.c("brass_lt"), 0.95], [TBKit.body_i(), line1, 13.5, TBTokens.c("cream"), 1.05], [TBKit.body_i(), line2, 12.5, TBTokens.c("smoke"), 1.05]]
+		var zs := PackedInt32Array(); var tot := 0.0
+		for l in lines:
+			var z: int = TBTitleParts.fit(l[0], l[1], TBKit.fs(float(l[2]) * u), maxw); zs.append(z); tot += (l[0] as Font).get_height(z) * float(l[4])
+		var room: float = 88.0 * u; var kf: float = minf(1.0, room / maxf(tot, 1.0))
+		var y0: float = cy - minf(tot, room) * 0.5
+		for i in lines.size():
+			var f: Font = lines[i][0]; var z2: int = maxi(8, int(zs[i] * kf)); var lh: float = f.get_height(z2) * float(lines[i][4])
+			draw_string(f, Vector2(tx, roundf(y0 + (lh + f.get_ascent(z2) - f.get_descent(z2)) * 0.5)), String(lines[i][1]), HORIZONTAL_ALIGNMENT_LEFT, maxw, z2, lines[i][3], TextServer.JUSTIFICATION_NONE)
+			y0 += lh
+		if figs.is_empty(): return
+		var y: float = 118.0 * u; var x0: float = 18.0 * u; var x1: float = w - 18.0 * u
+		var lc := TBTokens.with_a(TBTokens.BZ_LO, 0.8); var l0 := TBTokens.with_a(TBTokens.BZ_LO, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(x0, y), Vector2(x1, y), Vector2(x1, y + 1.0), Vector2(x0, y + 1.0)]), PackedColorArray([lc, l0, l0, lc]))
+		var step: float = (x1 - x0) / float(figs.size()); var ff := TBKit.alegreya(700); var fz: int = TBKit.fs(16.0 * u)
+		for fg in figs: fz = mini(fz, TBTitleParts.fit(ff, String(fg[1]), fz, step - 36.0 * u))                        # the three figures share one size
+		for i in figs.size():
+			var c := Vector2(x0 + step * i + 13.0 * u, y + 27.0 * u)
+			TBBz.icon_medal(self, String(figs[i][0]), c, 25.0 * u)
+			draw_string(ff, Vector2(c.x + 19.0 * u, roundf(c.y + (ff.get_ascent(fz) - ff.get_descent(fz)) * 0.5)), String(figs[i][1]), HORIZONTAL_ALIGNMENT_LEFT, step - 32.0 * u, fz, TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
+
+# ================================================================================================================================ the wordmark
+## the name of the game as cast brass: lit from above, a darker belly, and on Full one sweep of light when the title comes up
+const BRASS_SH := "shader_type canvas_item;
+uniform vec4 hi : source_color; uniform vec4 mid : source_color; uniform vec4 lo : source_color;
+uniform float top = 0.0; uniform float pitch = 100.0; uniform float cap = 70.0; uniform float w = 300.0; uniform float sweep = -1.0;
+varying vec2 at; varying float ink;
+void vertex() { at = VERTEX; ink = step(0.35, dot(COLOR.rgb, vec3(0.33))); }
+void fragment() {
+	float y = at.y - top; float t = clamp((y - pitch * max(floor((y + (pitch - cap) * 0.5) / pitch), 0.0)) / cap, 0.0, 1.0);
+	vec3 c = t < 0.55 ? mix(hi.rgb, mid.rgb, smoothstep(0.05, 0.55, t)) : mix(mid.rgb, lo.rgb, smoothstep(0.55, 1.05, t));
+	float d = abs((at.x + at.y * 0.35) / w - sweep);
+	c += vec3(0.55, 0.5, 0.4) * smoothstep(0.10, 0.0, d);
+	COLOR.rgb = mix(COLOR.rgb, c, ink);
+}"
+static var _brass: Shader
+static func cast(l: Label) -> void:
+	if TBTokens.is_hc(): return
+	if _brass == null: _brass = Shader.new(); _brass.code = BRASS_SH
+	var m := ShaderMaterial.new(); m.shader = _brass; l.material = m
+	m.set_shader_parameter("hi", TBTokens.BZ_PRI_HA); m.set_shader_parameter("mid", TBTokens.c("brass_lt")); m.set_shader_parameter("lo", TBTokens.BZ_LO.lerp(TBTokens.c("brass_lt"), 0.35))
+	var f: Font = l.get_theme_font("font"); var z: int = l.get_theme_font_size("font_size")
+	m.set_shader_parameter("top", f.get_ascent(z) - 0.72 * float(z)); m.set_shader_parameter("cap", 0.74 * float(z)); m.set_shader_parameter("pitch", f.get_height(z) + float(l.get_theme_constant("line_spacing")))
+	var fit_ := func(): m.set_shader_parameter("w", maxf(l.size.x, 1.0))
+	l.resized.connect(fit_); fit_.call()
+	l.ready.connect(func(): TBFx.run(l, 1.3, func(t: float): m.set_shader_parameter("sweep", lerpf(-0.2, 1.6, t)), func(): m.set_shader_parameter("sweep", -1.0), TBFx.FULL, 0.7))
+
+## the ornament under the wordmark: a lozenge and a line of brass that fades out (to the right in the wide layout, to both sides in the centred one)
+class Flourish extends Control:
+	var left := true
+	func _init(from_left: bool) -> void:
+		left = from_left; custom_minimum_size = Vector2(0, 12); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	func _draw() -> void:
+		var c := Vector2(6.0 if left else roundf(size.x * 0.5), 6.0)
+		var g: Color = TBTokens.with_a(TBTokens.c("brass_lt"), 0.85); var g0 := TBTokens.with_a(g, 0.0)
+		for r in [5.0, 2.2]:
+			var p := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+			if r > 3.0: p.append(p[0]); draw_polyline(p, g, 1.2, true)
+			else: draw_colored_polygon(p, g)
+		for side in ([1.0] if left else [1.0, -1.0]):
+			var hh: float = TBBz.hair_w * 0.5; var a: float = c.x + side * 11.0; var b: float = size.x * 0.92 if side > 0.0 else size.x * 0.08
+			draw_polygon(PackedVector2Array([Vector2(a, c.y - hh), Vector2(b, c.y - hh), Vector2(b, c.y + hh), Vector2(a, c.y + hh)]), PackedColorArray([g, g0, g0, g]))

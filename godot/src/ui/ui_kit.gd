@@ -366,7 +366,7 @@ static func vbox(sep: int = 6) -> VBoxContainer:
 ## 1 px hairline divider (grouping aid, never relied on alone; removed in high contrast)
 static func hair() -> Control:
 	var r := ColorRect.new(); r.color = TBTokens.c("hair") if not TBTokens.is_hc() else Color.TRANSPARENT
-	r.custom_minimum_size = Vector2(0, 1); r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.custom_minimum_size = Vector2(0, TBBz.hair_w if TBFrame.bezel else 1.0); r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
 ## 12 x 12 colour square with a 1 px ink outline (nation colour in lens legends, art bible 5.4)
@@ -565,7 +565,7 @@ static func theme() -> Theme:
 	t.set_font("font", "PopupMenu", body_b()); t.set_font_size("font_size", "PopupMenu", fs(15))
 	t.set_color("font_color", "PopupMenu", TEXT); t.set_color("font_hover_color", "PopupMenu", TEXT); t.set_color("font_disabled_color", "PopupMenu", TBTokens.c("ink_off"))
 	t.set_constant("v_separation", "PopupMenu", maxi(18, touch() - roundi(fs(15) * 1.25)))
-	t.set_stylebox("separator", "HSeparator", _hline())
+	t.set_stylebox("separator", "HSeparator", TBBz.HairBox.new(TBTokens.c("hair")) if TBFrame.bezel else _hline())
 	# tooltips: dark plate, cream text
 	t.set_stylebox("panel", "TooltipPanel", _pl("bar_0", "rule_dark", 4, 0, 10, 6, false, 0.96))
 	t.set_color("font_color", "TooltipLabel", TBTokens.c("cream")); t.set_font("font", "TooltipLabel", body()); t.set_font_size("font_size", "TooltipLabel", fs(14))
@@ -575,11 +575,11 @@ static func theme() -> Theme:
 ## Bezel overrides of the base theme: thin brass-brown scrollbars (scrollbar-color #5a4a26), tooltip plate (#tip), inputs as engraved wells, popups as plates
 static func _bz_theme(t: Theme) -> void:
 	t.default_font = alegreya(400)
-	var gb := StyleBoxFlat.new(); gb.bg_color = TBTokens.BZ_SCROLL if not TBTokens.is_hc() else TBTokens.c("ink_1"); gb.set_corner_radius_all(4)
-	var gh := StyleBoxFlat.new(); gh.bg_color = TBTokens.c("rule") if not TBTokens.is_hc() else TBTokens.c("ink_0"); gh.set_corner_radius_all(4)
+	var gb := StyleBoxFlat.new(); gb.bg_color = TBTokens.with_a(TBTokens.BZ_LO, 0.75) if not TBTokens.is_hc() else TBTokens.c("ink_1"); gb.set_corner_radius_all(4)
+	var gh := StyleBoxFlat.new(); gh.bg_color = TBTokens.c("brass") if not TBTokens.is_hc() else TBTokens.c("ink_0"); gh.set_corner_radius_all(4)
 	for sb in [gb, gh]:
 		(sb as StyleBoxFlat).content_margin_left = 4; (sb as StyleBoxFlat).content_margin_right = 4; (sb as StyleBoxFlat).content_margin_top = 4; (sb as StyleBoxFlat).content_margin_bottom = 4
-	var tr := StyleBoxEmpty.new(); tr.content_margin_left = 4; tr.content_margin_right = 4; tr.content_margin_top = 4; tr.content_margin_bottom = 4
+	var tr := StyleBoxFlat.new(); tr.bg_color = TBTokens.with_a(TBTokens.BZ_TRACK_BG, 0.7) if not TBTokens.is_hc() else Color.TRANSPARENT; tr.set_corner_radius_all(4); tr.content_margin_left = 4; tr.content_margin_right = 4; tr.content_margin_top = 4; tr.content_margin_bottom = 4
 	for cls in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", cls, tr); t.set_stylebox("scroll_focus", cls, tr)
 		t.set_stylebox("grabber", cls, gb); t.set_stylebox("grabber_highlight", cls, gh); t.set_stylebox("grabber_pressed", cls, gh)
@@ -988,6 +988,8 @@ class ListRow extends Button:
 	var right_col := Color.TRANSPARENT
 	var selected := false:
 		set(v): selected = v; _slot = true; _dirty = true; queue_redraw()
+	var emblem := "":                  # an emblem on its enamel before the words
+		set(v): emblem = v; _dirty = true; queue_redraw()
 	var preview_state := ""          # "hover" / "pressed" / "focus": freezes a state for specimen sheets and tests
 	var _slot := false
 	var _dirty := true
@@ -1002,7 +1004,7 @@ class ListRow extends Button:
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
 		if cb.is_valid(): pressed.connect(cb)
 		TBKit.a11y(self, l if r == "" else "%s, %s" % [l, r], "button")
-	func _slot_w() -> float: return 0.0 if TBFrame.bezel else float(maxi(16, TBKit.fs(16))) + 6.0
+	func _slot_w() -> float: return (34.0 if emblem != "" else 0.0) if TBFrame.bezel else float(maxi(16, TBKit.fs(16))) + 6.0
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED: _dirty = true
 	func _rebuild() -> void:
@@ -1011,7 +1013,7 @@ class ListRow extends Button:
 		var rf: Font = TBKit.alegreya(700) if TBFrame.bezel else TBKit.mono_b()
 		var lsz: int = TBKit.fs(16) if TBFrame.bezel else TBKit.fs(15)
 		_trt.clear(); _trt.add_string(right, rf, TBKit.fs(16) if TBFrame.bezel else TBKit.fs(14))
-		var x0 := 12.0 + (_slot_w() if _slot else 0.0)
+		var x0 := 12.0 + (_slot_w() if _slot or emblem != "" else 0.0)
 		_tl.clear(); _tl.add_string(left, lf, lsz)
 		_tl.width = maxf(size.x - x0 - _trt.get_line_width() - 24.0, 24.0)
 		_tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1030,7 +1032,8 @@ class ListRow extends Button:
 				elif hot: draw_rect(Rect2(0, 0, w, h), TBTokens.c("paper_hover"))
 			else: TBBz.row_light(get_canvas_item(), w, h, TBLife.follow(self, "hot", hot) if preview_state == "" else float(hot), TBLife.follow(self, "on", selected, 0.16, 0.2))
 			var lc2: Color = TBTokens.c("ink_off") if disabled else (left_col if left_col.a > 0.0 else ink)
-			_tl.draw(get_canvas_item(), Vector2(12.0, roundf((h - _tl.get_size().y) * 0.5)), lc2)
+			if emblem != "": TBBz.icon_medal(self, emblem, Vector2(24.0, h * 0.5), 26.0, TBLife.value(self, "hot"))
+			_tl.draw(get_canvas_item(), Vector2(12.0 + _slot_w(), roundf((h - _tl.get_size().y) * 0.5)), lc2)
 			_trt.draw(get_canvas_item(), Vector2(roundf(w - 12.0 - _trt.get_line_width()), roundf((h - _trt.get_size().y) * 0.5)), TBTokens.c("ink_off") if disabled else (right_col if right_col.a > 0.0 else ink))
 			if (has_focus() and TBFrame.kbd_nav) or preview_state == "focus": draw_style_box(TBFrame.focus(false, 3, 0), Rect2(0, 0, w, h))
 			return
@@ -1065,9 +1068,10 @@ class Segmented extends Container:
 	var _last_min := Vector2.ZERO
 	var _sig := ""
 	var GAP := 1.0
+	var _track := TBBz.Track.new()
 	func setup(items: Array, cur: String, compact_cells: bool = false) -> Segmented:
 		current = cur; compact = compact_cells; _items = items
-		if TBFrame.bezel: GAP = 6.0                       # `.bt.sm` cells: 6 unit gaps, the selected one is the primary button
+		if TBFrame.bezel: GAP = 6.0 if TBTokens.is_hc() else 1.0                       # the options stand side by side in one track (high contrast: separate plates)
 		var n := items.size()
 		for i in n:
 			var id: String = items[i][0]
@@ -1080,7 +1084,7 @@ class Segmented extends Container:
 		_restyle()
 		return self
 	func select(id: String, emit: bool = false) -> void:
-		current = id; _restyle()
+		current = id; _restyle(); _to_plate(true); queue_redraw()
 		if emit: chosen.emit(id)
 	func _h0() -> float:
 		if TBFrame.bezel: return float(TBKit.touch()) if TBKit.touch_large else maxf(30.0, ceilf(TBKit.fsf(13.5) + 14.0))
@@ -1181,8 +1185,15 @@ class Segmented extends Container:
 		var need := Vector2(_get_minimum_size().x, rows.size() * h + (rows.size() - 1) * GAP)
 		if mask_changed: _restyle()
 		if need != _last_min: _last_min = need; update_minimum_size()
+		_to_plate(false); queue_redraw()
+	func _to_plate(slide: bool) -> void:
+		var b: Button = _btns.get(current)
+		if TBFrame.bezel and b != null and b.size.x > 1.0: _track.go(self, Rect2(b.position, b.size), slide)
 	func _draw() -> void:
-		if TBFrame.bezel: return
+		if TBFrame.bezel:
+			var cells: Array = []
+			for id in _order: cells.append(Rect2(_btns[id].position, _btns[id].size))
+			_track.draw(get_canvas_item(), Rect2(Vector2.ZERO, size), cells, _order.find(current)); return
 		draw_style_box(TBFrame.plate(TBTokens.c("rule"), TBTokens.c("rule"), 4, 0, 1, 1), Rect2(Vector2.ZERO, size))
 	func _draw_cell(id: String, b: Button) -> void:
 		if TBFrame.bezel or id != current: return

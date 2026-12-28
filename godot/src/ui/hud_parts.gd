@@ -272,6 +272,7 @@ class DemoBox extends StyleBox:
 		return self
 	func _draw(ci: RID, r: Rect2) -> void:
 		if r.size.x < 4.0 or r.size.y < 4.0: return
+		if not TBTokens.is_hc(): TBBz.draw_plate(ci, r, cut + 1.0, shadow); return
 		if shadow:
 			var n: int = 10
 			for i in n:
@@ -357,9 +358,9 @@ static func tip_box(title: String, body: String, max_w: float = 320.0, rows: Arr
 	var dim: Color = TBTokens.BZ_DIM if not TBTokens.is_hc() else tk("smoke")
 	if title != "":
 		var t := Label.new(); t.text = (title); t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tf := FontVariation.new(); tf.base_font = fcz(true); tf.spacing_glyph = 2; tf.variation_embolden = EMBOLDEN
-		t.add_theme_font_override("font", tf); t.add_theme_font_size_override("font_size", fu(12.5)); t.add_theme_color_override("font_color", tk("brass_lt"))
+		t.add_theme_font_override("font", K.titling(700)); t.add_theme_font_size_override("font_size", fu(17.0)); t.add_theme_color_override("font_color", tk("brass_lt"))
 		v.add_child(t)
+		if body != "" or not rows.is_empty() or not lead.is_empty(): v.add_child(TBBzParts.FadeRule.new(4.0))
 	if not lead.is_empty():
 		var lh := HBoxContainer.new(); lh.add_theme_constant_override("separation", 0); lh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for it in lead:
@@ -411,6 +412,17 @@ static func tip_box(title: String, body: String, max_w: float = 320.0, rows: Arr
 		var hm := MarginContainer.new(); hm.add_theme_constant_override("margin_top", 7); hm.mouse_filter = Control.MOUSE_FILTER_IGNORE; hm.add_child(h)
 		v.add_child(hm)
 	return pc
+
+## the small point of a tooltip's plate that says what it is about: at x along the upper edge (up) or the lower one
+static func pointer(c: Control, x: float, up: bool) -> void:
+	if x < 16.0 or x > c.size.x - 16.0: return
+	c.draw.connect(func():
+		var y: float = 0.6 if up else c.size.y - 0.6
+		var d: float = -8.0 if up else 8.0
+		var fill: Color = (TBTokens.BZ_PLATE_TOP if up else TBTokens.BZ_PLATE_BOT) if not TBTokens.is_hc() else TBTokens.c("bar_0")
+		var a := Vector2(x - 9.0, y); var b := Vector2(x, y + d); var e := Vector2(x + 9.0, y)
+		c.draw_colored_polygon(PackedVector2Array([a + Vector2(0.6, -d * 0.12), b, e + Vector2(-0.6, -d * 0.12)]), fill)
+		c.draw_polyline(PackedVector2Array([a, b, e]), TBTokens.with_a(TBTokens.c("brass"), 0.75) if not TBTokens.is_hc() else TBTokens.c("rule_dark"), 1.2, true))
 
 # ---------------------------------------------------------------- interactive base
 ## a drawn control with hover / press / long-press / keyboard activation and tooltip hooks

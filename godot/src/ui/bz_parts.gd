@@ -265,7 +265,7 @@ class Tbl extends Control:
 ## `#tip`: a notched plate (notch 6) with a Cinzel 12.5 title in hi, the body in Alegreya 15.5 dim (bold figures allowed through bbcode) and a mono key hint
 static func tip(title: String, body: String, key: String = "", bbcode: bool = false) -> Control:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", TBBz.plate_box(6.0, true))
+	pc.add_theme_stylebox_override("panel", TBBz.plate_box(7.0, true))
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := MarginContainer.new(); m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_theme_constant_override("margin_left", 15); m.add_theme_constant_override("margin_right", 15)
@@ -273,11 +273,11 @@ static func tip(title: String, body: String, key: String = "", bbcode: bool = fa
 	pc.add_child(m)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.custom_minimum_size.x = 160
 	m.add_child(v)
-	var t := TBKit.title(title, 12, TBTokens.c("brass_lt"), 0.16, 0.0)
-	if t is TBBz.TLabel: (t as TBBz.TLabel).px = 12.5
+	var t := TBKit.title(title, 17, TBTokens.c("brass_lt"), 0.0, 0.0)
+	if t is TBBz.TLabel: (t as TBBz.TLabel).px = 17.0
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(t as TBBz.TLabel).refit()
-	v.add_child(t)
+	v.add_child(t); v.add_child(FadeRule.new(5.0))
 	var pr := Para.new(body, 15.5, 1.3, TBKit.DIM)
 	pr.shrink_to = 300.0
 	var b: Control = pr
@@ -285,15 +285,21 @@ static func tip(title: String, body: String, key: String = "", bbcode: bool = fa
 	var mt := MarginContainer.new(); mt.add_theme_constant_override("margin_top", 5); mt.mouse_filter = Control.MOUSE_FILTER_IGNORE; mt.add_child(b)
 	v.add_child(mt)
 	if key != "":
-		var k := TBBz.TLabel.new(TBKit.jbm(), 10.5, 0.0)
-		k.text = key; k.add_theme_color_override("font_color", TBTokens.BZ_TIP_DIM); k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := TBBz.KeyCap.new(key); k.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var mk := MarginContainer.new(); mk.add_theme_constant_override("margin_top", 7); mk.mouse_filter = Control.MOUSE_FILTER_IGNORE; mk.add_child(k)
 		v.add_child(mk)
 	return pc
 
 # =====================================================================================================================================
-## `.tz` notice: a 46 unit instrument medallion (brass bezel, 24 ticks, the tone-coloured icon) overlapping a notched plate (lo rim, #15110d fill), a close mark.
-## kind: bad | dip | info | good. 40 units tall, 22 units of the medallion hang out to the left.
+## a line of brass that fades out to the right (under a heading in a slip)
+class FadeRule extends Control:
+	func _init(pad: float = 5.0) -> void:
+		custom_minimum_size = Vector2(0, pad * 2.0 + 1.0); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	func _draw() -> void:
+		var y: float = floorf(size.y * 0.5); var c: Color = TBTokens.with_a(TBTokens.c("brass"), 0.7) if not TBTokens.is_hc() else TBTokens.ink_for(TBTokens.c("brass_lt")); var c0: Color = TBTokens.with_a(c, 0.0)
+		draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y + TBBz.hair_w), Vector2(0, y + TBBz.hair_w)]), PackedColorArray([c, c0, c0, c]))
+
+## a notice inside a window: the same despatch as on the map (TBBz.despatch), one line high. kind: bad | dip | info | good
 class Notice extends Control:
 	signal activated
 	signal dismissed
@@ -311,71 +317,26 @@ class Notice extends Control:
 		mouse_exited.connect(func(): _hover = false; _hover_x = false; queue_redraw())
 		custom_minimum_size = _msize()
 		TBKit.a11y(self, t, "button")
-	func _f() -> Font: return TBKit.alegreya(500)
+	func _f() -> Font: return TBKit.alegreya(700)
 	func _ph() -> bool: return TBKit.is_phone(self)
-	func _sz() -> float: return TBKit.fsf(13.0 if _ph() else 15.5)
-	func _px() -> float: return 18.0 if _ph() else 22.0
-	func _tx() -> float: return 28.0 if _ph() else 34.0
-	func _msize() -> Vector2: return Vector2(_px() + _tx() + TBBz.tw(_f(), text, _sz()) + 10.0 + 18.0 + 10.0 + 2.0, 34.0 if _ph() else 40.0)
+	func _sz() -> float: return TBKit.fsf(13.0 if _ph() else 15.0)
+	func _cap() -> float: return 38.0 if _ph() else 44.0
+	func _tx() -> float: return _cap() + 12.0
+	func _msize() -> Vector2: return Vector2(_tx() + TBBz.tw(_f(), text, _sz()) + 10.0 + 18.0 + 12.0, 36.0 if _ph() else 42.0)
 	func _enter_tree() -> void: custom_minimum_size = _msize()
-	func tone() -> Color:
-		match kind:
-			"bad": return TBTokens.c("neg")
-			"dip": return TBTokens.c("brass_lt")
-			"good": return TBTokens.c("pos")
-		return TBTokens.c("info")
-	func _x_rect() -> Rect2: return Rect2(_px() + _tx() + TBBz.tw(_f(), text, _sz()) + 10.0, size.y * 0.5 - 9.0, 18.0, 18.0)       # `.in{gap:10px}`: right after the text
+	func _tone() -> String: return String({"bad": "war", "dip": "envoy", "good": "people"}.get(kind, "lore"))
+	func _x_rect() -> Rect2: return Rect2(_tx() + TBBz.tw(_f(), text, _sz()) + 10.0, size.y * 0.5 - 9.0, 18.0, 18.0)       # right after the text
 	func _draw() -> void:
 		var ci := get_canvas_item()
-		var hot: bool = _hover or preview_hover
-		var px: float = _px()
-		var w: float = size.x - px
-		var h: float = size.y
-		if not TBTokens.is_hc(): TBBz.shift(ci, Vector2(px, 0)); _shadow(ci, w, h); TBBz.unshift(ci)
-		TBBz.shift(ci, Vector2(px, 0))
-		var lo: Color = TBTokens.c("brass") if hot else TBTokens.c("rule")
-		var fill: Color = TBTokens.BZ_NOTICE_FILL if not TBTokens.is_hc() else TBTokens.c("paper_0")
-		var oc := TBBz.notch(0, 0, w, h, 7.0)
-		for s in 8:
-			var ic2 := TBBz.notch(1, 1, w - 1, h - 1, 6.0)
-			TBBz.poly(ci, PackedVector2Array([oc[s], oc[(s + 1) % 8], ic2[(s + 1) % 8], ic2[s]]), lo)
-		TBBz.poly(ci, TBBz.notch(1, 1, w - 1, h - 1, 6.0), fill)
-		var bl: float = TBBz.baseline(_f(), _sz(), 1.0, h - 2.0, _sz() * 1.1)
-		TBBz.text(ci, _f(), Vector2(_tx(), bl), text, _sz(), TBTokens.c("ink_0"))
-		TBBz.unshift(ci)
-		if closable:
-			var xr: Rect2 = _x_rect()
-			TBGlyph.draw_ic(self, "close", xr.get_center(), 10.0, TBTokens.BZ_WHITE if (hot and _hover_x) or (hot and false) else (TBTokens.BZ_WHITE if hot else TBTokens.c("ink_off")))
-		_medallion(ci, Vector2(px + 1.0, h * 0.5), hot)
-		if has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus_at(ci, Rect2(px, 0, w, h), 7.0)
-	func _shadow(ci: RID, w: float, h: float) -> void:
-		var oc := TBBz.notch(0, 0, w, h, 7.0)
-		for k in 6:
-			var g: float = 3.5 * (2.0 - 3.0 * (k + 0.5) / 6.0)
-			var pts := PackedVector2Array()
-			for p in oc: pts.append(p + Vector2(0, 5.0))
-			# expand / shrink by g around the centre (cheap approximation of the 7 unit blur)
-			var cen := Vector2(w * 0.5, h * 0.5 + 5.0)
-			for i in pts.size(): pts[i] = cen + (pts[i] - cen) + (pts[i] - cen).normalized() * g
-			TBBz.poly(ci, pts, TBTokens.with_a(Color.BLACK, 0.55 / 6.0 * 1.2))
-	func _medallion(ci: RID, c: Vector2, hot: bool) -> void:
-		var k: float = 38.0 / 46.0 if _ph() else 1.0                     # `.phone .tz .med{38px}`
-		var ip: float = 14.0 if _ph() else 17.0
-		if TBTokens.is_hc():
-			TBBz.disc(ci, c, 21.0 * k, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), 21.0 * k)
-			TBBz.ring_stroke(ci, c, 23.0 * k, 2.0, TBTokens.c("ink_0"))
-			TBGlyph.draw_ic(self, icon, c, ip, TBTokens.c("ink_0")); return
-		var shade := TBTokens.with_a(Color.BLACK, 0.45)
-		TBBz.poly(ci, _circle(c, 24.0 * k), shade)
-		TBBz.brass_disc(ci, c, 21.0 * k)
-		TBBz.poly(ci, _circle(c, 17.0 * k), TBTokens.BZ_FACE_B)
-		TBBz.ring_stroke(ci, c, (16.4 + 0.3) * k, 0.6, TBTokens.c("brass_lt"))
-		TBBz.ticks(ci, c, 16.0 * k, 24, 2.4 * k, 6, TBTokens.c("brass"), 0.7)
-		TBGlyph.draw_ic(self, icon, c, ip, tone())
-	static func _circle(c: Vector2, r: float) -> PackedVector2Array:
-		var p := PackedVector2Array()
-		for i in 48: p.append(c + Vector2(cos(TAU * i / 48.0), sin(TAU * i / 48.0)) * r)
-		return p
+		var ht: float = 1.0 if preview_hover else TBLife.follow(self, "hot", _hover)
+		var en: Array = TBTokens.enamel(_tone()); var hc: bool = TBTokens.is_hc()
+		TBBz.despatch(ci, Rect2(Vector2.ZERO, size), en, _cap(), ht)
+		var c := Vector2(_cap() * 0.5, size.y * 0.5); var z: float = 23.0 if _ph() else 27.0
+		if not hc: TBEmblem.draw(self, icon, c + Vector2(0, 1.2), z, TBTokens.with_a((en[0] as Color).darkened(0.6), 0.8), true)
+		if not TBEmblem.draw(self, icon, c, z, TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), true): TBGlyph.draw_ic(self, icon, c, z * 0.8, TBTokens.BZ_IVORY)
+		TBBz.text(ci, _f(), Vector2(_tx(), TBBz.baseline(_f(), _sz(), 0.0, size.y)), text, _sz(), TBTokens.c("cream"))
+		if closable: TBGlyph.draw_ic(self, "close", _x_rect().get_center(), 9.0, TBTokens.BZ_WHITE if _hover_x else TBTokens.BZ_DIM2.lerp(TBTokens.c("cream"), ht))
+		if has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus_at(ci, Rect2(Vector2.ZERO, size), 8.0)
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			var hx: bool = _x_rect().grow(4.0).has_point(e.position) and closable
@@ -441,6 +402,7 @@ class BzSlider extends HSlider:
 	var zone_from := -1.0            # value where the hatched zone starts (to the max); < 0 = none
 	var labels: Array = []           # [{r: position 0..1, t: text, on: bool}] drawn in place of the numerals; a tap on one emits label_picked(index)
 	signal label_picked(i: int)
+	var en: Array = TBTokens.enamel("gold")          # the enamel of what it sets (its fill and the jewel of its knob)
 	var _hot := false
 	var _drag := false
 	func _init() -> void:
@@ -475,15 +437,19 @@ class BzSlider extends HSlider:
 		var hc: bool = TBTokens.is_hc()
 		var phn: bool = TBKit.is_phone(self)
 		var tr := TBBzParts.rrect(0, 12, w, 22, 5.0, 8)
-		var track_bg: Color = TBTokens.BZ_TRACK_BG if not hc else TBTokens.c("paper_1")
-		var line: Color = TBTokens.BZ_TRACK_LINE if not hc else TBTokens.c("ink_0")
-		TBBz.poly(ci, tr, _c(track_bg))
-		RenderingServer.canvas_item_add_polyline(ci, TBBzParts.rrect(0.5, 12.5, w - 0.5, 21.5, 4.5, 8), PackedColorArray([_c(line)]), TBBz.aaw(1.0), true)
 		var fw: float = w * ratio
+		if hc:
+			TBBz.poly(ci, tr, _c(TBTokens.c("paper_1")))
+			RenderingServer.canvas_item_add_polyline(ci, TBBzParts.rrect(0.5, 12.5, w - 0.5, 21.5, 4.5, 8), PackedColorArray([_c(TBTokens.c("ink_0"))]), TBBz.aaw(1.0), true)
+		else:                                                                   # a groove cut into the lacquer: dark at its upper lip, a thread of light along the lower one
+			TBBz.poly(ci, TBBzParts.rrect(-1.0, 11.5, w + 1.0, 23.5, 6.0, 8), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.30 if editable else 0.15))
+			TBBz.poly(ci, TBBzParts.rrect(-1.0, 11.0, w + 1.0, 22.6, 5.8, 8), _c(TBTokens.BZ_SHADOW))
+			TBBz.poly_g(ci, tr, TBBz.vgrad(tr, 12.0, 10.0, _c(TBTokens.BZ_SHADOW), _c(TBTokens.BZ_WELL_LINE)))
 		if fw > 0.5:
 			for pg in Geometry2D.intersect_polygons(tr, PackedVector2Array([Vector2(0, 12), Vector2(fw, 12), Vector2(fw, 22), Vector2(0, 22)])):
 				if hc: TBBz.poly(ci, pg, TBTokens.c("ink_0"))
-				else: TBBz.poly_g(ci, pg, TBBz.vgrad(pg, 12.0, 10.0, _c(TBTokens.BZ_SLIDER_FILL_A), _c(TBTokens.BZ_SLIDER_FILL_B)))
+				else: TBBz.poly_g(ci, pg, TBBz.vgrad(pg, 12.0, 10.0, _c((en[1] as Color).lerp(en[2], 0.65)), _c((en[1] as Color).lerp(en[0], 0.35))))
+			if not hc and fw > 8.0: TBBz.poly(ci, TBBzParts.rrect(4.0, 13.4, fw, 15.6, 1.1, 4), TBTokens.with_a(Color.WHITE, 0.30 if editable else 0.12))
 		if zone_from >= 0.0 and max_value > min_value and not hc:
 			var zx: float = w * clampf((zone_from - min_value) / (max_value - min_value), 0.0, 1.0)
 			var box := Geometry2D.intersect_polygons(tr, PackedVector2Array([Vector2(zx, 12), Vector2(w, 12), Vector2(w, 22), Vector2(zx, 22)]))
@@ -539,11 +505,17 @@ class BzSlider extends HSlider:
 			TBBz.ring_stroke(ci, tc, 14.0, 2.0, TBTokens.c("ink_0"))
 			draw_rect(Rect2(tc.x - 1.0, 8, 2, 8), TBTokens.c("ink_0"))
 		else:
-			TBBzParts.soft_disc(ci, tc + Vector2(0, 3), 12.0, 3.0, _c(TBTokens.with_a(Color.BLACK, 0.6)))
-			if ht > 0.0: TBBzParts.soft_disc(ci, tc, 13.0 * tk_, 6.0, TBTokens.with_a(TBTokens.c("brass_lt"), 0.45 * ht))
-			TBBz.disc(ci, tc, 12.5 * tk_, tc + Vector2(-5, -6), _c(TBTokens.BZ_PRI_HA), _c(TBTokens.BZ_LO), 24.0)
-			TBBz.disc(ci, tc, 9.6 * tk_, tc + Vector2(0, -5), _c(TBTokens.BZ_BTN_HA), _c(TBTokens.BZ_BTN_B), 18.0)
-			TBBz.poly(ci, TBBzParts.rrect(tc.x - 1.0, 12.0, tc.x + 1.0, 22.0, 1.0, 3), _c(TBTokens.c("brass_lt")))
+			TBBzParts.soft_disc(ci, tc + Vector2(0, 3), 12.0, 4.0, _c(TBTokens.with_a(Color.BLACK, 0.6)))
+			if ht > 0.0: TBBzParts.soft_disc(ci, tc, 13.0 * tk_, 8.0, TBTokens.with_a(en[2], 0.42 * ht))
+			var kr: float = 12.5 * tk_
+			TBBz.disc(ci, tc, kr, tc + Vector2(-6, -7), _c(TBTokens.BZ_PRI_HA), _c(TBTokens.BZ_LO), 25.0)
+			for i in 24:                                                         # the knurled edge the fingers turn
+				var e2 := Vector2.from_angle(TAU * float(i) / 24.0)
+				draw_line(tc + e2 * (kr - 2.6), tc + e2 * (kr - 0.5), _c(TBTokens.with_a(TBTokens.BZ_SHADOW, 0.42)), 1.0, true)
+			TBBz.ring_stroke(ci, tc, kr - 2.6, 1.0, _c(TBTokens.with_a(TBTokens.BZ_SHADOW, 0.55)))
+			TBBz.disc(ci, tc, kr - 3.6, tc + Vector2(0, -4), _c((en[1] as Color).lerp(en[2], 0.25 + 0.35 * ht)), _c(en[0]), 16.0)
+			TBBz.glass(ci, tc, kr - 3.6, 0.42)
+			TBBz.disc(ci, tc, 1.9, tc, _c(TBTokens.BZ_IVORY), _c(TBTokens.BZ_IVORY), 1.9)
 		if has_focus() and TBFrame.kbd_nav: TBBz.ring_stroke(ci, tc, 18.0, 2.0, TBTokens.c("brass_lt") if not hc else TBTokens.c("ink_0"))
 
 ## `.stp`: a 34 unit round stepper with a figure (− / +) in Alegreya 700 19; ring lo 1.5 outside, hi on hover; scale .94 while pressed

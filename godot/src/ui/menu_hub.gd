@@ -63,12 +63,13 @@ static func _saved_at(slot: String) -> String:
 	if not FileAccess.file_exists(p): return ""
 	var t: int = int(FileAccess.get_modified_time(p))
 	if t <= 0: return ""
+	t += int(Time.get_time_zone_from_system().get("bias", 0)) * 60                      # the player's own clock
 	return Time.get_datetime_string_from_unix_time(t, true).substr(0, 16)
 
 static func _meta_line(meta: Dictionary) -> String:
 	var y: int = int(meta.get("year", 0))
-	var ys: String = ("%d BC" % -y) if y < 0 else ("%d AD" % y)
-	return "%s · %s %d%s" % [String(meta.get("nation", "")), T.call("turn"), int(meta.get("turn", 0)), (" · " + ys) if y != 0 else ""]
+	var ys: String = TBI18n.year(y)
+	return "%s · %s %d%s" % [TBI18n.nation(String(meta.get("nation", ""))), T.call("turn"), int(meta.get("turn", 0)), (" · " + ys) if y != 0 else ""]
 
 static func _saves(h: TBPanel.Handle, ctx: Dictionary, parent: Control, in_game: bool) -> void:
 	var v: VBoxContainer = h.body
@@ -82,7 +83,6 @@ static func _saves(h: TBPanel.Handle, ctx: Dictionary, parent: Control, in_game:
 		v.add_child(mode_seg)
 	var slots: Array = ["auto"] + SAVE_SLOTS
 	var any := false
-	var auto_row := K.vbox(0); auto_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_child(auto_row)          # the autosave stands alone on the first row, the numbered slots form an even grid
 	var grid := GridContainer.new(); grid.columns = 2 if (h.card.size.x >= 720.0 and h.form == "panel") else 1
 	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gap_s := Control.new(); gap_s.custom_minimum_size.y = 4.0; v.add_child(gap_s)
@@ -92,38 +92,23 @@ static func _saves(h: TBPanel.Handle, ctx: Dictionary, parent: Control, in_game:
 		var meta := TBSave.meta(sl)
 		var exists := FileAccess.file_exists(TBSave.path_for(sl))
 		var title: String = _slot_title(sl)
-		var detail := ""
-		var reason := ""
-		var chips: Array = []
-		var cb := Callable()
+		var o := {"slot": title, "number": sl if sl != "auto" else "", "auto": sl == "auto", "meta": meta}
 		if not meta.is_empty():
 			any = true
-			detail = _meta_line(meta)
-			var when := _saved_at(sl)
-			if when != "": chips.append([when, "", "neutral"])
+			o["when"] = _saved_at(sl)
 			if saving:
-				if sl == "auto": reason = T.call("autosave_hint")
-				else: cb = func(): _overwrite(parent, ctx, h, sl, meta)
-			else:
-				cb = func(): _load(parent, ctx, h, sl, in_game)
-		elif exists:
-			detail = T.call("unreadable"); reason = T.call("unreadable_why")
-		else:
-			detail = T.call("empty_slot")
-			if saving and sl != "auto": cb = func(): (ctx["on_save"] as Callable).call(sl); h.close()
-			elif sl == "auto": detail = T.call("autosave_none")
-			else: reason = ""
-		var c: TBPanel.Card
-		if saving and meta.is_empty() and sl != "auto" and not exists:
-			c = TBPanel.card("save", title, T.call("save_here"), [], cb, "", false, false)
-		elif not saving and meta.is_empty():
-			c = TBPanel.card("save", title, detail, [], Callable(), T.call("no_save_to_load") if not exists else reason, false, false)
-		else:
-			c = TBPanel.card("save" if sl != "auto" else "hourglass", title, detail, chips, cb, reason, false, false)
+				if sl == "auto": o["hint"] = T.call("autosave_hint")
+				else: o["cb"] = func(): _overwrite(parent, ctx, h, sl, meta)
+			else: o["cb"] = func(): _load(parent, ctx, h, sl, in_game)
+		elif exists: o["hint"] = T.call("unreadable_why"); o["bad"] = true
+		elif sl == "auto": o["hint"] = T.call("autosave_none")
+		elif saving:
+			o["hint"] = T.call("save_here")
+			o["cb"] = func(): (ctx["on_save"] as Callable).call(sl); h.close()
+		else: o["hint"] = T.call("empty_slot")
+		var c := TBMenuCards.save_card(o)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, 88.0)
-		if sl == "auto": auto_row.add_child(c)
-		else: grid.add_child(c)
+		grid.add_child(c)
 		if exists and meta.is_empty() and sl != "auto":
 			var del := K.button(T.call("delete"), func():
 				TBPanel.confirm(parent, T.call("delete_confirm_t", {"s": title}), T.call("delete_confirm_b"), T.call("delete"), func():
@@ -174,7 +159,7 @@ static func _seg(col: VBoxContainer, title: String, items: Array, cur: String, c
 
 
 ## the categories of the Settings tab (a rail on the left, or a row of chips on a narrow or large-text window); one category at a time keeps the page calm
-const SET_CATS := [["display", "set_display"], ["map", "set_cat_map"], ["comfort", "set_cat_comfort"], ["sound", "set_audio"], ["alerts", "set_alerts"], ["language", "language"], ["advanced", "set_advanced"]]
+const SET_CATS := [["display", "set_display", "display"], ["map", "set_cat_map", "nations"], ["comfort", "set_cat_comfort", "spy"], ["sound", "set_audio", "sound"], ["alerts", "set_alerts", "bell"], ["language", "language", "language"], ["advanced", "set_advanced", "workshop"]]
 
 ## the grammar of every settings row: the name (and a hint) on the left, ONE control on the right in a column of one fixed width and one height, a hairline under the row.
 ## Controls are only ever a segmented choice (two or three options, a switch is On / Off), a drop-down (four or more) or a slider: never a mix of shapes.
@@ -236,7 +221,7 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 		if needs_rebuild: rebuild.call()
 	var cat: String = String(mem.get("set_cat", "display"))
 	var page := K.vbox(4); page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(K.caps(T.call(String(SET_CATS[_cat_index(cat)][1])), 12, K.GOLD))
+	page.add_child(TBMenuCards.head(String(SET_CATS[_cat_index(cat)][2]), T.call(String(SET_CATS[_cat_index(cat)][1]))))
 	match cat:
 		"display":
 			page.add_child(_srow(T.call("quality"), _choice([["auto", T.call("q_auto_s")], ["low", T.call("q_low")], ["medium", T.call("q_medium")], ["high", T.call("q_high")]], String(cfg["quality"]), func(v): set.call("quality", v)), stacked, T.call("q_auto")))
@@ -310,11 +295,11 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 		mem["set_cat"] = id; mem["scroll"] = 0
 		rebuild.call()
 	if wide:
-		var rail := K.vbox(0); rail.custom_minimum_size.x = 200.0
+		var rail := K.vbox(0); rail.custom_minimum_size.x = 214.0
 		for c in SET_CATS:
 			var id: String = c[0]
 			var lr := K.ListRow.new(T.call(String(c[1])), "", func(): pick.call(id))
-			lr.selected = id == cat
+			lr.emblem = String(c[2]); lr.selected = id == cat
 			rail.add_child(lr)
 		var host := HBoxContainer.new(); host.add_theme_constant_override("separation", 24); host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		host.add_child(rail); host.add_child(page)
@@ -377,39 +362,45 @@ static func _howto(h: TBPanel.Handle, ctx: Dictionary, parent: Control, S: Dicti
 		h.close()
 		if ctx.has("on_tutorial"): (ctx["on_tutorial"] as Callable).call())
 	if portrait and bool(S["topic_open"]):
-		_topic(v, String(mem["topic"]))
+		TBMenuCards.topic(v, String(mem["topic"]))
 		return
 	if wide:
 		var split := K.hbox(24); split.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_child(split)
-		var lv := K.vbox(0); lv.custom_minimum_size = Vector2(230, 0); split.add_child(lv)
+		var lv := K.vbox(0); lv.custom_minimum_size = Vector2(264, 0); split.add_child(lv)
 		replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lv.add_child(replay)
 		var sp0 := Control.new(); sp0.custom_minimum_size = Vector2(0, 8); lv.add_child(sp0)
-		var rv := K.vbox(8); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; split.add_child(rv)
+		var stay := MarginContainer.new(); stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL; split.add_child(stay)            # the page stays in view while the long list of topics scrolls
+		var rv := K.vbox(8); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rv.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; stay.add_child(rv)
+		var bar := h.scroll.get_v_scroll_bar()
+		var follow := func(_v: float) -> void:
+			var room: float = maxf(0.0, lv.size.y - rv.get_combined_minimum_size().y)
+			stay.add_theme_constant_override("margin_top", int(minf(bar.value, room)))
+		bar.value_changed.connect(follow)
+		stay.tree_exiting.connect(func(): if bar.value_changed.is_connected(follow): bar.value_changed.disconnect(follow))
 		var rows := {}
 		var show := func(id: String) -> void:
 			mem["topic"] = id
 			for k in rows: (rows[k] as K.ListRow).selected = (k == id)
 			for c in rv.get_children(): c.queue_free()
-			_topic(rv, id)
+			TBMenuCards.topic(rv, id)
+			follow.call_deferred(0.0)
 		for id in CODEX:
 			var tid: String = id
 			var row := K.ListRow.new(T.call("codex_" + tid + "_t"), "", func(): show.call(tid))
-			lv.add_child(row); rows[tid] = row
+			row.emblem = String(TBMenuCards.TOPIC_ICON.get(tid, "info")); lv.add_child(row); rows[tid] = row
 		show.call(String(mem["topic"]))
 	else:
 		v.add_child(replay)
 		v.add_child(K.section(T.call("codex")))
 		for id in CODEX:
 			var tid2: String = id
-			v.add_child(K.ListRow.new(T.call("codex_" + tid2 + "_t"), "›", func():
+			var row2 := K.ListRow.new(T.call("codex_" + tid2 + "_t"), "›", func():
 				mem["topic"] = tid2; S["topic_open"] = true
 				for c in v.get_children(): c.queue_free()
-				_topic(v, tid2)))
-
-static func _topic(v: Control, id: String) -> void:
-	v.add_child(K.title(T.call("codex_" + id + "_t"), 20))
-	v.add_child(TBPanel.para(T.call("codex_" + id + "_b"), 15, K.TEXT))
+				TBMenuCards.topic(v, tid2)
+				h.scroll.scroll_vertical = 0)
+			row2.emblem = String(TBMenuCards.TOPIC_ICON.get(tid2, "info")); v.add_child(row2)
 
 # ---- Honours ------------------------------------------------------------------------------------------------------------------------------------
 ## countable progress of an honour for the running game: [value, goal, unit] or []
@@ -432,55 +423,31 @@ static func _honours(h: TBPanel.Handle, ctx: Dictionary, portrait: bool) -> void
 	var total: int = TBHonours.LIST.size()
 	var got_n: int = TBHonours.count(cfg)
 	var top := K.hbox(12); v.add_child(top)
-	var pl := K.num("%d / %d" % [got_n, total], 18, K.GOLD2); top.add_child(pl)
-	var mt := K.Meter.new(float(got_n) / float(total) * 100.0, TBTokens.c("brass_ink")); mt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(mt)
+	top.add_child(K.ring_icon("trophy", 44))
+	var tl := K.title("%d / %d" % [got_n, total], 21); top.add_child(tl)
+	top.add_child(TBMenuCards.Stones.new(TBHonours.LIST.map(func(it): return d.has(it[0]))))
 	var S := {"f": "all"}
 	var wide: bool = not portrait and h.card.size.x >= 720.0 and K.text_scale < 1.4
 	var grid := GridContainer.new(); grid.columns = 2 if wide else 1
-	grid.add_theme_constant_override("h_separation", 20); grid.add_theme_constant_override("v_separation", 10); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var empty := TBPanel.empty_state("trophy", T.call("honours_none"), T.call("honours_none_why")); empty.visible = false
 	var draw := func() -> void:
 		for c in grid.get_children(): c.queue_free()
 		var shown := 0
-		for it in TBHonours.LIST:
+		var order: Array = TBHonours.LIST.filter(func(it): return d.has(it[0])) + TBHonours.LIST.filter(func(it): return not d.has(it[0]))       # what is won stands first
+		for it in order:
 			var id: String = it[0]
 			var got := d.has(id)
 			if String(S["f"]) == "earned" and not got: continue
 			if String(S["f"]) == "locked" and got: continue
 			shown += 1
-			grid.add_child(_tile(id, String(it[1]), got, String(d.get(id, "")), _progress(g, id)))
+			grid.add_child(TBMenuCards.honour(id, String(it[1]), got, String(d.get(id, "")), _progress(g, id)))
 		empty.visible = shown == 0
 	var chips := K.segmented([["all", T.call("f_all")], ["earned", T.call("f_earned")], ["locked", T.call("f_locked")]], "all", func(fid: String):
 		S["f"] = fid
 		draw.call(), true)
 	chips.custom_minimum_size.x = SLOT_W
-	chips.size_flags_horizontal = Control.SIZE_SHRINK_END
+	chips.size_flags_horizontal = Control.SIZE_SHRINK_END; chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(chips)
 	v.add_child(grid); v.add_child(empty)
 	draw.call()
-
-static func _tile(id: String, glyph_id: String, got: bool, year: String, prog: Array) -> Control:
-	var pc := PanelContainer.new(); pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pc.add_theme_stylebox_override("panel", TBFrame.plate(TBTokens.c("paper_1"), TBTokens.c("brass_ink") if got else TBTokens.c("rule"), 4, 0, 12, 10, false, 2 if got else 1))
-	var row := K.hbox(12); pc.add_child(row)
-	var gl := K.glyph(glyph_id, 28, TBTokens.c("brass_ink") if got else TBTokens.c("ink_1"), got)
-	gl.custom_minimum_size = Vector2(36, 36); gl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(gl)
-	var col := K.vbox(3); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-	var nm := K.title(T.call("honour_" + id), 15, TBTokens.c("oxblood") if got else TBTokens.c("ink_0"))
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.custom_minimum_size.x = 40
-	col.add_child(nm)
-	col.add_child(TBPanel.para(T.call("honour_" + id + "_d"), 13, K.DIM))
-	if got:
-		var ec := K.chip(T.call("earned_year", {"y": year}), "check", "pos"); ec.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		col.add_child(ec)
-	else:
-		var lr := K.hbox(4); lr.add_child(K.glyph("lock", 14, TBTokens.c("ink_1")))
-		lr.add_child(K.label(T.call("locked"), 12, K.DIM)); col.add_child(lr)
-		if prog.size() == 3:
-			var pr := K.hbox(8)
-			var mt := K.Meter.new(clampf(float(prog[0]) / float(prog[1]) * 100.0, 0.0, 100.0), TBTokens.c("brass_ink")); mt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			pr.add_child(mt)
-			pr.add_child(K.num("%d/%d" % [int(prog[0]), int(prog[1])], 12, K.DIM))
-			col.add_child(pr)
-	return pc

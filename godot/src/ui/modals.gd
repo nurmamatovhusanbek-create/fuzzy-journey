@@ -570,7 +570,7 @@ static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.H
 	var me := g.human_id
 	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, g.dname(me), "flag", {"wide": true, "on_dismiss": on_done})
 	var year := g.year
-	var sub := ("%d BC" % -year) if year < 0 else ("%d AD" % year)
+	var sub := TBI18n.year(year)
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
 	var wide: bool = not TBPanel.is_portrait(vs) and vs.x >= 720.0 and K.text_scale < 1.4
 	h.body.add_child(K.caps(sub + " · " + T.call("era_" + g.era_id) if TBI18n.has_key("era_" + g.era_id) else sub, 12, K.GOLD))

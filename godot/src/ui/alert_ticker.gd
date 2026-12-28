@@ -1,7 +1,7 @@
 ## Alert ticker (zone C of design/ux/hud.md): a priority-sorted stack of notices for what needs an answer. Notices are state-based:
 ## the HUD re-feeds the current entries (TBAdvisor.ticker) after every change; a notice whose condition cleared shows a tick
-## for 600 ms and collapses. Look: the Bezel demo's `.tz` notice (b_demo.html `notice()`): an instrument medallion on the left edge of a notched plate,
-## the kind's colour in the medallion's icon (bad red, offer brass, information blue, done green), the text in Alegreya 500 15.5 and a small x.
+## for 600 ms and collapses. Look: a despatch (TBBz.despatch): an enamel end piece in the colour of the matter with its emblem, or the flag of the country it is about,
+## a headline, and under it one line that says what can be done. Messages about orders and the turn report are the same slip.
 ## Tap a notice = look at its cause; offers answer inline.
 class_name TBAlertTicker
 extends Control
@@ -9,14 +9,6 @@ extends Control
 const K = preload("res://src/ui/ui_kit.gd")
 const P = preload("res://src/ui/hud_parts.gd")
 const BZ = preload("res://src/ui/bezel.gd")
-
-## the notice medallion (the demo's 46 unit svg: shadow disc, brass band, dark face, hairline, 24 ticks), `s` = the svg's scale (1; 0.826 on a phone)
-static func medallion(ci: CanvasItem, c: Vector2, s: float, hot: bool = false) -> void:
-	ci.draw_circle(c, 24.0 * s, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45))
-	BZ.grad_disc(ci, c, 21.0 * s, [[0.0, TBTokens.BZ_G_A], [0.5, TBTokens.BZ_G_B], [1.0, TBTokens.BZ_G_C]])
-	ci.draw_circle(c, 17.0 * s, TBTokens.c("bar_0"))
-	ci.draw_arc(c, 16.4 * s, 0.0, TAU, 48, P.tk("brass_lt"), 0.6 * s, true)
-	BZ.ticks(ci, c, 16.0 * s, 24, 2.6 * s, 6, BZ.BRASS, 0.9 * s, 0.0, TAU, true)
 
 signal activated(entry: Dictionary)         ## notice tapped: entry.cls / .p / .n / .uid say where to look
 signal answered(uid: int, choice: int)      ## inline Accept (0) / Decline (1) on an offer notice
@@ -48,111 +40,134 @@ func _init() -> void:
 func row_h() -> float: return 34.0 if compact else 40.0
 
 # ---------------------------------------------------------------- look of an entry
-## the demo's notice kind of an entry: bad (red) for crises and warnings, dip (brass) for offers, info (blue) for events
-static func kind_of(e: Dictionary) -> String:
-	if String(e["cls"]) == "offer": return "dip"
-	if String(e["cls"]) == "event": return "info"
-	return "bad"
-
-static func kind_color(kind: String) -> Color:
-	match kind:
-		"bad": return TBTokens.BZ_NOTICE_BAD
-		"dip": return TBTokens.c("brass_lt")
-		"good": return TBTokens.BZ_GOOD
-	return TBTokens.BZ_INFO
-
-static func kind_icon(e: Dictionary) -> String:
-	if String(e["cls"]) == "offer": return "envoys"
-	if String(e["cls"]) == "event": return "info"
-	return "warn"
-
-
-## the notice's plate (outer notched hairline plate #7F6A33 / hover #C9A24B, inner #15110d, notch 7 / 6) with its drop shadow; `r` is the plate rect
-static func draw_plate(ci: CanvasItem, r: Rect2, hot: bool, edge_col: Color = Color.TRANSPARENT) -> void:
-	if not TBTokens.is_hc():
-		TBBz.draw_plate(ci.get_canvas_item(), r, 8.0, true, edge_col if edge_col.a > 0.0 else (TBTokens.BZ_HI if hot else Color.TRANSPARENT))
-		return
-	BZ.plate_shadow(ci, r, 7.0, 5.0, 7.0, TBTokens.with_a(Color.BLACK, 0.55))
-	var lo: Color = edge_col if edge_col.a > 0.0 else (BZ.BRASS if hot else BZ.BRASS_LO)
-	if TBTokens.is_hc(): lo = P.tk("brass_lt") if hot else P.tk("rule_dark")
-	ci.draw_colored_polygon(BZ.notch(r, 7.0), lo)
-	ci.draw_colored_polygon(BZ.notch(r.grow(-1.0), 6.0), TBTokens.BZ_NOTICE if not TBTokens.is_hc() else P.tk("bar_0"))
-
-## the answer notice's plate colours: accepted = inner light blue, declined = the red (.tz.acc / .tz.dec): edge, hover edge, inner glow
-static func ans_edge(ok: bool, hot: bool) -> Color: return (TBTokens.BZ_ANS_YES_HOT if hot else TBTokens.BZ_ANS_YES) if ok else (TBTokens.BZ_ANS_NO_HOT if hot else TBTokens.BZ_ANS_NO)
-
-## CSS `box-shadow: inset 0 0 <blur>px <spread>px col` of the rectangle `r`, clipped by its notched plate (cut): the shadow follows the rectangle, so it is
-## strongest along the straight edges and the chamfers only cut it. Intensity at distance d from the edge: a * (1 - normal cdf((d - spread) / (blur / 2))).
-static func inset_glow(ci: CanvasItem, r: Rect2, cut: float, col: Color, blur: float = 16.0, spread: float = 3.0) -> void:
-	var clip: PackedVector2Array = BZ.notch(r, cut)
-	var reach: int = int(ceilf(spread + blur * 1.4))
-	for d in reach:
-		var x: float = (float(d) + 0.5 - spread) / (blur * 0.5)
-		var a: float = col.a * (1.0 - 1.0 / (1.0 + exp(-1.702 * x)))
-		if a < 0.004: continue
-		var q: Rect2 = r.grow(-(float(d) + 0.5))
-		if q.size.x <= 0.0 or q.size.y <= 0.0: break
-		var ring := PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y), q.position])
-		for seg in Geometry2D.intersect_polyline_with_polygon(ring, clip):
-			ci.draw_polyline(seg, TBTokens.with_a(col, a), 1.0, false)
+## the emblem of an entry (what it is about)
+const ICONS := {"bankrupt": "treasury", "low_treasury": "treasury", "capital_lost": "crown", "coalition": "nations", "war_declared": "wars", "threat": "host", "occupied": "flag", "unrest": "warning", "attrition": "supply",
+	"truce_end": "clock", "nap_end": "pact", "access_end": "move", "ally": "envoys", "nap": "pact", "marry": "heart", "peace": "peace", "trade": "trade", "ultimatum": "terms", "call": "wars", "cede": "terms", "vassal": "crown", "spy": "spy"}
+static func icon_of(e: Dictionary) -> String:
+	if String(e["cls"]) == "event": return "decrees"
+	return String(ICONS.get(String(e["id"]), "envoys" if String(e["cls"]) in ["offer", "answer"] else "warning"))
+## the enamel it is set in: red for what hurts, green for a yes, otherwise the domain of the matter
+static func tone_of(e: Dictionary) -> String:
+	match String(e["cls"]):
+		"answer": return "people" if bool(e["ok"]) else "war"
+		"war", "revolt": return "war"
+		"event": return "state"
+		"offer": return "war" if bool(e.get("ult", false)) or String(e["id"]) == "call" else ("gold" if String(e["id"]) == "trade" else "envoy")
+	return "gold" if String(e["id"]) != "attrition" else "land"
 
 # ---------------------------------------------------------------- rows
-class AlertRow extends P.Hit:
+## what every slip has in common: the plate with its end piece, the emblem or flag, a headline of one or two lines, one line under it
+class Slip extends P.Hit:
+	var text: String = ""
+	var detail: String = ""              # dropped when the headline needs both lines
+	var tone: String = "lore"            # the enamel (TBTokens.ENAMEL)
+	var icon: String = "info"
+	var tex: Texture2D = null            # a flag in the end piece; the emblem becomes a small badge on it
+	var badge: String = ""
+	var badge_tone: String = "ink"
+	var lines: int = 1
+	var ap: float = 1.0                  # appear 0..1
+	var pop: float = 1.0                 # the emblem's size while it arrives
+	var life: float = -1.0               # 1 -> 0: how long it stays (a line that runs out along its lower edge); < 0 = none
+	var compact: bool = false
+	var arrow: bool = false              # leads somewhere: a chevron comes with the pointer
+	var squeeze: bool = false            # the headline stays on one line and is set a little smaller when it must (its second line matters too)
+	func cap_w() -> float: return 42.0 if compact else 52.0
+	func fz() -> int: return P.fu(13.5 if compact else 15.5)
+	func dz() -> int: return P.fu(12.0 if compact else 13.0)
+	func font() -> Font: return P.fal(700)
+	func dfont() -> Font: return P.fal(400)
+	func slip_h() -> float: return TBAlertTicker.uniform_h(font(), fz(), 40.0 if compact else 50.0)          # every notice is the same shape whatever it says
+	func text_x() -> float: return cap_w() + (10.0 if compact else 13.0)
+	func fit_lines(avail: float) -> void:
+		var n: int = 1 if squeeze or P.tw(font(), text, fz()) <= avail else 2
+		if n != lines: lines = n; queue_redraw()
+	## the light runs over it once, the emblem settles into its enamel
+	func arrive() -> void:
+		TBLife.flash(self, "shine", 0.7, TBFx.FULL)
+		if TBFx.on(TBFx.LIGHT): pop = 0.6; create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_method(func(v: float): pop = v; queue_redraw(), 0.6, 1.0, 0.42)
+	func paint(r: Rect2, right: float, muted: bool = false) -> void:
+		var ci := get_canvas_item(); var ht: float = heat(); var h: float = r.size.y
+		var hc: bool = TBTokens.is_hc()
+		var en: Array = TBTokens.enamel(tone)
+		TBBz.despatch(ci, r, en, cap_w(), ht, TBLife.value(self, "shine"))
+		var c := r.position + Vector2(cap_w() * 0.5, h * 0.5)
+		var ivory: Color = TBTokens.BZ_IVORY if not hc else TBTokens.c("cream")
+		var z: float = (26.0 if compact else 32.0) * pop
+		if tex != null:
+			TBFlags.draw_flag_medal(self, tex, c, (32.0 if compact else 40.0) * pop)
+			if badge != "":
+				var b := c + Vector2(13.0, 13.0) * (0.85 if compact else 1.0); var bd: float = 17.0 if compact else 19.0
+				if hc: TBBz.bar_disc(ci, b, bd)
+				else: TBBz.medallion(ci, b, bd, TBTokens.enamel(badge_tone))
+				if not TBEmblem.draw(self, badge, b, bd * 0.68, ivory, true): TBBzIcons.draw(self, badge, b, bd * 0.6, ivory, 2.0)
+		else:
+			if not hc: TBEmblem.draw(self, icon, c + Vector2(0, 1.4), z, TBTokens.with_a((en[0] as Color).darkened(0.6), 0.8), true)
+			if not TBEmblem.draw(self, icon, c, z, ivory, true): TBBzIcons.draw(self, icon, c, z * 0.8, ivory, 1.8)
+		var f: Font = font(); var fz_: int = fz(); var x: float = r.position.x + text_x(); var w: float = r.end.x - x - right
+		var col: Color = TBTokens.c("cream") if not muted else TBTokens.c("smoke")
+		var dcol: Color = TBTokens.BZ_DIM if not hc else TBTokens.c("smoke")
+		if squeeze:
+			while fz_ > 13 and P.tw(f, text, fz_) > w: fz_ -= 1
+		if lines <= 1:
+			var hh: float = f.get_height(fz_); var df: Font = dfont(); var dz_: int = dz()
+			var tot: float = hh + (df.get_height(dz_) - 1.0 if detail != "" else 0.0)
+			var y: float = r.position.y + (h - tot) * 0.5
+			draw_string(f, Vector2(x, y + f.get_ascent(fz_)), TBHudParts.fit(f, text, fz_, w), HORIZONTAL_ALIGNMENT_LEFT, -1, fz_, col)
+			if detail != "": draw_string(df, Vector2(x, y + hh - 1.0 + df.get_ascent(dz_)), TBHudParts.fit(df, detail, dz_, w), HORIZONTAL_ALIGNMENT_LEFT, -1, dz_, dcol)
+		else:
+			draw_multiline_string(f, Vector2(x, r.position.y + (h - 2.0 * f.get_height(fz_)) * 0.5 + f.get_ascent(fz_)), TBAlertTicker.two_lines(f, fz_, text, w), HORIZONTAL_ALIGNMENT_LEFT, w, fz_, 2, col, TextServer.BREAK_WORD_BOUND)
+		if life > 0.0:
+			var x0: float = r.position.x + cap_w() + 2.0
+			draw_rect(Rect2(x0, r.end.y - 3.5, (r.end.x - 9.0 - x0) * life, 2.0), TBTokens.with_a(en[2], 0.75) if not hc else TBTokens.c("cream"))
+		if has_focus() and TBFrame.kbd_nav: TBHudParts.focus_box(self, r.grow(3.0))
+	func paint_close(r: Rect2) -> void:
+		var ht: float = heat(); var c := Vector2(r.end.x - 19.0, r.position.y + r.size.y * 0.5)
+		var col: Color = TBTokens.BZ_DIM2 if not TBTokens.is_hc() else TBTokens.c("smoke")
+		if not TBTokens.is_hc() and ht > 0.0: TBBz.round_btn(get_canvas_item(), c, 20.0, TBTokens.with_a(TBTokens.c("brass"), 0.8 * ht), ht)
+		TBBzIcons.draw(self, "close", c, 9.0, col.lerp(TBTokens.c("cream"), ht), 1.6)
+
+class AlertRow extends Slip:
 	signal answered(uid: int, choice: int)
 	signal dismiss_pressed
 	var entry: Dictionary = {}
-	var text: String = ""
 	var done: bool = false
-	var ap: float = 1.0                  # appear 0..1
 	var collapse: float = 1.0            # 1 -> 0 when cleared
 	var flash: float = 0.0
 	var expanded: bool = false
 	var cycle: int = 0
 	var dismissible: bool = true
 	var drawer: bool = false
-	var compact: bool = false
 	var _buttons: HBoxContainer
-	var lines: int = 1                   # 1 or 2 text lines (a long notice wraps; the full text is also the tooltip)
 	var _w: float = 0.0
-	var _nat: float = 0.0                # the plate's natural width
-	func fz() -> int: return P.fu(13.0 if compact else 15.5)
-	func font() -> Font: return P.fal(500)
-	func line_h() -> float: return font().get_height(fz())
-	func plate_h() -> float: return 34.0 if compact else 40.0
-	func base_h() -> float:                        # every notice is the same shape: the column's width and the height of two lines, whatever it says
-		return TBAlertTicker.uniform_h(font(), fz(), plate_h())
-	func pad_l() -> float: return 28.0 if compact else 34.0
-	func lead() -> float: return 18.0 if compact else 22.0                 # the .tz margin-left: room for the medallion's left half
+	func base_h() -> float: return slip_h()
 	func inline() -> bool: return bool(entry.get("inline", false))
 	func btn_d() -> float: return 28.0 if compact else 34.0
 	func text_right() -> float:
 		if inline(): return 12.0 + 2.0 * btn_d() + 6.0 + 10.0                          # room for the cross and the tick
-		return 10.0 + (0.0 if drawer else 28.0)             # the x slot is always there (the demo: every notice has one); it is drawn only when the notice can be dismissed
-	func med_s() -> float: return 38.0 / 46.0 if compact else 1.0
-	## decide one or two lines for a row width, and the plate's natural width
+		return 10.0 + (0.0 if drawer else 26.0)             # the x slot is always there; it is drawn only when the notice can be dismissed
 	func set_width(w: float) -> void:
-		if inline(): w = maxf(w, 364.0 if compact else 440.0)                              # a call to arms has a second line and two round buttons: it takes the room the mock gives it
+		if inline(): w = maxf(w, 364.0 if compact else 440.0)                              # a call to arms has two round buttons: it takes the room they need
 		_w = w
-		var avail: float = maxf(40.0, w - lead() - 2.0 - pad_l() - text_right())
-		var need: float = P.tw(font(), text, fz())
-		var n: int = 1 if need <= avail else 2
-		if n != lines: lines = n; queue_redraw()
-		_nat = w
+		fit_lines(maxf(40.0, w - text_x() - text_right()))
 	## the width this row takes in the stack
-	func natural_w() -> float: return _nat if _nat > 0.0 else _w
-	func full_h() -> float: return base_h() + ((P.touch() if compact else 32.0) + 6.0 if expanded else 0.0)
-	func _init() -> void:
-		super()
+	func natural_w() -> float: return _w
+	func full_h() -> float: return base_h() + ((P.touch() if compact else 32.0) + 8.0 if expanded else 0.0)
 	func set_entry(e: Dictionary, t: String) -> void:
-		entry = e; text = t
+		squeeze = bool(e.get("inline", false))
+		entry = e; text = t; detail = String(e.get("sub", e.get("detail", "")))
+		tone = TBAlertTicker.tone_of(e); icon = TBAlertTicker.icon_of(e)
+		tex = e.get("tex") as Texture2D
+		badge = icon; badge_tone = tone
+		if String(e["cls"]) == "answer": badge = "check" if bool(e["ok"]) else "close"
 		if _w > 0.0: set_width(_w)
 		dismissible = (int(e["uid"]) < 0 and String(e["cls"]) != "offer" and String(e["cls"]) != "event") or bool(e.get("soft", false))
-		set_a11y(t)
+		set_a11y(t + (". " + detail if detail != "" else ""))
 		queue_redraw()
 	func build_buttons(on_answer: Callable) -> void:
 		if _buttons != null: return
 		_buttons = HBoxContainer.new(); _buttons.add_theme_constant_override("separation", 8)
-		_buttons.position = Vector2(lead() + 12.0, base_h() + 2.0)
+		_buttons.position = Vector2(cap_w() + 4.0, base_h() + 5.0)
 		var ult: bool = bool(entry["ult"])
 		var yes: Button = TBHudParts.btn(TBI18n.T("mp_yield") if ult else TBI18n.T("mp_accept"), "primary", func(): on_answer.call(int(entry["uid"]), 0), true, 14)
 		var no: Button = TBHudParts.btn(TBI18n.T("mp_defy") if ult else TBI18n.T("mp_decline"), "secondary", func(): on_answer.call(int(entry["uid"]), 1), true, 14)
@@ -166,147 +181,88 @@ class AlertRow extends P.Hit:
 		expanded = on
 		if _buttons != null: _buttons.visible = on
 	func _has_point(p: Vector2) -> bool:
-		var h: float = base_h()
-		return Rect2(lead() - 24.0, 0.0, size.x - lead() + 24.0, h).has_point(p) or (expanded and Rect2(Vector2.ZERO, size).has_point(p))
+		return Rect2(0.0, 0.0, size.x, base_h()).has_point(p) or (expanded and Rect2(Vector2.ZERO, size).has_point(p))
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not (e as InputEventMouseButton).pressed and dismissible and not drawer:
 			var pos: Vector2 = (e as InputEventMouseButton).position
 			if pos.x > size.x - 34.0 and pos.y < base_h() and down:
-				down = false; queue_redraw(); dismiss_pressed.emit(); accept_event(); return
+				down = false; TBLife.press(self, false); queue_redraw(); dismiss_pressed.emit(); accept_event(); return
 		if inline() and e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not (e as InputEventMouseButton).pressed:
 			var q: Vector2 = (e as InputEventMouseButton).position
 			var d: float = btn_d(); var cy: float = base_h() * 0.5
 			var yes_c := Vector2(size.x - 10.0 - d * 0.5, cy); var no_c := Vector2(yes_c.x - d - 6.0, cy)
 			var pad: float = maxf(0.0, (TBHudParts.touch() - d) * 0.5)
-			if q.distance_to(yes_c) <= d * 0.5 + pad: down = false; queue_redraw(); answered.emit(int(entry["uid"]), 0); accept_event(); return
-			if q.distance_to(no_c) <= d * 0.5 + pad: down = false; queue_redraw(); answered.emit(int(entry["uid"]), 1); accept_event(); return
+			if q.distance_to(yes_c) <= d * 0.5 + pad: down = false; TBLife.press(self, false); queue_redraw(); answered.emit(int(entry["uid"]), 0); accept_event(); return
+			if q.distance_to(no_c) <= d * 0.5 + pad: down = false; TBLife.press(self, false); queue_redraw(); answered.emit(int(entry["uid"]), 1); accept_event(); return
 		super(e)
-	## noticeFlag(): the notice medallion with the answer's colour as its hairline and the court's flag (30, phone 24) in the face
-	func _flag_medallion(c: Vector2, col: Color) -> void:
-		var s: float = med_s()
-		TBBz.medallion(get_canvas_item(), c, 44.0 * s, [col.darkened(0.55), col.darkened(0.15), col.lightened(0.3)], 0.0)
-		var tex: Texture2D = entry.get("tex") as Texture2D
-		if tex != null: TBFlags.draw_flag_medal(self, tex, c, 29.0 if compact else 34.0)
 
 	func _draw() -> void:
 		var bh: float = base_h()
-		var lx: float = lead()
-		var pr := Rect2(lx, 0.0, size.x - lx, bh)
-		var hot: bool = hover or down
-		var answer: bool = String(entry["cls"]) == "answer" and not done
-		var kind: String = TBAlertTicker.kind_of(entry) if not done else "good"
-		var kc: Color = TBAlertTicker.kind_color(kind)
-		if answer:
-			var ok: bool = bool(entry["ok"])
-			TBAlertTicker.draw_plate(self, pr, hot, TBAlertTicker.ans_edge(ok, hot))
-			if not TBTokens.is_hc(): TBAlertTicker.inset_glow(self, pr.grow(-1.0), 6.0, TBTokens.with_a(TBTokens.BZ_ANS_YES_HOT, 0.34) if ok else TBTokens.with_a(TBTokens.BZ_ANS_NO_HOT, 0.44))
-			_flag_medallion(Vector2(lx + 1.0, bh * 0.5), (TBTokens.BZ_ANS_YES_HOT if ok else TBTokens.BZ_ANS_NO_HOT) if not TBTokens.is_hc() else TBTokens.c("ink_0"))
-		elif not done and entry.get("tex") != null and (String(entry["cls"]) != "offer" or bool(entry.get("soft", false)) or inline()):          # a notice about a country: its flag in the medallion, the kind's colour on the rim
-			TBAlertTicker.draw_plate(self, pr, hot)
-			_flag_medallion(Vector2(lx + 1.0, bh * 0.5), kc)
-		else:
-			TBAlertTicker.draw_plate(self, pr, hot)
-			var c := Vector2(lx + 1.0, bh * 0.5)
-			var ic: String = "check" if done else TBAlertTicker.kind_icon(entry)
-			if TBTokens.is_hc():
-				TBAlertTicker.medallion(self, c, med_s(), hot)
-				TBBzIcons.draw(self, ic, c, 14.0 if compact else 17.0, kc)
-			else:
-				TBBz.medallion(get_canvas_item(), c, 42.0 * med_s(), TBTokens.enamel("war") if kind == "bad" else (TBTokens.enamel("people") if kind == "good" else TBEmblem.enamel(ic)), 0.8 if hot else 0.0)
-				if not TBEmblem.draw(self, ic, c, 22.0 * med_s(), TBTokens.BZ_IVORY, true): TBBzIcons.draw(self, ic, c, 20.0 * med_s(), TBTokens.BZ_IVORY)
-		var f: Font = font()
-		var z: int = fz()
-		var x: float = lx + 1.0 + pad_l()
-		var cream: Color = TBTokens.c("cream") if not done else TBTokens.c("smoke")
-		var right: float = text_right()
+		var pr := Rect2(0.0, 0.0, size.x, bh)
+		if done:                                                                           # settled: green enamel and a tick, then it folds away
+			var keep := [tone, icon, tex, detail]
+			tone = "people"; icon = "check"; tex = null; detail = ""
+			paint(pr, text_right(), true)
+			tone = keep[0]; icon = keep[1]; tex = keep[2]; detail = keep[3]
+		else: paint(pr, text_right())
 		if inline() and not done:
-			var sf: Font = P.fal(400); var sz: int = P.fu(12.0 if compact else 13.0)
-			var hh: float = f.get_height(z) + sf.get_height(sz)
-			var ty: float = (bh - hh) * 0.5
-			draw_string(f, Vector2(x, ty + f.get_ascent(z)), TBHudParts.fit(f, text, z, size.x - x - right), HORIZONTAL_ALIGNMENT_LEFT, -1, z, cream)
-			draw_string(sf, Vector2(x, ty + f.get_height(z) + sf.get_ascent(sz)), TBHudParts.fit(sf, String(entry.get("sub", "")), sz, size.x - x - right), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, TBTokens.c("ink_off") if not TBTokens.is_hc() else TBTokens.c("smoke"))
+			var ci := get_canvas_item(); var hc: bool = TBTokens.is_hc()
 			var d: float = btn_d(); var cy: float = bh * 0.5
 			var yes_c := Vector2(size.x - 10.0 - d * 0.5, cy); var no_c := Vector2(yes_c.x - d - 6.0, cy)
-			draw_circle(no_c, d * 0.5, TBTokens.c("bar_0")); draw_arc(no_c, d * 0.5 - 0.75, 0.0, TAU, 40, TBTokens.c("rule"), 1.5, true)
-			TBBzIcons.draw(self, "close", no_c, 11.0 if compact else 12.0, TBTokens.c("cream"), 1.8)
-			BZ.grad_disc(self, yes_c, d * 0.5, [[0.0, TBTokens.BZ_PRI_A], [1.0, TBTokens.BZ_PRI_B]])
-			TBBzIcons.draw(self, "check", yes_c, 14.0 if compact else 16.0, TBTokens.BZ_PRI_TX, 2.0)
-		elif lines <= 1:
-			var s1: String = TBHudParts.fit(f, text, z, size.x - x - right)
-			draw_string(f, Vector2(x, bh * 0.5 + (f.get_ascent(z) - f.get_height(z) * 0.5)), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, z, cream)
-		else:
-			var y0: float = (bh - 2.0 * line_h()) * 0.5 + f.get_ascent(z)
-			draw_multiline_string(f, Vector2(x, y0), TBAlertTicker.two_lines(f, z, text, size.x - x - right), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - right, z, 2, cream, TextServer.BREAK_WORD_BOUND)
-		if dismissible and not drawer and not done:
-			TBBzIcons.draw(self, "close", Vector2(size.x - 10.0 - 1.0 - 9.0, bh * 0.5), 10.0, TBTokens.c("cream") if hot else (TBTokens.c("ink_off") if not TBTokens.is_hc() else TBTokens.c("smoke")), 1.7)
+			for b in [[no_c, "ink", "close", 0.40], [yes_c, "people", "check", 0.56]]:
+				if hc: TBBz.bar_disc(ci, b[0], d - 4.0)
+				else: TBBz.medallion(ci, b[0], d - 2.0, TBTokens.enamel(b[1]), 0.5 * heat())
+				if not TBEmblem.draw(self, b[2], b[0], d * float(b[3]), TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), true): TBBzIcons.draw(self, b[2], b[0], d * float(b[3]), TBTokens.BZ_IVORY if not hc else TBTokens.c("cream"), 2.0)
+		elif dismissible and not drawer and not done: paint_close(pr)
+		elif not dismissible and not drawer and not done: TBBzIcons.draw(self, "chev", Vector2(size.x - 18.0 + 2.0 * heat(), bh * 0.5), 12.0, TBTokens.c("brass").lerp(TBTokens.BZ_HI, heat()) if not TBTokens.is_hc() else TBTokens.c("cream"), 1.8)
 		if flash > 0.0:
-			var line: PackedVector2Array = BZ.notch(pr.grow(-1.0), 6.0)
+			var line: PackedVector2Array = TBBz.scoop(0, 0, size.x, bh, 8.0, -1.5)
 			line.append(line[0])
 			draw_polyline(line, TBHudParts.al(TBHudParts.tk("brass_lt"), flash), 2.0, true)
-		if has_focus(): TBHudParts.focus_box(self, pr.grow(3.0))
 
-## "+3 v" overflow pill
+## how many more there are: a small slip under the stack that opens the full list
 class Pill extends P.Hit:
 	var count: int = 0
-	func desired_w() -> float: return ceilf(TBHudParts.tw(K.mono_b(), "+%d" % count, TBHudParts.fu(14.0)) + 12.0 + 12.0 + 12.0)
+	func _nf() -> Font: return P.fal(700)
+	func desired_w() -> float: return ceilf(TBHudParts.tw(_nf(), _t(), TBHudParts.fu(14.0)) + 14.0 + 26.0)
+	func _t() -> String: return "%s: %d" % [TBI18n.T("tk_more"), count]
 	func _draw() -> void:
-		var hot: bool = hover or down
-		TBAlertTicker.draw_plate(self, Rect2(0, 3, size.x, size.y - 6), hot)
-		var cy: float = size.y * 0.5
-		var f: Font = K.mono_b()
-		var fsz: int = TBHudParts.fu(14.0)
-		var x: float = 12.0 + TBHudParts.txt(self, f, Vector2(12.0, TBHudParts.base(f, fsz, cy)), "+%d" % count, fsz, TBHudParts.tk("cream"))
-		TBHudParts.tri(self, Vector2(x + 10.0, cy), 8.0, TBHudParts.tk("smoke"), false)
-		if has_focus(): TBHudParts.focus_ring(self, Rect2(Vector2.ZERO, size))
+		var ht: float = heat()
+		var r := Rect2(0, 3, size.x, size.y - 6)
+		if TBTokens.is_hc(): TBBz.bar_plate(get_canvas_item(), r, 6.0)
+		else: TBBz.draw_plate(get_canvas_item(), r, 6.0, true, TBTokens.with_a(TBTokens.c("brass"), 0.7).lerp(TBTokens.BZ_HI, ht))
+		var cy: float = size.y * 0.5; var fsz: int = TBHudParts.fu(14.0)
+		var x: float = 13.0 + TBHudParts.txt(self, _nf(), Vector2(13.0, TBHudParts.base(_nf(), fsz, cy)), _t(), fsz, TBTokens.c("cream"))
+		TBHudParts.tri(self, Vector2(x + 11.0, cy + ht), 8.0, TBTokens.c("brass_lt"), false)
+		if has_focus() and TBFrame.kbd_nav: TBHudParts.focus_ring(self, Rect2(Vector2.ZERO, size))
 
-## the toast row: a message from an order, or the turn report
-class InfoRow extends P.Hit:
-	var text: String = ""
+## a message about an order just given, or the turn report: the same slip, with a line along its lower edge that runs out as its time does
+class InfoRow extends Slip:
 	var kind: String = "info"            # info | warn | report
-	var lines: int = 1
-	var ap: float = 1.0
-	var compact: bool = false
+	var closable: bool = true
 	var _w: float = 0.0
-	func fz() -> int: return P.fu(13.0 if compact else 15.5)
-	func font() -> Font: return P.fal(500)
-	func lead() -> float: return 18.0 if compact else 22.0
-	func pad_l() -> float: return 28.0 if compact else 34.0
-	func med_s() -> float: return 38.0 / 46.0 if compact else 1.0
-	## height for a max row width (also decides the line count and the natural width)
+	func set_msg(t: String, k: String, d: String = "", ic: String = "") -> void:
+		text = t; kind = k; detail = d
+		icon = ic if ic != "" else ("warning" if k == "warn" else ("annals" if k == "report" else "check"))
+		tone = "war" if k == "warn" else ("lore" if k == "report" else ("people" if icon in ["check", "save"] else String(TBTokens.ENAMEL_OF.get(TBEmblem.id_of(icon), "people"))))
+		set_a11y(t + (". " + d if d != "" else "")); queue_redraw()
+	## height for a max row width (also decides the line count)
 	func measure(w: float) -> float:
-		var f: Font = font()
-		var avail: float = w - lead() - 2.0 - pad_l() - 10.0 - 28.0
-		var need: float = P.tw(f, text, fz())
-		lines = 1 if need <= avail else 2
 		_w = w
-		return TBAlertTicker.uniform_h(f, fz(), 34.0 if compact else 40.0)
+		fit_lines(w - text_x() - 10.0 - (26.0 if closable else 0.0))
+		return slip_h()
 	func natural_w() -> float: return _w
-	func _has_point(p: Vector2) -> bool: return Rect2(lead() - 24.0, 0.0, size.x - lead() + 24.0, size.y).has_point(p)
+	## as wide as its own text wants (a slip that stands by itself)
+	func own_w(most: float) -> float: return minf(most, text_x() + P.tw(font(), text, fz()) + 24.0 + (26.0 if closable else 0.0))
+	func _has_point(p: Vector2) -> bool: return Rect2(Vector2.ZERO, size).has_point(p)
 	func _draw() -> void:
-		var kc: Color = TBAlertTicker.kind_color("bad" if kind == "warn" else ("dip" if kind == "report" else "info"))
-		var ic: String = "warn" if kind == "warn" else ("annals" if kind == "report" else "info")
-		var hot: bool = hover or down
-		var lx: float = lead()
-		TBAlertTicker.draw_plate(self, Rect2(lx, 0.0, size.x - lx, size.y), hot)
-		var c := Vector2(lx + 1.0, size.y * 0.5)
-		TBAlertTicker.medallion(self, c, med_s(), hot)
-		TBBzIcons.draw(self, ic, c, 14.0 if compact else 17.0, kc)
-		var f: Font = font()
-		var z: int = fz()
-		var x: float = lx + 1.0 + pad_l()
-		var w: float = size.x - x - 10.0 - 28.0
-		var cream: Color = TBTokens.c("cream")
-		if lines <= 1:
-			draw_string(f, Vector2(x, size.y * 0.5 + (f.get_ascent(z) - f.get_height(z) * 0.5)), text, HORIZONTAL_ALIGNMENT_LEFT, w, z, cream, TextServer.JUSTIFICATION_NONE)
-		else:
-			var y0: float = (size.y - lines * f.get_height(z)) * 0.5 + f.get_ascent(z)
-			draw_multiline_string(f, Vector2(x, y0), TBAlertTicker.two_lines(f, z, text, w), HORIZONTAL_ALIGNMENT_LEFT, w, z, 2, cream)
-		TBBzIcons.draw(self, "close", Vector2(size.x - 10.0 - 1.0 - 9.0, size.y * 0.5), 10.0, TBTokens.c("cream") if hot else (TBTokens.c("ink_off") if not TBTokens.is_hc() else TBTokens.c("smoke")), 1.7)
-		if has_focus(): TBHudParts.focus_box(self, Rect2(lx, 0.0, size.x - lx, size.y).grow(3.0))
+		var r := Rect2(Vector2.ZERO, size)
+		paint(r, 10.0 + (26.0 if closable else 0.0))
+		if closable: paint_close(r)
 
 ## the one height of every notice: two lines of text and their padding (a one line notice sits in the middle of the same plate)
 static func uniform_h(f: Font, z: int, plate: float) -> float:
-	return maxf(plate, 2.0 * f.get_height(z) + 14.0)
+	return ceilf(maxf(plate, 2.0 * f.get_height(z) + 12.0))
 
 ## the text cut to what fits two lines of width w, ending in an ellipsis when words had to go (the plate shows two lines at most)
 static func two_lines(f: Font, z: int, text: String, w: float) -> String:
@@ -377,6 +333,7 @@ func _add(e: Dictionary) -> void:
 		rw._buttons.visible = false
 	rows[String(e["key"])] = rw
 	add_child(rw)
+	rw.arrive()
 	if not P.reduced_motion():
 		rw.ap = 0.0
 		var tw := rw.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -441,7 +398,7 @@ func pulse(cls: String) -> void:
 			tw.tween_method(func(v: float): rw.flash = v; rw.queue_redraw(), 1.0, 0.0, 0.45)
 
 # ---------------------------------------------------------------- the info row (toast / turn report)
-func show_info(text: String, kind: String, seconds: float) -> void:
+func show_info(text: String, kind: String, seconds: float, detail: String = "", icon: String = "") -> void:
 	var fx: bool = TBFx.on(TBFx.LIGHT)
 	if info != null and fx: _ghost_info()                        # the old toast leaves while the new one slides in (B8)
 	if info == null:
@@ -452,8 +409,8 @@ func show_info(text: String, kind: String, seconds: float) -> void:
 			hide_info()
 			if was == "report": report_pressed.emit())
 		add_child(info)
-	info.text = text; info.kind = kind
-	info.set_a11y(text)
+	info.set_msg(text, kind, detail, icon)
+	info.arrive()
 	_info_gen += 1
 	var gen: int = _info_gen
 	info.ap = 1.0
@@ -470,6 +427,10 @@ func show_info(text: String, kind: String, seconds: float) -> void:
 		info.modulate.a = 1.0
 	info.queue_redraw()
 	_layout()
+	info.life = -1.0
+	if TBFx.on(TBFx.FULL):
+		var me: InfoRow = info
+		me.create_tween().tween_method(func(v: float): if gen == _info_gen: me.life = v; me.queue_redraw(), 1.0, 0.0, seconds)
 	get_tree().create_timer(seconds).timeout.connect(func(): if gen == _info_gen: hide_info())
 
 func hide_info() -> void:
@@ -540,7 +501,7 @@ func _layout() -> void:
 		info.compact = compact
 		var ih: float = info.measure(row_w)
 		var iw: float = info.natural_w()
-		if not order.is_empty(): y += (12.0 if compact else 20.0) - gap                    # the demo's toast stack starts 114 below the notices' top (two notices are 94 high)
+		if not order.is_empty(): y += (10.0 if compact else 16.0) - gap                    # a little apart from the notices: it goes by itself
 		info.position = Vector2(row_w - iw + 24.0 * (1.0 - info.ap), y); info.size = Vector2(iw, ih)
 		y += ih + gap
 	var h_total: float = maxf(0.0, y - gap)

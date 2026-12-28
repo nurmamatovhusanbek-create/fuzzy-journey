@@ -22,12 +22,12 @@ static func _loc(d: Variant) -> String:
 	return String(d)
 
 ## a year alone: "1805", "218 BC"
-static func year_text(y: int) -> String: return "%d BC" % -y if y < 0 else str(y)
+static func year_text(y: int) -> String: return TBI18n.year(y, true)
 
 static func date(g: TBGame, turn: int) -> String:
 	var m := g.start_month + turn * 6
 	var y := g.start_year + m / 12
-	return "%d BC" % -y if y < 0 else "%d AD" % y
+	return TBI18n.year(y)
 
 ## a court's answer to a request (the notice's line): what = ask kind, op = peace terms, court = the nation that answered
 static func ans_text(g: TBGame, what: String, op: String, ok: bool, court: int) -> String:

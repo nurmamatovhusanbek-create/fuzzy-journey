@@ -16,3 +16,5 @@ referenced from the manifest with `{ "file": "<slug>.svg" }` (or date-ranged `va
 See `roadmap-historical-flags.md`.
 
 Flags drawn in this repository from their descriptions (`tools/flags/historic.py`, files in `flags/authored/<era>/`) contain no third-party artwork and are CC0.
+
+The present-day flags (`flags/src/modern_*.svg`, `credits_modern.md`) come from [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, copyright (c) 2013 Panayiotis Lipiridis, MIT licence (`flags/LICENSE.flag-icons`). Northern Cyprus and Somaliland are drawn here (CC0).

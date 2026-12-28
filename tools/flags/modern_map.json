@@ -1,0 +1,1504 @@
+{
+ "ABW": {
+  "title": "Modern ABW.svg",
+  "note": "Aruba",
+  "iso": "aw",
+  "source": "flag-icons"
+ },
+ "AFG": {
+  "title": "Modern AFG.svg",
+  "note": "Afghanistan",
+  "iso": "af",
+  "source": "flag-icons"
+ },
+ "AGO": {
+  "title": "Modern AGO.svg",
+  "note": "Angola",
+  "iso": "ao",
+  "source": "flag-icons"
+ },
+ "AIA": {
+  "title": "Modern AIA.svg",
+  "note": "Anguilla",
+  "iso": "ai",
+  "source": "flag-icons"
+ },
+ "ALB": {
+  "title": "Modern ALB.svg",
+  "note": "Albania",
+  "iso": "al",
+  "source": "flag-icons"
+ },
+ "ALD": {
+  "title": "Modern ALD.svg",
+  "note": "Aland",
+  "iso": "ax",
+  "source": "flag-icons"
+ },
+ "AND": {
+  "title": "Modern AND.svg",
+  "note": "Andorra",
+  "iso": "ad",
+  "source": "flag-icons"
+ },
+ "ARE": {
+  "title": "Modern ARE.svg",
+  "note": "United Arab Emirates",
+  "iso": "ae",
+  "source": "flag-icons"
+ },
+ "ARG": {
+  "title": "Modern ARG.svg",
+  "note": "Argentina",
+  "iso": "ar",
+  "source": "flag-icons"
+ },
+ "ARM": {
+  "title": "Modern ARM.svg",
+  "note": "Armenia",
+  "iso": "am",
+  "source": "flag-icons"
+ },
+ "ASM": {
+  "title": "Modern ASM.svg",
+  "note": "American Samoa",
+  "iso": "as",
+  "source": "flag-icons"
+ },
+ "ATA": {
+  "title": "Modern ATA.svg",
+  "note": "Antarctica",
+  "iso": "aq",
+  "source": "flag-icons"
+ },
+ "ATC": {
+  "title": "Modern ATC.svg",
+  "note": "Ashmore and Cartier Islands (flag of the state that holds it)",
+  "iso": "au",
+  "source": "flag-icons"
+ },
+ "ATF": {
+  "title": "Modern ATF.svg",
+  "note": "French Southern and Antarctic Lands",
+  "iso": "tf",
+  "source": "flag-icons"
+ },
+ "ATG": {
+  "title": "Modern ATG.svg",
+  "note": "Antigua and Barbuda",
+  "iso": "ag",
+  "source": "flag-icons"
+ },
+ "AUS": {
+  "title": "Modern AUS.svg",
+  "note": "Australia",
+  "iso": "au",
+  "source": "flag-icons"
+ },
+ "AUT": {
+  "title": "Modern AUT.svg",
+  "note": "Austria",
+  "iso": "at",
+  "source": "flag-icons"
+ },
+ "AZE": {
+  "title": "Modern AZE.svg",
+  "note": "Azerbaijan",
+  "iso": "az",
+  "source": "flag-icons"
+ },
+ "BDI": {
+  "title": "Modern BDI.svg",
+  "note": "Burundi",
+  "iso": "bi",
+  "source": "flag-icons"
+ },
+ "BEL": {
+  "title": "Modern BEL.svg",
+  "note": "Belgium",
+  "iso": "be",
+  "source": "flag-icons"
+ },
+ "BEN": {
+  "title": "Modern BEN.svg",
+  "note": "Benin",
+  "iso": "bj",
+  "source": "flag-icons"
+ },
+ "BFA": {
+  "title": "Modern BFA.svg",
+  "note": "Burkina Faso",
+  "iso": "bf",
+  "source": "flag-icons"
+ },
+ "BGD": {
+  "title": "Modern BGD.svg",
+  "note": "Bangladesh",
+  "iso": "bd",
+  "source": "flag-icons"
+ },
+ "BGR": {
+  "title": "Modern BGR.svg",
+  "note": "Bulgaria",
+  "iso": "bg",
+  "source": "flag-icons"
+ },
+ "BHR": {
+  "title": "Modern BHR.svg",
+  "note": "Bahrain",
+  "iso": "bh",
+  "source": "flag-icons"
+ },
+ "BHS": {
+  "title": "Modern BHS.svg",
+  "note": "The Bahamas",
+  "iso": "bs",
+  "source": "flag-icons"
+ },
+ "BIH": {
+  "title": "Modern BIH.svg",
+  "note": "Bosnia and Herzegovina",
+  "iso": "ba",
+  "source": "flag-icons"
+ },
+ "BLM": {
+  "title": "Modern BLM.svg",
+  "note": "Saint Barthelemy",
+  "iso": "bl",
+  "source": "flag-icons"
+ },
+ "BLR": {
+  "title": "Modern BLR.svg",
+  "note": "Belarus",
+  "iso": "by",
+  "source": "flag-icons"
+ },
+ "BLZ": {
+  "title": "Modern BLZ.svg",
+  "note": "Belize",
+  "iso": "bz",
+  "source": "flag-icons"
+ },
+ "BMU": {
+  "title": "Modern BMU.svg",
+  "note": "Bermuda",
+  "iso": "bm",
+  "source": "flag-icons"
+ },
+ "BOL": {
+  "title": "Modern BOL.svg",
+  "note": "Bolivia",
+  "iso": "bo",
+  "source": "flag-icons"
+ },
+ "BRA": {
+  "title": "Modern BRA.svg",
+  "note": "Brazil",
+  "iso": "br",
+  "source": "flag-icons"
+ },
+ "BRB": {
+  "title": "Modern BRB.svg",
+  "note": "Barbados",
+  "iso": "bb",
+  "source": "flag-icons"
+ },
+ "BRN": {
+  "title": "Modern BRN.svg",
+  "note": "Brunei",
+  "iso": "bn",
+  "source": "flag-icons"
+ },
+ "BTN": {
+  "title": "Modern BTN.svg",
+  "note": "Bhutan",
+  "iso": "bt",
+  "source": "flag-icons"
+ },
+ "BWA": {
+  "title": "Modern BWA.svg",
+  "note": "Botswana",
+  "iso": "bw",
+  "source": "flag-icons"
+ },
+ "CAF": {
+  "title": "Modern CAF.svg",
+  "note": "Central African Republic",
+  "iso": "cf",
+  "source": "flag-icons"
+ },
+ "CAN": {
+  "title": "Modern CAN.svg",
+  "note": "Canada",
+  "iso": "ca",
+  "source": "flag-icons"
+ },
+ "CHE": {
+  "title": "Modern CHE.svg",
+  "note": "Switzerland",
+  "iso": "ch",
+  "source": "flag-icons"
+ },
+ "CHL": {
+  "title": "Modern CHL.svg",
+  "note": "Chile",
+  "iso": "cl",
+  "source": "flag-icons"
+ },
+ "CHN": {
+  "title": "Modern CHN.svg",
+  "note": "China",
+  "iso": "cn",
+  "source": "flag-icons"
+ },
+ "CIV": {
+  "title": "Modern CIV.svg",
+  "note": "Ivory Coast",
+  "iso": "ci",
+  "source": "flag-icons"
+ },
+ "CLP": {
+  "title": "Modern CLP.svg",
+  "note": "Clipperton Island",
+  "iso": "cp",
+  "source": "flag-icons"
+ },
+ "CMR": {
+  "title": "Modern CMR.svg",
+  "note": "Cameroon",
+  "iso": "cm",
+  "source": "flag-icons"
+ },
+ "COD": {
+  "title": "Modern COD.svg",
+  "note": "Democratic Republic of the Congo",
+  "iso": "cd",
+  "source": "flag-icons"
+ },
+ "COG": {
+  "title": "Modern COG.svg",
+  "note": "Republic of the Congo",
+  "iso": "cg",
+  "source": "flag-icons"
+ },
+ "COK": {
+  "title": "Modern COK.svg",
+  "note": "Cook Islands",
+  "iso": "ck",
+  "source": "flag-icons"
+ },
+ "COL": {
+  "title": "Modern COL.svg",
+  "note": "Colombia",
+  "iso": "co",
+  "source": "flag-icons"
+ },
+ "COM": {
+  "title": "Modern COM.svg",
+  "note": "Comoros",
+  "iso": "km",
+  "source": "flag-icons"
+ },
+ "CPV": {
+  "title": "Modern CPV.svg",
+  "note": "Cape Verde",
+  "iso": "cv",
+  "source": "flag-icons"
+ },
+ "CRI": {
+  "title": "Modern CRI.svg",
+  "note": "Costa Rica",
+  "iso": "cr",
+  "source": "flag-icons"
+ },
+ "CSI": {
+  "title": "Modern CSI.svg",
+  "note": "Coral Sea Islands (flag of the state that holds it)",
+  "iso": "au",
+  "source": "flag-icons"
+ },
+ "CUB": {
+  "title": "Modern CUB.svg",
+  "note": "Cuba",
+  "iso": "cu",
+  "source": "flag-icons"
+ },
+ "CUW": {
+  "title": "Modern CUW.svg",
+  "note": "Curaçao",
+  "iso": "cw",
+  "source": "flag-icons"
+ },
+ "CYM": {
+  "title": "Modern CYM.svg",
+  "note": "Cayman Islands",
+  "iso": "ky",
+  "source": "flag-icons"
+ },
+ "CYN": {
+  "title": "",
+  "note": "Northern Cyprus"
+ },
+ "CYP": {
+  "title": "Modern CYP.svg",
+  "note": "Cyprus",
+  "iso": "cy",
+  "source": "flag-icons"
+ },
+ "CZE": {
+  "title": "Modern CZE.svg",
+  "note": "Czech Republic",
+  "iso": "cz",
+  "source": "flag-icons"
+ },
+ "DEU": {
+  "title": "Modern DEU.svg",
+  "note": "Germany",
+  "iso": "de",
+  "source": "flag-icons"
+ },
+ "DJI": {
+  "title": "Modern DJI.svg",
+  "note": "Djibouti",
+  "iso": "dj",
+  "source": "flag-icons"
+ },
+ "DMA": {
+  "title": "Modern DMA.svg",
+  "note": "Dominica",
+  "iso": "dm",
+  "source": "flag-icons"
+ },
+ "DNK": {
+  "title": "Modern DNK.svg",
+  "note": "Denmark",
+  "iso": "dk",
+  "source": "flag-icons"
+ },
+ "DOM": {
+  "title": "Modern DOM.svg",
+  "note": "Dominican Republic",
+  "iso": "do",
+  "source": "flag-icons"
+ },
+ "DZA": {
+  "title": "Modern DZA.svg",
+  "note": "Algeria",
+  "iso": "dz",
+  "source": "flag-icons"
+ },
+ "ECU": {
+  "title": "Modern ECU.svg",
+  "note": "Ecuador",
+  "iso": "ec",
+  "source": "flag-icons"
+ },
+ "EGY": {
+  "title": "Modern EGY.svg",
+  "note": "Egypt",
+  "iso": "eg",
+  "source": "flag-icons"
+ },
+ "ERI": {
+  "title": "Modern ERI.svg",
+  "note": "Eritrea",
+  "iso": "er",
+  "source": "flag-icons"
+ },
+ "ESB": {
+  "title": "Modern ESB.svg",
+  "note": "Dhekelia Sovereign Base Area (flag of the state that holds it)",
+  "iso": "gb",
+  "source": "flag-icons"
+ },
+ "ESP": {
+  "title": "Modern ESP.svg",
+  "note": "Spain",
+  "iso": "es",
+  "source": "flag-icons"
+ },
+ "EST": {
+  "title": "Modern EST.svg",
+  "note": "Estonia",
+  "iso": "ee",
+  "source": "flag-icons"
+ },
+ "ETH": {
+  "title": "Modern ETH.svg",
+  "note": "Ethiopia",
+  "iso": "et",
+  "source": "flag-icons"
+ },
+ "FIN": {
+  "title": "Modern FIN.svg",
+  "note": "Finland",
+  "iso": "fi",
+  "source": "flag-icons"
+ },
+ "FJI": {
+  "title": "Modern FJI.svg",
+  "note": "Fiji",
+  "iso": "fj",
+  "source": "flag-icons"
+ },
+ "FLK": {
+  "title": "Modern FLK.svg",
+  "note": "Falkland Islands",
+  "iso": "fk",
+  "source": "flag-icons"
+ },
+ "FRA": {
+  "title": "Modern FRA.svg",
+  "note": "France",
+  "iso": "fr",
+  "source": "flag-icons"
+ },
+ "FRO": {
+  "title": "Modern FRO.svg",
+  "note": "Faroe Islands",
+  "iso": "fo",
+  "source": "flag-icons"
+ },
+ "FSM": {
+  "title": "Modern FSM.svg",
+  "note": "Federated States of Micronesia",
+  "iso": "fm",
+  "source": "flag-icons"
+ },
+ "GAB": {
+  "title": "Modern GAB.svg",
+  "note": "Gabon",
+  "iso": "ga",
+  "source": "flag-icons"
+ },
+ "PSX": {
+  "title": "Modern PSX.svg",
+  "note": "West Bank",
+  "iso": "ps",
+  "source": "flag-icons"
+ },
+ "GBR": {
+  "title": "Modern GBR.svg",
+  "note": "United Kingdom",
+  "iso": "gb",
+  "source": "flag-icons"
+ },
+ "GEO": {
+  "title": "Modern GEO.svg",
+  "note": "Georgia",
+  "iso": "ge",
+  "source": "flag-icons"
+ },
+ "GGY": {
+  "title": "Modern GGY.svg",
+  "note": "Guernsey",
+  "iso": "gg",
+  "source": "flag-icons"
+ },
+ "GHA": {
+  "title": "Modern GHA.svg",
+  "note": "Ghana",
+  "iso": "gh",
+  "source": "flag-icons"
+ },
+ "GIB": {
+  "title": "Modern GIB.svg",
+  "note": "Gibraltar",
+  "iso": "gi",
+  "source": "flag-icons"
+ },
+ "GIN": {
+  "title": "Modern GIN.svg",
+  "note": "Guinea",
+  "iso": "gn",
+  "source": "flag-icons"
+ },
+ "GMB": {
+  "title": "Modern GMB.svg",
+  "note": "Gambia",
+  "iso": "gm",
+  "source": "flag-icons"
+ },
+ "GNB": {
+  "title": "Modern GNB.svg",
+  "note": "Guinea Bissau",
+  "iso": "gw",
+  "source": "flag-icons"
+ },
+ "GNQ": {
+  "title": "Modern GNQ.svg",
+  "note": "Equatorial Guinea",
+  "iso": "gq",
+  "source": "flag-icons"
+ },
+ "GRC": {
+  "title": "Modern GRC.svg",
+  "note": "Greece",
+  "iso": "gr",
+  "source": "flag-icons"
+ },
+ "GRD": {
+  "title": "Modern GRD.svg",
+  "note": "Grenada",
+  "iso": "gd",
+  "source": "flag-icons"
+ },
+ "GRL": {
+  "title": "Modern GRL.svg",
+  "note": "Greenland",
+  "iso": "gl",
+  "source": "flag-icons"
+ },
+ "GTM": {
+  "title": "Modern GTM.svg",
+  "note": "Guatemala",
+  "iso": "gt",
+  "source": "flag-icons"
+ },
+ "GUM": {
+  "title": "Modern GUM.svg",
+  "note": "Guam",
+  "iso": "gu",
+  "source": "flag-icons"
+ },
+ "GUY": {
+  "title": "Modern GUY.svg",
+  "note": "Guyana",
+  "iso": "gy",
+  "source": "flag-icons"
+ },
+ "HKG": {
+  "title": "Modern HKG.svg",
+  "note": "Hong Kong S.A.R.",
+  "iso": "hk",
+  "source": "flag-icons"
+ },
+ "HMD": {
+  "title": "Modern HMD.svg",
+  "note": "Heard Island and McDonald Islands",
+  "iso": "hm",
+  "source": "flag-icons"
+ },
+ "HND": {
+  "title": "Modern HND.svg",
+  "note": "Honduras",
+  "iso": "hn",
+  "source": "flag-icons"
+ },
+ "HRV": {
+  "title": "Modern HRV.svg",
+  "note": "Croatia",
+  "iso": "hr",
+  "source": "flag-icons"
+ },
+ "HTI": {
+  "title": "Modern HTI.svg",
+  "note": "Haiti",
+  "iso": "ht",
+  "source": "flag-icons"
+ },
+ "HUN": {
+  "title": "Modern HUN.svg",
+  "note": "Hungary",
+  "iso": "hu",
+  "source": "flag-icons"
+ },
+ "IDN": {
+  "title": "Modern IDN.svg",
+  "note": "Indonesia",
+  "iso": "id",
+  "source": "flag-icons"
+ },
+ "IMN": {
+  "title": "Modern IMN.svg",
+  "note": "Isle of Man",
+  "iso": "im",
+  "source": "flag-icons"
+ },
+ "IND": {
+  "title": "Modern IND.svg",
+  "note": "India",
+  "iso": "in",
+  "source": "flag-icons"
+ },
+ "IOA": {
+  "title": "Modern IOA.svg",
+  "note": "Indian Ocean Territories (flag of the state that holds it)",
+  "iso": "au",
+  "source": "flag-icons"
+ },
+ "IOT": {
+  "title": "Modern IOT.svg",
+  "note": "British Indian Ocean Territory",
+  "iso": "io",
+  "source": "flag-icons"
+ },
+ "IRL": {
+  "title": "Modern IRL.svg",
+  "note": "Ireland",
+  "iso": "ie",
+  "source": "flag-icons"
+ },
+ "IRN": {
+  "title": "Modern IRN.svg",
+  "note": "Iran",
+  "iso": "ir",
+  "source": "flag-icons"
+ },
+ "IRQ": {
+  "title": "Modern IRQ.svg",
+  "note": "Iraq",
+  "iso": "iq",
+  "source": "flag-icons"
+ },
+ "ISL": {
+  "title": "Modern ISL.svg",
+  "note": "Iceland",
+  "iso": "is",
+  "source": "flag-icons"
+ },
+ "ISR": {
+  "title": "Modern ISR.svg",
+  "note": "Israel",
+  "iso": "il",
+  "source": "flag-icons"
+ },
+ "ITA": {
+  "title": "Modern ITA.svg",
+  "note": "Italy",
+  "iso": "it",
+  "source": "flag-icons"
+ },
+ "JAM": {
+  "title": "Modern JAM.svg",
+  "note": "Jamaica",
+  "iso": "jm",
+  "source": "flag-icons"
+ },
+ "JEY": {
+  "title": "Modern JEY.svg",
+  "note": "Jersey",
+  "iso": "je",
+  "source": "flag-icons"
+ },
+ "JOR": {
+  "title": "Modern JOR.svg",
+  "note": "Jordan",
+  "iso": "jo",
+  "source": "flag-icons"
+ },
+ "JPN": {
+  "title": "Modern JPN.svg",
+  "note": "Japan",
+  "iso": "jp",
+  "source": "flag-icons"
+ },
+ "KAB": {
+  "title": "Modern KAB.svg",
+  "note": "Baykonur Cosmodrome (flag of the state that holds it)",
+  "iso": "kz",
+  "source": "flag-icons"
+ },
+ "KAS": {
+  "title": "Modern KAS.svg",
+  "note": "Siachen Glacier (flag of the state that holds it)",
+  "iso": "in",
+  "source": "flag-icons"
+ },
+ "KAZ": {
+  "title": "Modern KAZ.svg",
+  "note": "Kazakhstan",
+  "iso": "kz",
+  "source": "flag-icons"
+ },
+ "KEN": {
+  "title": "Modern KEN.svg",
+  "note": "Kenya",
+  "iso": "ke",
+  "source": "flag-icons"
+ },
+ "KGZ": {
+  "title": "Modern KGZ.svg",
+  "note": "Kyrgyzstan",
+  "iso": "kg",
+  "source": "flag-icons"
+ },
+ "KHM": {
+  "title": "Modern KHM.svg",
+  "note": "Cambodia",
+  "iso": "kh",
+  "source": "flag-icons"
+ },
+ "KIR": {
+  "title": "Modern KIR.svg",
+  "note": "Kiribati",
+  "iso": "ki",
+  "source": "flag-icons"
+ },
+ "KNA": {
+  "title": "Modern KNA.svg",
+  "note": "Saint Kitts and Nevis",
+  "iso": "kn",
+  "source": "flag-icons"
+ },
+ "KOR": {
+  "title": "Modern KOR.svg",
+  "note": "South Korea",
+  "iso": "kr",
+  "source": "flag-icons"
+ },
+ "KOS": {
+  "title": "Modern KOS.svg",
+  "note": "Kosovo",
+  "iso": "xk",
+  "source": "flag-icons"
+ },
+ "KWT": {
+  "title": "Modern KWT.svg",
+  "note": "Kuwait",
+  "iso": "kw",
+  "source": "flag-icons"
+ },
+ "LAO": {
+  "title": "Modern LAO.svg",
+  "note": "Laos",
+  "iso": "la",
+  "source": "flag-icons"
+ },
+ "LBN": {
+  "title": "Modern LBN.svg",
+  "note": "Lebanon",
+  "iso": "lb",
+  "source": "flag-icons"
+ },
+ "LBR": {
+  "title": "Modern LBR.svg",
+  "note": "Liberia",
+  "iso": "lr",
+  "source": "flag-icons"
+ },
+ "LBY": {
+  "title": "Modern LBY.svg",
+  "note": "Libya",
+  "iso": "ly",
+  "source": "flag-icons"
+ },
+ "LCA": {
+  "title": "Modern LCA.svg",
+  "note": "Saint Lucia",
+  "iso": "lc",
+  "source": "flag-icons"
+ },
+ "LIE": {
+  "title": "Modern LIE.svg",
+  "note": "Liechtenstein",
+  "iso": "li",
+  "source": "flag-icons"
+ },
+ "LKA": {
+  "title": "Modern LKA.svg",
+  "note": "Sri Lanka",
+  "iso": "lk",
+  "source": "flag-icons"
+ },
+ "LSO": {
+  "title": "Modern LSO.svg",
+  "note": "Lesotho",
+  "iso": "ls",
+  "source": "flag-icons"
+ },
+ "LTU": {
+  "title": "Modern LTU.svg",
+  "note": "Lithuania",
+  "iso": "lt",
+  "source": "flag-icons"
+ },
+ "LUX": {
+  "title": "Modern LUX.svg",
+  "note": "Luxembourg",
+  "iso": "lu",
+  "source": "flag-icons"
+ },
+ "LVA": {
+  "title": "Modern LVA.svg",
+  "note": "Latvia",
+  "iso": "lv",
+  "source": "flag-icons"
+ },
+ "MAC": {
+  "title": "Modern MAC.svg",
+  "note": "Macau S.A.R",
+  "iso": "mo",
+  "source": "flag-icons"
+ },
+ "MAF": {
+  "title": "Modern MAF.svg",
+  "note": "Saint Martin",
+  "iso": "mf",
+  "source": "flag-icons"
+ },
+ "MAR": {
+  "title": "Modern MAR.svg",
+  "note": "Morocco",
+  "iso": "ma",
+  "source": "flag-icons"
+ },
+ "MCO": {
+  "title": "Modern MCO.svg",
+  "note": "Monaco",
+  "iso": "mc",
+  "source": "flag-icons"
+ },
+ "MDA": {
+  "title": "Modern MDA.svg",
+  "note": "Moldova",
+  "iso": "md",
+  "source": "flag-icons"
+ },
+ "MDG": {
+  "title": "Modern MDG.svg",
+  "note": "Madagascar",
+  "iso": "mg",
+  "source": "flag-icons"
+ },
+ "MDV": {
+  "title": "Modern MDV.svg",
+  "note": "Maldives",
+  "iso": "mv",
+  "source": "flag-icons"
+ },
+ "MEX": {
+  "title": "Modern MEX.svg",
+  "note": "Mexico",
+  "iso": "mx",
+  "source": "flag-icons"
+ },
+ "MHL": {
+  "title": "Modern MHL.svg",
+  "note": "Marshall Islands",
+  "iso": "mh",
+  "source": "flag-icons"
+ },
+ "MKD": {
+  "title": "Modern MKD.svg",
+  "note": "Macedonia",
+  "iso": "mk",
+  "source": "flag-icons"
+ },
+ "MLI": {
+  "title": "Modern MLI.svg",
+  "note": "Mali",
+  "iso": "ml",
+  "source": "flag-icons"
+ },
+ "MLT": {
+  "title": "Modern MLT.svg",
+  "note": "Malta",
+  "iso": "mt",
+  "source": "flag-icons"
+ },
+ "MMR": {
+  "title": "Modern MMR.svg",
+  "note": "Myanmar",
+  "iso": "mm",
+  "source": "flag-icons"
+ },
+ "MNE": {
+  "title": "Modern MNE.svg",
+  "note": "Montenegro",
+  "iso": "me",
+  "source": "flag-icons"
+ },
+ "MNG": {
+  "title": "Modern MNG.svg",
+  "note": "Mongolia",
+  "iso": "mn",
+  "source": "flag-icons"
+ },
+ "MNP": {
+  "title": "Modern MNP.svg",
+  "note": "Northern Mariana Islands",
+  "iso": "mp",
+  "source": "flag-icons"
+ },
+ "MOZ": {
+  "title": "Modern MOZ.svg",
+  "note": "Mozambique",
+  "iso": "mz",
+  "source": "flag-icons"
+ },
+ "MRT": {
+  "title": "Modern MRT.svg",
+  "note": "Mauritania",
+  "iso": "mr",
+  "source": "flag-icons"
+ },
+ "MSR": {
+  "title": "Modern MSR.svg",
+  "note": "Montserrat",
+  "iso": "ms",
+  "source": "flag-icons"
+ },
+ "MUS": {
+  "title": "Modern MUS.svg",
+  "note": "Mauritius",
+  "iso": "mu",
+  "source": "flag-icons"
+ },
+ "MWI": {
+  "title": "Modern MWI.svg",
+  "note": "Malawi",
+  "iso": "mw",
+  "source": "flag-icons"
+ },
+ "MYS": {
+  "title": "Modern MYS.svg",
+  "note": "Malaysia",
+  "iso": "my",
+  "source": "flag-icons"
+ },
+ "NAM": {
+  "title": "Modern NAM.svg",
+  "note": "Namibia",
+  "iso": "na",
+  "source": "flag-icons"
+ },
+ "NCL": {
+  "title": "Modern NCL.svg",
+  "note": "New Caledonia",
+  "iso": "nc",
+  "source": "flag-icons"
+ },
+ "NER": {
+  "title": "Modern NER.svg",
+  "note": "Niger",
+  "iso": "ne",
+  "source": "flag-icons"
+ },
+ "NFK": {
+  "title": "Modern NFK.svg",
+  "note": "Norfolk Island",
+  "iso": "nf",
+  "source": "flag-icons"
+ },
+ "NGA": {
+  "title": "Modern NGA.svg",
+  "note": "Nigeria",
+  "iso": "ng",
+  "source": "flag-icons"
+ },
+ "NIC": {
+  "title": "Modern NIC.svg",
+  "note": "Nicaragua",
+  "iso": "ni",
+  "source": "flag-icons"
+ },
+ "NIU": {
+  "title": "Modern NIU.svg",
+  "note": "Niue",
+  "iso": "nu",
+  "source": "flag-icons"
+ },
+ "NLD": {
+  "title": "Modern NLD.svg",
+  "note": "Netherlands",
+  "iso": "nl",
+  "source": "flag-icons"
+ },
+ "NOR": {
+  "title": "Modern NOR.svg",
+  "note": "Norway",
+  "iso": "no",
+  "source": "flag-icons"
+ },
+ "NPL": {
+  "title": "Modern NPL.svg",
+  "note": "Nepal",
+  "iso": "np",
+  "source": "flag-icons"
+ },
+ "NRU": {
+  "title": "Modern NRU.svg",
+  "note": "Nauru",
+  "iso": "nr",
+  "source": "flag-icons"
+ },
+ "NZL": {
+  "title": "Modern NZL.svg",
+  "note": "New Zealand",
+  "iso": "nz",
+  "source": "flag-icons"
+ },
+ "OMN": {
+  "title": "Modern OMN.svg",
+  "note": "Oman",
+  "iso": "om",
+  "source": "flag-icons"
+ },
+ "PAK": {
+  "title": "Modern PAK.svg",
+  "note": "Pakistan",
+  "iso": "pk",
+  "source": "flag-icons"
+ },
+ "PAN": {
+  "title": "Modern PAN.svg",
+  "note": "Panama",
+  "iso": "pa",
+  "source": "flag-icons"
+ },
+ "PCN": {
+  "title": "Modern PCN.svg",
+  "note": "Pitcairn Islands",
+  "iso": "pn",
+  "source": "flag-icons"
+ },
+ "PER": {
+  "title": "Modern PER.svg",
+  "note": "Peru",
+  "iso": "pe",
+  "source": "flag-icons"
+ },
+ "PGA": {
+  "title": "Modern PGA.svg",
+  "note": "Spratly Is. (flag of the state that holds it)",
+  "iso": "un",
+  "source": "flag-icons"
+ },
+ "PHL": {
+  "title": "Modern PHL.svg",
+  "note": "Philippines",
+  "iso": "ph",
+  "source": "flag-icons"
+ },
+ "PLW": {
+  "title": "Modern PLW.svg",
+  "note": "Palau",
+  "iso": "pw",
+  "source": "flag-icons"
+ },
+ "PNG": {
+  "title": "Modern PNG.svg",
+  "note": "Papua New Guinea",
+  "iso": "pg",
+  "source": "flag-icons"
+ },
+ "POL": {
+  "title": "Modern POL.svg",
+  "note": "Poland",
+  "iso": "pl",
+  "source": "flag-icons"
+ },
+ "PRI": {
+  "title": "Modern PRI.svg",
+  "note": "Puerto Rico",
+  "iso": "pr",
+  "source": "flag-icons"
+ },
+ "PRK": {
+  "title": "Modern PRK.svg",
+  "note": "North Korea",
+  "iso": "kp",
+  "source": "flag-icons"
+ },
+ "PRT": {
+  "title": "Modern PRT.svg",
+  "note": "Portugal",
+  "iso": "pt",
+  "source": "flag-icons"
+ },
+ "PRY": {
+  "title": "Modern PRY.svg",
+  "note": "Paraguay",
+  "iso": "py",
+  "source": "flag-icons"
+ },
+ "PYF": {
+  "title": "Modern PYF.svg",
+  "note": "French Polynesia",
+  "iso": "pf",
+  "source": "flag-icons"
+ },
+ "QAT": {
+  "title": "Modern QAT.svg",
+  "note": "Qatar",
+  "iso": "qa",
+  "source": "flag-icons"
+ },
+ "ROU": {
+  "title": "Modern ROU.svg",
+  "note": "Romania",
+  "iso": "ro",
+  "source": "flag-icons"
+ },
+ "RUS": {
+  "title": "Modern RUS.svg",
+  "note": "Russia",
+  "iso": "ru",
+  "source": "flag-icons"
+ },
+ "RWA": {
+  "title": "Modern RWA.svg",
+  "note": "Rwanda",
+  "iso": "rw",
+  "source": "flag-icons"
+ },
+ "SAH": {
+  "title": "Modern SAH.svg",
+  "note": "Western Sahara",
+  "iso": "eh",
+  "source": "flag-icons"
+ },
+ "SAU": {
+  "title": "Modern SAU.svg",
+  "note": "Saudi Arabia",
+  "iso": "sa",
+  "source": "flag-icons"
+ },
+ "SDN": {
+  "title": "Modern SDN.svg",
+  "note": "Sudan",
+  "iso": "sd",
+  "source": "flag-icons"
+ },
+ "SDS": {
+  "title": "Modern SDS.svg",
+  "note": "S. Sudan",
+  "iso": "ss",
+  "source": "flag-icons"
+ },
+ "SEN": {
+  "title": "Modern SEN.svg",
+  "note": "Senegal",
+  "iso": "sn",
+  "source": "flag-icons"
+ },
+ "SGP": {
+  "title": "Modern SGP.svg",
+  "note": "Singapore",
+  "iso": "sg",
+  "source": "flag-icons"
+ },
+ "SGS": {
+  "title": "Modern SGS.svg",
+  "note": "South Georgia and the Islands",
+  "iso": "gs",
+  "source": "flag-icons"
+ },
+ "SHN": {
+  "title": "Modern SHN.svg",
+  "note": "Saint Helena",
+  "iso": "sh",
+  "source": "flag-icons"
+ },
+ "SLB": {
+  "title": "Modern SLB.svg",
+  "note": "Solomon Islands",
+  "iso": "sb",
+  "source": "flag-icons"
+ },
+ "SLE": {
+  "title": "Modern SLE.svg",
+  "note": "Sierra Leone",
+  "iso": "sl",
+  "source": "flag-icons"
+ },
+ "SLV": {
+  "title": "Modern SLV.svg",
+  "note": "El Salvador",
+  "iso": "sv",
+  "source": "flag-icons"
+ },
+ "SMR": {
+  "title": "Modern SMR.svg",
+  "note": "San Marino",
+  "iso": "sm",
+  "source": "flag-icons"
+ },
+ "SOL": {
+  "title": "",
+  "note": "Somaliland"
+ },
+ "SOM": {
+  "title": "Modern SOM.svg",
+  "note": "Somalia",
+  "iso": "so",
+  "source": "flag-icons"
+ },
+ "SPM": {
+  "title": "Modern SPM.svg",
+  "note": "Saint Pierre and Miquelon",
+  "iso": "pm",
+  "source": "flag-icons"
+ },
+ "SRB": {
+  "title": "Modern SRB.svg",
+  "note": "Republic of Serbia",
+  "iso": "rs",
+  "source": "flag-icons"
+ },
+ "STP": {
+  "title": "Modern STP.svg",
+  "note": "Sao Tome and Principe",
+  "iso": "st",
+  "source": "flag-icons"
+ },
+ "SUR": {
+  "title": "Modern SUR.svg",
+  "note": "Suriname",
+  "iso": "sr",
+  "source": "flag-icons"
+ },
+ "SVK": {
+  "title": "Modern SVK.svg",
+  "note": "Slovakia",
+  "iso": "sk",
+  "source": "flag-icons"
+ },
+ "SVN": {
+  "title": "Modern SVN.svg",
+  "note": "Slovenia",
+  "iso": "si",
+  "source": "flag-icons"
+ },
+ "SWE": {
+  "title": "Modern SWE.svg",
+  "note": "Sweden",
+  "iso": "se",
+  "source": "flag-icons"
+ },
+ "SWZ": {
+  "title": "Modern SWZ.svg",
+  "note": "Swaziland",
+  "iso": "sz",
+  "source": "flag-icons"
+ },
+ "SXM": {
+  "title": "Modern SXM.svg",
+  "note": "Sint Maarten",
+  "iso": "sx",
+  "source": "flag-icons"
+ },
+ "SYC": {
+  "title": "Modern SYC.svg",
+  "note": "Seychelles",
+  "iso": "sc",
+  "source": "flag-icons"
+ },
+ "SYR": {
+  "title": "Modern SYR.svg",
+  "note": "Syria",
+  "iso": "sy",
+  "source": "flag-icons"
+ },
+ "TCA": {
+  "title": "Modern TCA.svg",
+  "note": "Turks and Caicos Islands",
+  "iso": "tc",
+  "source": "flag-icons"
+ },
+ "TCD": {
+  "title": "Modern TCD.svg",
+  "note": "Chad",
+  "iso": "td",
+  "source": "flag-icons"
+ },
+ "TGO": {
+  "title": "Modern TGO.svg",
+  "note": "Togo",
+  "iso": "tg",
+  "source": "flag-icons"
+ },
+ "THA": {
+  "title": "Modern THA.svg",
+  "note": "Thailand",
+  "iso": "th",
+  "source": "flag-icons"
+ },
+ "TJK": {
+  "title": "Modern TJK.svg",
+  "note": "Tajikistan",
+  "iso": "tj",
+  "source": "flag-icons"
+ },
+ "TKM": {
+  "title": "Modern TKM.svg",
+  "note": "Turkmenistan",
+  "iso": "tm",
+  "source": "flag-icons"
+ },
+ "TLS": {
+  "title": "Modern TLS.svg",
+  "note": "East Timor",
+  "iso": "tl",
+  "source": "flag-icons"
+ },
+ "TON": {
+  "title": "Modern TON.svg",
+  "note": "Tonga",
+  "iso": "to",
+  "source": "flag-icons"
+ },
+ "TTO": {
+  "title": "Modern TTO.svg",
+  "note": "Trinidad and Tobago",
+  "iso": "tt",
+  "source": "flag-icons"
+ },
+ "TUN": {
+  "title": "Modern TUN.svg",
+  "note": "Tunisia",
+  "iso": "tn",
+  "source": "flag-icons"
+ },
+ "TUR": {
+  "title": "Modern TUR.svg",
+  "note": "Turkey",
+  "iso": "tr",
+  "source": "flag-icons"
+ },
+ "TUV": {
+  "title": "Modern TUV.svg",
+  "note": "Tuvalu",
+  "iso": "tv",
+  "source": "flag-icons"
+ },
+ "TWN": {
+  "title": "Modern TWN.svg",
+  "note": "Taiwan",
+  "iso": "tw",
+  "source": "flag-icons"
+ },
+ "TZA": {
+  "title": "Modern TZA.svg",
+  "note": "United Republic of Tanzania",
+  "iso": "tz",
+  "source": "flag-icons"
+ },
+ "UGA": {
+  "title": "Modern UGA.svg",
+  "note": "Uganda",
+  "iso": "ug",
+  "source": "flag-icons"
+ },
+ "UKR": {
+  "title": "Modern UKR.svg",
+  "note": "Ukraine",
+  "iso": "ua",
+  "source": "flag-icons"
+ },
+ "UMI": {
+  "title": "Modern UMI.svg",
+  "note": "United States Minor Outlying Islands",
+  "iso": "um",
+  "source": "flag-icons"
+ },
+ "URY": {
+  "title": "Modern URY.svg",
+  "note": "Uruguay",
+  "iso": "uy",
+  "source": "flag-icons"
+ },
+ "USA": {
+  "title": "Modern USA.svg",
+  "note": "United States of America",
+  "iso": "us",
+  "source": "flag-icons"
+ },
+ "USG": {
+  "title": "Modern USG.svg",
+  "note": "US Naval Base Guantanamo Bay (flag of the state that holds it)",
+  "iso": "us",
+  "source": "flag-icons"
+ },
+ "UZB": {
+  "title": "Modern UZB.svg",
+  "note": "Uzbekistan",
+  "iso": "uz",
+  "source": "flag-icons"
+ },
+ "VAT": {
+  "title": "Modern VAT.svg",
+  "note": "Vatican",
+  "iso": "va",
+  "source": "flag-icons"
+ },
+ "VCT": {
+  "title": "Modern VCT.svg",
+  "note": "Saint Vincent and the Grenadines",
+  "iso": "vc",
+  "source": "flag-icons"
+ },
+ "VEN": {
+  "title": "Modern VEN.svg",
+  "note": "Venezuela",
+  "iso": "ve",
+  "source": "flag-icons"
+ },
+ "VGB": {
+  "title": "Modern VGB.svg",
+  "note": "British Virgin Islands",
+  "iso": "vg",
+  "source": "flag-icons"
+ },
+ "VIR": {
+  "title": "Modern VIR.svg",
+  "note": "United States Virgin Islands",
+  "iso": "vi",
+  "source": "flag-icons"
+ },
+ "VNM": {
+  "title": "Modern VNM.svg",
+  "note": "Vietnam",
+  "iso": "vn",
+  "source": "flag-icons"
+ },
+ "VUT": {
+  "title": "Modern VUT.svg",
+  "note": "Vanuatu",
+  "iso": "vu",
+  "source": "flag-icons"
+ },
+ "WLF": {
+  "title": "Modern WLF.svg",
+  "note": "Wallis and Futuna",
+  "iso": "wf",
+  "source": "flag-icons"
+ },
+ "WSB": {
+  "title": "Modern WSB.svg",
+  "note": "Akrotiri Sovereign Base Area (flag of the state that holds it)",
+  "iso": "gb",
+  "source": "flag-icons"
+ },
+ "WSM": {
+  "title": "Modern WSM.svg",
+  "note": "Samoa",
+  "iso": "ws",
+  "source": "flag-icons"
+ },
+ "YEM": {
+  "title": "Modern YEM.svg",
+  "note": "Yemen",
+  "iso": "ye",
+  "source": "flag-icons"
+ },
+ "ZAF": {
+  "title": "Modern ZAF.svg",
+  "note": "South Africa",
+  "iso": "za",
+  "source": "flag-icons"
+ },
+ "ZMB": {
+  "title": "Modern ZMB.svg",
+  "note": "Zambia",
+  "iso": "zm",
+  "source": "flag-icons"
+ },
+ "ZWE": {
+  "title": "Modern ZWE.svg",
+  "note": "Zimbabwe",
+  "iso": "zw",
+  "source": "flag-icons"
+ }
+}

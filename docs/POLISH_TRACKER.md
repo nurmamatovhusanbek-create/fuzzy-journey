@@ -107,6 +107,7 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H8 | Money that has to be chosen: armies and far provinces cost what they should, a full purse on turn 1 | done | (same branch) | rules, no effect | upkeep, rules5, run_all, soak, aims, recruit_grid |
 | V1 | The interface in lacquer and enamel: type, colours, shapes, medallions, motion under the hand, every window | done | (same branch) | Off / Reduce motion: the same look, no motion; a still screen draws nothing | the whole UI suite, fx_still, perf_idle, ui_contrast |
 | V2 | The history tree: rules, computer play, the History window | done | (same branch) | the lines draw themselves once when it opens; Off: at once | history_tree, ui_history_tree |
+| V3 | Notices as despatch slips, exact lines in the history tree, the menus (title, saves, settings, help, honours, era, nation pick), sliders, tracks, keycaps, tooltips; real present-day flags | done | (same branch) | Off / Reduce motion: plates jump, no sweep on the wordmark; a still screen draws nothing | menu_pieces, menu_grid, ui_type_floor, ui_overflow, the whole UI suite |
 
 ## 4. Change log with before / after
 
@@ -457,3 +458,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * `src/ui/advisor_note.gd` (`TBAdvisorNote`), `main.gd` (`show_menu`, cfg `tips`), `hud.gd` (`set_busy` -> `_show_advice` after 1 s, gone with `_hide_advice`), `menu_hub.gd` (the switch), lines `advice_*` + `advisor_note` + `tips_title` in `data/i18n/en|ru|uz.json` (the Russian and Uzbek reuse the tutorial's own wording).
 * Pictures: `docs/screens/f2/built_title.png`, `built_game.png` next to the mocks. Tests: `tests/advisor_note.gd` (1920x1080 and a phone's density: every line in every language, the plate on screen and clear of the menu in en / ru / uz, a bag shows each line once, the era ring hides it, the switch, a turn under a second shows nothing, a long turn shows it above the lens bar and removes it at the end, Light fades), `tests/advisor_shots.gd` (pictures).
 * Lines (true to the game, from its tutorial and tooltips): turn = six months and the seal; infamy 22 coalition; war score and white peace; trade deals; ruler succession; decrees; mercenaries; manpower cap; Colonize; attack by moving in / right-click; Annals and the Advisor; the minimap.
+
+### V3 Notices, tree lines, menus, sliders (owner: "still look how cheap the notifications and others look", "those lines in history tree are not it", "for main menu, all the other menus, slider and others as well")
+* **Pictures**: `docs/screens/menus/` (before and after for the main menu, the era screen, the nation pick and the tree; the notices, saves, settings, help, honours and sliders as they are now).
+* **Tree** (`path_view.gd`): lines are routed on a grid of ports, square with small corners, from the port of one card to the port of the next; a fork has one spine and one node; the five branches end in gems and join one trunk into the last chapter. States: closed, open, walked.
+* **Notices** (`alert_ticker.gd`, `TBBz.despatch`): one slip per matter, enamel end with the flag or emblem and a small badge, headline and one line, answers on the slip; a short note stays one line high.
+* **Kit**: `TBBz.Track` (a recessed track and one brass plate that slides), `TBBz.KeyCap`, the slider's groove / enamel fill / knob, `TBBzParts.FadeRule`, `TBBz.hair_w` (a hairline is at least one pixel at any interface scale). `TBPanel.seg` gives equal cells whenever every label fits.
+* **Menus** (`menu_cards.gd`, `menu_hub.gd`, `title_parts.gd`, `era_ring.gd`, `pick_flow.gd`): cards, medals, page heads. A save now records provinces, soldiers and gold (`TBSave.meta`: `lands`, `army`, `gold`); older saves show a shorter card.
+* **Flags**: the present-day map had no real flags at all; `tools/flags/modern.py` builds 251 from flag-icons 7.10.0 (MIT, `flags/LICENSE.flag-icons`).
+* **Found and fixed on the way**: the new-game window was empty at 150 % text and above (its body had no height); buttons in window footers shrank to tall strips at 200 % text; "AD" and "BC" and the saved nation's name were not translated (`TBI18n.year`); high contrast drew the steps of the era screen in dark ink on the dark sea.
+* **Tune**: slider and track sizes in `bz_parts.gd` / `bz.gd`; the wordmark's metal in `TBTitleParts.BRASS_SH`.

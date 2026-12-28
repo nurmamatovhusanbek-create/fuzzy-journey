@@ -66,3 +66,7 @@ chevrons
 plus
 minus
 path
+sound
+bell
+display
+language

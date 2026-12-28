@@ -27,11 +27,13 @@ The layout stage is divided by the interface size (`UI_STAGE_K`: compact 1.0, no
 ## Controls: five kinds, never mixed shapes
 | Kind | Used for | Notes |
 |---|---|---|
-| Segmented control | any choice of 2 to 6 options, including Off / On | equal-width cells filling its column; cells wrap to a second row only when they do not fit one row |
+| Segmented control | any choice of 2 to 6 options, including Off / On | equal-width cells filling its column; cells wrap to a second row only when they do not fit one row; drawn as one recessed track (`TBBz.Track`) with one brass plate that slides to the choice, thin dividers between the others |
 | Stepper + figure | a number inside a range (budget shares, troop counts) | two square plates 30 x 28, one value cell, never a round button |
-| Slider | a continuous share where the shape of the range matters | track, hatched danger zone, tick scale; always paired with the stepper |
+| Slider | a continuous share where the shape of the range matters | track, hatched danger zone, tick scale; always paired with the stepper; the groove fills with the enamel of its field under a brass knob |
 | Button | an action | primary (brass) at most one per container; danger (rust) for irreversible acts |
 | List row | navigation between pages or topics | selected row has the brass bar; the same row in Settings categories and How to play |
+
+Around the controls: a keyboard shortcut is a keycap (`TBBz.KeyCap`), never plain text; a page of a menu opens with `TBMenuCards.head` (emblem, title, one line, a rule of brass that fades out); a notice is a despatch slip (`TBAlertTicker`), at most a headline and one line; a line thinner than a unit uses `TBBz.hair_w`.
 
 No drop-downs, no free-floating switches, no round buttons in a row of square ones.
 

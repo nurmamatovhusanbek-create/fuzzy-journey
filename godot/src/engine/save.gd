@@ -44,6 +44,9 @@ static func to_dict(g: TBGame) -> Dictionary:
 	var hn: int = g.human_id
 	if hn > 0:                                                                  # what the title's Continue card shows: the flag and the ruler (names are composed in the player's language there)
 		d["meta"]["code"] = g.nat_code[hn]; d["meta"]["color"] = g.color[hn]; d["meta"]["cap"] = g.capital_of[hn]
+		var men := 0
+		for p in g.owned(hn): men += g.army[p]
+		d["meta"]["lands"] = g.own_count(hn); d["meta"]["army"] = men; d["meta"]["gold"] = int(g.gold[hn])        # the figures a saved game's card shows
 		if g.r_name[hn] != "": d["meta"]["rk"] = TBRulers.title_key(g, hn); d["meta"]["rn"] = g.r_name[hn]; d["meta"]["rnum"] = g.r_num[hn]
 	return d
 

@@ -388,6 +388,40 @@ static func draw_notch_focus(ci: RID, w: float, h: float, k: float = 6.0) -> voi
 	var closed := o.duplicate(); closed.append(o[0])
 	RenderingServer.canvas_item_add_polyline(ci, closed, _pc(TBTokens.c("brass_lt") if not TBTokens.is_hc() else TBTokens.c("ink_0")), 2.0, true)
 
+## a despatch (every notice of the game): a lacquer slip with an enamel end piece `cw` wide that carries the emblem; the enamel's colour spills a little on to the lacquer.
+## heat 0..1 = the pointer, shine 0..1 = the light that runs over it once when it arrives, edge = another edge colour (transparent = brass)
+static func despatch(ci: RID, r: Rect2, en: Array, cw: float, heat: float = 0.0, shine: float = 0.0, edge: Color = Color.TRANSPARENT) -> void:
+	var w: float = roundf(r.size.x); var h: float = roundf(r.size.y)
+	if w < cw + 8.0 or h < 12.0: return
+	if TBTokens.is_hc():
+		bar_plate(ci, r, 8.0)
+		RenderingServer.canvas_item_add_rect(ci, Rect2(r.position + Vector2(cw, 6.0), Vector2(1.0, h - 12.0)), TBTokens.c("rule_dark"))
+		return
+	var k := 8.0
+	draw_plate(ci, Rect2(r.position, Vector2(w, h)), k, true, TBTokens.BZ_HI if heat > 0.98 else Color.TRANSPARENT)
+	shift(ci, r.position.round())
+	var body := scoop(0, 0, w, h, k, 1.2)
+	var spill := PackedVector2Array([Vector2(cw, 1.5), Vector2(minf(cw + 120.0, w - k), 1.5), Vector2(minf(cw + 120.0, w - k), h - 1.5), Vector2(cw, h - 1.5)])
+	var sc: Color = TBTokens.with_a(en[1], 0.30 + 0.14 * heat); var s0: Color = TBTokens.with_a(en[1], 0.0)
+	poly_g(ci, spill, PackedColorArray([sc, s0, s0, sc]))
+	if heat > 0.0: poly(ci, body, TBTokens.with_a(TBTokens.BZ_ROW_HOT, TBTokens.BZ_ROW_HOT.a * heat))
+	var c := Vector2(cw * 0.5, h * 0.5)
+	for cap in Geometry2D.intersect_polygons(body, PackedVector2Array([Vector2(0, 0), Vector2(cw, 0), Vector2(cw, h), Vector2(0, h)])):
+		poly_g(ci, cap, vgrad(cap, 0.0, h, (en[1] as Color).lerp(en[2], 0.10 + 0.18 * heat), en[0]))
+		for i in 20:                                                                      # engraved rays, as on the head of a window
+			var a: float = TAU * (float(i) + 0.5) / 20.0; var e := Vector2(cos(a), sin(a))
+			for seg in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([c + e * 17.0, c + e * 80.0]), cap):
+				RenderingServer.canvas_item_add_line(ci, seg[0], seg[1], TBTokens.with_a(en[2], 0.16), 1.0, true)
+	var gl := PackedVector2Array([Vector2(k, 1.6), Vector2(cw, 1.6), Vector2(cw, h * 0.46), Vector2(1.6, h * 0.46), Vector2(1.6, k)])
+	poly_g(ci, gl, vgrad(gl, 0.0, h * 0.46, TBTokens.with_a(Color.WHITE, 0.15), TBTokens.with_a(Color.WHITE, 0.02)))
+	RenderingServer.canvas_item_add_rect(ci, Rect2(cw + 1.0, 1.5, 3.0, h - 3.0), TBTokens.BZ_BEVEL)
+	RenderingServer.canvas_item_add_rect(ci, Rect2(cw - 0.5, 1.0, 1.5, h - 2.0), TBTokens.c("brass").lerp(TBTokens.BZ_HI, heat))
+	if shine > 0.0 and shine < 1.0:
+		var sx: float = lerpf(-h * 1.6, w + h * 0.4, shine)
+		for pg in Geometry2D.intersect_polygons(body, PackedVector2Array([Vector2(sx + h * 0.5, 0), Vector2(sx + h * 1.5, 0), Vector2(sx + h, h), Vector2(sx, h)])): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.20 * sin(PI * shine)))
+	outline(ci, scoop(0, 0, w, h, k, 0.6), edge if edge.a > 0.0 else TBTokens.with_a(TBTokens.c("brass"), 0.70).lerp(TBTokens.BZ_HI, heat), 1.2)
+	unshift(ci)
+
 ## the light on a row of a list: a wash that comes from the left, brighter when the row is the chosen one, and a brass bar that grows at its left edge. heat 0..1 = the pointer, on 0..1 = chosen
 static func row_light(ci: RID, w: float, h: float, heat: float, on: float) -> void:
 	if heat <= 0.0 and on <= 0.0: return
@@ -448,9 +482,18 @@ class Btn extends Button:
 		add_theme_font_size_override("font_size", 1)
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
 			add_theme_color_override(fc, Color.TRANSPARENT)
+	## the least width of a button whose words may wrap: its own words up to 140 units (with no width of its own it shrank to a tall empty strip)
+	func _wrap_w() -> float: return 0.0 if text == "" else minf(140.0, TBKit.cinzel(700).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fsz())).x + 36.0)
+	## a word wider than the button is set smaller, never broken in the middle ("Reform / a")
+	func _fit_word() -> void:
+		if not _native or size.x < 40.0: return
+		var f: Font = TBKit.cinzel(700); var z: int = roundi(fsz()); var room: float = size.x - 28.0
+		for wd in text.split(" ", false): z = mini(z, TBTitleParts.fit(f, wd, z, room))
+		if z != get_theme_font_size("font_size"): add_theme_font_size_override("font_size", maxi(z, 9))
 	func _go_native() -> void:
 		_native = true
-		custom_minimum_size = Vector2(0.0, _h())
+		if not resized.is_connected(_fit_word): resized.connect(_fit_word); _fit_word.call_deferred()
+		custom_minimum_size = Vector2(_wrap_w(), _h())
 		var f: Font = TBKit.cinzel(700)
 		add_theme_font_override("font", f); add_theme_font_size_override("font_size", roundi(fsz()))
 		var tx: Color = _col(false)["tx"]
@@ -494,7 +537,7 @@ class Btn extends Button:
 		var d := _items()
 		_key = _mk_key()
 		var minw: float = float(d["content"]) + 2.0 * float(d["padx"])
-		custom_minimum_size = Vector2(minw if not _native else 0.0, _h())
+		custom_minimum_size = Vector2(minw if not _native else maxf(custom_minimum_size.x, _wrap_w()), _h())
 	func _enter_tree() -> void:
 		if autowrap_mode != TextServer.AUTOWRAP_OFF and not _native and not legacy: _go_native()       # callers set wrapping before adding the button: switch before the first layout
 	func _has_point(p: Vector2) -> bool:
@@ -770,22 +813,95 @@ static func draw_well(ci: RID, w: float, h: float, fill: Color, line: Color, k: 
 static func well_box(line_col: Color, pad_x: float = 12.0, pad_y: float = 10.0) -> StyleBox:
 	return Well.new(line_col, pad_x, pad_y)
 
-## a segmented-control cell as the demo's small button (`.bt.sm`, the selected one `.pri`): notched plate styleboxes, Cinzel 10.5 tracked text in capitals
+## a hairline: a little over one unit, so it never falls between two pixels when the window is scaled down
+static var hair_w := 1.2
+
+class HairBox extends StyleBox:                   # the line between two rows (HSeparator)
+	var col := Color.WHITE
+	func _init(c: Color) -> void: col = c; content_margin_top = 0.5; content_margin_bottom = 0.5
+	func _draw(ci: RID, rect: Rect2) -> void: RenderingServer.canvas_item_add_rect(ci, Rect2(rect.position.x, roundf(rect.get_center().y - 0.5), rect.size.x, TBBz.hair_w), col)
+
+## ---- a choice of a few: one recessed track with the options side by side in it and a brass plate that slides to the chosen one (Segmented, Seg)
+class Track extends RefCounted:
+	var r := Rect2()                         # where the plate is now, in the host's units
+	var _to := Rect2()
+	var _tw: Tween
+	var _fresh := true
+	## the plate belongs under this cell; it slides there when the choice changed, and is simply there when the control was only laid out again
+	func go(host: Control, to: Rect2, slide: bool) -> void:
+		if to.is_equal_approx(_to) and not _fresh: return
+		_to = to
+		if _tw != null and _tw.is_valid(): _tw.kill()
+		if _fresh or not slide or not TBFx.on(TBFx.LIGHT) or not host.is_inside_tree(): _fresh = false; r = to; host.queue_redraw(); return
+		var from := r
+		_tw = TBFx.run(host, 0.20, func(t: float): var e: float = 1.0 - pow(1.0 - t, 3.0); r = Rect2(from.position.lerp(to.position, e), from.size.lerp(to.size, e)); host.queue_redraw(), func(): r = to; host.queue_redraw())
+	## cells: their rectangles in the host's units; on: the index of the chosen one (-1 = none)
+	func draw(ci: RID, area: Rect2, cells: Array, on: int) -> void:
+		if TBTokens.is_hc(): return
+		TBBz.shift(ci, area.position)
+		TBBz.draw_well(ci, area.size.x, area.size.y, TBTokens.BZ_TRACK_BG, TBTokens.BZ_WELL_LINE, 6.0)
+		TBBz.unshift(ci)
+		for i in cells.size() - 1:                       # a hairline between two options, none beside the plate
+			var a: Rect2 = cells[i]; var b: Rect2 = cells[i + 1]
+			if i == on or i + 1 == on or absf(a.position.y - b.position.y) > 1.0: continue
+			RenderingServer.canvas_item_add_rect(ci, Rect2(roundf((a.end.x + b.position.x) * 0.5), a.position.y + a.size.y * 0.28, TBBz.hair_w, a.size.y * 0.44), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.55))
+		if on >= 0 and r.size.x > 4.0:
+			TBBz.shift(ci, r.position + Vector2(2, 2))
+			TBBz.draw_notch(ci, r.size.x - 4.0, r.size.y - 5.0, V.PRI, 0.0, 0.0, false, 5.0)
+			TBBz.unshift(ci)
+
+class CellLight extends StyleBox:                  # the light on an option under the pointer
+	var a := 0.4
+	func _init(alpha: float = 0.4) -> void:
+		a = alpha; content_margin_left = 7.0; content_margin_right = 7.0; content_margin_top = 4.0; content_margin_bottom = 4.0
+	func _draw(ci: RID, rect: Rect2) -> void:
+		if a <= 0.0: return
+		var p := TBBz.scoop(rect.position.x + 2.0, rect.position.y + 2.0, rect.end.x - 2.0, rect.end.y - 2.0, 5.0)
+		TBBz.poly(ci, p, TBTokens.with_a(TBTokens.BZ_BTN_HA, a))
+
+## one option of a segmented control. The chosen one stands on the brass plate the track draws; in high contrast it is a plate of its own
 static func style_cell(b: Button, on: bool) -> void:
+	var hc: bool = TBTokens.is_hc()
 	var v: int = V.PRI if on else V.SEC
 	var sts := {"normal": [false, false], "hover": [true, false], "pressed": [true, true], "hover_pressed": [true, true]}
 	for st in sts:
-		var sb := Notch.new(v, sts[st][0], sts[st][1], false)
-		sb.content_margin_left = 7.0; sb.content_margin_right = 7.0; sb.content_margin_top = 4.0; sb.content_margin_bottom = 4.0
+		var sb: StyleBox
+		if hc: sb = Notch.new(v, sts[st][0], sts[st][1], false)
+		else: sb = CellLight.new(0.0 if on or st == "normal" else (0.38 if st == "hover" else 0.62))
+		sb.content_margin_left = 7.0; sb.content_margin_right = 7.0; sb.content_margin_top = 4.0; sb.content_margin_bottom = 4.0 if hc else 5.0
 		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", TBKit._empty)
-	var c0: Dictionary = btn_colors_hc(v, false) if TBTokens.is_hc() else btn_colors(v, 0.0)
-	var c1: Dictionary = btn_colors_hc(v, true) if TBTokens.is_hc() else btn_colors(v, 1.0)
-	for fc in ["font_color", "font_focus_color"]: b.add_theme_color_override(fc, c0["tx"])
-	for fc in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(fc, c1["tx"])
+	var c0: Color = btn_colors_hc(v, false)["tx"] if hc else (btn_colors(v, 0.0)["tx"] if on else TBTokens.BZ_DIM)
+	var c1: Color = btn_colors_hc(v, true)["tx"] if hc else (btn_colors(v, 1.0)["tx"] if on else TBTokens.BZ_WHITE)
+	for fc in ["font_color", "font_focus_color"]: b.add_theme_color_override(fc, c0)
+	for fc in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(fc, c1)
 	b.add_theme_font_override("font", TBKit.cinzel(700)); b.add_theme_font_size_override("font_size", roundi(TBKit.fsf(13.5)))
 	if not b.has_meta("raw"):
 		b.set_meta("raw", b.text); b.text = TBKit._cap(b.text)
+	if not b.has_meta("kbd_ring"):
+		b.set_meta("kbd_ring", true)
+		b.draw.connect(func(): if b.has_focus() and TBFrame.kbd_nav: TBBz.draw_notch_focus(b.get_canvas_item(), b.size.x, b.size.y))
 	b.tooltip_text = ""
 	TBKit.a11y(b, String(b.get_meta("raw")), "option", TBI18n.T("a11y_selected") if on else "")
 	b.queue_redraw()
+
+## a key of the keyboard: a small engraved cap
+class KeyCap extends Control:
+	var text := ""
+	var on_paper := true
+	func _init(t: String) -> void:
+		text = t; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER; size_flags_horizontal = Control.SIZE_SHRINK_END
+		custom_minimum_size = Vector2(maxf(22.0, ceilf(TBBz.tw(TBKit.cinzel(700), t, _z()) + 13.0)), maxf(22.0, ceilf(_z() + 9.0)))
+	func _z() -> float: return TBKit.fsf(12.0)
+	func _draw() -> void:
+		TBBz.draw_key(get_canvas_item(), Rect2(Vector2.ZERO, size), text, _z())
+static func draw_key(ci: RID, r: Rect2, t: String, z: float) -> void:
+	var f: Font = TBKit.cinzel(700); var w: float = tw(f, t, z)
+	var hc: bool = TBTokens.is_hc()
+	var o := scoop(r.position.x, r.position.y, r.end.x, r.end.y - 2.0, 3.5, 0.5)
+	if hc: outline(ci, o, TBTokens.c("ink_0"), 1.5)
+	else:
+		poly(ci, scoop(r.position.x, r.position.y + 2.0, r.end.x, r.end.y, 3.5), TBTokens.BZ_CAST)
+		poly_g(ci, o, vgrad(o, r.position.y, r.size.y, TBTokens.BZ_BTN_A, TBTokens.BZ_BTN_B))
+		outline(ci, o, TBTokens.with_a(TBTokens.BZ_SCROLL, 0.9), 1.0)
+	text(ci, f, Vector2(r.position.x + (r.size.x - w) * 0.5, baseline(f, z, r.position.y, r.size.y - 2.0)), t, z, TBTokens.BZ_IVORY if not hc else TBTokens.c("ink_0"))

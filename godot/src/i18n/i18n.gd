@@ -60,3 +60,8 @@ static func T(key: String, vars: Dictionary = {}) -> String:
 
 static func has_key(key: String) -> bool:
 	return _dicts.get(lang, {}).has(key) or _dicts.get("en", {}).has(key)
+
+## a year as the language writes it: "1804 AD" / "218 BC"; `bare` = no "AD" mark where the year stands beside others ("1804", "218 BC")
+static func year(y: int, bare: bool = false) -> String:
+	if y < 0: return T("year_bc", {"y": -y})
+	return str(y) if bare else T("year_ad", {"y": y})

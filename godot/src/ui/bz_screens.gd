@@ -9,7 +9,7 @@ static var T: Callable = TBI18n.T
 static func date_str(g: TBGame, turn: int) -> String:
 	var m: int = g.start_month + turn * 6
 	var y: int = g.start_year + m / 12
-	return "%s %s" % [T.call("mo_%d" % (m % 12)), ("%d BC" % -y) if y < 0 else str(y)]
+	return "%s %s" % [T.call("mo_%d" % (m % 12)), TBI18n.year(y, true)]
 
 ## a chronicle entry's headline and icon, from its kind
 static func chron_kind(kind: String) -> Array:

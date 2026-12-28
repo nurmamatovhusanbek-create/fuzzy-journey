@@ -11,7 +11,7 @@ static var _cache := {}
 
 static func year_text(id: String) -> String:
 	var y: int = ERA_YEAR[id]
-	return ("%d BC" % -y) if y < 0 else ("%d AD" % y)
+	return TBI18n.year(y)
 
 ## great powers and nation count of an era: {"powers": [{name, code, n, prov}], "count": int}; `world` is needed for the modern map only
 static func facts(id: String, world: TBWorld) -> Dictionary:
@@ -88,7 +88,7 @@ static func open(parent: Control, opts: Dictionary) -> TBPanel.Handle:
 	var split := BoxContainer.new(); split.vertical = false
 	split.add_theme_constant_override("separation", 0)
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL; split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if vs.y < 700.0: split.custom_minimum_size.y = minf(vs.y * 0.62, 480.0)                # a short window (a phone in landscape): the panel has no height of its own, the body would collapse to nothing (the era list and settings never showed)
+	split.custom_minimum_size.y = minf(vs.y * 0.62, 480.0 if vs.y < 700.0 else 660.0)                # the panel has no height of its own: without this the body collapses to nothing and the era list is never seen
 	h.body.add_child(split)
 	var rail_sc := ScrollContainer.new(); rail_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; rail_sc.follow_focus = true; rail_sc.scroll_deadzone = 12
 	rail_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -98,7 +98,7 @@ static func open(parent: Control, opts: Dictionary) -> TBPanel.Handle:
 	rail_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var rail := K.vbox(0); rail_m.add_child(rail); rail_sc.add_child(rail_m)
 	if portrait: rail_sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	else: rail_sc.custom_minimum_size = Vector2(340, 0)
+	else: rail_sc.custom_minimum_size = Vector2(minf(340.0 * lerpf(1.0, K.text_scale, 0.5), 460.0), 0)
 	split.add_child(rail_sc)
 	var det_sc := ScrollContainer.new(); det_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; det_sc.follow_focus = true; det_sc.scroll_deadzone = 12
 	det_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; det_sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL

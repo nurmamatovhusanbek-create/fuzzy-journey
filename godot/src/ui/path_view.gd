@@ -74,6 +74,8 @@ class Node_ extends Button:
 		for s in ["normal", "hover", "pressed", "focus", "disabled"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		for sg in [mouse_entered, mouse_exited, focus_entered, focus_exited]: (sg as Signal).connect(queue_redraw)
 	func med_d() -> float: return (66.0 if big else 42.0) if not stacked else (64.0 if big else 42.0)
+	## the height at which a line meets this card: the middle of a lying card, the middle of the medallion of a standing one
+	func port_y() -> float: return position.y + (med_c().y if stacked else size.y * 0.5)
 	func med_c() -> Vector2: return Vector2(size.x * 0.5, 8.0 + med_d() * 0.5) if stacked else Vector2(8.0 + med_d() * 0.5, size.y * 0.5)
 	func _draw() -> void:
 		var ci := get_canvas_item()
@@ -83,9 +85,9 @@ class Node_ extends Button:
 		if TBTokens.is_hc():
 			draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("paper_1")); draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("ink_0") if sel else TBTokens.c("rule"), false, 3.0 if sel else 1.0)
 		else:
-			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.55 if st == St.OPEN or st == St.NOW else (0.30 if st == St.DONE else 0.0)) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
-			var edge: Color = TBTokens.with_a(TBTokens.c("brass_lt"), clampf((0.42 if st == St.OPEN else (0.8 if st == St.NOW else (0.22 if st == St.DONE else 0.0))) + 0.3 * ht + 0.6 * on, 0.0, 1.0))
-			if fill.a > 0.01 or edge.a > 0.01: TBBz.draw_well(ci, w, h, fill, edge)
+			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.60 if st == St.OPEN or st == St.NOW else (0.42 if st == St.DONE else (0.20 if st == St.FAR else 0.08))) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
+			var edge: Color = TBTokens.with_a(TBTokens.c("brass_lt"), clampf((0.50 if st == St.OPEN else (0.85 if st == St.NOW else 0.40)) + 0.3 * ht + 0.6 * on, 0.0, 1.0)) if live else TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.9 if st == St.FAR else 0.45).lerp(TBTokens.c("brass_lt"), clampf(0.45 * ht + 0.85 * on, 0.0, 1.0))
+			TBBz.draw_well(ci, w, h, fill, edge)
 		var c := med_c(); var d: float = med_d() * (1.0 + 0.05 * maxf(ht, on))
 		TBBz.medallion(ci, c, d, TBTokens.enamel(tint if live else "ink"), maxf(0.7 * ht, on))
 		var ic: String = TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star")
@@ -109,6 +111,10 @@ class Node_ extends Button:
 		var maxw: float = w - x0 - (4.0 if stacked else 8.0)
 		var ls: Array = TBPathView.wrap2(f, nm, tz, maxw)
 		var lh: float = tz * 1.05
+		var room: float = h - 10.0
+		if not stacked and lh * float(ls.size()) + (sz * 1.12 if sub != "" else 0.0) > room:          # three lines never touch the card's edges
+			var q1: float = room / (lh * float(ls.size()) + sz * 1.12); lh *= q1; sz *= maxf(q1, 0.9)
+			tz *= maxf(q1, 0.9)
 		var tot: float = lh * float(ls.size()) + (sz * 1.12 if sub != "" else 0.0)
 		var y: float = (c.y + med_d() * 0.5 + 7.0) if stacked else (h - tot) * 0.5
 		var z: float = tz                                                 # both lines at one size
@@ -119,7 +125,7 @@ class Node_ extends Button:
 			y += lh
 		if sub != "":
 			var s2: float = sz
-			var sl: Array = TBPathView.wrap2(fb, sub, sz, maxw) if stacked else [sub]
+			var sl: Array = TBPathView.wrap2(fb, sub, sz, maxw) if stacked and TBBz.tw(fb, sub, sz) * 0.85 > maxw else [sub]
 			for q0 in sl: s2 = minf(s2, sz * maxw / maxf(1.0, TBBz.tw(fb, q0, sz)))
 			for q in sl:
 				TBBz.text(ci, fb, Vector2(x0 + ((maxw - TBBz.tw(fb, q, s2)) * 0.5 if stacked else 0.0), y + sz), q, s2, scol); y += sz * 1.12
@@ -148,8 +154,11 @@ class Tree_ extends Control:
 	var _k := 1.0                             # how far the lines have been drawn (the opening)
 	const HEAD := 20.0                        # a narrow tree gives the branch its name on a line of its own; a wide one has room over the first step
 	const IN := 10.0
-	func _band() -> float: return _row_h() * 2.0 + 14.0 + (HEAD if narrow else 0.0)
-	func _top() -> float: return 5.0 + (HEAD if narrow else 0.0)
+	const LAST_W := 156.0                     # the last chapter's card (a wide tree)
+	const BUS := 42.0                         # between the branches and the last chapter: the lamps' line and the main line
+	const OUT := 24.0                         # inside a branch, right of its last steps: where its two ends join
+	func _band() -> float: return _row_h() * 2.0 + 11.0 + (HEAD if narrow else 0.0)
+	func _top() -> float: return 3.5 + (HEAD if narrow else 0.0)
 	func _init(gg: TBGame, me: int) -> void:
 		g = gg; n = me; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for i in TBPath.NODES.size():
@@ -179,7 +188,7 @@ class Tree_ extends Control:
 	func pick(i: int) -> void:
 		sel = i
 		for b in nodes: b.sel = b.i == i; b.queue_redraw()
-	func _row_h() -> float: return (118.0 if narrow else 54.0) * clampf(K.text_scale, 1.0, 2.0)
+	func _row_h() -> float: return (128.0 if narrow else 57.0) * clampf(K.text_scale, 1.0, 2.0)
 	func _place() -> void:
 		var w := size.x
 		if w < 40.0: return
@@ -187,55 +196,145 @@ class Tree_ extends Control:
 		if nar != narrow or custom_minimum_size.y == 0.0:
 			narrow = nar
 		var rh := _row_h(); var band := _band()
-		var gap: float = 10.0 if narrow else 28.0
-		var last_w: float = 0.0 if narrow else 156.0
-		var cw: float = (w - last_w - (0.0 if narrow else 44.0) - IN * 2.0 - gap * 2.0) / 3.0
+		var gap: float = 16.0 if narrow else 32.0
+		var last_w: float = 0.0 if narrow else LAST_W
+		var cw: float = floorf((w - IN - gap * 2.0 - (OUT if narrow else last_w + BUS + OUT)) / 3.0)
 		for b in nodes:
 			var nd: Dictionary = TBPath.NODES[b.i]
 			b.stacked = narrow
 			if b.i == TBPath.LEGACY:
 				b.stacked = true
-				if narrow: b.size = Vector2(minf(w, 260.0), 128.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2((w - b.size.x) * 0.5, band * 5.0 + 6.0)
-				else: b.size = Vector2(last_w, 132.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2(w - last_w, band * 2.5 - b.size.y * 0.5 + 6.0)
+				if narrow: b.size = Vector2(minf(w, 260.0), 128.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2((w - b.size.x) * 0.5, band * 5.0 + 18.0)
+				else: b.size = Vector2(last_w, 132.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2(w - last_w, (band * 2.0 + _top() + rh + 2.0 - 2.5) - b.med_c().y)        # its medallion stands level with the middle branch
 				b.queue_redraw(); continue
 			var r: int = TBPathView.ROWS.find(String(nd["b"])); var s: int = int(nd["s"])
 			b.size = Vector2(cw, rh - 5.0)
 			b.position = Vector2(IN + float(nd["t"]) * (cw + gap), band * float(r) + _top() + (rh * 0.5 if s < 0 else rh * float(s)) + 2.0)
 			b.queue_redraw()
 		for r in heads.size(): heads[r].position = Vector2(14.0, band * float(r) + 6.0); heads[r].size = heads[r].get_combined_minimum_size()
-		var hh: float = band * 5.0 + ((142.0 * clampf(K.text_scale, 1.0, 2.0)) if narrow else 0.0)
+		var hh: float = band * 5.0 + ((154.0 * clampf(K.text_scale, 1.0, 2.0)) if narrow else 0.0)
 		if absf(custom_minimum_size.y - hh) > 0.5: custom_minimum_size.y = hh
 		queue_redraw()
-	func _link(a: Node_, b: Node_, lit: bool, dead: bool, t: float) -> void:
-		var p0 := a.position + Vector2(a.size.x, a.size.y * 0.5); var p1 := b.position + Vector2(0.0, b.size.y * 0.5)
-		if narrow and b.big: p0 = a.position + Vector2(a.size.x * 0.5, a.size.y); p1 = b.position + Vector2(b.size.x * 0.5, 0.0)
-		var col: Color = TBTokens.ink_for(TBTokens.c("brass_lt")) if lit else TBTokens.with_a(TBTokens.c("rule") if TBTokens.on_paper() else TBTokens.BZ_LO, 0.35 if dead else 0.9)
-		var pts := PackedVector2Array()
-		var m: float = maxf(14.0, (p1.x - p0.x) * 0.5)
-		for k in 17:
-			var u: float = float(k) / 16.0
-			if u > t: break
-			pts.append(p0.bezier_interpolate(p0 + Vector2(m, 0), p1 - Vector2(m, 0), p1, u))
-		if pts.size() > 1: draw_polyline(pts, col, 2.6 if lit else 1.4, true)
+	# ---- the lines: laid on a grid, never freehand. Straight runs on the centres of the cards, right angles with one radius, one line for what is shared.
+	## p0 -> along to x -> up or down -> along to p1, the two corners rounded
+	static func elbow(p0: Vector2, x: float, p1: Vector2, rad: float = 7.0) -> PackedVector2Array:
+		if absf(p1.y - p0.y) < 0.75: return PackedVector2Array([p0, p1])
+		return round_path([p0, Vector2(x, p0.y), Vector2(x, p1.y), p1], rad)
+	static func round_path(pts: Array, rad: float) -> PackedVector2Array:
+		var out := PackedVector2Array([pts[0]])
+		for i in range(1, pts.size() - 1):
+			var a: Vector2 = pts[i - 1]; var b: Vector2 = pts[i]; var c: Vector2 = pts[i + 1]
+			var q: float = minf(rad, minf(a.distance_to(b), b.distance_to(c)) * 0.5)
+			if q < 0.5 or absf((b - a).normalized().dot((c - b).normalized())) > 0.999: out.append(b); continue
+			var s0: Vector2 = b + (a - b).normalized() * q; var s1: Vector2 = b + (c - b).normalized() * q
+			for k in 7:
+				var u: float = float(k) / 6.0
+				out.append(s0.lerp(b, u).lerp(b.lerp(s1, u), u))
+		out.append(pts[pts.size() - 1])
+		return out
+	## the first t of a line's length (the tree draws itself once when it opens)
+	static func cut(pts: PackedVector2Array, t: float) -> PackedVector2Array:
+		if t >= 1.0: return pts
+		var out := PackedVector2Array()
+		if t <= 0.0: return out
+		var tot := 0.0
+		for i in range(1, pts.size()): tot += pts[i].distance_to(pts[i - 1])
+		var left: float = tot * t
+		out.append(pts[0])
+		for i in range(1, pts.size()):
+			var d: float = pts[i].distance_to(pts[i - 1])
+			if d >= left: out.append(pts[i - 1].lerp(pts[i], left / maxf(d, 0.001))); break
+			out.append(pts[i]); left -= d
+		return out
+	enum Ln { SHUT, FAR, NEXT, LIT }
+	func _line(pts: PackedVector2Array, kind: int) -> void:
+		if pts.size() < 2: return
+		if TBTokens.is_hc():
+			draw_polyline(pts, TBTokens.with_a(TBTokens.c("ink_0"), 0.35 if kind == Ln.SHUT else 1.0), 4.0 if kind == Ln.LIT else (2.0 if kind == Ln.NEXT else 1.0), true); return
+		match kind:
+			Ln.SHUT: draw_polyline(pts, TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.55), 1.5, true)
+			Ln.FAR:
+				draw_polyline(pts, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45), 5.0, true)
+				draw_polyline(pts, TBTokens.BZ_SCROLL, 2.0, true)
+			Ln.NEXT:
+				draw_polyline(pts, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.45), 5.0, true)
+				draw_polyline(pts, TBTokens.c("brass"), 2.0, true)
+			Ln.LIT:
+				draw_polyline(pts, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.5), 6.5, true)
+				draw_polyline(pts, TBTokens.BZ_LO, 4.5, true)
+				draw_polyline(pts, TBTokens.c("brass_lt"), 2.5, true)
+	func _dot(c: Vector2, rad: float, kind: int) -> void:
+		if TBTokens.is_hc(): draw_circle(c, rad, TBTokens.with_a(TBTokens.c("ink_0"), 0.35 if kind == Ln.SHUT else 1.0)); return
+		draw_circle(c, rad + 1.5, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.6))
+		draw_circle(c, rad, [TBTokens.BZ_WELL_LINE, TBTokens.BZ_SCROLL, TBTokens.c("brass"), TBTokens.c("brass_lt")][kind])
+	## the lamp at the end of a branch: a stone in a brass collar, dark until the branch is finished
+	func _lamp(c: Vector2, lit: bool, tint: String) -> void:
+		var q := func(d: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0)])
+		if TBTokens.is_hc():
+			draw_colored_polygon(q.call(8.0), TBTokens.c("ink_0"))
+			if not lit: draw_colored_polygon(q.call(5.5), TBTokens.c("paper_0"))
+			return
+		draw_colored_polygon(q.call(10.5), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.6))
+		draw_colored_polygon(q.call(9.0), TBTokens.c("brass_lt") if lit else TBTokens.BZ_LO)
+		var en: Array = TBTokens.enamel(tint)
+		draw_colored_polygon(q.call(6.5), en[1] if lit else TBTokens.BZ_WELL)
+		if lit: draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6.5), c + Vector2(6.5, 0), c + Vector2(-6.5, 0)]), TBTokens.with_a(en[2], 0.55))
+	func _kind(a: Node_, b: Node_) -> int:
+		if a.st == St.SHUT or b.st == St.SHUT: return Ln.SHUT
+		if a.st == St.DONE and (b.st == St.DONE or b.st == St.NOW): return Ln.LIT
+		return Ln.NEXT if a.st == St.DONE else Ln.FAR
 	func _draw() -> void:
 		var band := _band()
-		var right: float = size.x if narrow else size.x - 156.0 - 30.0
+		var right: float = size.x if narrow else size.x - LAST_W - BUS
 		for r in 5:                                                       # a branch lies on its own strip of enamel
 			var en: Array = TBTokens.enamel(TBPathView.TINT[TBPathView.ROWS[r]])
 			if TBTokens.is_hc(): draw_rect(Rect2(0, band * float(r), right, band - 6.0), TBTokens.c("rule"), false, 1.0); continue
 			TBBz.shift(get_canvas_item(), Vector2(0.0, band * float(r)))
 			TBBz.draw_well(get_canvas_item(), right, band - 8.0, TBTokens.with_a(en[0] as Color, 0.34), TBTokens.with_a(en[1] as Color, 0.35))
 			TBBz.unshift(get_canvas_item())
+		# gather first, then draw from the quietest to the brightest, so where lines share a run the brighter one is the one seen
+		var ls: Array = []; var dots: Array = []; var lamps: Array = []
 		for b in nodes:
-			var tier: float = float(TBPath.NODES[b.i]["t"])
 			for p in (TBPath.NODES[b.i]["pre"] as Array):
 				var a: Node_ = nodes[int(p)]
-				var lit: bool = a.st == St.DONE and (b.st == St.DONE or b.st == St.NOW)
-				_link(a, b, lit, b.st == St.SHUT or a.st == St.SHUT, clampf(_k * 3.0 - (tier - 1.0), 0.0, 1.0))
-		if not narrow:                                                    # the ends of the branches run into the last chapter
-			var lg: Node_ = nodes[TBPath.LEGACY]
-			for b in nodes:
-				if int(TBPath.NODES[b.i]["t"]) == 2: _link(b, lg, b.st == St.DONE, b.st != St.DONE, clampf(_k * 3.0 - 2.0, 0.0, 1.0))
+				var x0: float = a.position.x + a.size.x; var x1: float = b.position.x; var xm: float = roundf((x0 + x1) * 0.5)
+				var kd := _kind(a, b); var t: float = clampf(_k * 3.0 - float(TBPath.NODES[a.i]["t"]), 0.0, 1.0)
+				var p0 := Vector2(x0, a.port_y()); var p1 := Vector2(x1, b.port_y())
+				ls.append([kd, elbow(p0, xm, p1), t])
+				if t >= 1.0:
+					dots.append([p1, 3.0, kd])
+					if absf(p1.y - p0.y) <= 0.75 or b.i == TBPath.OWN0 + 3: dots.append([p0, 3.0, Ln.LIT if a.st == St.DONE else kd])
+					if absf(p1.y - p0.y) > 0.75: dots.append([Vector2(xm, (p0 if b.i != TBPath.OWN0 + 3 else p1).y), 3.5, Ln.LIT if a.st == St.DONE else Ln.FAR])
+		var lg: Node_ = nodes[TBPath.LEGACY]
+		var t2: float = clampf(_k * 3.0 - 2.0, 0.0, 1.0)
+		var goal := Vector2(lg.position.x, lg.port_y()) if not narrow else Vector2(lg.position.x + lg.size.x * 0.5, lg.position.y)
+		for r in 5:
+			var ends: Array = nodes.filter(func(b: Node_) -> bool: return String(TBPath.NODES[b.i]["b"]) == TBPathView.ROWS[r] and int(TBPath.NODES[b.i]["t"]) == 2)
+			var fin := false
+			for b in ends: fin = fin or b.st == St.DONE
+			var ym := 0.0
+			for b in ends: ym += b.port_y() / float(ends.size())
+			var ce: float = ends[0].position.x + ends[0].size.x
+			if narrow:                                                    # one line down the right side, into the last chapter below
+				var xb: float = size.x - 10.0
+				for b in ends:
+					var kd2: int = Ln.LIT if b.st == St.DONE else (Ln.SHUT if b.st == St.SHUT else Ln.FAR)
+					if kd2 != Ln.SHUT: ls.append([kd2, round_path([Vector2(ce, b.port_y()), Vector2(xb, b.port_y()), Vector2(xb, goal.y - 9.0), Vector2(goal.x, goal.y - 9.0), goal], 7.0), t2])
+					if t2 >= 1.0: dots.append([Vector2(ce, b.port_y()), 3.0, kd2])
+				continue
+			var lamp := Vector2(right - 0.5, ym); var xe: float = ce + roundf(OUT * 0.5); var xb2: float = right + roundf(BUS * 0.5) + 2.0
+			for b in ends:
+				var kd3: int = Ln.LIT if b.st == St.DONE else (Ln.SHUT if b.st == St.SHUT else Ln.FAR)
+				ls.append([kd3, elbow(Vector2(ce, b.port_y()), xe, lamp), t2])
+				if t2 >= 1.0: dots.append([Vector2(ce, b.port_y()), 3.0, kd3])
+			ls.append([Ln.LIT if fin else Ln.FAR, elbow(lamp, xb2, goal), t2])
+			if t2 >= 1.0: lamps.append([lamp, fin, TBPathView.TINT[TBPathView.ROWS[r]]])
+		if t2 >= 1.0: dots.append([goal, 3.5, Ln.LIT if lg.st != St.FAR else Ln.FAR])
+		ls.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		for l in ls: _line(cut(l[1], float(l[2])), int(l[0]))
+		dots.sort_custom(func(a: Array, b: Array) -> bool: return int(a[2]) < int(b[2]))
+		for d in dots: _dot(d[0], float(d[1]), int(d[2]))
+		for l in lamps: _lamp(l[0], bool(l[1]), String(l[2]))
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the page of a step
 static func _rows(box: VBoxContainer, rows: Array) -> void:

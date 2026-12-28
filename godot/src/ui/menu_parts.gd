@@ -96,7 +96,7 @@ class ToolChip extends Button:
 		glyph = g; _lbl = label_text; text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
 		var f := TBKit.body_b()
-		var w: float = f.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + (40.0 if g != "" else 20.0)
+		var w: float = f.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + (54.0 if g != "" else 20.0)
 		custom_minimum_size = Vector2(maxf(w, 64.0), TBKit.touch())
 		if cb.is_valid(): pressed.connect(cb)
 		TBKit.a11y(self, label_text, "button")
@@ -106,76 +106,53 @@ class ToolChip extends Button:
 		var col: Color = TBTokens.c("brass_lt") if hot else TBTokens.c("cream")
 		var x0: float = 10.0
 		if glyph != "":
-			TBGlyph.draw(self, glyph, Vector2(18, roundf(size.y * 0.5)), 18.0, col); x0 = 32.0
+			TBBz.icon_medal(self, glyph, Vector2(20, roundf(size.y * 0.5)), 25.0, TBLife.follow(self, "hot", hot)); x0 = 40.0
 		var f := TBKit.body_b()
 		var fsz := TBKit.fs(14)
 		TBMenuParts.glow_text(self, f, Vector2(x0, roundf(size.y * 0.5 + f.get_ascent(fsz) * 0.5 - 2.0)), _lbl, size.x - x0 - 6.0, fsz, col)
-		if hot: draw_rect(Rect2(x0, size.y * 0.5 + 12.0, maxf(size.x - x0 - 8.0, 8.0), 1), col)
 		if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(true, 4, 0), Rect2(0, 0, size.x, size.y))
 
-## EN | RU | UZ as plain text: the current language is bold cream with an underline bar, the others smoke; one tap, live
-class LangSwitch extends HBoxContainer:
-	signal chosen(code: String)
-	class Cell extends Button:
-		var on := false
-		var _t := ""
-		func _init(t: String, is_on: bool) -> void:
-			_t = t; on = is_on; text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-			for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
-			custom_minimum_size = Vector2(48, TBKit.touch())
-			mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
-		func _draw() -> void:
-			var f := TBKit.body_b()
-			var fsz := TBKit.fs(14)
-			var tw: float = f.get_string_size(_t, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-			var col: Color = TBTokens.c("cream") if (on or is_hovered()) else TBTokens.c("smoke")
-			TBMenuParts.glow_text(self, f, Vector2(roundf((size.x - tw) * 0.5), roundf(size.y * 0.5 + f.get_ascent(fsz) * 0.5 - 2.0)), _t, -1, fsz, col)
-			if on: draw_rect(Rect2(roundf((size.x - tw) * 0.5) - 2.0, size.y * 0.5 + 11.0, tw + 4.0, 2.0), TBTokens.c("cream"))
-			if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(true, 4, 0), Rect2(0, 0, size.x, size.y))
-	func _init(cur: String) -> void:
-		add_theme_constant_override("separation", 0)
-		var codes := ["en", "ru", "uz"]
-		for i in 3:
-			var code: String = codes[i]
-			var b := Cell.new(code.to_upper(), code == cur)
-			b.pressed.connect(func(): chosen.emit(code))
-			TBKit.a11y(b, {"en": "English", "ru": "Русский", "uz": "O‘zbekcha"}[code], "button")
-			add_child(b)
-			if i < 2:
-				var sep := Label.new(); sep.text = "|"; sep.add_theme_color_override("font_color", TBTokens.c("smoke")); sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				add_child(sep)
+## EN, RU, UZ: the game's segmented control, one tap, live
+static func lang_switch(cur: String, cb: Callable) -> Control:
+	var s := TBKit.segmented([["en", "EN"], ["ru", "RU"], ["uz", "UZ"]], cur, cb, true)
+	s.custom_minimum_size.x = 156.0 * maxf(1.0, TBKit.text_scale); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return s
 
-## three pips: Era - Nation - Play (current one filled)
+## three steps joined by a line: Era - Nation - Play (the steps behind you filled, the current one in brass)
 class Steps extends Control:
 	var step := 0
 	var compact := false
-	func _init(current: int, compact_mode: bool = false) -> void:
-		step = current; compact = compact_mode
+	const LINK := 26.0
+	var on_sea := false                    # it stands on the dark sea, not on a card: the light colours stay in high contrast too
+	func _init(current: int, compact_mode: bool = false, dark_ground: bool = false) -> void:
+		step = current; compact = compact_mode; on_sea = dark_ground
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var f := TBKit.body_b()
+		custom_minimum_size = Vector2(_w(), 28)
+	func _f() -> Font: return TBKit.alegreya(700)
+	func _z() -> int: return TBKit.fs(14)
+	func _tw(i: int) -> float: return 0.0 if compact else _f().get_string_size(_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, _z()).x + 6.0
+	func _w() -> float:
 		var w := 0.0
-		for i in 3:
-			w += 16.0 + (0.0 if compact else f.get_string_size(_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(13)).x + 6.0) + 14.0
-		custom_minimum_size = Vector2(w, 28)
+		for i in 3: w += 18.0 + _tw(i)
+		return w + 2.0 * LINK
 	func _name(i: int) -> String: return [TBI18n.T("step_era"), TBI18n.T("step_nation"), TBI18n.T("step_play")][i]
 	func _draw() -> void:
-		var f := TBKit.body_b()
-		var x := 0.0
-		var cy := roundf(size.y * 0.5)
-		var on_bar: bool = bool(get_meta("on_bar", false))
-		var ink: Color = TBTokens.c("cream") if on_bar else TBTokens.c("ink_0")
-		var dim: Color = TBTokens.c("smoke") if on_bar else TBTokens.c("ink_1")
+		var f := _f(); var x := 0.0; var cy := roundf(size.y * 0.5)
+		var brass: Color = TBTokens.c("brass_lt") if on_sea else TBTokens.ink_for(TBTokens.c("brass_lt"))
+		var dim: Color = TBTokens.BZ_DIM2 if not TBTokens.is_hc() else (TBTokens.c("smoke") if on_sea else TBTokens.c("ink_1"))
 		for i in 3:
-			var cur: bool = i == step
-			if cur: TBGlyph.draw_filled(self, "diamond", Vector2(x + 7, cy), 14.0, ink)
-			else: TBGlyph.draw(self, "diamond", Vector2(x + 7, cy), 14.0, dim)
-			x += 16.0
+			var cur: bool = i == step; var done: bool = i < step
+			var c := Vector2(x + 8.0, cy); var r: float = 6.0 if cur else 4.6
+			var p := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+			if cur or done: draw_colored_polygon(p, brass if cur else TBTokens.with_a(brass, 0.6))
+			p.append(p[0]); draw_polyline(p, brass if cur or done else dim, 1.2, true)
+			x += 18.0
 			if not compact:
-				var t := _name(i)
-				draw_string(f, Vector2(x, cy + f.get_ascent(TBKit.fs(13)) * 0.5 - 1.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(13), ink if cur else dim)
-				x += f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(13)).x + 6.0
-			x += 14.0
+				draw_string(f, Vector2(x, cy + (f.get_ascent(_z()) - f.get_descent(_z())) * 0.5), _name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, _z(), brass if cur else dim)
+				x += _tw(i)
+			if i < 2: draw_rect(Rect2(x + 3.0, cy - 0.5, LINK - 6.0, 1.0), TBTokens.with_a(brass, 0.6) if done else TBTokens.with_a(dim, 0.6))
+			x += LINK
 
 ## one stop on the era timeline: rail, diamond node, year, name. Focusable, 36 (pointer) / 48 (touch) high.
 class EraRow extends Button:
@@ -188,27 +165,29 @@ class EraRow extends Button:
 	func _init(y: String, name_value: String) -> void:
 		year_text = y; name_text = name_value; text = ""; focus_mode = Control.FOCUS_ALL; flat = true
 		action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-		custom_minimum_size = Vector2(0, TBKit.touch() if OS.has_feature("mobile") else 38)
+		custom_minimum_size = Vector2(0, maxf(TBKit.touch() if OS.has_feature("mobile") else 38, 24.0 * TBKit.text_scale))
 		name = "Era"
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
 		TBKit.a11y(self, "%s, %s" % [y, name_value], "button")
 		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func _draw() -> void:
-		var ox: Color = TBTokens.c("oxblood")
-		var ink: Color = TBTokens.c("ink_0")
-		var rule: Color = TBTokens.c("rule")
-		var hot := is_hovered() or selected
-		if selected:
-			draw_rect(Rect2(24, 1, size.x - 24, size.y - 2), TBTokens.c("paper_2"))
-			draw_rect(Rect2(24, 1, 3, size.y - 2), ox)
-		elif is_hovered(): draw_rect(Rect2(24, 1, size.x - 24, size.y - 2), TBTokens.c("paper_1"))
-		var cx := 12.0; var cy := roundf(size.y * 0.5)
-		if not first: draw_line(Vector2(cx, 0), Vector2(cx, cy - 7), rule, 1.0)
-		if not last: draw_line(Vector2(cx, cy + 7), Vector2(cx, size.y), rule, 1.0)
-		if selected: TBGlyph.draw_filled(self, "diamond", Vector2(cx, cy), 14.0, ox)
-		else: TBGlyph.draw(self, "diamond", Vector2(cx, cy), 14.0, ox if hot else rule)
-		var fm := TBKit.mono_b()
-		draw_string(fm, Vector2(38, cy + fm.get_ascent(TBKit.fs(13)) * 0.5 - 1.0), year_text, HORIZONTAL_ALIGNMENT_LEFT, 90, TBKit.fs(13), ox if selected else TBTokens.c("ink_1"), TextServer.JUSTIFICATION_NONE)
-		var fb := TBKit.body_b()
-		draw_string(fb, Vector2(134, cy + fb.get_ascent(TBKit.fs(15)) * 0.5 - 1.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 138, TBKit.fs(15), ink, TextServer.JUSTIFICATION_NONE)
+		var hc: bool = TBTokens.is_hc(); var on: float = TBLife.follow(self, "on", selected, 0.16, 0.2); var ht: float = TBLife.follow(self, "hot", is_hovered())
+		var brass: Color = TBTokens.ink_for(TBTokens.c("brass_lt")); var ink: Color = TBTokens.c("ink_0"); var line: Color = TBTokens.with_a(brass, 0.45)
+		if hc:
+			if selected: draw_rect(Rect2(24, 1, size.x - 24, size.y - 2), TBTokens.c("paper_2")); draw_rect(Rect2(24, 1, 3, size.y - 2), brass)
+			elif is_hovered(): draw_rect(Rect2(24, 1, size.x - 24, size.y - 2), TBTokens.c("paper_1"))
+		elif maxf(on, ht) > 0.01:                                       # the era under the pointer lights up, the chosen one is edged in brass
+			var a := TBTokens.with_a(TBTokens.c("brass_lt"), 0.05 * ht + 0.17 * on); var b := TBTokens.with_a(a, 0.0)
+			draw_polygon(PackedVector2Array([Vector2(26, 2), Vector2(size.x, 2), Vector2(size.x, size.y - 2), Vector2(26, size.y - 2)]), PackedColorArray([a, b, b, a]))
+			draw_rect(Rect2(26, 2, 2.0, size.y - 4), TBTokens.with_a(brass, on))
+		var cx := 12.0; var cy := roundf(size.y * 0.5); var r: float = 4.0 + 2.0 * on
+		if not first: draw_line(Vector2(cx, 0), Vector2(cx, cy - r - 2.0), line, TBBz.hair_w)
+		if not last: draw_line(Vector2(cx, cy + r + 2.0), Vector2(cx, size.y), line, TBBz.hair_w)
+		var dia := PackedVector2Array([Vector2(cx, cy - r), Vector2(cx + r, cy), Vector2(cx, cy + r), Vector2(cx - r, cy)])
+		if selected: draw_colored_polygon(dia, brass)
+		dia.append(dia[0]); draw_polyline(dia, brass if selected or is_hovered() else TBTokens.with_a(brass, 0.65), 1.2, true)
+		var fb := TBKit.alegreya(700); var z: int = TBKit.fs(14); var ty: float = cy + (fb.get_ascent(z) - fb.get_descent(z)) * 0.5; var yw: float = 78.0 * maxf(1.0, TBKit.text_scale)
+		draw_string(fb, Vector2(38, ty), year_text, HORIZONTAL_ALIGNMENT_LEFT, yw, TBTitleParts.fit(fb, year_text, z, yw), brass if selected else TBTokens.c("ink_1"), TextServer.JUSTIFICATION_NONE)
+		var nf := TBKit.titling(700); var nz: int = TBTitleParts.fit(nf, name_text, TBKit.fs(16), size.x - 50.0 - yw)
+		draw_string(nf, Vector2(44.0 + yw, cy + (nf.get_ascent(nz) - nf.get_descent(nz)) * 0.5), name_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48.0 - yw, nz, ink, TextServer.JUSTIFICATION_NONE)
 		if has_focus() and TBFrame.kbd_nav: draw_style_box(TBFrame.focus(false, 0, 2), Rect2(0, 0, size.x, size.y))

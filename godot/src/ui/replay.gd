@@ -279,7 +279,7 @@ class Chart extends Control:
 				hover = f; tooltip_text = _tip(f); queue_redraw()
 	func _tip(f: int) -> String:
 		var y: int = r.fr["y"][f]
-		var out := PackedStringArray(["%d BC" % -y if y < 0 else str(y)])
+		var out := PackedStringArray([TBI18n.year(y, true)])
 		for p in r.powers: out.append("%s: %d" % [r.g.dname(int(p["n"])), r.fr["n"][f][int(p["n"])]])
 		for m in r.marks:
 			if int(m[0]) == f: out.append(String(m[1]))

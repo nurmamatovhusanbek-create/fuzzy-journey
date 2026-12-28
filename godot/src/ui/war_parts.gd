@@ -10,7 +10,7 @@ static func rust_hi() -> Color: return TBTokens.BZ_NOTICE_BAD
 
 ## "1815 AD" / "218 BC"
 static func year_text(y: int) -> String:
-	return ("%d BC" % -y) if y < 0 else ("%d AD" % y)
+	return TBI18n.year(y)
 
 static func ruler_line(g: TBGame, n: int) -> String:
 	if g.r_name[n] != "": return "%s %s" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n)]
@@ -24,7 +24,7 @@ class FaceOff extends Control:
 	func _init(game: TBGame, me: int, them: int) -> void:
 		g = game; a = me; b = them
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(0, 150)
+		custom_minimum_size = Vector2(0, 96.0 + 54.0 * maxf(1.0, TBKit.text_scale))
 	func _draw() -> void:
 		var w := size.x
 		var cy: float = 46.0
@@ -50,12 +50,13 @@ class FaceOff extends Control:
 		var ssz := TBKit.fs(14)
 		for e in [[ca, a], [cb, b]]:
 			var nm: String = g.dname(int(e[1]))
-			var tw: float = minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, w * 0.4)
-			draw_string(f, Vector2(roundf((e[0] as Vector2).x - tw * 0.5), cy + r + 26.0), nm, HORIZONTAL_ALIGNMENT_LEFT, w * 0.4, fsz, TBTokens.paper_or("cream", "ink_0"), TextServer.JUSTIFICATION_NONE)
+			var nz: int = TBTitleParts.fit(f, nm, fsz, w * 0.42); var tw: float = minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz).x, w * 0.42)
+			var y1: float = cy + r + 6.0 + 20.0 * maxf(1.0, TBKit.text_scale)
+			draw_string(f, Vector2(roundf((e[0] as Vector2).x - tw * 0.5), y1), nm, HORIZONTAL_ALIGNMENT_LEFT, w * 0.42, nz, TBTokens.paper_or("cream", "ink_0"), TextServer.JUSTIFICATION_NONE)
 			var rl: String = TBWarParts.ruler_line(g, int(e[1]))
 			if rl != "":
-				var rw: float = minf(sf.get_string_size(rl, HORIZONTAL_ALIGNMENT_LEFT, -1, ssz).x, w * 0.42)
-				draw_string(sf, Vector2(roundf((e[0] as Vector2).x - rw * 0.5), cy + r + 46.0), rl, HORIZONTAL_ALIGNMENT_LEFT, w * 0.42, ssz, TBTokens.paper_or("smoke", "ink_1"), TextServer.JUSTIFICATION_NONE)
+				var rz: int = TBTitleParts.fit(sf, rl, ssz, w * 0.42); var rw: float = minf(sf.get_string_size(rl, HORIZONTAL_ALIGNMENT_LEFT, -1, rz).x, w * 0.42)
+				draw_string(sf, Vector2(roundf((e[0] as Vector2).x - rw * 0.5), y1 + 20.0 * maxf(1.0, TBKit.text_scale)), rl, HORIZONTAL_ALIGNMENT_LEFT, w * 0.42, rz, TBTokens.paper_or("smoke", "ink_1"), TextServer.JUSTIFICATION_NONE)
 
 # ================================================================================================================================ the seal
 ## Hold to declare: a wax seal with a progress ring and its caption to the left. `confirmed` fires after HOLD_T (or Enter twice); `progress(0..1)` while held.
@@ -102,7 +103,7 @@ class Seal extends Button:
 	## where the caption is drawn, in global coordinates (the test measures it against the disc), and the centre of the disc
 	func caption_rect() -> Rect2:
 		var f := TBKit.titling(800)
-		var fsz := TBKit.fs(17)
+		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), size.x) if stacked else TBKit.fs(17)
 		var tw: float = minf(f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, size.x if stacked else size.x - 100.0)
 		var x0: float = (size.x - tw) * 0.5 if stacked else size.x - 92.0 - tw
 		return Rect2(global_position + Vector2(x0, 88.0), Vector2(tw, f.get_height(fsz)))
@@ -110,7 +111,7 @@ class Seal extends Button:
 	## the stacked form: a square disc box with the caption under it, centred
 	func stack() -> void:
 		stacked = true
-		custom_minimum_size = Vector2(maxf(minf(_cw, 300.0) + 24.0, 170.0), 84.0 + 44.0)          # room under the caption: the Cancel button below it never touches the text
+		custom_minimum_size = Vector2(maxf(minf(_cw, 380.0) + 24.0, 170.0), 84.0 + 44.0)          # room under the caption: the Cancel button below it never touches the text
 	func _reset() -> void:
 		_holding = false; _hold = 0.0; progress.emit(0.0); queue_redraw()
 	func _flash_hint() -> void:
@@ -133,7 +134,7 @@ class Seal extends Button:
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
 		# caption
 		var f := TBKit.titling(800)
-		var fsz := TBKit.fs(17)
+		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), w) if stacked else TBKit.fs(17)
 		var txt: String = caption
 		var tw: float = minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, w if stacked else w - 100.0)          # stacked: the caption has the whole width, so it centres under the disc
 		var cap_col: Color = TBTokens.c("neg") if TBTokens.on_paper() else TBTokens.with_a(TBTokens.BZ_NOTICE_BAD.lerp(TBTokens.c("cream"), 0.25), 1.0)

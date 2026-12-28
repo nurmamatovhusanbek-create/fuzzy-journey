@@ -53,7 +53,7 @@ func setup(game: TBGame, map_view: TBMapView, hot_count: int, picked: PackedInt3
 	_slip.add_theme_stylebox_override("panel", _aoc_box(14, 8))
 	var sv := K.vbox(4); sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slip.add_child(sv)
-	_slip_label = K.title("", 17); _slip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _slip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _slip_label.custom_minimum_size.x = 120
+	_slip_label = K.title("", 17); _slip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _slip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _slip_label.custom_minimum_size.x = 120; _slip_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sv.add_child(_slip_label)
 	var steps := TBMenuParts.Steps.new(1, false); steps.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	sv.add_child(steps)
@@ -63,7 +63,7 @@ func setup(game: TBGame, map_view: TBMapView, hot_count: int, picked: PackedInt3
 	_rail.add_theme_stylebox_override("panel", _aoc_box(10, 8))
 	var rv := K.vbox(8); _rail.add_child(rv)
 	_tier_seg = TBPanel.seg([["powers", T.call("tier_powers")], ["regional", T.call("tier_regional")], ["minor", T.call("tier_minor")]], tier, func(id: String): tier = id; _fill_rail())
-	rv.add_child(_tier_seg)
+	rv.add_child(_tier_seg); _tier_seg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size = Vector2(0, 74); sc.follow_focus = true
 	_rail_row = K.hbox(8); sc.add_child(_rail_row)
@@ -236,7 +236,7 @@ class RailChip extends Button:
 	func _init(nation: int, ttl: String, subline: String, flag: Texture2D, cb: Callable) -> void:
 		n = nation; title_text = ttl; sub = subline; tex = flag
 		text = ""; flat = true; focus_mode = Control.FOCUS_ALL; action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-		custom_minimum_size = Vector2(max(132.0, TBKit.titling(700).get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(17)).x + 78.0, TBKit.alegreya(500).get_string_size(subline, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + 78.0), 66)
+		custom_minimum_size = Vector2(max(132.0, TBKit.titling(700).get_string_size(ttl, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(17)).x + 78.0, TBKit.alegreya(500).get_string_size(subline, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(14)).x + 78.0), maxf(66.0, 24.0 + 42.0 * TBKit.text_scale))
 		for s in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(s, TBKit._empty)
 		pressed.connect(cb)
 		TBKit.a11y(self, "%s, %s" % [ttl, subline], "button")
@@ -250,8 +250,9 @@ class RailChip extends Button:
 		if tex != null: TBFlags.draw_flag_medal(self, tex, Vector2(31.0, cy), 42.0 + 3.0 * maxf(ht, on))
 		else: TBBz.icon_medal(self, "globe", Vector2(31.0, cy), 42.0, ht)
 		var f := TBKit.titling(700); var fs := TBKit.fs(17)
-		draw_string(f, Vector2(62.0, cy - 2.0), title_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, fs, TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
-		draw_string(TBKit.alegreya(500), Vector2(62.0, cy + 17.0), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, TBKit.fs(14), TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
+		var sz: int = TBKit.fs(14); var af := TBKit.alegreya(500); var h1: float = f.get_height(fs) * 0.86; var h2: float = af.get_height(sz) * 0.95; var y1: float = cy - (h1 + h2) * 0.5
+		draw_string(f, Vector2(62.0, y1 + (h1 + f.get_ascent(fs) - f.get_descent(fs)) * 0.5), title_text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, fs, TBTokens.c("cream"), TextServer.JUSTIFICATION_NONE)
+		draw_string(af, Vector2(62.0, y1 + h1 + (h2 + af.get_ascent(sz) - af.get_descent(sz)) * 0.5), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70.0, sz, TBTokens.c("smoke"), TextServer.JUSTIFICATION_NONE)
 		if badge != "":
 			TBBz.medallion(ci, Vector2(size.x - 12.0, 12.0), 24.0, TBTokens.enamel("gold"))
 			var bw: float = TBKit.alegreya(700).get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(12)).x
@@ -301,16 +302,17 @@ func _build_card(n: int) -> void:
 	for c in _card_go.get_children(): c.queue_free()
 	var vs := _vp()
 	var compact: bool = TBPanel.stacked(vs)                     # portrait and short landscape: three rows, no facts grid
-	var top := K.hbox(10); _card_v.add_child(top)
-	top.add_child(TBFlags.chip(g, n, 1.0 if compact else 1.1))
-	var nl := K.title(g.dname(n), 18 if compact else 20); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var top := K.hbox(12); _card_v.add_child(top)
+	top.add_child(TBMenuCards.SlotMark.new(TBFlags.medal_of(g, n), "", "", false, 44.0 if compact else 66.0))
+	var names := K.vbox(0); names.size_flags_horizontal = Control.SIZE_EXPAND_FILL; names.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(names)
+	var nl := K.title(g.dname(n), 18 if compact else 21); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.custom_minimum_size.x = 40
-	top.add_child(nl)
+	names.add_child(nl)
 	nl.resized.connect(func(): _fit_longest_word(nl))                      # at a large text size the longest word is set smaller, never broken in the middle
-	var x := K.IconBtn.new("close", func(): pop(), 40); K.a11y(x, T.call("close"), "button"); top.add_child(x)
+	var x := K.IconBtn.new("close", func(): pop(), 40); K.a11y(x, T.call("close"), "button"); x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; top.add_child(x)
 	if g.r_name[n] != "":                       # ruler as one text line (the portrait lives in the Nation card only)
-		var rl := TBPanel.para("%s %s · %s" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n), T.call("ruler_age", {"a": TBRulers.age(g, n)})], 14, TBTokens.c("oxblood"))
-		_card_v.add_child(rl)
+		var rl := TBPanel.para("%s %s · %s" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n), T.call("ruler_age", {"a": TBRulers.age(g, n)})], 14, K.DIM)
+		names.add_child(rl)
 	var count: int = st["ids"].size()
 	var rt := TBNationsScreen.start_rating(g, n, st)
 	var cf := TBPanel.flow(6)
@@ -321,21 +323,21 @@ func _build_card(n: int) -> void:
 		cf.add_child(TBNationsScreen.rating_chip(rt))
 		_card_v.add_child(cf)
 	else:
-		var rows: Array = [
-			[T.call("lands"), "%d · #%d / %d" % [int(st["prov"][n]), int(st["rank_p"][n]), count]],
-			[T.call("total_army"), "%s · #%d" % [K.fmt(float(st["army"][n])), int(st["rank_a"][n])]],
-			[T.call("tech"), "%s %.1f · #%d" % [T.call("era_name_%d" % g.era[n]), g.tech_level[n], int(st["rank_t"][n])]],
-			[T.call("govt"), "%s · %s" % [T.call("g_" + TBData.REGIME_ID[g.regime[n]]), T.call("pers_" + TBData.PERSONALITIES[g.personality[n]]["id"])]]]
+		var cells := HBoxContainer.new(); cells.add_theme_constant_override("separation", 6); _card_v.add_child(cells)             # what the nation is worth: its land, its army, its learning, each with its place in the world
+		for ce in [["flag", str(int(st["prov"][n])), int(st["rank_p"][n]), T.call("lands")], ["host", K.fmt(float(st["army"][n])), int(st["rank_a"][n]), T.call("total_army")], ["flask", "%.1f" % g.tech_level[n], int(st["rank_t"][n]), T.call("tech")]]:
+			cells.add_child(_stat_cell(ce[0], ce[1], T.call("pk_rank", {"r": ce[2], "n": count}) if K.text_scale < 1.4 else "#%d" % int(ce[2]), ce[3]))
+		var rows := K.vbox(7); _card_v.add_child(rows)
+		rows.add_child(_fact(T.call("govt"), TBPanel.para("%s · %s" % [T.call("g_" + TBData.REGIME_ID[g.regime[n]]), T.call("pers_" + TBData.PERSONALITIES[g.personality[n]]["id"])], 15, K.TEXT)))
 		var pacts: Array = []                                      # the world as it stood: who stands with the nation, who against it, and the wars on history's calendar
 		for o in range(1, g.N1): if o != n and g.alive[o] != 0 and g.get_rel(n, o) == TBData.REL_ALLY: pacts.append(o)
 		pacts.sort_custom(func(a, b): return int(st["prov"][a]) > int(st["prov"][b]))
-		if not pacts.is_empty(): rows.append([T.call("allies"), _names(pacts)])
+		if not pacts.is_empty(): rows.add_child(_fact(T.call("allies"), _flags(pacts)))
 		var foes := TBBlocs.rivals(g, n)
-		if not foes.is_empty(): rows.append([T.call("pk_rivals"), _names(foes)])
-		if g.overlord[n] != 0: rows.append([T.call("overlord"), g.dname(g.overlord[n])])
+		if not foes.is_empty(): rows.add_child(_fact(T.call("pk_rivals"), _flags(foes)))
+		if g.overlord[n] != 0: rows.add_child(_fact(T.call("overlord"), _flags([g.overlord[n]])))
 		var due := TBBlocs.ahead(g, n)
-		if not due.is_empty(): rows.append([T.call("pk_ahead"), ", ".join(due.slice(0, 3).map(func(x): return "%s %s" % [g.dname(int(x[1])), TBChron.year_text(int(x[0]))]))])
-		_card_v.add_child(TBPanel.facts_grid(rows, 1))
+		if not due.is_empty(): rows.add_child(_fact(T.call("pk_ahead"), _flags(due.slice(0, 3).map(func(x): return int(x[1])), due.slice(0, 3).map(func(x): return TBChron.year_text(int(x[0]))))))
+		_card_v.add_child(TBBzParts.FadeRule.new(1.0))
 		cf.add_child(TBNationsScreen.rating_chip(rt)); _card_v.add_child(cf)
 	_card_v.add_child(TBPanel.para(TBNationsScreen.rating_reason(rt), 13, K.DIM))
 	var ag := K.vbox(4)                                            # the label above the control: four cells need the whole width of the card
@@ -366,10 +368,35 @@ func _build_card(n: int) -> void:
 		_card_go.add_child(seat)
 	if TBFrame.kbd_nav: go.grab_focus.call_deferred()
 
-## up to three names, then how many more
-func _names(l: Array) -> String:
-	var s := ", ".join(l.slice(0, 3).map(func(o): return g.dname(int(o))))
-	return s if l.size() <= 3 else s + " +%d" % (l.size() - 3)
+## a figure of the card: its emblem and number, the place in the world under it
+func _stat_cell(icon: String, value: String, rank: String, tip: String) -> Control:
+	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 8.0, 8.0)); pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.tooltip_text = tip
+	var v := K.vbox(1); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; pc.add_child(v)
+	var h := K.hbox(6); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
+	h.add_child(K.ring_icon(icon, 24))
+	var l := K.label(value, 18, TBTokens.c("ink_0")); l.add_theme_font_override("font", K.alegreya(700)); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(l)
+	var r := TBPanel.para(rank, 12, K.DIM); v.add_child(r)
+	K.a11y(pc, "%s, %s, %s" % [tip, value, rank], "")
+	return pc
+
+## a caption in its column and what it says beside it (under it at the largest text)
+func _fact(cap: String, what: Control) -> Control:
+	var big: bool = K.text_scale >= 1.6
+	var b: BoxContainer = VBoxContainer.new() if big else HBoxContainer.new(); b.add_theme_constant_override("separation", 2 if big else 10); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var c := K.label(cap, 13, K.DIM); c.custom_minimum_size.x = 0.0 if big else 78.0; c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if big else TextServer.AUTOWRAP_OFF
+	b.add_child(c); what.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_child(what)
+	return b
+
+## nations by their flags: up to three with the name (and a year), then how many more
+func _flags(l: Array, years: Array = []) -> Control:
+	var v := K.vbox(3)
+	for i in mini(l.size(), 3):
+		var h := K.hbox(6); v.add_child(h)
+		h.add_child(TBMenuCards.SlotMark.new(TBFlags.medal_of(g, int(l[i])), "", "", false, 22.0))
+		var t: String = g.dname(int(l[i])) + ((" · " + String(years[i])) if i < years.size() else "") + ((" +%d" % (l.size() - 3)) if i == 2 and l.size() > 3 else "")
+		var lb := TBPanel.para(t, 15, K.TEXT); lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(lb)
+	return v
 
 ## the width a button's own text needs (its font, tracking and size) plus the plate's margins: the buttons wrap their text, so their minimum width alone can be too small
 func _text_need(b: Button) -> float:
@@ -389,12 +416,14 @@ func _layout() -> void:
 	var lw: float = maxf(maxf(_list_btn.get_combined_minimum_size().x, _text_need(_list_btn)), 120.0)
 	_list_btn.position = Vector2(vs.x - lw - 10.0, 10); _list_btn.size = Vector2(lw, row_h)
 	_slip.reset_size()
-	var sw: float = minf(maxf(_slip.get_combined_minimum_size().x, 300.0), vs.x - 24.0 - (0.0 if portrait else (2.0 * (maxf(96.0, lw) + 20.0))))
+	var line_w: float = K.titling(800).get_string_size(_slip_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _slip_label.get_theme_font_size("font_size")).x + 56.0            # the hint on one line when there is room
+	var sw: float = minf(maxf(_slip.get_combined_minimum_size().x, maxf(300.0, line_w)), vs.x - 24.0 - (0.0 if portrait else (2.0 * (maxf(96.0, lw) + 20.0))))
 	_slip.custom_minimum_size = Vector2(sw, 0); _slip.reset_size()
 	if portrait: _slip.position = Vector2(roundf((vs.x - _slip.size.x) * 0.5), 10.0 + row_h + 8.0)
 	else: _slip.position = Vector2(roundf((vs.x - _slip.size.x) * 0.5), 10.0)
 	_rail.reset_size()
 	var rail_w: float = vs.x - 24.0 if portrait else vs.x - 24.0 - 356.0
+	_tier_seg.custom_minimum_size.x = minf(480.0, rail_w - 40.0)
 	_rail.custom_minimum_size = Vector2(rail_w, 0); _rail.reset_size()
 	_rail.position = Vector2(12.0, vs.y - _rail.size.y - 12.0)
 	# the card is clamped to the viewport: the body scrolls, "Play as X" stays pinned. Portrait: between the slip and the rail, never over Back / Nations.
