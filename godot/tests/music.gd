@@ -19,15 +19,17 @@ func _init() -> void:
 	main.show_menu(); await _wait(0.5)
 	main._music_tick(); await _wait(3.2)
 	var cur: AudioStreamPlayer = mu._ply[mu._cur]
-	_check(mu.mood == "peace" and cur.playing, "title: the peace track plays")
+	_check(mu.mood == "title" and mu.track == "title" and cur.playing, "title: its theme plays")
 	_check(cur.stream is AudioStreamOggVorbis and (cur.stream as AudioStreamOggVorbis).loop, "the track loops")
 	_check(absf(cur.volume_db - TBMusic.LEVEL_DB) < 1.0, "it has faded in to its level (%.1f dB)" % cur.volume_db)
 	_check(not mu._sea.playing, "no sea bed on the title")
 	# --- crossfade to war
 	var was: AudioStreamPlayer = cur
-	mu.set_mood("war"); await _wait(1.0)
+	mu.set_mood("peace", 1850); await _wait(3.2); was = mu._ply[mu._cur]
+	mu.set_mood("war", 1850); await _wait(1.0)
 	var mid: AudioStreamPlayer = mu._ply[mu._cur]
 	_check(mid != was and mid.playing and was.playing, "mid-crossfade both tracks sound")
+	_check(absf(mid.get_playback_position() - was.get_playback_position()) < 0.2, "peace and war of one age stand at the same beat (%.2f / %.2f s)" % [mid.get_playback_position(), was.get_playback_position()])
 	await _wait(2.5)
 	_check(mu._ply[mu._cur].stream.resource_path.ends_with("war.ogg") and not was.playing, "after the crossfade only the war track plays")
 	# --- ducking
@@ -55,7 +57,16 @@ func _init() -> void:
 	_check(g.at_war(me), "the human is at war")
 	main._music_tick()
 	_check(mu.mood == "war", "at war: the war track (%s)" % mu.mood)
-	g.over = true; main._music_tick()
-	_check(mu.mood == "none", "game over: the score stops (%s)" % mu.mood)
+	_check(mu.track == "sail_war", "1804: the war piece of the age of sail (%s)" % mu.track)
+	g.year = 1850; main._music_tick(); _check(mu.track == "steam_war", "the campaign reaches 1850: the next age (%s)" % mu.track)
+	# a long peace rests and begins again
+	mu.set_mood("peace", 1850); await _wait(3.0); mu._heard = TBMusic.PLAY_S - 1; mu.tick(); await _wait(3.0)
+	_check(not mu._ply[mu._cur].playing and mu._sea.playing, "a long peace: the music rests, the sea stays")
+	mu._heard = TBMusic.PLAY_S + TBMusic.REST_S; mu.tick(); await _wait(0.5)
+	_check(mu._ply[mu._cur].playing, "and it begins again")
+	g.over = true; g.winner = me; main._music_tick(); await _wait(0.2)
+	var fin: AudioStreamPlayer = mu._ply[mu._cur]
+	_check(mu.track == "victory" and fin.playing and absf(fin.volume_db - TBMusic.LEVEL_DB) < 8.0 and not (fin.stream as AudioStreamOggVorbis).loop, "victory: its piece starts at once and is played once (%s)" % mu.track)
+	g.winner = 0 if me != 0 else 1; main._music_tick(); _check(mu.track == "defeat", "defeat: its piece (%s)" % mu.track)
 	print("MUSIC ", "OK" if fails == 0 else "FAIL")
 	quit(0 if fails == 0 else 1)

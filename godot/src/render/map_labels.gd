@@ -583,6 +583,18 @@ func _sees(p: int, me: int) -> bool:
 	if m == 1: return true
 	return p < TBVision._mask.size() and TBVision._mask[p] != 0
 
+var _near := {}                    # place -> every place, the nearest first (places: 11 steps along the long axis x 3 across it)
+func _places_from(ci: int, steps: Array) -> Array:
+	if not _near.has(ci):
+		var l: Array = range(steps.size() * 3)
+		var off: Array = [0.0, 0.35, -0.35]
+		var here := Vector2(float(steps[ci / 3]), float(off[ci % 3]))
+		l.sort_custom(func(a, b):
+			var da: float = here.distance_squared_to(Vector2(float(steps[a / 3]), float(off[a % 3]))); var db: float = here.distance_squared_to(Vector2(float(steps[b / 3]), float(off[b % 3])))
+			return da < db if not is_equal_approx(da, db) else a < b)
+		_near[ci] = l
+	return _near[ci]
+
 func _place_nation_names() -> void:
 	_cam_update()
 	_nl_rects.clear()
@@ -650,7 +662,7 @@ func _place_nation_names() -> void:
 		var cis: Array = all_ci
 		var pref_ci := int(prev.get("ci", -1))
 		if pref_ci >= 0:                                                    # where it stood and how it was written come first: it stays while it still fits
-			cis = all_ci.duplicate(); cis.erase(pref_ci); cis.push_front(pref_ci)
+			cis = _places_from(pref_ci, steps)                                # and when it has to step aside it takes the nearest free place, not the first of a fixed list
 		var vorder: Array = range(vinfo.size())
 		var pref_vi := int(prev.get("vi", -1))
 		if pref_vi >= 2 and pref_vi < vinfo.size(): vorder.erase(pref_vi); vorder.push_front(pref_vi)          # a shortened form it was written in stays

@@ -1,19 +1,26 @@
-## The score (Path E1 / E2 / E4): two looped tracks (peace = plucked strings, war = drone + hand drums + brass swells; both synthesised by tools/music_score.py) that crossfade
-## by mood, a very quiet sea bed while a game is on, and ducking: loud cues (war stamp, clash, victory, defeat ...) pull the music down for a moment.
+## The score (Path E1 / E2 / E4), rendered offline by tools/audio_score.py: a title theme, five ages with a peace and a war piece each, a victory and a defeat, and a very quiet sea bed while a game is on.
+## The year of the game chooses the age, so the music grows old with the campaign. Peace and war of one age share key and tempo and the position carries over, so the crossfade stays on the beat.
+## Loud cues (war, a battle, a bell ...) pull the music down for a moment. In a long peace the music rests now and then and leaves the sea.
 ## All of it plays on the "Music" bus (its slider in Settings) and stops when Sound is off. Effects Off / Reduce motion do not touch it: music is not an effect.
 class_name TBMusic
 extends Node
 
-const TRACKS := {"peace": "res://assets/music/peace.ogg", "war": "res://assets/music/war.ogg"}
+const DIR := "res://assets/music/"
+const AGES := [["ancient", 500], ["medieval", 1480], ["sail", 1820], ["steam", 1946], ["modern", 99999]]      # name, the first year that is no longer in it
+const ONCE := ["victory", "defeat"]     # played once, at once, and then silence
 const SEA := "res://assets/music/sea.ogg"
 const FADE := 2.5                       # seconds of a crossfade
 const LEVEL_DB := -9.0                  # the score sits under the cues
 const SEA_DB := -26.0
 const DUCK_DB := -7.0
+const PLAY_S := 200                     # peace: this long, then a rest, then again from the beginning
+const REST_S := 45
 
 static var inst: TBMusic
 var enabled := true : set = _set_enabled
-var mood := "none"                      # none | peace | war
+var mood := "none"                      # none | title | peace | war | victory | defeat
+var track := ""                         # the piece that belongs to the mood and the year
+var _heard := 0                         # seconds of this peace (counted by tick)
 var _ply: Array[AudioStreamPlayer] = []     # two players: the one fading in and the one fading out
 var _cur := 0
 var _sea: AudioStreamPlayer
@@ -34,8 +41,20 @@ func _ready() -> void:
 
 static func _stream(path: String) -> AudioStream:
 	var s: AudioStream = load(path) as AudioStream
-	if s is AudioStreamOggVorbis: (s as AudioStreamOggVorbis).loop = true
+	if s is AudioStreamOggVorbis: (s as AudioStreamOggVorbis).loop = not ONCE.has(path.get_file().get_basename())
 	return s
+
+static func age_of(year: int) -> String:
+	for a in AGES:
+		if year < int(a[1]): return String(a[0])
+	return "modern"
+
+static func track_for(m: String, year: int) -> String:
+	match m:
+		"peace": return age_of(year)
+		"war": return age_of(year) + "_war"
+		"none": return ""
+	return m
 
 func _set_enabled(v: bool) -> void:
 	enabled = v
@@ -47,10 +66,18 @@ func _silence() -> void:
 	for p in _ply: p.stop(); p.volume_db = -80.0
 	_sea.stop(); _sea.volume_db = -80.0
 
-func set_mood(m: String) -> void:
-	if m == mood: return
-	mood = m
-	if enabled: _apply_mood(false)
+func set_mood(m: String, year: int = 1914) -> void:
+	var tr: String = track_for(m, year)
+	if m == mood and tr == track: return
+	mood = m; track = tr; _heard = 0
+	if enabled: _apply_mood(ONCE.has(m))
+
+## once a second from the game: a long peace is not one loop for ever. It plays, rests (the sea stays), and begins again
+func tick() -> void:
+	if not enabled or mood != "peace": return
+	_heard += 1
+	if _heard == PLAY_S: _fade_out(_ply[_cur], false)
+	elif _heard >= PLAY_S + REST_S: _heard = 0; _apply_mood(false)
 
 ## the sea bed belongs to a running game (not the title, not the pick screen)
 func set_sea(on: bool) -> void:
@@ -67,15 +94,16 @@ func set_sea(on: bool) -> void:
 func _apply_mood(instant: bool) -> void:
 	if not is_inside_tree() or _ply.size() < 2: return
 	var old: AudioStreamPlayer = _ply[_cur]
-	if mood == "none" or not TRACKS.has(mood):
+	if track == "":
 		_fade_out(old, instant); return
-	var path: String = TRACKS[mood]
+	var path: String = DIR + track + ".ogg"
 	if old.playing and old.stream != null and old.stream.resource_path == path and not instant: return
 	_cur = 1 - _cur
 	var nw: AudioStreamPlayer = _ply[_cur]
 	nw.stream = _stream(path)
 	nw.volume_db = -80.0
-	nw.play(0.0 if not old.playing else fmod(old.get_playback_position(), maxf(0.1, nw.stream.get_length())))
+	var on: bool = old.playing and old.stream != null and old.stream.resource_path.get_file().get_basename().trim_suffix("_war") == track.trim_suffix("_war")          # the same age: on the beat where the other stands
+	nw.play(fmod(old.get_playback_position(), maxf(0.1, nw.stream.get_length())) if on else 0.0)
 	if instant: nw.volume_db = LEVEL_DB + _duck * DUCK_DB
 	else: create_tween().tween_property(nw, "volume_db", LEVEL_DB + _duck * DUCK_DB, FADE)
 	_fade_out(old, instant)

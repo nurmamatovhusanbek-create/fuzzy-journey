@@ -211,7 +211,8 @@ func _toggle_window(key: String) -> bool:
 		if c.is_queued_for_deletion() or not c.has_meta("tb_handle"): continue
 		var h: TBPanel.Handle = c.get_meta("tb_handle")
 		if h.mem_key == key and h.is_open():
-			h.close(); return true
+			h.close(); sfx.play("close"); return true
+	if key != "annals": sfx.play("open")                                                     # (the Annals turn a page)
 	return false
 
 ## the Realm page is open and its state changed (an institution embraced, an estate courted): build it again in place, at the same scroll
@@ -1196,7 +1197,7 @@ func _on_pick(p: int, secondary: bool) -> void:
 	if not secondary and _country_grade() and g.owner[p] > 0 and g.human_id != 0:                 # country level: the land is a country, its plate opens, the district waits until you close in
 		_open_country_plate(g.owner[p]); return
 	_close_country_plate()
-	if not secondary: _select(p)
+	if not secondary: sfx.play("select"); _select(p)
 
 ## zoomed out to country level (the province lines are not drawn yet): rules 4 gives the country a plate instead of a district ring
 func _country_grade() -> bool:
@@ -1443,6 +1444,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		if from_card and panel.visible: panel.reject(String(res["err"]))      # the card's reason line replaces the toast
 		else:
 			var key := "err_" + String(res["err"])
+			sfx.play("deny")
 			hud.toast(T.call(key) if TBI18n.has_key(key) else String(res["err"]), true)
 	elif String(cmd.get("cmd", "")) == "form":                                    # a new name: refresh the map's names and colours, then the ceremony
 		sfx.play("win")
@@ -1451,29 +1453,33 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		_toggle_window("realm")
 		TBLineageView.ceremony(_overlay, g, g.human_id, String(lg.get("name", "")), int(lg.get("k", 0)))
 	elif String(cmd.get("cmd", "")) in ["hire", "recruit", "raise"]:                          # the men stand in the district where they were raised: say which, ready to be marched where you need them
-		sfx.play("coin")
+		sfx.play("recruit")
 		var rp: int = int(cmd.get("p", -1))
 		if rp >= 0 and rp < g.P:
 			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}))
 			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar"))
 	elif String(cmd.get("cmd", "")) == "spread":
-		sfx.play("coin")
+		sfx.play("march")
 		hud.toast(T.call("spread_done", {"m": TBKit.fmt(float(res.get("sent", 0))), "k": int(res.get("k", 0))}))
 	elif String(cmd.get("cmd", "")) == "muster":
-		sfx.play("coin")
+		sfx.play("recruit")
 		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}))
 	elif String(cmd.get("cmd", "")) == "settle":
-		sfx.play("coin")
+		sfx.play("build")
 		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}))
 	elif String(cmd.get("cmd", "")) == "release":
-		sfx.play("coin"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}))
+		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}))
 	elif String(cmd.get("cmd", "")) == "embassy":
 		sfx.play("coin")
 		hud.toast(T.call("embassy_done", {"a": g.dname(int(cmd["t"])), "k": TBMissions.EMBASSY_GRUDGE}))
-	elif String(cmd.get("cmd", "")) in ["decide", "trade", "build", "develop", "demolish", "works"]:
+	elif String(cmd.get("cmd", "")) in ["build", "develop", "demolish", "works"]:
+		sfx.play("build")
+	elif String(cmd.get("cmd", "")) == "decide":
+		sfx.play("decree")
+	elif String(cmd.get("cmd", "")) == "trade":
 		sfx.play("coin")
 	elif String(cmd.get("cmd", "")) in ["embrace", "court"]:
-		sfx.play("coin"); _refresh_realm()
+		sfx.play("research" if String(cmd["cmd"]) == "embrace" else "coin"); _refresh_realm()
 	elif String(cmd.get("cmd", "")) == "regime":
 		sfx.play("win"); _identity_changed(); _refresh_realm()
 	elif String(cmd.get("cmd", "")) == "ask":
@@ -1482,9 +1488,9 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		var who: String = g.dname(int(cmd["t"]))
 		var rr: String = String(res.get("result", ""))
 		hud.toast(T.call("call_joined" if rr == "joined" else ("call_stays" if rr == "refused" else "call_asked"), {"a": who}), rr == "refused")
-		if rr == "joined": sfx.play("coin")
+		if rr == "joined": sfx.play("alert")
 	elif String(cmd.get("cmd", "")) == "peaceDeal":
-		sfx.play("coin")
+		sfx.play("bell")
 		hud.toast(T.call("deal_done", {"a": g.dname(int(cmd["t"]))}))
 	elif res.has("success"):
 		hud.toast(T.call("spy_ok") if res["success"] else T.call("spy_fail"), not res["success"])
@@ -1522,12 +1528,14 @@ func _do_move(from: int, to: int) -> void:
 		if rs == "march":                                                     # a long march: the army has taken its first stride, the rest is a standing order
 			var step_to: int = at if at >= 0 else to
 			map.labels.add_fx("march", from, step_to, TBTokens.c("brass_lt"))
+			sfx.play("march")
 			map.labels.add_glide(from, step_to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
 			_select(step_to)
 			_after_change(false)
 			return
 		if rs == "move":
 			map.labels.add_fx("march", from, to, TBTokens.c("brass_lt"))
+			sfx.play("march")
 			map.labels.add_glide(from, to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
 		else:
 			var win: bool = rs == "win"
@@ -1537,7 +1545,7 @@ func _do_move(from: int, to: int) -> void:
 			var rep := {"win": win, "name": TBI18n.place(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
 				"my_loss": (send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
 				"my0": send, "foe0": d0, "me_n": g.human_id, "foe_n": foe_n, "g": g}
-			TBAudio.cue("clash")
+			TBAudio.cue(TBAudio.clash_of(g.year))
 			map.labels.add_clash(to, win, "−%s" % K.fmt(float(rep["my_loss"] + rep["foe_loss"])))             # C3: the clash is seen on the map first (0.7 s on Full), then the report
 			if TBFx.on(TBFx.FULL):
 				get_tree().create_timer(0.7).timeout.connect(func(): if mode == "game" and g != null: TBModals.battle_report(_overlay, rep))
@@ -1665,7 +1673,9 @@ func _turn_done(dirty: PackedInt32Array) -> void:
 	if selected >= 0: flow.refresh(); panel.rebuild()
 	if hot and not g.over: _hot_switch(g.human_id, true)
 	else: show_events()
-	if g.over: sfx.play("win" if g.winner == g.human_id else "defeat")
+	if g.over:
+		if AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")): sfx.play("win" if g.winner == g.human_id else "defeat")          # the music is off: the cue stands in for the piece
+		else: _music_tick()
 	if g.over: TBModals.game_over(_overlay, g, show_menu)
 	else: _autosave_soon()
 
@@ -1726,6 +1736,7 @@ func _replay_battles() -> void:
 func _flush_log() -> void:
 	var me := g.human_id
 	var earned := PackedStringArray()
+	var heard := ""                                                               # one sound for what the turn brought: the gravest thing in it, not all of them at once
 	while _log_idx < g.log.size():
 		var e: Dictionary = g.log[_log_idx]; _log_idx += 1
 		earned.append_array(TBHonours.on_log(g, e))
@@ -1733,8 +1744,12 @@ func _flush_log() -> void:
 		var tx := TBChron.text(g, e)
 		if tx != "":
 			hud.report_line(tx, TBChron.is_bad(e, me), TBChron.category(e))
-			if String(e["kind"]) == "war" and TBChron.involves(e, me): sfx.play("war")
-			elif String(e["kind"]) in ["event", "ruler"]: sfx.play("event")
+			var k: String = String(e["kind"])
+			var mine: bool = TBChron.involves(e, me)
+			if k == "war" and mine: heard = "war"
+			elif heard != "war" and mine and k in ["peace", "ally", "marriage", "white"]: heard = "bell"
+			elif heard == "" and k in ["event", "ruler"]: heard = "event"
+	if heard != "": sfx.play(heard)
 	earned.append_array(TBHonours.on_state(g))
 	if _is_hotseat(): earned.clear()
 	for id in TBHonours.record(g, cfg, earned):
@@ -1862,15 +1877,18 @@ func _process(delta: float) -> void:
 var music: TBMusic
 var _music_t := 0.0
 
-## once a second: the score follows the game. Title and pick screen: peace; a running game: peace, or war while the human is at war; the game over: silence. The sea bed plays in a game only.
+## once a second: the score follows the game. Title: its theme; pick screen: the age that is being chosen; a running game: the age of its year, peace, or war while the human is at war; the game over: victory
+## or defeat, played once. The sea bed plays in a game only.
 func _music_tick() -> void:
 	if music == null: return
-	var m := "peace"; var sea := false
-	if mode == "game" and g != null:
-		sea = true
-		if g.over: m = "none"
-		elif g.human_id > 0 and g.at_war(g.human_id): m = "war"
-	music.set_mood(m); music.set_sea(sea)
+	var m := "title"; var sea := false; var yr := 1914
+	if g != null and (mode == "game" or mode == "pick" or mode == "replay"):
+		yr = g.year; m = "peace"
+		if mode == "game":
+			sea = not g.over
+			if g.over: m = "victory" if g.winner == g.human_id else "defeat"
+			elif g.human_id > 0 and g.at_war(g.human_id): m = "war"
+	music.set_mood(m, yr); music.set_sea(sea); music.tick()
 
 # ---------------------------------------------------------------- multiplayer hooks (called by TBMpController)
 func enter_mp_game(game: TBGame, nation: int) -> void:

@@ -231,7 +231,7 @@ static func pop_handle(h: Handle) -> String:
 	if not h.is_open(): return "none"
 	if h.on_back.is_valid() and bool(h.on_back.call()): return "back"
 	if not h.dismissable: return "locked"
-	h.close()
+	h.close(); TBAudio.cue("close")
 	if h.on_dismiss.is_valid(): h.on_dismiss.call()
 	return "closed"
 

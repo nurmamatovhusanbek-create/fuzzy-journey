@@ -20,7 +20,7 @@ func _init() -> void:
 	hud.cue.connect(func(n: String): got.append(n))
 	# every cue the alerts can ask for exists and has some length
 	for cn in ["war", "coalition", "capital", "low", "unrest", "loss", "alert", "offer"]:
-		_check(main.sfx._snd.has(cn) and (main.sfx._snd[cn] as AudioStreamWAV).data.size() > 200, "cue '%s' exists with sound" % cn)
+		_check(main.sfx._snd.has(cn) and (main.sfx._snd[cn] as AudioStream).get_length() > 0.3, "cue '%s' exists with sound" % cn)
 	_check(hud.cue_for(_e("a:coalition", "coalition", "alert", 2)) == "coalition", "coalition -> coalition")
 	_check(hud.cue_for(_e("a:capital_lost", "capital_lost", "alert", 2)) == "capital", "capital lost -> capital")
 	_check(hud.cue_for(_e("o:1", "ally", "offer", 1)) == "offer", "an offer -> offer")

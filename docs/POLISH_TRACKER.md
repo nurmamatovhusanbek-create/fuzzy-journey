@@ -100,8 +100,9 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H1 | Relief map (hills, climate ground, sea depth, water lines, war-front glow) | done | (branch claude/dazzling-dirac-a815yo) | Settings > Map style: Plain is the old map; low tier stays plain | map_partial, perf_idle, fx_still, map_a11y, relief_shots |
 | H2 | Campaign history and replay (Annals, result screen) | done | (same branch) | nothing runs unless it is opened; Pause leaves a still screen | replay.gd (headless and UI) |
 | H3 | Decisive wars, harbours, blocs and dated wars; Allies / Rivals / Wars ahead on the nation card | done | (same branch) | the Calm world keeps dated wars away from the player | blocs, aims, peace, morale; war_report.gd (figures) |
-| H4 | The world a campaign starts in: capitals, city names, governments, titles, old advances, borders and names of 1914, 1650 and the other eras | done | (same branch) | data and tables only, no effect | start_world, capitals, institutions, names_ru, places_ru, lineage |
+| H4 | The world a campaign starts in: capitals, city names, governments, titles, old advances, borders and names of 1914, 1700 and the other eras | done | (same branch) | data and tables only, no effect | start_world, capitals, institutions, names_ru, places_ru, lineage |
 | H5 | Country names on their own land (home and colonies), shade under the top bar, Decrees in columns | done | (same branch) | a still picture: nothing moves, a still screen draws nothing | label_stability, capital_stars, perf_idle, decrees_grid, ui_hud_layout |
+| H6 | The sound of the game: a score for five ages (peace and war), title theme, victory and defeat pieces, 30 new cues | done | (same branch) | Sound settings and sliders as before; not an effect | audio, music, alert_cues |
 
 ## 4. Change log with before / after
 
@@ -291,7 +292,7 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Governments** (`regimes.gd`, `FORMS`): a table for each era. A state that is in no table is a monarchy before 1914 and a republic after; before, it was drawn from a hash of its name.
 * **Titles** (`rulers.gd`, `STYLES`): queen, sultan, caliph, emir, shogun, shah, tsar, pope, doge, prime minister, governor, stadtholder and more, in three languages. Elected leaders carry no number.
 * **Old advances** (`institutions.gd`, `CENTRES`): 27 world cities with the year each advance arrived. A state whose capital has had an advance for 60 years starts with it.
-* **Borders and names**: Istanbul is Ottoman and Crete Greek in 1914; the Netherlands and England own their colonies in 1650; about 45 display names corrected.
+* **Borders and names**: Istanbul is Ottoman and Crete Greek in 1914; the Netherlands and England own their colonies in 1700; about 45 display names corrected.
 * Check: `tests/start_world.gd` (`-- list` prints every state with its capital, ruler and government).
 
 ### H5 · Names on their own land
@@ -300,6 +301,18 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * `hud.gd` `TopShade`: a still gradient under the top bar, so the captions of the gauges read over bright land.
 * Decrees: one long line of effect forced the whole list into a single column. It wraps now, and the window shows three columns on a desktop.
 * Pictures: `docs/screens/start/`.
+
+### H6 · The sound of the game
+| | Before | After |
+|---|---|---|
+| score | 2 mono loops (64 s, 48 s) for every era, silence at the end | 13 stereo pieces: title, five ages x peace / war (58 to 100 s), victory, defeat; and a sea bed |
+| cues | 19 beeps generated at start, 22 kHz mono | 30 stereo cues made from modelled wood, coin, steel, drums, horns and bells |
+
+* **Files**: `tools/audio_synth.py` (instruments, hall, mastering), `tools/audio_score.py` (the pieces), `tools/audio_cues.py` (the cues). numpy + ffmpeg, no samples and no third-party audio. They replace `tools/music_score.py`. About 11 MB in all.
+* **One theme** runs through the score: strings, horn and piano in the age of steam, the brass of the wars, D major in the victory. The age of sail varies La Folia, the ground every court of Europe used from about 1500 to 1800. The peace style is plucked strings and the war style a march, as the owner chose (D4).
+* **Behaviour** (`music.gd`): the game's year chooses the age, on the pick screen too, and a long campaign changes age. Peace and war of an age share key, tempo and position, so the crossfade stays on the beat. After 200 s of peace the music rests for 45 s and leaves the sea.
+* **Cues** (`audio.gd`): building, recruiting, marching, decrees, treaties, an institution embraced, a refused order and windows have their own sound; a battle sounds like its time (steel, a volley, artillery). A turn plays one cue, the gravest, not several at once. A tap that opens a window gives way to it.
+* **Checked by measurement, not by ear**: loudness (-17 to -19 LUFS), spectrum, stereo correlation, loop seams, and the level of the tune against its accompaniment every six seconds. **An owner's ear is still needed.**
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 
