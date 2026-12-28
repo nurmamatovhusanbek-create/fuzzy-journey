@@ -1049,7 +1049,7 @@ static func empty_state(glyph_id: String, line: String, why: String = "", action
 
 ## caption left, figure right (ledger line without leader) as a 2-column grid
 static func facts_grid(rows: Array, cols_pairs: int = 1) -> GridContainer:
-	var g := GridContainer.new(); g.columns = 2 * cols_pairs
+	var g := GridContainer.new(); g.columns = 2 * cols_pairs if TBKit.text_scale < 1.6 else cols_pairs          # at the largest text the value stands under its caption: beside it there is no room for a word
 	g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 6)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for r in rows:

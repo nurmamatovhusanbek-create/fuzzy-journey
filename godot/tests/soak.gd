@@ -18,7 +18,9 @@ func _init() -> void:
 	var w := TBWorld.load_from("res://data")
 	var rng := RandomNumberGenerator.new(); rng.seed = 99
 	var total_bad := 0
+	var only := OS.get_cmdline_user_args()                                                    # -- <era> ... plays only those ("modern" is today)
 	for era_id in ["", "ancient", "medieval", "discovery", "napoleonic", "ww1", "coldwar"]:
+		if not only.is_empty() and not only.has(era_id if era_id != "" else "modern"): continue
 		var era := TBWorld.load_era("res://data", era_id) if era_id != "" else {}
 		var g := TBGame.new(w, era, {"seed": 12})
 		var n := 0

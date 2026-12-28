@@ -13,7 +13,7 @@ static var ERAS: Array = [
 ]
 static var DEV_INCOME: Array = [0, 1, 3, 6, 10, 15]
 const TECH_STEP := 0.1
-const ADMIN_DIST_FACTOR := 1.8
+const ADMIN_DIST_FACTOR := 4.5
 
 static func tech_needed(lvl: float) -> int:
 	return int(round(60.0 * pow(1.08, lvl * 10.0)))

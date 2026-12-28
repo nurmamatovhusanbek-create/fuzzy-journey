@@ -33,6 +33,7 @@ run "undo takes orders back exactly" tests/undo.gd
 run "state works cost, effects, AI buys them" tests/works.gd
 run "AI states fight for aims, nobody runs away with the world" tests/aims.gd
 run "the world a campaign starts in: governments, titles, capitals, institutions" tests/start_world.gd
+run "what an army costs: about a fifth of the income in peace, no debt on turn 1, demobilisation" tests/upkeep.gd
 run "the world as it stood: blocs, dated wars, harbours, a beaten state pays" tests/blocs.gd
 run "campaign history: every turn kept, saved, old saves" tests/replay.gd
 run "release a vassal, united regions pay, new lenses" tests/n8.gd

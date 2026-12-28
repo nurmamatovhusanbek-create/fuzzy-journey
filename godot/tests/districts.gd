@@ -94,9 +94,10 @@ func _init() -> void:
 		if ga.b_used(q) >= 2: multi += 1
 		if ga.b_used(q) >= 1: built += 1
 	ok(multi > 0, "AIs end up with provinces holding several buildings (%d multi of %d built)" % [multi, built])
-	var over := 0
+	var over := 0; var worst := 0                                    # a capital has one slot more: taken or moved, its last building stands one above the limit, never more
 	for q in ga.P:
-		if ga.b_used(q) > ga.b_slots(q): over += 1
-	ok(over * 50 <= built, "buildings rarely outnumber slots (only after a capital moves): %d of %d" % [over, built])
+		if ga.b_used(q) > ga.b_slots(q): over += 1; worst = maxi(worst, ga.b_used(q) - ga.b_slots(q))
+	ok(worst <= 1, "no province holds more than the one building a lost capital leaves over (%d)" % worst)
+	ok(over * 20 <= built, "buildings rarely outnumber slots (only after a capital falls or moves): %d of %d" % [over, built])
 	print("DISTRICTS ", "OK" if fails == 0 else "FAIL %d" % fails)
 	quit(1 if fails > 0 else 0)

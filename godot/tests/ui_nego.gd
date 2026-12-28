@@ -25,7 +25,10 @@ func _init() -> void:
 	g.pending.clear(); main._clear_overlay(); main._select(-1)
 	main.cfg["seal_seen"] = true
 	for i in 20: await process_frame
-	var sp: int = g.nat_code.find("spain")
+	var sp := 0                                                                             # a court with no tie to France yet (Spain is its ally in 1804): the pact is the first thing to ask
+	for c in ["sweden", "ottoman_empire", "persia", "united_states_of_america", "denmark_norway"]:
+		var o: int = g.nat_code.find(c)
+		if o > 0 and g.get_rel(fr, o) == TBData.REL_PEACE and TBAsks.chance(g, fr, "nap", o) > 0: sp = o; break
 	g.dp[fr] = 20.0
 	main._open_nations(sp)
 	for i in 10: await process_frame

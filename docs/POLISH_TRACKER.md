@@ -104,6 +104,7 @@ Legend: `done` = built, tested, pushed. `mock` = approved mock-up exists, not bu
 | H5 | Country names on their own land (home and colonies), shade under the top bar, Decrees in columns | done | (same branch) | a still picture: nothing moves, a still screen draws nothing | label_stability, capital_stars, perf_idle, decrees_grid, ui_hud_layout |
 | H6 | The sound of the game: a score for five ages (peace and war), title theme, victory and defeat pieces, 30 new cues | done | (same branch) | Sound settings and sliders as before; not an effect | audio, music, alert_cues |
 | H7 | Real flags for 112 states, 1700 to 1947 | done | (same branch) | pictures only | ui_flags.gd |
+| H8 | Money that has to be chosen: armies and far provinces cost what they should, a full purse on turn 1 | done | (same branch) | rules, no effect | upkeep, rules5, run_all, soak, aims, recruit_grid |
 
 ## 4. Change log with before / after
 
@@ -323,6 +324,16 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Round chips**: `focus.json` takes `<era>/<nation>` keys, so the arms or the canton sit in the middle of the medallion.
 * The Commons tool no longer names the repository in its request header.
 * Pictures: `docs/screens/flags/after_1.png` (1700, 1804, 1850), `after_2.png` (1914, 1939, 1947): the 32 largest states of each.
+
+### H8 · Money that has to be chosen
+
+* **What was wrong** (measured): an army cost 2-8 % of a state's income, governors under 1 %. Russia in 1850 made 55,000 a turn, paid 1,900 for its army and sat on 730,000 gold after 30 turns; nothing was ever a choice. On the first turn, on the other hand, every state had a tenth of a turn's income and could buy nothing. `docs/SIM_REPORT.md` had listed the missing gold sink as an open question.
+* **What**: `TBGame.SOLDIER_COST`: a soldier costs 15 / 18 / 10 / 10.5 / 16 workers' turns by era (was 2), chosen against `STANDING_SHARE`, so that a peace army takes about a fifth of the income in every era (under a quarter for a great power, the limit `tests/rules5.gd` already set) and a full war army about half. Administration by distance counts 2.5 times as much (`ADMIN_DIST_FACTOR` 1.8 -> 4.5): far colonies are dear, up to a quarter of the income. Every state opens with a turn's income (`purse`; easy 1.6, hard 0.7).
+* **The computer**: does not recruit on an empty purse, and after a war sends men home (`TBAI._demobilise`, a quarter of the surplus a turn). It builds state works from one turn of income in reserve (two in a war) where it used to wait for three.
+* **Shown**: the Raise and Disband bar says what the men will cost each turn (`rc_keep`); the Host tooltip shows a thousand men's upkeep in place of an old fixed price that was no longer true.
+* **Measured** (seed 5, 40 turns, before / after): upkeep of a state in peace 6 / 35 % of the income in 1850 and 4 / 21 % in 1096; median treasury 3.1 / 1.4 and 4.1 / 2.0 turns of income; wars at a time 27 / 24 and 12 / 8; provinces that changed hands 360 / 350 and 141 / 169; no state with an empty purse. One seed and two eras: the world moves much as before, and money counts.
+* **Still open**: the few giants still pile up four to ten turns of income (before: nine to fourteen), because their orders per turn run out before their gold.
+* Also fixed: a fight between two others in the player's sight was not reported when the winner lies outside it; the war window on low screens lists its consequences in two columns (it had to be scrolled); nation facts stack under their captions at 200 % text.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
 

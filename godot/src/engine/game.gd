@@ -329,9 +329,15 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 	for p in P:
 		if owner[p] != 0: levy[p] = int(float(levy_cap(p)) * LEVY_START)
 	for n in range(1, N1): manpower[n] = float(levy_total(n))
+	for n in range(1, N1):                                        # and no larger than it can pay: half the income at most
+		if n == rebel or alive[n] == 0 or capital_of[n] < 0: continue
+		var i0: Dictionary = income(n); var most: float = float(i0["gold"]) * START_ARMY_MAX
+		if float(i0["upkeep"]) > most: army[capital_of[n]] = maxi(au(8.0), int(float(army[capital_of[n]]) * most / float(i0["upkeep"])))
+	for n in range(1, N1): gold[n] *= purse(n) / maxf(0.001, gu(n, 80.0))    # the purse of a state is most of a turn's income, as the seed dealt it
 	TBBlocs.init(self)
 	TBHistory.begin(self)
 
+const START_ARMY_MAX := 0.5
 const FIRST_PORTS := 12
 ## a realm whose land lies in several pieces starts with the harbours that hold it together: one in the most peopled coastal province of the home country and one in each larger
 ## piece overseas. Without them an empire could not send a man from one part of itself to another.
@@ -367,17 +373,22 @@ func _first_ports() -> void:
 ## nation name for display (localised)
 func dname(n: int) -> String: return TBI18n.nation(nat_name[n])
 
+## one turn of a nation's income after its costs (at least a quarter of the gross, so that a state that opens at war is not left with nothing)
+func purse(n: int) -> float:
+	var i: Dictionary = income(n)
+	return maxf(gu(n, 100.0), maxf(float(i["net"]), float(i["gold"]) * 0.25))
+
 func set_human(n: int) -> void:
 	human.fill(0); human[n] = 1; human_id = n
 	TBBlocs.free_player(self, n)
-	gold[n] = gu(n, float(diff["startGold"])); manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
+	gold[n] = purse(n) * float(diff["startGold"]) / 100.0; manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
 
 ## multiplayer: several human nations (human_id stays the first one, used by SP-centric helpers)
 func add_human(n: int) -> void:
 	human[n] = 1
 	if human_id == 0: human_id = n
 	TBBlocs.free_player(self, n)
-	gold[n] = gu(n, float(diff["startGold"])); manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
+	gold[n] = purse(n) * float(diff["startGold"]) / 100.0; manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
 
 func humans() -> PackedInt32Array:
 	var out := PackedInt32Array()
@@ -564,6 +575,13 @@ const GOLD_PER_WORKER := 0.005
 const WORKER_SHARE := 0.45                     # of a province's people who work for a living
 ## output of a worker by development level: each level adds in proportion to the old table's step (1, 2, 3, 4, 5 income), so a level still pays back in about thirty turns
 func dev_f(dv: int) -> float: return 0.8 + 0.08 * float(D.DEV_INCOME[clampi(dv, 1, 5)])
+## what a soldier costs a turn, in workers' turns, by era. The table follows STANDING_SHARE: the peace army of any age takes about a fifth of its state's income (tests/rules5.gd: under a quarter for a great power) and a full war army about half,
+## so guns are bought with growth. A legionary or a knight is the work of a village; muskets made armies cheap and large; machines made them dear again.
+static var SOLDIER_COST: Array = [15.0, 18.0, 10.0, 10.5, 16.0]
+## what `men` soldiers standing in p cost nation n each turn (the same terms as the upkeep line of income())
+func keep_cost(n: int, p: int, men: int) -> int:
+	return int(floor(float(men) * (0.8 if bl(p, D.B_SUPPLYCAMP) > 0 else 1.0) * wage(n) * float(SOLDIER_COST[era[n]]) * float(D.REGIMES[regime[n]]["upkeep"])))
+
 func wage(n: int) -> float: return GOLD_PER_WORKER * exp(0.35 * tech_level[n]) if n > 0 else GOLD_PER_WORKER
 ## what the nation's workers make in a turn before any development, building or order (cached for the turn): the yardstick every price is measured in
 var _lab := PackedFloat32Array()
@@ -706,7 +724,6 @@ func income(n: int) -> Dictionary:
 	var tl: float = tech_level[n]
 	var tech_inc := 1.0 + tl * 0.03
 	var tech_admin := 1.0 / (1.0 + tl * 0.05)
-	var tech_up := 1.0 / (1.0 + tl * 0.04)
 	var wage_n: float = wage(n)
 	var cap := capital_of[n]
 	var cap_lost_now: bool = cap >= 0 and controller(cap) != n
@@ -771,8 +788,7 @@ func income(n: int) -> Dictionary:
 	admin = int(floor(admin * tech_admin))
 	admin = int(floor(admin * (1.0 + OVEREXTEND_STEP * maxf(0.0, float(own.size() - OVEREXTEND_FROM)))))       # the bigger the realm, the dearer every governor
 	admin = int(floor(admin * TBDecisions.admin_mul(self, n) * TBDoctrine.admin_mul(self, n) * (TBWorks.admin_mul(self, n))))
-	var upkeep := int(floor(up_base * (0.25 + era[n] * 0.05) * tech_up * float(reg["upkeep"])))
-	upkeep = int(floor(up_base * wage_n * 2.0 * float(reg["upkeep"])))                      # a soldier eats two workers' turns
+	var upkeep := int(floor(up_base * wage_n * float(SOLDIER_COST[era[n]]) * float(reg["upkeep"])))
 	man = int(floor(man * TBRulers.manpower_mul(self, n)))
 	out["gold"] = gld; out["manpower"] = man; out["upkeep"] = upkeep; out["tax"] = tax; out["production"] = prod; out["admin"] = admin
 	out["net"] = gld - admin - upkeep
@@ -1001,6 +1017,7 @@ func resolve_combat(n: int, from: int, to: int, troops: int) -> String:
 ## an attacker who fails comes home with what is left of the men he sent
 func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int, atk: float, dfn: float, rides: bool) -> String:
 	var def_men: int = army[to]
+	var seen: bool = human[atk_n] != 0 or human[def_n] != 0 or _seen_fight(to)          # asked before the fight: a province that changes hands may leave the player's sight
 	var r := TBBattle.fight(send, atk / float(send), def_men, dfn / float(maxi(1, def_men)))
 	var a_left: int = int(r["a_left"]); var d_left: int = int(r["d_left"])
 	var a_nat: int = 0 if atk_n == rebel else atk_n; var d_nat: int = 0 if def_n == rebel else def_n
@@ -1022,7 +1039,7 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 		army[from] = maxi(0, avail - send)
 		_retreat(def_n, to, from, int(floor(float(d_left) * TBBattle.RETREAT)))
 		touch(from); touch(to)
-		if (human[atk_n] != 0 or human[def_n] != 0 or _seen_fight(to)) and battle_fx.size() < 60: battle_fx.append([from, to, 1, atk_n, def_n])
+		if seen and battle_fx.size() < 60: battle_fx.append([from, to, 1, atk_n, def_n])
 		if gen[to] != 0 and def_n != 0 and human[def_n] != 0: log.append({"turn": turn, "kind": "general_fell", "a": def_n, "p": to, "gn": TBGenerals.name_idx(self, to), "sk": TBGenerals.skill(self, to)})
 		gen[to] = 0
 		if rides:
@@ -1031,7 +1048,7 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 	army[from] = mini(army_cap(from), maxi(0, avail - send) + a_left)                # the survivors come home
 	army[to] = maxi(1, d_left)
 	touch(from); touch(to)
-	if (human[atk_n] != 0 or human[def_n] != 0 or _seen_fight(to)) and battle_fx.size() < 60: battle_fx.append([from, to, 0, atk_n, def_n])
+	if seen and battle_fx.size() < 60: battle_fx.append([from, to, 0, atk_n, def_n])
 	if rides: TBGenerals.lose(self, from, atk_n, int(r["a_lost"]) * 2 > send)
 	TBGenerals.win(self, to, def_n)
 	return "loss"

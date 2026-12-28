@@ -43,7 +43,7 @@ Per province per turn (half a year):
 * **Start**: every nation's whole standing army stands in its **capital province**, and nowhere else. The rest of its provinces are empty; the nation must recruit in provinces and march armies where it needs them (the AoC2 way).
 * **Standing army at the start** = people x a peacetime share by era (about 0.4 % ancient and medieval, 0.8 % gunpowder, 1.0 % Napoleonic, 1.5 % WW1, 2.0 % WW2, 1.2 % Cold War, 0.5 % today) x the ruler's bent (0.6 to 1.6).
 * **Levy pool of a province** = people x the share that can be raised in a war (8 % ancient, 6 % medieval, 5 % gunpowder, 8 % Napoleonic, 15 % WW1, 18 % WW2, 8 % today) x order; refills 6 % of its cap a turn; recruiting empties it (a drained province grows slowly and sulks, as in rules 4).
-* **Upkeep** of a soldier = 2 workers' output per turn; men under arms also stop working (the work-loss term of rules 4, unchanged).
+* **Upkeep** of a soldier = 15 / 18 / 10 / 10.5 / 16 workers' output per turn by era (`SOLDIER_COST`; it was 2 until H8 of the polish tracker); men under arms also stop working (the work-loss term of rules 4, unchanged).
 * **Army cap per province** scales with the province's people instead of a fixed 65,000.
 
 ## 6. The rest follows (R5)
@@ -53,8 +53,8 @@ Development staffing (`POP_NEED`), province worth (peace-table prices), victory 
 ## 7. What was built, and what it measures (tests/pop5.gd, tests/rules5.gd, tools/sim.sh with TB_RULES=5)
 
 * People: every era starts from `data/pop_real.json` at 10/20/30:1 with jitter; growth follows the calendar and technology under a ceiling; fifty years from 1804 give about +30 % (history +24 %).
-* Gold: output = people x 0.45 workers x wage(tech) x development x economy x order; the standing army costs 3-5 % of the income in peace; a development level pays back in about 30 turns in every era (the old design target), a decree costs about half a turn of income, a thousand recruits cost a fraction of a turn.
-* Soldiers: capital only at the start (0.4-1.3 % of the people by era), levy shares by era, upkeep two workers' turns a man, the AI keeps an army its people can bear (1.3 x the peace share, 3 x at war).
+* Gold: output = people x 0.45 workers x wage(tech) x development x economy x order; the standing army costs 15-25 % of the income in peace (H8; it was 3-5 %); a development level pays back in about 30 turns in every era (the old design target), a decree costs about half a turn of income, a thousand recruits cost a fraction of a turn.
+* Soldiers: capital only at the start (0.4-1.3 % of the people by era), levy shares by era, upkeep by era (see section 5), the AI keeps an army its people can bear (1.3 x the peace share, 3 x at war).
 * Research counts the square root of the people (a China of 300 million real does not learn fourteen times as fast as France).
 * Victory: the economic goal's ceiling is 0.9 for real giants (a third of the world's output is one nation's); gold goals are in turns of the nation's own output.
 * Simulation (13 eras, 250 turns, 2 seeds): no invariant breaks, wars and occupations as in rules 4, no economic win for any AI, tech wins only in the early-tech eras.

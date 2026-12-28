@@ -43,7 +43,12 @@ static func _nation(g: TBGame, n: int) -> void:
 	var np := 0; var na := 0
 	for q in own: np += g.pop[q]; na += g.army[q]
 	var bent: float = 0.7 + 0.6 * float(pers["aggr"])
-	army_full = float(na) >= float(np) * float(TBGame.STANDING_SHARE[g.era[n]]) * bent * (3.0 if at_war else 1.3)
+	var peace_army: float = float(np) * float(TBGame.STANDING_SHARE[g.era[n]]) * bent
+	army_full = float(na) >= peace_army * (3.0 if at_war else 1.3)
+	# and one its treasury can bear: nobody recruits on an empty purse, and after a war the men go home
+	var drain: float = -g.net_ema[n]
+	if drain > 0.0 and g.gold[n] < drain * (4.0 if at_war else 12.0): army_full = true
+	if not at_war and g.turn > 3 and float(na) > peace_army * 1.5: _demobilise(g, n, own, fr, int((float(na) - peace_army * 1.4) * 0.25))
 	# rules 5: a hundred gold is a hundred only in the old scale; thresholds are in the nation's own terms
 
 	TBDecisions.ai_steady(g, n)
@@ -124,7 +129,7 @@ static func _nation(g: TBGame, n: int) -> void:
 	TBRegimes.ai_step(g, n)
 	if g.mp[n] >= TBWorks.MP_COST + 1.0:                                                     # (the income is dear to work out: only when the state could buy at all, and once)
 		var inc_now: float = float(g.income(n)["gold"])
-		if (g.turn + n) % 3 == 0 or g.gold[n] > 25.0 * inc_now: TBWorks.ai_buy(g, n, pers, at_war, inc_now)
+		if (g.turn + n) % 3 == 0 or g.gold[n] > 8.0 * inc_now: TBWorks.ai_buy(g, n, pers, at_war, inc_now)
 	if not at_war and g.mp[n] >= 2.0 and (g.turn + n) % 2 == 0:                  # a state does not leave its whole army in the capital
 		var cap_p: int = g.capital_of[n]
 		if cap_p >= 0 and g.army[cap_p] >= g.au(40.0): g.apply({"cmd": "spread", "n": n, "p": cap_p})
@@ -145,6 +150,19 @@ static func _nation(g: TBGame, n: int) -> void:
 				g.apply({"cmd": "spy", "n": n, "t": o, "op": ["steal", "sabotage", "incite"][g.rng.randi_n(3)]}); break
 	# 6. diplomacy
 	if g.dp[n] >= D.DP_NAP and g.rng.chance(float(pers["dipl"]) * 0.15): _diplomacy(g, n, fr)
+
+## peace: a quarter of the men above the peace army leave the colours each turn, the largest garrisons first
+static func _demobilise(g: TBGame, n: int, own: PackedInt32Array, _fr: PackedInt32Array, men: int) -> void:
+	if men < g.au(10.0): return
+	var left := men
+	for k in 4:
+		var best := -1
+		for q in own:
+			if g.occupier[q] == 0 and g.army[q] > g.au(8.0) and (best < 0 or g.army[q] > g.army[best]): best = q
+		if best < 0 or left <= 0: return
+		var a: int = mini(left, g.army[best] / 2)
+		if a < 1 or not bool(g.apply({"cmd": "disband", "n": n, "p": best, "amount": a})["ok"]): return
+		left -= a
 
 static func _budget(g: TBGame, n: int, pers: Dictionary, at_war: bool) -> void:
 	var o := n * 4

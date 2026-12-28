@@ -734,7 +734,8 @@ static func _gap(v: Control, px: float) -> void:
 static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) -> TBPanel.Handle:
 	var me: int = g.human_id
 	var phone: bool = K.is_phone(parent)
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"w": 540.0 if phone else 520.0})
+	var low: bool = parent.size.y < 820.0
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"w": 540.0 if phone else (620.0 if low else 520.0)})
 	if h.bz: h.card.add_theme_stylebox_override("panel", TBBz.plate_box(12.0, true, TBWarParts.rust()))
 	var cbk := TBDiplo.cb(g, me, n)
 	var dp: int = int(D.DP_WAR)
@@ -756,7 +757,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	if joining > 0: rows.append([T.call("war_fx_join", {"k": joining}), str(joining), -1])
 	if kin > 0: rows.append([T.call("war_fx_friends", {"k": kin}), "+%d" % int(roundf(float(gr) * TBDiplo.TIE_KIN)), -1])
 	if TBTrade.has(g, me, n): rows.append([T.call("war_fx_trade"), T.call("war_fx_ends"), 0])
-	col.add_child(K.fxl(rows))
+	col.add_child(K.fxl(rows, 2 if low and rows.size() > 3 else 1))                            # a low screen shows the consequences side by side: nothing to scroll before a war
 	var cancel := K.button(T.call("cancel"), func(): h.close())
 	var seal := TBWarParts.Seal.new(T.call("war_hold"))
 	var veil0: Color = h.backdrop.color if h.backdrop != null else Color.TRANSPARENT

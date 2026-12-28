@@ -6,6 +6,7 @@ func _init() -> void:
 	var fails := 0
 	var total := 0; var with_choices := 0
 	for era_id in ["ancient", "roman", "medieval", "mongol", "timurid", "discovery", "gunpowder", "napoleonic", "victorian", "ww1", "ww2", "coldwar", "modern"]:
+		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(era_id): continue          # -- <era> ... plays only those
 		var evs := TBEvents.scheduled_for(era_id)
 		for e in evs:
 			total += 1

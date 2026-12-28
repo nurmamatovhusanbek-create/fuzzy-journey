@@ -99,6 +99,8 @@ func _on_amount(n: int) -> void:
 	_ok.disabled = not ok
 	if ok:
 		_army.text = T.call("rc_army", {"a": g.army[p], "b": (g.army[p] - n) if kind == "disband" else mini(TBGame.ARMY_CAP, g.army[p] + n)})
+		var keep: int = g.keep_cost(g.controller(p), p, n)                       # soldiers eat every turn: the price that decides how many a state can afford
+		if keep > 0: _army.text += "  ·  " + String(T.call("rc_keep", {"g": ("−" if kind == "disband" else "+") + CC.gold(keep)}))
 		_army.add_theme_color_override("font_color", K.DIM)
 	else:
 		var rk := "err_" + String(c.get("reason", ""))
