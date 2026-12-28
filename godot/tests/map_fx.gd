@@ -36,7 +36,21 @@ func _init() -> void:
 	var fd0 := Engine.get_frames_drawn()
 	for i in 40: await process_frame
 	_check(Engine.get_frames_drawn() - fd0 <= 2, "a still map draws no frames afterwards (%d)" % (Engine.get_frames_drawn() - fd0))
+	# the pictures of events on the map (src/render/map_fx.gd): every kind plays, ends, and leaves a still map behind
+	var X: TBMapFx = main.map.fx
+	var kinds: Array = TBMapFx.SECS.keys()
+	for i in kinds.size(): X.play(kinds[i], b, a, me)
+	_check(X._live.size() == mini(kinds.size(), TBMapFx.MAX_LIVE), "Full: every kind plays (%d)" % X._live.size())
+	for i in 12: await process_frame
+	root.get_viewport().get_texture().get_image().save_png("%s/mapfx_all.png" % out)
+	for f in X._live: f["t0"] = Time.get_ticks_msec() - int(float(f["dur"]) * 900.0)
+	for i in 40: await process_frame
+	_check(not X.busy(), "the pictures end by themselves")
+	fd0 = Engine.get_frames_drawn()
+	for i in 40: await process_frame
+	_check(Engine.get_frames_drawn() - fd0 <= 2, "and leave a still map (%d)" % (Engine.get_frames_drawn() - fd0))
 	main.cfg["fx"] = "off"; main._apply_a11y()
+	X.play("battle", b, a, me); _check(not X.busy(), "Off: no picture")
 	L.add_glide(a, b, me, 120); L.add_clash(b, true, "−1")
 	_check(L._fx.is_empty(), "Off: nothing queued")
 	print("MAP_FX ", "OK" if fails == 0 else "FAIL")

@@ -1462,7 +1462,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		var rp: int = int(cmd.get("p", -1))
 		if rp >= 0 and rp < g.P:
 			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}), false, "recruit")
-			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar"))
+			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar")); map.fx.play("recruit", rp, -1, g.human_id)
 	elif String(cmd.get("cmd", "")) == "spread":
 		sfx.play("march")
 		hud.toast(T.call("spread_done", {"m": TBKit.fmt(float(res.get("sent", 0))), "k": int(res.get("k", 0))}), false, "spread")
@@ -1534,6 +1534,7 @@ func _do_move(from: int, to: int) -> void:
 			var step_to: int = at if at >= 0 else to
 			map.labels.add_fx("march", from, step_to, TBTokens.c("brass_lt"))
 			sfx.play("march")
+			map.fx.play("march", step_to, from)
 			map.labels.add_glide(from, step_to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
 			_select(step_to)
 			_after_change(false)
@@ -1541,11 +1542,13 @@ func _do_move(from: int, to: int) -> void:
 		if rs == "move":
 			map.labels.add_fx("march", from, to, TBTokens.c("brass_lt"))
 			sfx.play("march")
+			map.fx.play("march", to, from)
 			map.labels.add_glide(from, to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
 		else:
 			var win: bool = rs == "win"
 			map.labels.add_fx("atk", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"))
 			map.labels.add_fx("cap", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"), 450)
+			_battle_fx(from, to, win, g.human_id, foe_n)
 			var send: int = maxi(1, mini(tr if tr != 0 else a0 - 1, a0 - 1))
 			var rep := {"win": win, "name": TBI18n.place(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
 				"my_loss": (send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
@@ -1557,6 +1560,12 @@ func _do_move(from: int, to: int) -> void:
 			else: TBModals.battle_report(_overlay, rep)
 		_select(to)
 	_after_change(false)
+
+## a battle seen on the map: the fight, and the banner of who took the place; the fall of a capital burns longer
+func _battle_fx(from: int, to: int, taken: bool, who: int, foe: int, wait: float = 0.0) -> void:
+	var great: bool = taken and (g.capital[to] != 0 or g.capital_of[foe] == to) if foe > 0 and foe < g.N1 else false
+	map.fx.play("siege" if great else "battle", to, from, who, wait)
+	if taken: map.fx.play("banner", to, -1, who, wait + (1.9 if great else 1.2))
 
 var _shown_events := {}
 var _hot_n := 0                          # hot-seat: players to pick (0 = not setting one up)
@@ -1701,6 +1710,7 @@ func _replay_battles() -> void:
 		var col: Color = TBTokens.c("pos_bar") if held else TBTokens.c("neg_bar")
 		if focus < 0 or (on_me and not (alerts.size() > 0 and int(alerts[0][2]) == 1)): focus = int(b[1]); focus_war = _war_key(int(b[3]), int(b[4]))      # the camera goes to the first attack on you, else the first one seen
 		if alerts.size() < 8: alerts.append([int(b[0]), int(b[1]), 1 if on_me else 0])
+		_battle_fx(int(b[0]), int(b[1]), int(b[2]) != 0, int(b[3]), int(b[4]), 0.35 + 0.45 * i)
 		map.labels.add_fx("cap", int(b[0]), int(b[1]), col, i * 220 + 250)                      # the outcome shows where it ended
 		i += 1
 		if i >= 8: break
@@ -1720,9 +1730,10 @@ func _replay_battles() -> void:
 		if int(m[3]) != me or si >= 10: continue
 		var rs2: String = m[2]
 		if rs2 == "march" or rs2 == "move":
-			map.labels.add_fx("march", int(m[0]), int(m[1]), TBTokens.c("brass_lt"), si * 120)
+			map.labels.add_fx("march", int(m[0]), int(m[1]), TBTokens.c("brass_lt"), si * 120); map.fx.play("march", int(m[1]), int(m[0]), 0, si * 0.12)
 		elif not rs2.begins_with("!"):
 			var won: bool = rs2 == "win"
+			_battle_fx(int(m[0]), int(m[1]), won, me, 0, si * 0.45)
 			map.labels.add_fx("atk", int(m[0]), int(m[1]), TBTokens.c("pos_bar") if won else TBTokens.c("neg_bar"), si * 220)
 			map.labels.add_fx("cap", int(m[0]), int(m[1]), TBTokens.c("pos_bar") if won else TBTokens.c("neg_bar"), si * 220 + 250)
 		si += 1
@@ -1743,9 +1754,11 @@ func _flush_log() -> void:
 	var me := g.human_id
 	var earned := PackedStringArray()
 	var heard := ""                                                               # one sound for what the turn brought: the gravest thing in it, not all of them at once
+	var news := 0
 	while _log_idx < g.log.size():
 		var e: Dictionary = g.log[_log_idx]; _log_idx += 1
 		earned.append_array(TBHonours.on_log(g, e))
+		if news < 6 and mode == "game" and map.fx.news(e, 0.3 + 0.35 * news): news += 1            # wars, pacts, risings and finished works are seen where they happen
 		if not TBChron.toast_worthy(g, e, me): continue
 		var tx := TBChron.text(g, e)
 		if tx != "":

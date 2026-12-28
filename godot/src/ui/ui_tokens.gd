@@ -170,6 +170,9 @@ const HC_DARK := {
 }
 
 ## token lookup honouring the active mode: TBTokens.c("ink_0")
+## the colours of what happens on the map (src/render/map_fx.gd): fire, smoke, dust and the light of war and peace. The same in every theme: they are pictures, not signs.
+static var FX: Dictionary = {"fx_flash": Color("FFF1C4"), "fx_fire": Color("FF8A2E"), "fx_smoke": Color("EDE8DC"), "fx_soot": Color("2A2522"), "fx_dust": Color("BFA57C"),
+	"fx_war": Color("FF5A3C"), "fx_peace": Color("F6E3A6"), "fx_heart": Color("F2A0B8")}
 static func c(name: String) -> Color:
 	if mode == Mode.NORMAL: return normal()[name]
 	return (HC_DARK if mode == Mode.HC_DARK else HC)[name]

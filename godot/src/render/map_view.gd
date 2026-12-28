@@ -90,6 +90,7 @@ var _view_tex: TextureRect
 var labels: TBMapLabels
 var routes: TBMapRoutes
 var towns: TBMapTowns
+var fx: TBMapFx
 ## global rectangles the interface covers (dock, seal, ribbon, panel): labels keep out of them
 var keepout_fn: Callable
 var _mat: ShaderMaterial
@@ -167,6 +168,7 @@ func setup(game: TBGame) -> void:
 		TBBake.attach(towns)
 		routes = TBMapRoutes.new(); add_child(routes); routes.attach(self)
 		labels = TBMapLabels.new(); add_child(labels); labels.attach(self)
+		fx = TBMapFx.new(); add_child(fx); fx.attach(self)
 		labels.set_meta("bake_rect", func() -> Rect2: return Rect2(Vector2.ZERO, size))
 		TBBake.attach(labels)
 		TBBake.attach(routes)                                         # a still map: one picture of the route lines instead of a few dozen draw calls (src/ui/bake.gd). Not the labels: their text is rasterised at the screen's scale, a bitmap of it would be a touch softer
@@ -180,6 +182,7 @@ func setup(game: TBGame) -> void:
 	labels.set_game(g)
 	routes.set_game(g)
 	towns.set_game(g)
+	fx.set_game(g)
 	repaint_all()
 	_push_view()
 

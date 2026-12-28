@@ -172,6 +172,7 @@ func _on_result(seq: int, res: Dictionary) -> void:
 		var win: bool = res.get("result", "") == "win"
 		main.map.labels.add_fx("atk", cmd["from"], cmd["to"], TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"))
 		if win: main.map.labels.add_fx("cap", cmd["from"], cmd["to"], TBTokens.c("pos_bar"))
+		main._battle_fx(int(cmd["from"]), int(cmd["to"]), win, main.g.human_id, 0)
 	elif res.get("pending", false):
 		main.hud.toast(T.call("mp_proposal_sent"))
 
