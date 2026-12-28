@@ -88,7 +88,7 @@ func _draw_marks(c0: float, s0: float, sl: float, cl: float, R: float, cx: float
 		var ink2: Rect2 = pl["ink"]
 		var pen := _snap(r.get_center() - (ink2.position + ink2.size * 0.5))
 		draw_string(f, pen, String(pl["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TBTokens.INK_700 if on else TBTokens.PAPER_100)
-		mark_rects.append({"p": int(pl["p"]), "rect": r, "on": on, "moved": bool(pl["moved"])})
+		mark_rects.append({"p": int(pl["p"]), "rect": r, "on": on, "moved": bool(pl["moved"])}); _frame_rects.append(r.grow(1.0))          # names keep off the price
 
 ## to whole device pixels (the layer is laid out in units that the window scales): a figure snapped to units would sit up to half a device pixel's worth of a unit off its plate
 func _snap(v: Vector2) -> Vector2:
@@ -804,6 +804,9 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 					if not clash:
 						for q in _nl_rects:
 							if (q as Rect2).intersects(r): clash = true; break
+					if not clash:
+						for q in mark_rects:
+							if (q["rect"] as Rect2).intersects(r): clash = true; break
 					if clash: break
 				if clash or hid * 10 > chips.size() * 4 or bad * 4 > (0 if strict else chips.size()): continue
 				for c in chips:
@@ -1053,6 +1056,8 @@ func _place_province_names() -> void:
 	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
 	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var unit_a := _unit
+	var tagged := {}                                   # a province with a price on it carries its name under the price
+	for mr in mark_rects: tagged[int(mr["p"])] = mr["rect"]
 	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
 	var first := {}
 	for p in _pc:
@@ -1075,7 +1080,10 @@ func _place_province_names() -> void:
 		var cap := g.capital[p] != 0
 		var ff: Font = fb if cap else f
 		var tw := Vector2(_sw(ff, txt, fs), ff.get_height(fs))
-		var rect := Rect2(pos + Vector2(-tw.x * 0.5, 8), tw).grow(2.0)
+		var off := Vector2(0, 8)
+		if tagged.has(p):
+			var tr: Rect2 = tagged[p]; off = Vector2(tr.get_center().x, tr.end.y + 4.0) - pos
+		var rect := Rect2(pos + off + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
 		var clash := _blocked(rect) or _hits_order(rect)
 		for r in placed:
 			if clash: break
@@ -1083,7 +1091,7 @@ func _place_province_names() -> void:
 		if clash: continue
 		placed.append(rect); shown += 1
 		var old: Dictionary = _pc.get(p, {})
-		_pc[p] = {"p": p, "txt": txt, "ff": ff, "fs": fs, "tw": tw, "ha": float(old["ha"]) if old.has("ha") else _halo_alpha(pos), "a": float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0)), "t": 1.0}
+		_pc[p] = {"p": p, "under": off, "txt": txt, "ff": ff, "fs": fs, "tw": tw, "ha": float(old["ha"]) if old.has("ha") else _halo_alpha(pos), "a": float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0)), "t": 1.0}
 		seen[p] = true
 	_fade_unseen(_pc, seen)
 
@@ -1150,7 +1158,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 			pos = Vector2(pt.x, pt.y)
 		if pos.x < 12 or pos.y < 62 or pos.x > map.size.x - 12 or pos.y > map.size.y - 12: continue
 		var ff: Font = e["ff"]; var fs: int = e["fs"]; var tw: Vector2 = e["tw"]
-		var bp := Vector2(roundf(pos.x - tw.x * 0.5), roundf(pos.y + 8.0 + ff.get_ascent(fs)))
+		var off: Vector2 = e["under"]; var bp := Vector2(roundf(pos.x + off.x - tw.x * 0.5), roundf(pos.y + off.y + ff.get_ascent(fs)))
 		if tracing: trace.append([Engine.get_frames_drawn(), "p", str(p), bp, fs, al])
 		c.draw_string_outline(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, hsz, _a(tk("table"), float(e["ha"]) * al))
 		c.draw_string(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream, al))
