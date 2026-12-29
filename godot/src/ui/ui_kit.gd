@@ -1451,7 +1451,7 @@ class ToggleRow extends Button:
 		add_child(row)
 		var l := TBKit.label(label_text, 15); l.add_theme_font_override("font", TBKit.body_b())
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.custom_minimum_size.x = 40; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.custom_minimum_size.x = 40; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(l); _l = l
 		resized.connect(_fit); l.minimum_size_changed.connect(_fit)
 		_word = TBKit.label("", 15); _word.add_theme_font_override("font", TBKit.body_b()); _word.mouse_filter = Control.MOUSE_FILTER_IGNORE

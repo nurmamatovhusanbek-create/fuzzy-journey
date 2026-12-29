@@ -15,7 +15,6 @@ var compact := false                   # no steppers: the slider and the number 
 var bar := false                       # the bottom bar's row: [-] slider with its preset marks [+] number; nothing else (no '/ n', no preset box)
 var caption := ""                       # what the number is ("Send", "Recruit"): the accessible name of the slider and the field
 var _slider: HSlider
-const FIG_DROP := 2.0                # units (measured by tests/recruit_grid.gd and move_grid.gd)
 var _edit: LineEdit
 var _of: Label
 var _seg: CC.ShareSeg
@@ -49,12 +48,12 @@ func setup(lo_: int, hi_: int, start: int, name_: String = "", compact_: bool = 
 	_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER if bar else HORIZONTAL_ALIGNMENT_RIGHT
 	_edit.custom_minimum_size = Vector2(maxf(64.0, TBKit.mono_b().get_string_size(str(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(15)).x + 28.0), 34.0)          # the one control height of the card (the share buttons and the verbs are 34 too)
 	_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-	for sbn in ["normal", "focus", "read_only"]:                                    # Spectral's figures stand high in the line box: the margins move the figure down, the field keeps its height
-		var sb: StyleBox = _edit.get_theme_stylebox(sbn).duplicate()
-		var dr: float = minf(FIG_DROP * maxf(1.0, TBKit.text_scale), maxf(sb.content_margin_bottom, 0.0))
-		sb.content_margin_bottom = maxf(sb.content_margin_bottom, 0.0) - dr
-		sb.content_margin_top = maxf(sb.content_margin_top, 0.0) + dr
-		_edit.add_theme_stylebox_override(sbn, sb)
+	for sbn in ["normal", "focus", "read_only"]: _edit.add_theme_stylebox_override(sbn, _edit.get_theme_stylebox(sbn).duplicate())
+	var ink: Color = _edit.get_theme_color("font_color")
+	_edit.add_theme_color_override("font_color", Color.TRANSPARENT)
+	_edit.focus_entered.connect(func(): _edit.add_theme_color_override("font_color", ink))
+	_edit.focus_exited.connect(func(): _edit.add_theme_color_override("font_color", Color.TRANSPARENT))
+	_edit.draw.connect(func(): if not _edit.has_focus(): _figure(ink))
 	_edit.select_all_on_focus = true
 	_edit.max_length = 6
 	_edit.text_changed.connect(_on_text)
@@ -153,3 +152,9 @@ func _commit_text() -> void:
 	var t := _edit.text
 	_apply(int(t) if t != "" else value, "typed")
 	_edit.text = str(value)
+
+## while nobody types in it the field shows its figure by its ink, in the very middle (or at the right edge): the engine's own line of type is cut down to whole units and stands beside it
+func _figure(ink: Color) -> void:
+	var f: Font = _edit.get_theme_font("font"); var z: int = _edit.get_theme_font_size("font_size"); var ib: Rect2 = TBKit.ink_box(f, z, _edit.text); var mid: Vector2 = _edit.size * 0.5
+	var x: float = mid.x - ib.get_center().x if _edit.alignment == HORIZONTAL_ALIGNMENT_CENTER else _edit.size.x - _edit.get_theme_stylebox("normal").get_margin(SIDE_RIGHT) - ib.end.x
+	_edit.draw_string(f, Vector2(x, mid.y - ib.get_center().y), _edit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, z, ink)

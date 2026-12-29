@@ -3,12 +3,18 @@ extends SceneTree
 ## The nation is rich, so every screen shows big amounts. Usage: -s tests/ui_numbers.gd (xvfb, TB_NOANIM=1)
 var fails := 0
 var bad := {}
+## what an instrument draws itself (the budget's bars, the effects of a choice) stands in its accessible name
+func _drawn(n: Node) -> String:
+	if not n.has_meta("a11y"): return ""
+	var m: Variant = n.get_meta("a11y")
+	return String((m as Dictionary).get("name", "")) if m is Dictionary and String((m as Dictionary).get("role", "")) == "img" else ""
 func _scan(n: Node) -> void:
 	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree(): return
 	var txt := ""
 	if n is Label: txt = (n as Label).text
 	elif n is Button: txt = (n as Button).text
 	elif n is RichTextLabel: txt = (n as RichTextLabel).get_parsed_text()
+	else: txt = _drawn(n)
 	if txt != "":
 		var re := RegEx.new(); re.compile("(?<![\\d.,])\\d{5,}(?![\\d])")
 		var m := re.search(txt)
@@ -21,6 +27,7 @@ func _collect(n: Node, out: PackedStringArray) -> void:
 	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree(): return
 	if n is TBBz.TLabel: out.append((n as Label).text)
 	elif n is Label: out.append((n as Label).text)
+	elif _drawn(n) != "": out.append(_drawn(n))
 	for c in n.get_children(): _collect(c, out)
 func _init() -> void:
 	var sz := Vector2i(1920, 1080)
