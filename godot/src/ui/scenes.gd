@@ -107,10 +107,10 @@ static func cover(ci: CanvasItem, r: Rect2, tex: Texture2D, tint: Color, zoom: f
 	ci.draw_texture_rect_region(tex, r, Rect2(Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy), s), tint)
 
 ## the same, cut to a shape that lies inside the rectangle
-static func cover_shape(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D, tint: Color = Color.WHITE, fy: float = -1.0) -> void:
+static func cover_shape(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D, tint: Color = Color.WHITE, fy: float = -1.0, zoom: float = 1.0) -> void:
 	if tex == null or r.size.x < 1.0 or r.size.y < 1.0: return
 	if fy < 0.0: fy = float(tex.get_meta("y", 0.62))
-	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y); var s := r.size / k; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy)
+	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y) * zoom; var s := r.size / k; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy)
 	var uv := PackedVector2Array()
 	for q in shape: uv.append((o + (q - r.position) / k) / ts)
 	ci.draw_colored_polygon(shape, tint, uv, tex)
@@ -136,14 +136,47 @@ static func shade(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) ->
 	var c0 := TBTokens.with_a(col, a0); var c1 := TBTokens.with_a(col, a1)
 	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([c0, c0, c1, c1]))
 
+## the same shade inside a shape with hollow corners: it reaches the frame everywhere and leaves no step where a rectangle would have to stop. `r` = where it runs from a0 to a1; along x or down y
+static func veil(ci: CanvasItem, shape: PackedVector2Array, r: Rect2, col: Color, a0: float, a1: float, along_x: bool = false) -> void:
+	if r.size.x < 1.0 or r.size.y < 1.0: return
+	for pg in Geometry2D.intersect_polygons(shape, PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)])):
+		var cols := PackedColorArray()
+		for q in pg: cols.append(TBTokens.with_a(col, lerpf(a0, a1, clampf(((q.x - r.position.x) / r.size.x) if along_x else ((q.y - r.position.y) / r.size.y), 0.0, 1.0))))
+		TBBz.poly_g(ci.get_canvas_item(), pg, cols)
+
+## a picture in a shape that melts into what lies under it: whole down to `solid` (0..1 of r's height), gone at the foot
+static func melt(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D, solid: float) -> void:
+	if tex == null or r.size.x < 1.0 or r.size.y < 1.0: return
+	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y); var s := r.size / k; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * float(tex.get_meta("y", 0.62)))
+	var ys: Array = [r.position.y, r.position.y + r.size.y * solid, r.position.y + r.size.y * lerpf(solid, 1.0, 0.5), r.end.y]; var al: Array = [1.0, 1.0, 0.42, 0.0]
+	for i in 3:
+		for pg in Geometry2D.intersect_polygons(shape, PackedVector2Array([Vector2(r.position.x, ys[i]), Vector2(r.end.x, ys[i]), Vector2(r.end.x, ys[i + 1]), Vector2(r.position.x, ys[i + 1])])):
+			var uv := PackedVector2Array(); var cols := PackedColorArray()
+			for q in pg: uv.append((o + (q - r.position) / k) / ts); cols.append(TBTokens.with_a(Color.WHITE, lerpf(al[i], al[i + 1], clampf((q.y - ys[i]) / maxf(0.01, ys[i + 1] - ys[i]), 0.0, 1.0))))
+			ci.draw_polygon(pg, cols, uv, tex)
+
+## a picture that comes out of the dark from left to right: nothing at its left edge, whole near the right one
+static func emerge(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D) -> void:
+	if tex == null or r.size.x < 1.0 or r.size.y < 1.0: return
+	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y); var s := r.size / k; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * float(tex.get_meta("y", 0.62)))
+	var xs: Array = [0.0, 0.18, 0.55, 0.82, 1.0]; var al: Array = [0.0, 0.10, 0.48, 0.86, 0.94]
+	for i in 4:
+		var a: float = r.position.x + r.size.x * xs[i]; var b: float = r.position.x + r.size.x * xs[i + 1]
+		for pg in Geometry2D.intersect_polygons(shape, PackedVector2Array([Vector2(a, r.position.y), Vector2(b, r.position.y), Vector2(b, r.end.y), Vector2(a, r.end.y)])):
+			var uv := PackedVector2Array(); var cols := PackedColorArray()
+			for q in pg: uv.append((o + (q - r.position) / k) / ts); cols.append(TBTokens.with_a(Color.WHITE, lerpf(al[i], al[i + 1], clampf((q.x - a) / maxf(0.01, b - a), 0.0, 1.0))))
+			ci.draw_polygon(pg, cols, uv, tex)
+
 ## the maker's name in the lower right corner of a picture, on a shade of its own
-static func signed(ci: CanvasItem, r: Rect2, tex: Texture2D) -> void:
+static func signed(ci: CanvasItem, r: Rect2, tex: Texture2D, shape: PackedVector2Array = PackedVector2Array()) -> void:
 	var s := caption(tex)
 	if s == "" or r.size.x < 300.0 or r.size.y < 100.0: return
 	var f := TBKit.body(); var z := TBKit.fs(12); var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
 	if w > r.size.x - 24.0: return
-	shade(ci, Rect2(r.position.x, r.end.y - 44.0, r.size.x, 44.0), TBTokens.P_NIGHT, 0.0, 0.62)
-	ci.draw_string(f, Vector2(r.end.x - w - 10.0, r.end.y - 10.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, TBTokens.with_a(TBTokens.P_BONE, 0.82))
+	var foot := Rect2(r.position.x, r.end.y - 52.0, r.size.x, 52.0); var hollow: float = 6.0 if shape.size() > 4 else 0.0
+	if shape.is_empty(): shade(ci, foot, TBTokens.P_NIGHT, 0.0, 0.66)
+	else: veil(ci, shape, foot, TBTokens.P_NIGHT, 0.0, 0.70)
+	ci.draw_string(f, Vector2(r.end.x - w - 10.0 - hollow, r.end.y - 10.0 - hollow), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, TBTokens.with_a(TBTokens.P_BONE, 0.82))
 
 ## the same, from left to right
 static func shade_x(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) -> void:
@@ -217,6 +250,5 @@ class Frame extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		TBScenes.cover_shape(self, r, TBBz.scoop(0, 0, size.x, size.y, 10.0), tex)
-		TBScenes.signed(self, Rect2(0, 0, size.x, size.y - 10.0), tex)
-		if size.x >= 300.0 and size.y >= 110.0 and TBScenes.caption(tex) != "": TBScenes.shade(self, Rect2(10.0, size.y - 10.0, size.x - 20.0, 10.0), TBTokens.P_NIGHT, 0.62, 0.7)
+		TBScenes.signed(self, r, tex, TBBz.scoop(0, 0, size.x, size.y, 10.0))
 		TBPic.rim(get_canvas_item(), r, 10.0)

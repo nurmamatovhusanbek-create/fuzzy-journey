@@ -1,15 +1,13 @@
-## One policy of the Budget window in the V1 ledger layout (docs/UI_STANDARD.md): [icon] [name + the whole effect line] [slider] [now] [- +].
-## Wide: every part has a fixed column, so the four rows line up exactly; narrow (a phone): the name line, then [- slider +] beneath it. The effect line is never cut.
+## One policy of the Budget window as a card: its sign, its name and its share on one line, the slider between its two keys, and under it what the share does now.
+## The four cards stand two by two on a wide window and one above the other on a narrow one; every card has the same lines at the same heights, and the effect is never cut.
 class_name TBBudgetRow
 extends VBoxContainer
 
 const K = preload("res://src/ui/ui_kit.gd")
 const ICON_W := 36.0
-const SLIDER_W := 232.0
-const VAL_W := 60.0
+const VAL_W := 64.0
 const STEP := 30.0                      # one square stepper: the same 28-30 high plate as every segmented cell
-const ROW_H_STACKED := 112.0           # a phone: the name and a two-line effect, then the slider line
-const ROW_H := 80.0                    # room for a two-line effect: every row is this tall, so the four rows keep an even pitch
+const CARD_H := 138.0                  # room for a two-line effect: every card is this tall, so the four keep an even pitch
 
 signal changed(v: float)
 
@@ -27,15 +25,12 @@ func _init(icon: String, caption: String, value: float, effect: Callable, zone_f
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ring := K.ring_icon(icon, 34)
 	ring.custom_minimum_size = Vector2(ICON_W, ICON_W); ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var cap := K.title(caption, 14, TBTokens.c("ink_0"), 0.14, 0.0)
-	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cap.custom_minimum_size.x = 40
-	col.add_child(cap)
-	eff = TBBz.TLabel.new(TBKit.alegreya(400, true), 15.0, 0.0)
+	var cap := K.title(caption, 16, TBTokens.c("ink_0"), 0.0, 0.0); K.wrappable(cap)
+	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER; cap.custom_minimum_size.x = 40
+	eff = TBBz.TLabel.new(TBKit.alegreya(400), 14.0, 0.0)
 	eff.add_theme_color_override("font_color", TBKit.DIM); eff.size_flags_horizontal = Control.SIZE_EXPAND_FILL; eff.custom_minimum_size.x = 40
 	eff.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(eff)
-	val = TBBz.TLabel.new(TBKit.alegreya(700), 22.0, 0.0)
+	val = TBBz.TLabel.new(TBKit.alegreya(700), 20.0, 0.0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; val.add_theme_color_override("font_color", TBTokens.c("ink_0"))
 	val.custom_minimum_size.x = VAL_W; val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider = TBBzParts.BzSlider.new()
@@ -43,24 +38,25 @@ func _init(icon: String, caption: String, value: float, effect: Callable, zone_f
 	TBKit.a11y(slider, caption, "slider")
 	var minus := _stepper("−", -1); var plus := _stepper("+", 1)
 	TBKit.a11y(minus, TBI18n.T("step_down", {"s": caption}), "button"); TBKit.a11y(plus, TBI18n.T("step_up", {"s": caption}), "button")
-	var box := MarginContainer.new(); box.add_theme_constant_override("margin_top", 8); box.add_theme_constant_override("margin_bottom", 8)
+	for b in [minus, plus]: (b as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var box := MarginContainer.new()
+	for sd in ["left", "right"]: box.add_theme_constant_override("margin_" + sd, 14)
+	box.add_theme_constant_override("margin_top", 10); box.add_theme_constant_override("margin_bottom", 10)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if stacked:
-		box.custom_minimum_size.y = ROW_H_STACKED
-		var v := K.vbox(6); box.add_child(v)
-		var top := K.hbox(12); top.add_child(ring); top.add_child(col); top.add_child(val); v.add_child(top)
-		var low := K.hbox(8); low.add_child(minus); low.add_child(slider); low.add_child(plus); v.add_child(low)
-	else:
-		var r := K.hbox(16); box.add_child(r)
-		box.custom_minimum_size.y = ROW_H
-		slider.custom_minimum_size.x = SLIDER_W; slider.size_flags_horizontal = Control.SIZE_SHRINK_END
-		var steps := K.hbox(4); steps.add_child(minus); steps.add_child(plus); steps.size_flags_vertical = Control.SIZE_SHRINK_CENTER; steps.custom_minimum_size.x = STEP * 2.0 + 4.0; steps.size_flags_horizontal = Control.SIZE_SHRINK_END
-		r.add_child(ring); r.add_child(col); r.add_child(slider); r.add_child(val); r.add_child(steps)
+	box.draw.connect(func() -> void: TBBz.draw_well(box.get_canvas_item(), box.size.x, box.size.y, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE))
+	var v := K.vbox(4); box.add_child(v)
+	var top := K.hbox(10); top.add_child(ring); top.add_child(cap); top.add_child(val); v.add_child(top)
+	var low := K.hbox(12); low.add_child(_drop(minus, 3)); low.add_child(slider); low.add_child(_drop(plus, 3)); v.add_child(low)
+	v.add_child(eff)
+	box.custom_minimum_size.y = CARD_H
 	_box = box
 	add_child(box)
-	add_child(HSeparator.new())
 	slider.value_changed.connect(func(v: float): _refresh(); changed.emit(v))
 	_refresh()
+
+## the keys stand on the line of the channel, not of the slider with its numerals
+static func _drop(c: Control, px: int) -> Control:
+	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", px); m.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; m.add_child(c); return m
 
 func _stepper(t: String, dir: int) -> Button:
 	var b := SquareBtn.new(t)
@@ -107,6 +103,6 @@ func set_value(v: float) -> void:
 func natural_h() -> float:
 	_box.custom_minimum_size.y = 0.0
 	var need: float = _box.get_combined_minimum_size().y
-	return maxf(need, ROW_H_STACKED if _stacked else ROW_H)
+	return maxf(need, 0.0 if _stacked else CARD_H)
 func set_row_h(h: float) -> void: _box.custom_minimum_size.y = h
 var _stacked := false

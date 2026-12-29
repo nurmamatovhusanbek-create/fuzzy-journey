@@ -92,7 +92,7 @@ class Node_ extends Button:
 		var bl: Color = TBTokens.ink_for(TBTokens.c("brass_lt"))
 		if (st == St.NOW or st == St.DONE) and not TBTokens.is_hc(): gc = bl                          # brass: where you are and where you have been
 		if not TBTokens.is_hc() and live: TBBz.coin(ci, c, d, maxf(ht, on)); d *= 0.9                    # a step that can be taken, or has been, is a struck coin
-		if not TBEmblem.draw(self, ic, c, d * 0.62, gc, true): TBBzIcons.draw(self, ic, c, d * 0.56, gc)
+		if not TBEmblem.on_plate(self, ic, c, d * (0.98 if live else 1.0), gc): TBBzIcons.draw(self, ic, c, d * 0.56, gc)
 		if st == St.DONE:
 			var k := c + Vector2(d * 0.36, d * 0.36)
 			draw_circle(k, 8.0, TBTokens.P_NIGHT if not TBTokens.is_hc() else TBTokens.c("paper_0")); TBBzIcons.draw(self, "check", k, 11.0, bl, 2.4)
@@ -407,14 +407,11 @@ class Medal_ extends Control:
 class ProgressLine extends Control:
 	var part := 0.0
 	var _k := 1.0
-	func _init(p: float) -> void: part = p; custom_minimum_size = Vector2(0, 10); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	func _init(p: float) -> void: part = p; custom_minimum_size = Vector2(0, 12); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	func _ready() -> void:
 		if TBFx.on(TBFx.LIGHT): _k = 0.0; TBFx.run(self, 0.45, func(v: float): _k = v; queue_redraw())
 	func _draw() -> void:
-		var ci := get_canvas_item()
-		TBBz.poly(ci, TBBzParts.rrect(0, 2, size.x, 8, 3.0), TBTokens.BZ_TRACK)
-		var w: float = size.x * clampf(part * _k, 0.0, 1.0)
-		if w > 6.0: TBBz.poly(ci, TBBzParts.rrect(0, 2, w, 8, 3.0), TBTokens.c("brass_lt"))
+		TBIns.tube(get_canvas_item(), Rect2(1.0, 2.0, size.x - 2.0, 7.0), part * _k, TBTokens.c("brass_lt"))
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the screen
 class View extends BoxContainer:

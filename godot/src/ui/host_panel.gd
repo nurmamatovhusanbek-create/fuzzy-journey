@@ -55,7 +55,9 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 		var two := K.fact_split(T.call("ol_army_row", {"p": TBI18n.place_short(g.pname(p)), "m": K.fmt(float(a[1]))}))
 		var lr := K.ListRow.new(two[0] + ("   " + "★".repeat(int(a[2])) if int(a[2]) > 0 else ""), two[1], func(): h.close(); on_goto.call(p))
 		lr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(lr)
+		var lv := K.vbox(0); lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lv.add_child(lr)
+		var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_left", 12); tm.add_theme_constant_override("margin_right", 12); tm.add_child(TBIns.Thin.new(float(a[1]) / maxf(1.0, float((d["armies"] as Array)[0][1])))); lv.add_child(tm)          # its strength beside the largest army
+		line.add_child(lv)
 		if g.gen[p] == 0:
 			var gc: Dictionary = g.can({"cmd": "appoint", "p": p})
 			if bool(gc["ok"]) or String(gc["reason"]) in ["gold", "mp"]:
@@ -67,6 +69,7 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 			line.add_child(db)
 		h.body.add_child(line)
 	h.body.add_child(TBPanel.section(T.call("host_levy")))
+	h.body.add_child(TBIns.Bar.new("recruit", T.call("rp_levy"), "%s / %s" % [K.fmt(float(d["pool"])), K.fmt(float(d["cap"]))], float(d["pool"]) / maxf(1.0, float(d["cap"]))))
 	h.body.add_child(TBPanel.para(T.call("host_levy_line", {"m": K.fmt(float(d["pool"])), "c": K.fmt(float(d["cap"])), "n": d["provs"]}), 14, K.DIM))
 	return h
 

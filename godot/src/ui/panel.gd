@@ -617,14 +617,14 @@ class HeadBand extends PanelContainer:
 		if TBTokens.is_hc():
 			draw_rect(Rect2(6, h - 2.0, w - 12.0, 2.0), TBTokens.c("rule")); return
 		if art != null:
-			var r := Rect2(0, 0, w, h)
-			var o := TBBz.scoop(3, 3, w - 3.0, h + 40.0, cut - 3.0, 0.0); for i in o.size(): o[i].y = minf(o[i].y, h)      # the picture lies inside the moulding: the same hollow corners above
-			TBScenes.cover_shape(self, r, o, art)
-			var sc := PackedColorArray()
-			for q in o: sc.append(TBTokens.with_a(TBTokens.P_NIGHT, 0.34 if centred else 0.52 * clampf(1.0 - q.x / (w * 0.55), 0.0, 1.0)))
-			if centred: draw_polygon(o, sc)
-			else: TBScenes.shade_x(self, Rect2(4, cut + 1.0, w * 0.55, h - cut - 1.0), TBTokens.P_NIGHT, 0.52, 0.0)
-			TBScenes.shade(self, Rect2(0, h * 0.42, w, h * 0.58), TBTokens.P_GROUND, 0.0, 1.0 if centred else 0.90)
+			var m := 8.0                                                                       # inside the whole moulding, engraved line and all: the frame runs unbroken round picture and page
+			var o := TBBz.scoop(m, m, w - m, h + 60.0, cut - 3.0); for i in o.size(): o[i].y = minf(o[i].y, h)
+			var r := Rect2(m, m, w - 2.0 * m, h - m)
+			TBScenes.melt(self, r, o, art, 0.46)                                             # the picture melts into the leather of the page: no edge where it ends
+			if centred: TBScenes.veil(self, o, r, TBTokens.P_NIGHT, 0.30, 0.42)
+			else: TBScenes.veil(self, o, Rect2(m, m, w * 0.55, h - m), TBTokens.P_NIGHT, 0.55, 0.0, true)
+			TBScenes.veil(self, o, Rect2(m, h * 0.36, w - 2.0 * m, h * 0.40), TBTokens.P_NIGHT, 0.0, 0.62)      # the dark under the title ...
+			TBScenes.veil(self, o, Rect2(m, h * 0.76, w - 2.0 * m, h * 0.24), TBTokens.P_NIGHT, 0.62, 0.0)      # ... thins out where the page begins
 		var a: float = w * 0.5 - 28.0 if centred else at_x
 		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)
 

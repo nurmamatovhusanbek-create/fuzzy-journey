@@ -28,10 +28,10 @@ func paint(tex: Texture2D, high: float) -> TBEventBand:
 
 func _painted() -> void:
 	var r := Rect2(0, 0, size.x, size.y)
-	draw_rect(r, TBTokens.BZ_PLATE_BOT)
-	TBScenes.cover(self, r, scene, Color.WHITE, 1.0 + 0.09 * near)
-	TBScenes.signed(self, r, scene)
-	draw_rect(Rect2(0, r.end.y - 2.0, r.size.x, 2.0), tone if tone == TBTokens.BZ_NOTICE_BAD else TBTokens.P_EDGE)       # the foot of the picture: red when it is a loss
+	var o := TBBz.scoop(0.5, 0.5, r.size.x - 0.5, r.size.y - 0.5, 9.0)
+	TBScenes.cover_shape(self, r, o, scene, Color.WHITE, -1.0, 1.0 + 0.09 * near)
+	TBScenes.signed(self, r, scene, o)
+	TBPic.rim(get_canvas_item(), r, 9.0)
 
 ## without a picture: the sign of the event on the bare surface
 func _draw() -> void:
@@ -61,21 +61,10 @@ class Versus extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		TBKit.a11y(self, "%s %d, %s %d" % [left_text, their, right_text, my], "image")
 	func _draw() -> void:
-		var f := TBKit.body()
-		var fsz := TBKit.fs(15)
-		var lt := "%s %s" % [l_text, TBKit.fmt(theirs)]
-		var rt := "%s %s" % [r_text, TBKit.fmt(mine)]
-		var lw: float = f.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-		var rw: float = f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-		var cy: float = size.y * 0.5
-		var ty: float = cy + f.get_ascent(fsz) * 0.5 - 2.0
-		draw_string(f, Vector2(0, ty), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, TBTokens.BZ_DIM if theirs <= mine else TBTokens.BZ_NOTICE_BAD)
-		draw_string(f, Vector2(size.x - rw, ty), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, TBTokens.c("cream"))
+		var ci := get_canvas_item(); var z: float = TBKit.fsf(15.0); var cy: float = size.y * 0.5
+		var lw: float = TBIns.say(ci, TBKit.alegreya(500), 0.0, cy, "%s %s" % [l_text, TBKit.fmt(theirs)], z, TBTokens.BZ_DIM if theirs <= mine else TBTokens.BZ_NOTICE_BAD)
+		var rw: float = TBIns.say(ci, TBKit.alegreya(500), size.x, cy, "%s %s" % [r_text, TBKit.fmt(mine)], z, TBTokens.c("cream"), 1.0)
 		var x0: float = lw + 14.0; var x1: float = size.x - rw - 14.0
 		if x1 - x0 < 40.0: return
-		draw_rect(Rect2(x0, cy - 5.0, x1 - x0, 10.0), TBTokens.BZ_TRACK_BG)
-		draw_rect(Rect2(x0, cy - 5.0, x1 - x0, 10.0), TBTokens.BZ_TRACK_LINE, false, 1.0)
-		var tot: float = float(maxi(theirs + mine, 1))
-		var mw: float = (x1 - x0 - 2.0) * float(mine) / tot
-		draw_rect(Rect2(x0 + 1.0, cy - 4.0, mw, 8.0), TBTokens.BZ_SLIDER_FILL_A)
-		draw_rect(Rect2(x0 + 1.0 + mw, cy - 4.0, (x1 - x0 - 2.0) - mw, 8.0), TBTokens.BZ_DNG_B)
+		TBIns.tube(ci, Rect2(x0, cy - 5.5, x1 - x0, 11.0), 1.0, TBIns.gold(), -1.0, 0.0)                       # yours lies behind, theirs in red before it from their side
+		if theirs > 0: TBIns.tube(ci, Rect2(x0, cy - 5.5, maxf(11.0, (x1 - x0) * float(theirs) / float(maxi(theirs + mine, 1))), 11.0), 1.0, TBIns.red())

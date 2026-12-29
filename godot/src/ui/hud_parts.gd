@@ -608,7 +608,7 @@ class Chip extends Hit:
 	func val_font() -> Font: return TBHudParts.fal(800)
 	func cap_text() -> String: return caption
 	func has_sub() -> bool: return (sub_text != "" or (delta_on and has_delta)) and not _small()
-	func _tx() -> float: return gbox() + (4.0 if _small() else 8.0)
+	func _tx() -> float: return gbox() + (4.0 if _small() else 13.0)
 	func dtext() -> String:
 		if sub_text != "": return sub_text
 		return ("+%s" % K.fmt(float(delta))) if delta >= 0 else ("−%s" % K.fmt(float(-delta)))
@@ -664,14 +664,14 @@ class Chip extends Hit:
 		if k != 1.0: draw_set_transform(c, 0.0, Vector2(k, k)); c = Vector2.ZERO
 		var d: float = gr() * 2.0
 		TBBz.icon_medal(self, glyph, c, d * (1.0 if sm else 1.12), ht, false, true)
-		if frac >= 0.0 and sm:
-			var ar: float = gr() + (3.6 if sm else 4.6); var aw_: float = 2.0 if sm else 3.0
-			TBBezel.arc_deg(self, c, ar, -150.0, 150.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.75), aw_ + 1.2)
-			TBBezel.arc_deg(self, c, ar, -150.0, -150.0 + 300.0 * maxf(0.004, clampf(frac, 0.0, 1.0)), edge, aw_, true)
+		if frac >= 0.0:                                                                 # how full the store is runs around the coin's edge
+			var ar: float = gr() + 3.6 if sm else d * 0.56 + 2.2; var aw_: float = 2.0 if sm else 2.6
+			TBBezel.arc_deg(self, c, ar, -150.0, 150.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.8), aw_ + 1.4)
+			TBBezel.arc_deg(self, c, ar, -150.0, -150.0 + 300.0 * maxf(0.004, clampf(frac, 0.0, 1.0)), edge if state >= 1 or TBTokens.is_hc() else TBTokens.P_BRASS, aw_, true)
 		if state >= 1:
 			var pulse: float = 0.5 + 0.5 * sin(_t * 3.14) if not TBHudParts.reduced_motion() else 1.0
 			if sm: draw_arc(c, gr() + 6.6, 0.0, TAU, 48, TBHudParts.al(edge, 0.30 + 0.45 * pulse), 1.6, true)
-			else: draw_rect(Rect2(c.x - gr(), c.y + gr() + 1.0, gr() * 2.0, 2.0), TBHudParts.al(edge, 0.45 + 0.55 * pulse))
+			else: TBBezel.arc_deg(self, c, d * 0.56 + 2.2, 158.0, 202.0, TBHudParts.al(edge, 0.45 + 0.55 * pulse), 2.6, true)
 		if k != 1.0: draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var x: float = _tx()
 		var fb: Font = val_font(); var z: int = fval()
@@ -681,19 +681,17 @@ class Chip extends Hit:
 		if sm:
 			TBHudParts.txtl(self, fb, x, TBHudParts.base(fb, z, size.y * 0.5), value, z, vc, 0.0, 0, 1.4, TBTokens.BZ_HALO)
 		else:
-			var l := _line()
-			var y: float = roundf((size.y - l.x - l.y) * 0.5)
-			TBHudParts.txtl(self, fb, x, y + roundf(l.x * 0.84), value, z, vc)
+			var ci := get_canvas_item(); var half: float = float(fval()) * 0.40 if caption != "" else 0.0                     # the pair of lines stands on the coin's middle
+			TBIns.say(ci, fb, x, size.y * 0.5 - half, value, float(z), vc)
 			if caption != "":
-				var cf: Font = TBHudParts.fcz(false); var cz: int = fcap()
-				var by: float = y + l.x + roundf(l.y * 0.76)
+				var cy: float = size.y * 0.5 + float(fval()) * 0.49; var cz: float = float(fcap())
 				var cc: Color = TBTokens.BZ_DIM if not TBTokens.is_hc() else TBHudParts.tk("smoke")
 				if state >= 1: cc = edge
-				var cw: float = TBHudParts.txtl(self, cf, x, by, caption, cz, cc)
+				var cw: float = TBIns.say(ci, TBHudParts.fcz(false), x, cy, caption, cz, cc)
 				if has_sub():
 					var col: Color = TBTokens.BZ_IVORY if not TBTokens.is_hc() else TBHudParts.tk("smoke")
 					if delta_tone == 1 and sub_text == "": col = TBTokens.BZ_GOOD if delta >= 0 else TBTokens.BZ_NOTICE_BAD
-					TBHudParts.txtl(self, TBHudParts.fal(700), x + cw + 7.0, by, dtext(), cz, col)
+					TBIns.say(ci, TBHudParts.fal(700), x + cw + 7.0, cy, dtext(), cz, col)
 		for fl in _floats:                                                       # the change drops out under the figure it belongs to and fades
 			var kk: float = float(fl["t"]) / 1.3
 			var fa: float = clampf(kk / 0.15, 0.0, 1.0) * (1.0 - clampf((kk - 0.15) / 0.85, 0.0, 1.0))

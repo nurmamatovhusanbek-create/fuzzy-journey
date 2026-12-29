@@ -50,17 +50,19 @@ static func grain(ci: RID, r: Rect2, k: float = 1.0) -> void:
 		_grain = ImageTexture.create_from_image(img)
 	RenderingServer.canvas_item_add_texture_rect(ci, r, _grain.get_rid(), true, TBTokens.with_a(Color.WHITE, k))
 
-## a struck coin of dark bronze: what an emblem stands on. lit 0..1 = the pointer or the chosen one, whose rim is brass
+## a struck coin of dark bronze: what an emblem stands on. Its rim is the same width all the way round (only its light turns), so whatever stands on it stands in the middle.
+## lit 0..1 = the pointer or the chosen one, whose rim is brass
 static func coin(ci: RID, c: Vector2, d: float, lit: float = 0.0, k: float = 1.0) -> void:
-	var r: float = d * 0.5
-	disc(ci, c + Vector2(0, 1.5), r + 1.0, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.6 * k), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), r + 2.0, 32)
-	disc(ci, c, r, c - Vector2(r, r) * 0.42, TBTokens.with_a(TBTokens.P_LINE.lerp(TBTokens.P_BRASS_LO, 0.30 + 0.45 * lit), k), TBTokens.with_a(TBTokens.P_GROUND, k), d * 0.92, 40)
-	var hi: Color = TBTokens.with_a(TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, 0.35 + 0.65 * lit), k); var lo: Color = TBTokens.with_a(TBTokens.P_LINE.lerp(TBTokens.P_BRASS_LO, lit), k)
-	var o := PackedVector2Array(); var i2 := PackedVector2Array()
-	for i in 40:
-		var v := Vector2(cos(TAU * i / 40.0), sin(TAU * i / 40.0)); o.append(c + v * (r - 0.6)); i2.append(c + v * (r - 3.4))
-	bevel(ci, o, hi, lo, 1.4)
-	if d >= 26.0: bevel(ci, i2, TBTokens.with_a(lo, 0.8 * k), TBTokens.with_a(hi, 0.42 * k), 0.8)             # the sunken field: lit from the other side
+	var r: float = d * 0.5; var rim: float = clampf(d * 0.062, 1.6, 3.2)
+	disc(ci, c + Vector2(0, 1.5), r + 1.0, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.6 * k), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), r + 2.5, 32)
+	var hi: Color = TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, 0.45 + 0.55 * lit); var lo: Color = TBTokens.P_EDGE.lerp(TBTokens.P_BRASS, 0.12 + 0.55 * lit)
+	var n: int = 48 if d < 60.0 else 72; var pts := PackedVector2Array(); var cols := PackedColorArray()
+	for i in n + 1:
+		var v := Vector2.from_angle(TAU * i / n)
+		pts.append(c + v * (r - rim * 0.5)); cols.append(TBTokens.with_a(lo.lerp(hi, clampf(0.5 - 0.5 * (v.x * 0.45 + v.y * 0.89), 0.0, 1.0)), k))
+	disc(ci, c, r - rim * 0.6, c - Vector2(0, r * 0.35), TBTokens.with_a(TBTokens.P_LINE.lerp(TBTokens.P_BRASS_LO, 0.22 + 0.45 * lit), k), TBTokens.with_a(TBTokens.P_GROUND, k), d * 0.80, n)
+	RenderingServer.canvas_item_add_polyline(ci, pts, cols, aaw(rim), true)
+	ring_stroke(ci, c, r - rim + 0.2, 1.0, TBTokens.with_a(TBTokens.P_NIGHT, 0.75 * k))                 # the groove inside the rim
 
 ## a rivet: the small boss in the hollow of a corner
 static func rivet(ci: RID, c: Vector2, r: float, col: Color) -> void:
@@ -347,7 +349,9 @@ static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit
 	var ink: Color = TBTokens.P_BONE.lerp(TBTokens.P_BRASS_HI, lit) if night or not TBTokens.is_hc() else TBTokens.c("ink_0")
 	if off: ink = TBTokens.with_a(ink, 0.45)
 	var z: float = roundf(d * 0.66)
-	if d >= 30.0 and not TBTokens.is_hc(): coin(item.get_canvas_item(), c, d, lit, 0.5 if off else 1.0); z = roundf(d * 0.56)
+	if d >= 26.0 and not TBTokens.is_hc():
+		coin(item.get_canvas_item(), c, d, lit, 0.5 if off else 1.0); z = roundf(d * 0.56)
+		if TBEmblem.on_plate(item, name, c, d - 4.0, ink): return
 	if TBEmblem.active() and TBEmblem.id_of(name) != "" and TBEmblem.draw(item, name, c, z, ink, true): return
 	TBGlyph.draw_ic(item, name, c, z, ink)
 
@@ -596,7 +600,7 @@ class Btn extends Button:
 		var f: Font = d["font"]
 		var bl: float = TBBz.baseline(f, d["size"], 0, h, d["size"])
 		var cap: Rect2 = TBKit.ink_box(f, int(roundf(float(d["size"]))), "H")          # the capitals are what is read: their middle is the plate's middle (the line box leaves them a pixel high)
-		bl += clampf(roundf(h * 0.5 - (bl + cap.get_center().y)), -1.0, 1.0)
+		bl = roundf((h * 0.5 - cap.get_center().y) * 2.0) * 0.5
 		TBBz.text(ci, f, Vector2(x, bl), text, d["size"], tx, d["sp"])
 		x += float(d["tw"]) + float(d["gap"])
 		if sub != "":

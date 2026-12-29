@@ -41,29 +41,20 @@ class IconCell extends Control:
 		if TBTokens.is_hc() or not TBFrame.bezel: TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, TBTokens.c(tone)); return
 		var col: Color = TBTokens.BZ_BAD_TXT if tone.begins_with("neg") else TBTokens.BZ_IVORY                  # the sign alone; an angry or lagging one is red
 		TBBz.coin(get_canvas_item(), Vector2(22, 22), 42.0)
-		if not TBEmblem.draw(self, icon, Vector2(22, 22), 24.0, col, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 22.0, col)
+		if not TBEmblem.on_plate(self, icon, Vector2(22, 22), 38.0, col): TBBzIcons.draw(self, icon, Vector2(22, 22), 22.0, col)
 
 class Meters extends Control:
 	var items: Array
 	func _init(m: Array) -> void:
 		items = m; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		var h := 3.0
-		for it in items: h += (8.0 if bool(it.get("thick", false)) else 4.0) + 2.0
+		var h := 5.0
+		for it in items: h += (9.0 if bool(it.get("thick", false)) else 4.0) + 5.0
 		custom_minimum_size = Vector2(180 if K.narrow() else 300, h)
 	var _k := 1.0                                              # the bars fill from the left when the page opens
 	func _ready() -> void: TBFx.run(self, 0.55, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:
-		var y := 2.0
-		var ci := get_canvas_item()
+		var y := 5.0
 		for it in items:
-			var th: float = 8.0 if bool(it.get("thick", false)) else 4.0
-			var r: float = th * 0.5
-			TBBz.poly(ci, TBBzParts.rrect(0, y, size.x, y + th, r), TBTokens.BZ_TRACK if not TBTokens.is_hc() else TBTokens.c("hair"))
-			var bw: float = size.x * clampf(float(it["frac"]), 0.0, 1.0) * _k
-			if bw > 1.0:
-				var bc: Color = TBTokens.with_a(TBTokens.c(String(it.get("tone", "brass_lt"))), float(it.get("alpha", 1.0)))
-				TBBz.poly(ci, TBBzParts.rrect(0, y, maxf(bw, th), y + th, r), bc.darkened(0.12))
-				TBBz.poly(ci, TBBzParts.rrect(r * 0.6, y + 0.8, maxf(bw, th) - r * 0.6, y + th * 0.45, th * 0.18), TBTokens.with_a(TBTokens.BZ_WHITE, 0.22))
-			var mk: float = float(it.get("mark", -1.0))
-			if mk >= 0.0: draw_rect(Rect2(size.x * mk - 0.75, y - 2.0, 1.5, th + 4.0), Color(TBTokens.c("smoke"), 0.85))
-			y += th + 2.0
+			var th: float = 9.0 if bool(it.get("thick", false)) else 4.0
+			TBIns.tube(get_canvas_item(), Rect2(1.0, y, size.x - 2.0, th), float(it["frac"]) * _k, TBTokens.with_a(TBTokens.c(String(it.get("tone", "brass_lt"))), float(it.get("alpha", 1.0))), float(it.get("mark", -1.0)), 1.0 if th > 5.0 else 0.0)
+			y += th + 5.0

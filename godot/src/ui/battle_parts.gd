@@ -9,41 +9,29 @@ class Bars extends Control:
 	var t := 1.0
 	func _init(game: TBGame, report: Dictionary) -> void:
 		g = game; r = report
-		custom_minimum_size = Vector2(0, 150); mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 124); mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		TBKit.a11y(self, "%s %d → %d, %s %d → %d" % [g.dname(int(r["me_n"])), int(r["my0"]), maxi(int(r["my0"]) - int(r["my_loss"]), 0), g.dname(int(r["foe_n"])), int(r["foe0"]), maxi(int(r["foe0"]) - int(r["foe_loss"]), 0)], "image")
-	func _side(x0: float, cw: float, n: int, before: int, lost: int, scale_max: float, mine: bool, role: String) -> void:
-		var e: float = TBFx.smooth(t)
-		var after: int = maxi(before - lost, 0)
-		var shown: float = lerpf(float(before), float(after), e)
-		var c := Vector2(x0 + 28.0, 30.0)
-		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, n), c, 56.0)
-		var f := TBKit.titling(700)
-		var nm: String = g.dname(n)
-		draw_string(f, Vector2(x0 + 66.0, 26.0), nm, HORIZONTAL_ALIGNMENT_LEFT, cw - 66.0, TBTitleParts.fit(f, nm, TBKit.fs(19), cw - 66.0), TBTokens.ink_for(TBTokens.BZ_IVORY), TextServer.JUSTIFICATION_NONE)
-		draw_string(TBKit.body_i(), Vector2(x0 + 66.0, 46.0), role, HORIZONTAL_ALIGNMENT_LEFT, cw - 66.0, TBKit.fs(14), TBTokens.ink_for(TBTokens.BZ_DIM), TextServer.JUSTIFICATION_NONE)
-		var nf := TBKit.mono_b()
-		var num := "%s → %s" % [TBKit.fmt(float(before)), TBKit.fmt(roundf(shown))]
-		draw_string(nf, Vector2(x0, 84.0), num, HORIZONTAL_ALIGNMENT_LEFT, cw, TBKit.fs(17), TBTokens.ink_for(TBTokens.BZ_IVORY), TextServer.JUSTIFICATION_NONE)
-		var by := 96.0
-		draw_rect(Rect2(x0, by, cw, 14.0), TBTokens.BZ_TRACK_BG)
-		var wb: float = (cw - 2.0) * float(before) / maxf(scale_max, 1.0)
-		var wa: float = (cw - 2.0) * shown / maxf(scale_max, 1.0)
-		var tone: Color = TBTokens.BZ_SLIDER_FILL_A if mine else TBTokens.BZ_DNG_A
-		draw_rect(Rect2(x0 + 1.0, by + 1.0, wa, 12.0), tone)
-		var hx: float = x0 + 1.0 + wa
-		while hx < x0 + 1.0 + wb:                                                  # the lost part, hatched
-			draw_line(Vector2(hx, by + 13.0), Vector2(minf(hx + 8.0, x0 + 1.0 + wb), by + 1.0), TBTokens.with_a(TBTokens.BZ_BAD, 0.8), 2.0)
-			hx += 5.0
-		draw_string(TBKit.body(), Vector2(x0, 132.0), "−%s" % TBKit.fmt(float(lost) * e), HORIZONTAL_ALIGNMENT_LEFT, cw, TBKit.fs(15), TBTokens.ink_for(TBTokens.BZ_BAD), TextServer.JUSTIFICATION_NONE)
+	## one army: its flag at the outer edge, its men and its loss; the channel fills from the middle outward and the fallen are the red part of it
+	func _side(mid: float, cw: float, n: int, before: int, lost: int, scale_max: float, mine: bool, role: String) -> void:
+		var ci := get_canvas_item(); var e: float = TBFx.smooth(t); var after: int = maxi(before - lost, 0); var shown: float = lerpf(float(before), float(after), e)
+		var sg: float = -1.0 if mine else 1.0; var out: float = mid + sg * cw; var al: float = 0.0 if mine else 1.0
+		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, n), Vector2(out - sg * 28.0, 30.0), 56.0)
+		TBIns.say(ci, TBKit.titling(700), out - sg * 68.0, 21.0, g.dname(n), TBKit.fsf(19.0), TBTokens.ink_for(TBTokens.BZ_IVORY), al, cw - 74.0)
+		TBIns.say(ci, TBKit.alegreya(400, true), out - sg * 68.0, 43.0, role, TBKit.fsf(14.0), TBIns.dim(), al, cw - 74.0)
+		var y: float = 82.0
+		TBIns.say(ci, TBIns.fb(), out, y, TBKit.fmt(roundf(shown)), TBKit.fsf(24.0), TBIns.ink(), al)
+		TBIns.say(ci, TBIns.fb(), mid, y + 1.0, "−%s" % TBKit.fmt(float(lost) * e), TBKit.fsf(17.0), TBTokens.c("neg"), 1.0 - al)
+		var top: float = maxf(scale_max, 1.0); var by := 102.0; var th := 14.0
+		RenderingServer.canvas_item_add_set_transform(ci, Transform2D(Vector2(sg, 0), Vector2(0, 1), Vector2(mid, by)))
+		TBIns.tube(ci, Rect2(0, 0, cw, th), float(before) / top, TBIns.red(), -1.0, 0.0)
+		if shown >= 1.0: TBIns.tube(ci, Rect2(0, 0, maxf(th, cw * shown / top), th), 1.0, TBIns.gold() if mine else TBTokens.P_DIM)
+		RenderingServer.canvas_item_add_set_transform(ci, Transform2D.IDENTITY)
 	func _draw() -> void:
-		var w := size.x
-		var gap := 56.0
-		var cw: float = (w - gap) * 0.5
-		var mx: float = maxf(float(r["my0"]), float(r["foe0"]))
-		_side(0.0, cw, int(r["me_n"]), int(r["my0"]), int(r["my_loss"]), mx, true, TBI18n.T("br_role_att"))
+		var w := size.x; var gap := 34.0; var cw: float = (w - gap) * 0.5; var mx: float = maxf(float(r["my0"]), float(r["foe0"]))
+		_side(cw, cw, int(r["me_n"]), int(r["my0"]), int(r["my_loss"]), mx, true, TBI18n.T("br_role_att"))
 		_side(cw + gap, cw, int(r["foe_n"]), int(r["foe0"]), int(r["foe_loss"]), mx, false, TBI18n.T("br_role_def"))
-		TBBzIcons.draw(self, "war", Vector2(w * 0.5, 30.0), 28.0, TBTokens.P_DIM, 1.6)
+		TBBz.icon_medal(self, "war", Vector2(w * 0.5, 30.0), 44.0)
 
 ## the result band: "VICTORY" / "DEFEAT" between two small medals, a brass or rust wash behind
 class Ribbon extends Control:

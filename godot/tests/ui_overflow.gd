@@ -24,6 +24,11 @@ func _walk(n: Node, tag: String) -> void:
 			for wd2 in (c as Button).text.split(" ", false):
 				var bw: float = bf.get_string_size(wd2, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x
 				if room > 8.0 and bw > room + 1.0: _bad.append("%s button word broken (%.0f > %.0f): '%s' in '%s' (%s)" % [tag, bw, room, wd2, (c as Button).text.left(30), c.get_path()]); break
+		# in a row, a line of text that sits at the top of a box taller than itself stands higher than what is beside it
+		if c is Label and c.get_parent() is HBoxContainer and (c as Label).vertical_alignment == VERTICAL_ALIGNMENT_TOP and (c as Label).text != "" and (c as Label).get_line_count() > 0:
+			var lh: float = c.get_theme_font("font").get_height(c.get_theme_font_size("font_size")) * (c as Label).get_line_count()
+			if c is TBBz.TLabel and not (c as TBBz.TLabel)._native: lh = (c as TBBz.TLabel).line_h()          # draws its own line: the theme's font size is only a stand-in
+			if c.size.y > lh + 5.0 and c.get_parent().get_child_count() > 1: _bad.append("%s text not in the middle of its row (%.0f in %.0f): '%s' (%s)" % [tag, lh, c.size.y, (c as Label).text.left(30), c.get_path()])
 		var par := c.get_parent()
 		if par is Control and not (par is ScrollContainer) and not (par is Container) and c.size.x > 4.0:
 			var pr := Rect2(Vector2.ZERO, (par as Control).size)
@@ -168,6 +173,26 @@ func _init() -> void:
 	var nocmd := func(_c = null) -> void: pass
 	tests["realm"] = func(): main._open_realm_page()
 	tests["realm_end"] = func(): main._open_realm_page(); _scroll_end.call_deferred(main)
+	# the ledger with sixty turns behind it, in three parts
+	var past := func() -> void:
+		if g.stats.size() > 5: return
+		g.stats.clear(); TBStats.record(g); var one: Dictionary = {}
+		if g.stats.is_empty(): g.turn = 2; TBStats.record(g); g.turn = 1
+		one = g.stats[0]; g.stats.clear()
+		for i in 31:
+			var s2: Dictionary = one.duplicate(true); s2["t"] = i * 2; s2["y"] = 1804 + i
+			for key in ["p", "a", "g", "k"]:
+				for j in s2["n"].size(): s2[key][j] = s2[key][j] * (0.45 + 0.018 * i * (1.0 + 0.5 * sin(j * 2.0)) + 0.06 * sin(i * 0.7 + j))
+			g.stats.append(s2)
+	var led := func(at: float) -> void:
+		past.call(); var hd: Object = TBRealmScreen.open(main._overlay, g, {"tab": "led"})
+		for i in 8: await process_frame
+		for sc2 in hd.root.find_children("*", "ScrollContainer", true, false): sc2.scroll_vertical = int(at)
+	tests["ledger"] = func(): led.call(0.0)
+	tests["ledger_mid"] = func(): led.call(620.0)
+	tests["ledger_end"] = func(): led.call(100000.0)
+	tests["ultimatum"] = func(): TBModals.event_prompt(main._overlay, {"kind": "prop", "id": "ultimatum", "from": sp, "count": 2, "uid": 4, "p": g.capital_of[fr]}, func(c): pass, g)
+	tests["terms_end"] = func(): g.set_rel(fr, au, TBData.REL_WAR); main._open_terms(au); _scroll_end.call_deferred(main)
 	tests["budget_end"] = func(): main._open_budget(); _scroll_end.call_deferred(main)
 	tests["decisions_end"] = func(): main._open_decisions(); _scroll_end.call_deferred(main)
 	tests["nations_end"] = func(): main._open_nations(sp); _scroll_end.call_deferred(main)

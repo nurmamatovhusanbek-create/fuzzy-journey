@@ -50,8 +50,9 @@ static func hang(ci: CanvasItem, r: Rect2, tex: Texture2D, edge: Color = Color.T
 	var f := TBBz.scoop(0, 0, o.size.x, o.size.y, k); TBBz.poly_g(rid, f, TBBz.vgrad(f, 0.0, o.size.y, TBBz.mul_rgb(m, 0.72), TBBz.mul_rgb(m, 0.36)))          # the moulded frame
 	TBBz.bevel(rid, TBBz.scoop(0, 0, o.size.x, o.size.y, k, 0.7), m.lerp(TBTokens.P_BONE, 0.45), TBBz.mul_rgb(m, 0.4), 1.4)
 	TBBz.unshift(rid)
-	TBScenes.cover_shape(ci, r.grow(1.0), TBBz.scoop(r.position.x - 1.0, r.position.y - 1.0, r.end.x + 1.0, r.end.y + 1.0, k), tex, Color.WHITE, 0.0)
-	TBScenes.shade(ci, Rect2(r.position.x, r.position.y + r.size.y * 0.70, r.size.x, r.size.y * 0.30 - k), TBTokens.P_NIGHT, 0.0, 0.34)
+	var inner := TBBz.scoop(r.position.x - 1.0, r.position.y - 1.0, r.end.x + 1.0, r.end.y + 1.0, k)
+	TBScenes.cover_shape(ci, r.grow(1.0), inner, tex, Color.WHITE, 0.0)
+	TBScenes.veil(ci, inner, Rect2(r.position.x - 2.0, r.position.y + r.size.y * 0.55, r.size.x + 4.0, r.size.y * 0.45 + 2.0), TBTokens.P_NIGHT, 0.0, 0.42)
 	TBBz.shift(rid, r.position)
 	TBBz.bevel(rid, TBBz.scoop(-1.0, -1.0, r.size.x + 1.0, r.size.y + 1.0, k), TBTokens.with_a(TBTokens.P_NIGHT, 0.95), m.lerp(TBTokens.P_BONE, 0.25), 1.4)
 	TBBz.unshift(rid)

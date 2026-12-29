@@ -532,13 +532,17 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 	if not pick and n != me and me > 0:
 		v.add_child(_cap(T.call("cap_relations"), 14.0, 2.0))
 		v.add_child(TBNationParts.RelBar.new(float(op), rel_color(op)))
-	var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][n])), T.call("cap_army")))
-	cells.add_child(TBNationParts.StatCell.new("gold", K.fmt(float(g.income(n)["gold"])), T.call("cap_economy")))
-	var tr_txt := "—"
-	if n != me and me > 0 and TBTrade.has(g, me, n): tr_txt = "+%d" % TBTrade.value(g, n, me)
-	cells.add_child(TBNationParts.StatCell.new("trade", tr_txt, T.call("cap_trade")))
-	v.add_child(_pad(cells, 6.0 if (not pick and n != me) else 14.0, 10.0))
+	if not pick and n != me and me > 0:                                                                       # you and them, weighed against each other
+		var ia: float = float(g.income(me)["gold"]); var ib: float = float(g.income(n)["gold"])
+		v.add_child(_pad(TBIns.Duel.new(g, me, n, [[T.call("lands"), st["prov"][me], st["prov"][n], str(int(st["prov"][me])), str(int(st["prov"][n]))],
+			[T.call("cap_army"), st["army"][me], st["army"][n], K.fmt(float(st["army"][me])), K.fmt(float(st["army"][n]))], [T.call("cap_economy"), ia, ib, K.fmt(ia), K.fmt(ib)],
+			[T.call("cap_tech"), g.tech_level[me], g.tech_level[n], "%.1f" % g.tech_level[me], "%.1f" % g.tech_level[n]]]), 10.0, 8.0))
+	else:
+		var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][n])), T.call("cap_army")))
+		cells.add_child(TBNationParts.StatCell.new("gold", K.fmt(float(g.income(n)["gold"])), T.call("cap_economy")))
+		cells.add_child(TBNationParts.StatCell.new("flag", str(int(st["prov"][n])), T.call("lands")))
+		v.add_child(_pad(cells, 14.0, 10.0))
 	# the one-line note
 	var note := ""
 	if n != me and me > 0:
@@ -558,11 +562,10 @@ static func _facts(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dic
 		[T.call("total_army"), "%s · #%d" % [K.fmt(float(st["army"][n])), int(st["rank_a"].get(n, 0))], 0],
 		[T.call("govt"), T.call("g_" + TBData.REGIME_ID[g.regime[n]]), 0],
 		[T.call("tech"), "%s %.1f · #%d" % [T.call("era_name_%d" % g.era[n]), g.tech_level[n], int(st["rank_t"].get(n, 0))], 0]]
-	if g.r_name[n] != "":
-		rows.append([T.call("skill_adm") + " / " + T.call("skill_dip") + " / " + T.call("skill_mil"), "%d / %d / %d" % [g.r_adm[n], g.r_dip[n], g.r_mil[n]], 0])
+	var aim: Array = []
 	if not pick and n != me and g.aim_kind[n] != 0 and (g.aim_t[n] == me or g.intel[me] >= 10.0):          # what a state fights for: known to its enemy, and to anyone with agents abroad
 		var ak: String = TBAims.key(g, n, g.aim_t[n])
-		if ak != "": rows.append([T.call("aim_label"), T.call(ak, {"a": T.call("aim_you") if g.aim_t[n] == me else g.dname(g.aim_t[n])}), -1 if g.aim_t[n] == me else 0])
+		if ak != "": aim.append([T.call("aim_label"), T.call(ak, {"a": T.call("aim_you") if g.aim_t[n] == me else g.dname(g.aim_t[n])}), -1 if g.aim_t[n] == me else 0])
 	if not pick:
 		if n == me: rows.append([T.call("income_net"), K.signed(float(g.income(n)["net"])), 1 if g.income(n)["net"] >= 0 else -1])
 		if g.infamy[n] >= 1.0: rows.append([T.call("infamy"), "%.0f%s" % [g.infamy[n], ("  " + T.call("coalition")) if g.coalition[n] != 0 else ""], -1])
@@ -571,8 +574,16 @@ static func _facts(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dic
 				var cbk := TBDiplo.cb(g, me, n)
 				rows.append([T.call("cb"), T.call("cb_" + cbk) if cbk != "" else "%s (+%d %s)" % [T.call("cb_none"), int(TBDiplo.NO_CB_INFAMY), T.call("infamy")], 1 if cbk != "" else 0])
 			rows.append([T.call("grudge"), "%d" % g.grudge[n * g.N1 + me], 0])
+	if not pick and n != me and me > 0:
+		if TBTrade.has(g, me, n): rows.insert(0, [T.call("cap_trade"), "+%d" % TBTrade.value(g, n, me), 1])
+		rows = rows.filter(func(r: Array) -> bool: return not String(r[0]) in [T.call("lands"), T.call("total_army")])
 	v.add_child(_cap(T.call("facts"), 14.0, 6.0))
-	v.add_child(K.fxl(rows, 2 if bool(ctx["wide"]) else 0))
+	if g.r_name[n] != "":                                                                                    # what the ruler is good at, in studs
+		var sk := TBRealmScreen._grid(3)
+		for it in [["council", "skill_adm", g.r_adm[n]], ["envoys", "skill_dip", g.r_dip[n]], ["attack", "skill_mil", g.r_mil[n]]]: sk.add_child(TBIns.Studs.new(it[0], T.call(it[1]), it[2], 6))
+		v.add_child(_pad(sk, 0.0, 6.0))
+	v.add_child(TBIns.Facts.new(rows, 2))
+	if not aim.is_empty(): v.add_child(_pad(TBIns.Gains.new(aim), 6.0, 0.0))                              # its aim is a sentence: it wraps
 	# who they stand with and against: flag and name, like the list
 	TBRealmScreen.add_relations(v, g, n, func(o: int): (ctx["on_select"] as Callable).call(o), 6)
 
@@ -605,10 +616,9 @@ static func _actions(v: VBoxContainer, g: TBGame, n: int, ctx: Dictionary, rel: 
 		for term in view["terms"]:
 			cum += float(term[1])
 			var cur: int = int(roundf(cum * 100.0)); var step: int = cur - shown_cum; shown_cum = cur
-			if step != 0: items.append([T.call(String(term[0])), "%s%d" % ["+" if step > 0 else "−", absi(step)], 1 if step > 0 else -1])
-		if String(view["blocked"]) != "": items.append([T.call("dvb_" + String(view["blocked"])), "✕", -1])
-		items.append([T.call("dv_total"), "%s / %s" % [TBNegotiate._fmt(float(view["score"]), float(view["need"])), TBNegotiate._fmt(float(view["need"]))], 1 if bool(view["ok"]) else -1])
-		v.add_child(K.fxl(items))
+			if step != 0: items.append([T.call(String(term[0])), float(step), "%s%d" % ["+" if step > 0 else "−", absi(step)]])
+		v.add_child(TBIns.Reasons.new(items, float(view["score"]) * 100.0, float(view["need"]) * 100.0, T.call("dv_total")))
+		if String(view["blocked"]) != "": v.add_child(_pad(K.mark(T.call("dvb_" + String(view["blocked"])), "bad"), 4.0))
 	v.add_child(_cap(T.call("diplomacy"), 14.0, 6.0))
 	var narrow: bool = (parent.size.x if parent.size.x > 1.0 else parent.get_viewport_rect().size.x) < 480.0          # a portrait phone: one button per row, two would be wider than the screen
 	var acts := GridContainer.new(); acts.columns = 1 if narrow else 2

@@ -14,6 +14,11 @@ static func _pad(c: Control, top: float = 0.0, bottom: float = 0.0) -> Control:
 	var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", int(top)); m.add_theme_constant_override("margin_bottom", int(bottom))
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; m.add_child(c); return m
 
+## even columns; one under the other where there is no room beside
+static func _grid(n: int) -> GridContainer:
+	var c := GridContainer.new(); c.columns = 1 if K.narrow() else (n if K.text_scale < 1.3 else mini(n, 2)); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_theme_constant_override("h_separation", 22); c.add_theme_constant_override("v_separation", 8); return c
+
 ## The countries `n` has dealings with, group by group (allies, marriages, pacts, wars, vassals, trade partners, overlord): a flag-and-name button each, as in the Nations tab.
 ## `cap` > 0 shows that many per group and a "+N" chip for the rest. Returns whether any group was added.
 static func add_relations(v: VBoxContainer, g: TBGame, n: int, on_nation: Callable, cap: int = 0) -> bool:
@@ -96,7 +101,7 @@ class RelRow extends Button:
 		var fl := TBNationParts.FlagMedal.new(TBFlags.medal_of(g, o), 28.0); hb.add_child(fl)
 		var nm := TBBz.TLabel.new(TBKit.cinzel(700), 12.0, 0.06, 0.0, true)
 		nm.text = g.dname(o); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		(nm as TBBz.TLabel).wrap_ok = true; (nm as TBBz.TLabel).refit(); nm.custom_minimum_size.x = 40
+		(nm as TBBz.TLabel).wrap_ok = true; (nm as TBBz.TLabel).refit(); nm.custom_minimum_size.x = 40; nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.add_theme_color_override("font_color", TBTokens.c("cream"))
 		hb.add_child(nm)
 		var ct := ""
@@ -146,61 +151,65 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 	var stab_sum := 0; var happy_sum := 0; var n_own := 0
 	for p in g.owned(me):
 		stab_sum += g.stab[p]; happy_sum += g.happy[p]; n_own += 1
-	var standing: Array = [
-		[T.call("lands"), "%d · #%d" % [int(st["prov"][me]), int(st["rank_p"].get(me, 0))], 0],
-		[T.call("total_army"), "%s · #%d" % [K.fmt(float(st["army"][me])), int(st["rank_a"].get(me, 0))], 0],
-		[T.call("tech"), "%s %.1f · #%d" % [T.call("era_name_%d" % g.era[me]), g.tech_level[me], int(st["rank_t"].get(me, 0))], 0],
-		[T.call("stability"), "%d%%" % (int(round(float(stab_sum) / maxf(1.0, float(n_own))))), 0],
-		[T.call("happiness"), "%d%%" % (int(round(float(happy_sum) / maxf(1.0, float(n_own))))), 0]]
-	body.add_child(_cap(T.call("realm_standing"), 10.0, 6.0))
-	body.add_child(K.fxl(standing, 2))
-	# ---- people (rules 5): the size in real terms, growth, how much of the land's room is used, soldiers, the levy pool
+	var ids: Array = st["ids"]; var v_p := {}; var v_a := {}; var v_t := {}
+	for n in ids: v_p[n] = st["prov"][n]; v_a[n] = st["army"][n]; v_t[n] = g.tech_level[n]
+	body.add_child(_cap(T.call("realm_standing"), 10.0, 2.0))                                     # your place among all countries, on three rails
+	body.add_child(TBIns.Standing.new(g, me, "flag", T.call("lands"), str(int(st["prov"][me])), int(st["rank_p"].get(me, 0)), v_p))
+	body.add_child(TBIns.Standing.new(g, me, "army", T.call("total_army"), K.fmt(float(st["army"][me])), int(st["rank_a"].get(me, 0)), v_a))
+	body.add_child(TBIns.Standing.new(g, me, "research", T.call("tech"), "%.1f  %s" % [g.tech_level[me], T.call("era_name_%d" % g.era[me])], int(st["rank_t"].get(me, 0)), v_t))
+	# ---- the years behind you
+	var tale := TBIns.Tale.new(g, me)
+	var th := _cap(T.call("rl_history"), 16.0, 8.0); body.add_child(th)
+	body.add_child(_pad(K.segmented([["p", T.call("lands")], ["a", T.call("cap_army")], ["g", T.call("gold")], ["k", T.call("cap_tech")]], "p", func(id: String): tale.show_key(id), true), 0.0, 8.0))
+	body.add_child(tale)
+	# ---- the turn's gold as a river, and how the budget is set
+	body.add_child(_cap(T.call("realm_treasury"), 18.0, 6.0))
+	var river := TBIns.River.new(true); river.from_income(g, me); body.add_child(river)
+	var split := _grid(4)
+	for i in 4: split.add_child(TBIns.Bar.new("", T.call(["budget_tax", "budget_goods", "budget_research", "budget_invest"][i]), "%d%%" % int(g.budget[me * 4 + i]), g.budget[me * 4 + i] / 100.0))
+	body.add_child(_pad(split, 10.0, 0.0))
+	# ---- people: how content, how many the land still feeds, how many can be called up
 	var pop_sum := 0; var cap_sum := 0; var grow_sum := 0.0; var army_sum := 0; var lev_a := 0; var lev_b := 0
 	for p in g.owned(me):
 		pop_sum += g.pop[p]; cap_sum += g.pop_cap(p); army_sum += g.army[p]
 		grow_sum += float(TBTurn.growth_parts(g, p)["growth"])
 		lev_a += mini(g.levy[p], g.levy_cap(p)); lev_b += g.levy_cap(p)
 	var per_year: float = grow_sum * 2.0 / maxf(1.0, float(pop_sum)) * 100.0
-	var ppl: Array = [
-		[T.call("rp_total"), T.call("rp_total_v", {"g": K.fmt(float(pop_sum)), "r": K.fmt(float(pop_sum) * float(g.scale)), "s": g.scale}), 0],
-		[T.call("rp_growth"), T.call("rp_growth_v", {"v": "%+.2f" % per_year}), 1 if per_year > 0.05 else (-1 if per_year < -0.05 else 0)],
-		[T.call("rp_room"), T.call("rp_room_v", {"v": int(round(100.0 * float(pop_sum) / maxf(1.0, float(cap_sum))))}), 0],
-		[T.call("rp_army_share"), T.call("rp_army_v", {"v": "%.2f" % (100.0 * float(army_sum) / maxf(1.0, float(pop_sum)))}), 0],
-		[T.call("rp_levy"), "%s / %s" % [K.fmt(float(lev_a)), K.fmt(float(lev_b))], 0]]
-	body.add_child(_cap(T.call("realm_people"), 14.0, 6.0))
-	body.add_child(K.fxl(ppl, 2))
-	# ---- progress toward the victories (the three nearest)
+	body.add_child(_cap(T.call("realm_people"), 18.0, 6.0))
+	var ppl := K.hbox(18); ppl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for d in [[T.call("stability"), stab_sum, TBTokens.BZ_GOOD], [T.call("happiness"), happy_sum, TBTokens.c("brass")]]:
+		var vv: float = float(d[1]) / maxf(1.0, float(n_own)); var dv := K.vbox(0); dv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var gg := K.gauge(34.0, "%d%%" % int(round(vv)), "", vv / 100.0, d[2]); gg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; dv.add_child(gg)
+		var dl := K.label(String(d[0]), 13, K.DIM); dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; dv.add_child(dl); ppl.add_child(dv)
+	var bars := K.vbox(6); bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bars.add_child(TBIns.Bar.new("", T.call("rp_room"), "%d%%" % int(round(100.0 * float(pop_sum) / maxf(1.0, float(cap_sum)))), float(pop_sum) / maxf(1.0, float(cap_sum))))
+	bars.add_child(TBIns.Bar.new("", T.call("rp_levy"), "%s / %s" % [K.fmt(float(lev_a)), K.fmt(float(lev_b))], float(lev_a) / maxf(1.0, float(lev_b))))
+	ppl.add_child(bars)
+	if K.narrow() or K.text_scale >= 1.4: ppl.remove_child(bars); body.add_child(ppl); body.add_child(_pad(bars, 6.0))
+	else: body.add_child(ppl)
+	body.add_child(_pad(TBIns.Facts.new([[T.call("rp_total"), T.call("rp_total_v", {"g": K.fmt(float(pop_sum)), "r": K.fmt(float(pop_sum) * float(g.scale)), "s": g.scale}), 0, "people"],
+		[T.call("rp_growth"), T.call("rp_growth_v", {"v": "%+.2f" % per_year}), 1 if per_year > 0.05 else (-1 if per_year < -0.05 else 0), "heart"],
+		[T.call("rp_army_share"), T.call("rp_army_v", {"v": "%.2f" % (100.0 * float(army_sum) / maxf(1.0, float(pop_sum)))}), 0, "army"]], 3), 8.0))
+	# ---- the court: the ruler's three skills as studs, then the means and the form of the state
+	body.add_child(_cap(T.call("realm_court"), 18.0, 6.0))
+	if g.r_name[me] != "":
+		var sk := _grid(3)
+		sk.add_child(TBIns.Studs.new("council", T.call("skill_adm"), g.r_adm[me], 6)); sk.add_child(TBIns.Studs.new("envoys", T.call("skill_dip"), g.r_dip[me], 6)); sk.add_child(TBIns.Studs.new("attack", T.call("skill_mil"), g.r_mil[me], 6))
+		body.add_child(_pad(sk, 0.0, 6.0))
+	body.add_child(TBIns.Facts.new([[T.call("dp"), "%d  +%.1f" % [int(g.dp[me]), float(bd["dp_gain"])], 0], [T.call("mp"), "%d  +%.1f" % [int(g.mp[me]), float(bd["mp_gain"])], 0],
+		[T.call("manpower"), "%s  +%s" % [K.fmt(g.manpower[me]), K.fmt(float(bd["man_gain"]))], 0], [T.call("govt"), T.call("g_" + TBData.REGIME_ID[g.regime[me]]), 0],
+		[T.call("doctrine"), T.call("doc_" + TBDoctrine.IDS[g.doctrine[me]]) if g.doctrine[me] != 0 else T.call("doc_none_short"), 0],
+		[T.call("spy_guard"), T.call("spy_guard_v", {"p": int(roundf(TBSpy.guard(g, me) * 100.0)), "t": TBSpy.towers(g, me)}), 0]], 3))
+	var inf: float = g.infamy[me]                                                                 # the peg is where the neighbours band together
+	body.add_child(_pad(TBIns.Bar.new("warn", T.call("infamy"), "%.0f%s" % [inf, ("  " + T.call("coalition")) if g.coalition[me] != 0 else ""], clampf(inf / 100.0, 0.0, 1.0), TBIns.red()), 6.0))
+	# ---- how near each victory is
 	var prog: Dictionary = TBTurn.victory_progress(g, me)
-	var ids: Array = TBTurn.win_ids(g).duplicate()
-	ids.sort_custom(func(a: String, b: String) -> bool: return float(prog[a]) > float(prog[b]))
-	var pr_rows: Array = []
-	for i in mini(4, ids.size()): pr_rows.append([T.call("vc_" + String(ids[i])), "%d%%" % int(roundf(float(prog[ids[i]]) * 100.0)), 0])
-	body.add_child(_cap(T.call("realm_progress"), 14.0, 6.0))
-	body.add_child(K.fxl(pr_rows, 2))
-	# ---- treasury: taxes and the rest, then how the budget is split
-	var money: Array = [[T.call("bud_taxes"), K.signed(float(inc["tax"])), 1]]
-	if TBTrade.income(g, me) > 0: money.append([T.call("trade"), K.signed(float(TBTrade.income(g, me))), 1])
-	money.append([T.call("bud_provinces"), K.signed(float(inc["production"])), 1 if int(inc["production"]) > 0 else 0])
-	money.append([T.call("realm_upkeep"), K.signed(-float(inc["upkeep"])), -1])
-	money.append([T.call("realm_admin"), K.signed(-float(inc["admin"])), -1])
-	money.append([T.call("income_net"), K.signed(float(inc["net"])), 1 if int(inc["net"]) >= 0 else -1])
-	body.add_child(_cap(T.call("realm_treasury"), 14.0, 6.0))
-	body.add_child(K.fxl(money, 2))
-	var split: Array = []
-	for i in 4: split.append([T.call(["budget_tax", "budget_goods", "budget_research", "budget_invest"][i]), "%d%%" % int(g.budget[me * 4 + i]), 0])
-	body.add_child(_cap(T.call("realm_split"), 14.0, 6.0))
-	body.add_child(K.fxl(split, 2))
-	# ---- the court
-	var court: Array = [[T.call("govt"), T.call("g_" + TBData.REGIME_ID[g.regime[me]]), 0],
-		[T.call("dp"), "%d  (+%.1f)" % [int(g.dp[me]), float(bd["dp_gain"])], 0],
-		[T.call("mp"), "%d  (+%.1f)" % [int(g.mp[me]), float(bd["mp_gain"])], 0],
-		[T.call("manpower"), "%s  (+%s)" % [K.fmt(g.manpower[me]), K.fmt(float(bd["man_gain"]))], 0]]
-	if g.r_name[me] != "": court.append([T.call("skill_adm") + " / " + T.call("skill_dip") + " / " + T.call("skill_mil"), "%d / %d / %d" % [g.r_adm[me], g.r_dip[me], g.r_mil[me]], 0])
-	court.append([T.call("doctrine"), T.call("doc_" + TBDoctrine.IDS[g.doctrine[me]]) if g.doctrine[me] != 0 else T.call("doc_none_short"), 0])
-	court.append([T.call("spy_guard"), T.call("spy_guard_v", {"p": int(roundf(TBSpy.guard(g, me) * 100.0)), "t": TBSpy.towers(g, me)}), 0])
-	court.append([T.call("infamy"), "%.0f%s" % [g.infamy[me], ("  " + T.call("coalition")) if g.coalition[me] != 0 else ""], -1 if g.infamy[me] >= 12.0 else 0])
-	body.add_child(_cap(T.call("realm_court"), 14.0, 6.0))
-	body.add_child(K.fxl(court, 2))
+	var wins: Array = TBTurn.win_ids(g).duplicate()
+	wins.sort_custom(func(a: String, b: String) -> bool: return float(prog[a]) > float(prog[b]))
+	body.add_child(_cap(T.call("realm_progress"), 18.0, 4.0))
+	var wg := _grid(2)
+	for i in mini(4, wins.size()): wg.add_child(TBIns.Bar.new(String(TBIns.SIGNS.get("vc_" + String(wins[i]), "goals")), T.call("vc_" + String(wins[i])), "%d%%" % int(roundf(float(prog[wins[i]]) * 100.0)), float(prog[wins[i]])))
+	body.add_child(wg)
 	# ---- treaties and wars: a country per button (flag and name), opening its card
 	var any_rel := add_relations(body, g, me, on_nation, 0)
 	if not any_rel:

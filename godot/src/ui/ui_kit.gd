@@ -869,12 +869,9 @@ class Meter extends Control:
 	func low() -> bool: return auto and v < 30.0
 	func _draw() -> void:
 		if TBFrame.bezel and not TBTokens.is_hc():          # the demo's thin bar: a 3 unit track (#2a2318) with the fill in the tone colour
-			var yb := roundf((size.y - 3.0) * 0.5)
-			var wb := roundf(size.x)
-			draw_rect(Rect2(0, yb, wb, 3), TBTokens.BZ_TRACK)
 			var fb: Color = col
 			if auto: fb = TBTokens.c("pos") if v >= 50.0 else (TBTokens.c("warn") if v >= 30.0 else TBTokens.c("neg"))
-			draw_rect(Rect2(0, yb, roundf(wb * clampf(v / 100.0, 0.0, 1.0)), 3), fb)
+			TBIns.tube(get_canvas_item(), Rect2(1.0, size.y * 0.5 - 3.0, size.x - 2.0, 6.0), v / 100.0, fb)
 			return
 		var y := roundf((size.y - 8.0) * 0.5)
 		var w := roundf(size.x)
@@ -940,6 +937,7 @@ static func _fxl_wrap(c: Control) -> Control:
 static func wrappable(c: Control) -> Control:
 	if c is TBBz.TLabel:
 		(c as TBBz.TLabel).wrap_ok = true; c.custom_minimum_size.x = 40.0; c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER                    # room for two lines was asked for: a single one stands in its middle, level with what is beside it
 	return c
 static func para_bz(markup: String, px: float = 17.0, lh: float = 1.4, color: Color = Color.TRANSPARENT) -> Control: return TBBzParts.Para.new(markup, px, lh, color if color.a > 0.0 else DIM)
 ## `.tbl` ledger: [[label, figure], ..., [label, figure, true]] (true = the sum row with a rule above it)
@@ -1579,6 +1577,21 @@ class Mark extends HBoxContainer:
 
 static var _fig_re: RegEx
 ## an effect as a leader row: "−3 happiness" -> happiness ......... −3 (figure bold in the tone colour; the sign is never the only cue: the dotted rule carries it to the figure)
+## an effect in words taken apart: [what it touches, its figure ("" when it has none)]
+static func fx_split(txt: String) -> PackedStringArray:
+	if _fig_re == null:
+		_fig_re = RegEx.new(); _fig_re.compile("[+−-]?\\d[\\d.,]*(?:[kMB]\\b)?\\s?%?")
+	var m := _fig_re.search(txt)
+	if m == null: return PackedStringArray([txt.substr(0, 1).to_upper() + txt.substr(1), ""])
+	var lab := (txt.substr(0, m.get_start()) + txt.substr(m.get_end())).strip_edges().trim_prefix("·").trim_prefix(":").strip_edges().replace("  ", " ")
+	return PackedStringArray([lab.substr(0, 1).to_upper() + lab.substr(1), m.get_string().strip_edges()])
+## the effects of a choice as coins with figures (TBIns.Gains); items = [[text, icon, tone], ...]
+static func gains(items: Array, small: bool = false) -> Control:
+	var out: Array = []
+	for it in items:
+		var sp := fx_split(String(it[0])); var tn: String = String(it[2]) if it.size() > 2 else "neutral"
+		out.append([sp[0] if sp[0] != "" else String(it[0]), sp[1], 1 if tn == "pos" else (-1 if tn in ["neg", "warn"] else 0), ""])
+	return TBIns.Gains.new(out, small)
 static func fx_row(txt: String, tone: String) -> Control:
 	if _fig_re == null:
 		_fig_re = RegEx.new(); _fig_re.compile("[+−-]?\\d[\\d.,]*(?:[kMB]\\b)?\\s?%?")

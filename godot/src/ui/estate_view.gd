@@ -34,6 +34,11 @@ static func why_text(g: TBGame, n: int, e: int) -> String:
 static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 	var col := K.vbox(4); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TBEstates.ensure()
+	var seats: Array = []; var mood := 0.0; var wsum := 0.0                                      # the orders in their chamber: who weighs how much, and who is restless
+	for e in TBEstates.COUNT:
+		var sh := TBEstates.share(g, me, e); var ly := TBEstates.loyalty(g, me, e); mood += sh * ly; wsum += sh
+		seats.append({"w": sh, "l": ly / 100.0, "low": ly < TBEstates.LOW, "icon": String(TBEstates.ICON[e]), "name": T.call("est_" + String(TBEstates.IDS[e])), "tip": "%s\n%s" % [T.call("est_" + String(TBEstates.IDS[e])), T.call("es_loy", {"l": int(round(ly)), "w": int(round(sh * 100.0))})]})
+	col.add_child(TBIns.Chamber.new(seats, "%d%%" % int(round(mood / maxf(0.001, wsum))), T.call("es_mood")))
 	var pics: Array = TBScenes.cards(["court", "faith", "trade", "war"], g, 31)
 	for e in TBEstates.COUNT:
 		var cf := TBEstates.can_court(g, me, e)

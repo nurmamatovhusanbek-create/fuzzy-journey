@@ -383,7 +383,7 @@ func _stat_cell(icon: String, value: String, rank: String, tip: String) -> Contr
 
 ## a caption in its column and what it says beside it (under it at the largest text)
 func _fact(cap: String, what: Control) -> Control:
-	var big: bool = K.text_scale >= 1.6
+	var big: bool = K.text_scale >= 1.4
 	var b: BoxContainer = VBoxContainer.new() if big else HBoxContainer.new(); b.add_theme_constant_override("separation", 2 if big else 10); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var c := K.label(cap, 13, K.DIM); c.custom_minimum_size.x = 0.0 if big else 78.0; c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if big else TextServer.AUTOWRAP_OFF

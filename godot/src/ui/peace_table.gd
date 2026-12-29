@@ -36,6 +36,8 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 		c_budget.value = "%d" % int(floor(bud)); c_budget.queue_redraw()
 		c_limit.value = "%d" % int(floor(lim)); c_limit.queue_redraw()
 		total.text = T.call("terms_total", {"n": int(ceil(pts)), "m": int(floor(lim))})
+		var hi: float = maxf(maxf(bud, lim), maxf(pts, 1.0)) * 1.08
+		(ui["scale"] as TBIns.Bar).put("%d / %d" % [int(ceil(pts)), int(floor(lim))], pts / hi, TBIns.red() if pts > lim else TBIns.gold(), lim / hi)          # what you ask lies in the channel, the peg is what they would accept
 		total.add_theme_color_override("font_color", TBTokens.BZ_BAD_TXT if not bool(c.get("ok", false)) and pts > 0.0 else TBTokens.BZ_IVORY)
 		var empty: bool = (st["provs"] as Array).is_empty() and int(st["gold"]) == 0 and int(st["vassal"]) == 0 and int(st["disarm"]) == 0
 		(ui["offer"] as Button).disabled = not bool(c.get("ok", false)) or empty
@@ -50,6 +52,7 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 			for o2 in offs: mk.append({"p": int(o2["p"]), "text": "%.1f" % float(o2["cost"]), "on": (st["provs"] as Array).has(int(o2["p"]))})
 			marks_fn.call(mk, (st["provs"] as Array).duplicate())
 	ui["refresh"] = refresh
+	ui["scale"] = TBIns.Bar.new("scales", T.call("terms_limit"), "", 0.0); body.add_child(ui["scale"])
 	# ---- land you hold: on the map (a price on every province you hold, tap one to ask for it) or, where the window covers the map, a list of switches
 	body.add_child(K.head(T.call("terms_land")))
 	var flip := func(pv: int) -> void:

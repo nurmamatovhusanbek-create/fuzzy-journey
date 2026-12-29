@@ -23,16 +23,19 @@ class RelBar extends Control:
 		var k: float = _k
 		var y0: float = oy + 17.0 * s; var hh: float = 11.0 * s
 		var x0_: float = X.call(0.0); var x1_: float = X.call(400.0); var xm: float = X.call(200.0)
-		if TBTokens.is_hc(): draw_rect(Rect2(x0_, y0, x1_ - x0_, hh), TBTokens.c("paper_2"))
-		else:                                                                  # the track itself runs from enmity to friendship, dimly; the bar lights the part that is true
-			for part in [[x0_, xm, TBTokens.with_a(TBTokens.BZ_BAD, 0.42), TBTokens.BZ_TRACK], [xm, x1_, TBTokens.BZ_TRACK, TBTokens.with_a(TBTokens.BZ_INFO, 0.42)]]:
-				draw_polygon(PackedVector2Array([Vector2(part[0], y0), Vector2(part[1], y0), Vector2(part[1], y0 + hh), Vector2(part[0], y0 + hh)]), PackedColorArray([part[2], part[3], part[3], part[2]]))
-			TBBz.outline(ci, TBBz.scoop(x0_ - 1.0, y0 - 1.0, x1_ + 1.0, y0 + hh + 1.0, 3.0), TBTokens.BZ_TRACK_LINE, 1.0)
+		TBIns.tube(ci, Rect2(x0_, y0, x1_ - x0_, hh), 0.0, col)
+		if not TBTokens.is_hc():                                               # the channel runs from enmity to friendship, dimly; the rod lights the part that is true
+			for part in [[x0_, xm, TBTokens.with_a(TBTokens.BZ_BAD, 0.5), TBTokens.with_a(TBTokens.BZ_BAD, 0.0)], [xm, x1_, TBTokens.with_a(TBTokens.BZ_INFO, 0.0), TBTokens.with_a(TBTokens.BZ_INFO, 0.5)]]:
+				var sh := Geometry2D.intersect_polygons(TBBzParts.rrect(x0_ + 0.8, y0 + 0.8, x1_ - 0.8, y0 + hh - 0.8, hh * 0.5), PackedVector2Array([Vector2(part[0], y0), Vector2(part[1], y0), Vector2(part[1], y0 + hh), Vector2(part[0], y0 + hh)]))
+				for pg in sh:
+					var cc := PackedColorArray()
+					for q in pg: cc.append((part[2] as Color).lerp(part[3], clampf((q.x - part[0]) / (part[1] - part[0]), 0.0, 1.0)))
+					TBBz.poly_g(ci, pg, cc)
 		var vu: float = 200.0 + v * k / 100.0 * 200.0
 		if absf(v) > 0.01:
-			var xv: float = X.call(vu)
-			draw_rect(Rect2(minf(xm, xv), y0, absf(xv - xm), hh), col)
-			if not TBTokens.is_hc(): draw_rect(Rect2(minf(xm, xv), y0, absf(xv - xm), hh * 0.4), TBTokens.with_a(Color.WHITE, 0.22))
+			var xv: float = X.call(vu); var rod := PackedVector2Array([Vector2(minf(xm, xv), y0 + 1.0), Vector2(maxf(xm, xv), y0 + 1.0), Vector2(maxf(xm, xv), y0 + hh - 1.0), Vector2(minf(xm, xv), y0 + hh - 1.0)])
+			if TBTokens.is_hc(): TBBz.poly(ci, rod, col)
+			else: TBBz.poly_g(ci, rod, TBBz.vgrad(rod, y0, hh, col.lightened(0.3), col.darkened(0.45)))
 		draw_rect(Rect2(xm - 0.5, y0 - 3.0, 1.0, hh + 6.0), TBTokens.BZ_DIM)
 		var top_: Vector2 = P.call(vu, 14.0)
 		TBBz.disc(ci, top_ + Vector2(0, 8.5 * s), 9.0 * s, top_, TBTokens.BZ_PRI_HA, TBTokens.BZ_LO, 18.0 * s)
@@ -53,7 +56,7 @@ class StatCell extends Control:
 		icon = ic; value = val; cap = c
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(0, _h())
-	func _h() -> float: return 62.0                                # 1 + 7 padding, the 16 unit figure line, a caption line of the body's line height, 7 + 1
+	func _h() -> float: return 62.0 * clampf(TBKit.text_scale * 0.85, 1.0, 2.0)                                # 1 + 7 padding, the 16 unit figure line, a caption line of the body's line height, 7 + 1
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var w := size.x; var h := size.y
@@ -61,12 +64,10 @@ class StatCell extends Control:
 		var d: float = 38.0 if w >= 116.0 else 0.0
 		if d > 0.0: TBBz.icon_medal(self, icon, Vector2(10.0 + d * 0.5, h * 0.5), d)
 		var x: float = 10.0 + d + (10.0 if d > 0.0 else 2.0)
-		var fb: Font = TBKit.alegreya(800); var fc: Font = TBKit.cinzel(500)
-		var vz := 20.0; var cz := 14.0
-		while vz > 12.0 and TBBz.tw(fb, value, vz) > w - x - 6.0: vz -= 1.0
-		while cz > 10.0 and TBBz.tw(fc, cap, cz) > w - x - 6.0: cz -= 0.5
-		TBBz.text(ci, fb, Vector2(x, roundf(h * 0.5) - 1.0), value, vz, TBTokens.BZ_IVORY if not TBTokens.is_hc() else TBTokens.c("ink_0"))
-		TBBz.text(ci, fc, Vector2(x, roundf(h * 0.5) + 16.0), cap, cz, TBTokens.BZ_DIM if not TBTokens.is_hc() else TBTokens.c("ink_1"))
+		var room: float = w - x - 8.0; var zv: float = TBKit.fsf(19.0); var zc: float = TBKit.fsf(13.5)
+		var gap: float = (zv + zc) * 0.32
+		TBIns.say(ci, TBIns.fb(), x, h * 0.5 - gap * 0.86, value, zv, TBIns.ink(), 0.0, room)          # the pair stands on the cell's middle line, whatever the text size
+		TBIns.say(ci, TBIns.fr(), x, h * 0.5 + gap * 1.02, cap, zc, TBIns.dim(), 0.0, room)
 
 ## flagMedal(code, size) as a control
 class FlagMedal extends Control:

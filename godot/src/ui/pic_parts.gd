@@ -25,9 +25,7 @@ class Head extends PanelContainer:
 		if tex == null: return
 		var r := Rect2(Vector2.ZERO, size); var o := TBBz.scoop(0, 0, size.x, size.y, k)
 		TBScenes.cover_shape(self, r, o, tex, Color.WHITE if not off else TBTokens.with_a(TBTokens.P_OFF, 0.7))
-		var y0: float = size.y * 0.16
-		TBScenes.shade(self, Rect2(0, y0, size.x, size.y - k - y0), TBTokens.P_NIGHT, 0.0, 0.80)
-		TBScenes.shade(self, Rect2(k + 1.0, size.y - k, size.x - 2.0 * k - 2.0, k), TBTokens.P_NIGHT, 0.80, 0.86)
+		TBScenes.veil(self, o, Rect2(0, size.y * 0.16, size.x, size.y * 0.84), TBTokens.P_NIGHT, 0.0, 0.86)
 		TBPic.rim(get_canvas_item(), r, k)
 
 ## a picture in a row of a list, with the emblem of the thing on a small coin at its corner
@@ -51,9 +49,7 @@ static func side(ci: CanvasItem, w: float, h: float, tex: Texture2D, part: float
 	s.append(Vector2(x0, 1.0))
 	for q in o: if q.x >= x0: s.append(q)
 	s.append(Vector2(x0, h - 1.0))
-	TBScenes.cover_shape(ci, Rect2(x0, 1.0, pw, h - 2.0), s, tex)
-	TBScenes.shade_x(ci, Rect2(x0, 1.0, pw * 0.72, h - 2.0), TBTokens.P_NIGHT, 0.97, 0.30)
-	TBScenes.shade_x(ci, Rect2(x0 + pw * 0.72, 1.0, pw * 0.28 - k - 1.0, h - 2.0), TBTokens.P_NIGHT, 0.30, 0.12)
+	TBScenes.emerge(ci, Rect2(x0, 1.0, pw, h - 2.0), s, tex)
 
 ## a choice as a picture card: the painting with the emblem and the name at its foot, a sentence, and the button
 class Card extends PanelContainer:

@@ -86,15 +86,33 @@ static func ink_box(name: String) -> Rect2:
 	var img: Image = _master.get(id)
 	var r := Rect2(0.0, 0.0, 1.0, 1.0)
 	if img != null:
-		var w: int = img.get_width(); var hh: int = img.get_height()
-		var x0 := w; var x1 := -1; var y0 := hh; var y1 := -1
-		for y in hh:
-			for x in w:
-				if img.get_pixel(x, y).a > 0.25:
-					x0 = mini(x0, x); x1 = maxi(x1, x); y0 = mini(y0, y); y1 = maxi(y1, y)
-		if x1 >= 0: r = Rect2(float(x0) / w, float(y0) / hh, float(x1 + 1 - x0) / w, float(y1 + 1 - y0) / hh)
+		var u: Rect2i = img.get_used_rect(); var w := float(img.get_width()); var hh := float(img.get_height())
+		if u.size.x > 0: r = Rect2(u.position.x / w, u.position.y / hh, u.size.x / w, u.size.y / hh)
 	_ink[id] = r
 	return r
+
+## how far (in parts of its box) an emblem has to move to LOOK centred: half way from the middle of its outline to its centre of weight (a flag hangs to one side of its pole, a crown is heavy at the foot)
+static var _seat: Dictionary = {}
+static func seat(id: String) -> Vector2:
+	if _seat.has(id): return _seat[id]
+	var out := Vector2.ZERO; var img: Image = _master.get(id)
+	if img != null:
+		var sm: Image = img.duplicate(); sm.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+		var d := sm.get_data(); var sum := 0.0; var at := Vector2.ZERO
+		for i in 1024:
+			var al: float = d[i * 4 + 3]
+			if al > 0.0: sum += al; at += Vector2(i % 32 + 0.5, i / 32 + 0.5) * al
+		var b := ink_box(id).get_center()
+		if sum > 0.0: out = (Vector2(0.5, 0.5) - b.lerp(at / sum / 32.0, 0.5)).limit_length(0.06)
+	_seat[id] = out
+	return out
+
+## draw the emblem so that what is SEEN of it (not its picture box) stands in the middle of a round plate of diameter `d`, each as large as the others to the eye
+static func on_plate(ci: CanvasItem, name: String, c: Vector2, d: float, col: Color) -> bool:
+	if mode == "classic" or id_of(name) == "": return false
+	var b := ink_box(name)
+	var z: float = minf(0.62 * d / maxf(maxf(b.size.x, b.size.y), 0.2), 0.78 * d / maxf(b.size.length(), 0.3))
+	return draw(ci, name, c, z, col, true)
 
 ## the colour an emblem is drawn in: the colour passed by the call keeps its alpha and its dimness (a disabled icon stays dim), and the game's own status colours (teal, coral, blue) pass through
 static func tint(id: String, col: Color) -> Color:
@@ -113,13 +131,18 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 	if id == "":
 		unknown[name] = true
 		return false
+	if _texture(id, size) == null: return false
+	c += seat(id) * size
 	var xf: Transform2D = ci.get_global_transform_with_canvas()
 	var sc: float = maxf(absf(xf.get_scale().x), 0.01)
 	var rect := Rect2(c - Vector2(size, size) * 0.5, Vector2(size, size))
 	var dpx: float = maxf(roundf(size * sc), 2.0)
-	if absf(xf.x.y) < 0.001 and absf(xf.y.x) < 0.001:                         # no rotation: put the emblem on whole device pixels, so it is crisp and its middle is the plate's middle
-		var tl: Vector2 = ((xf * c) - Vector2(dpx, dpx) * 0.5).round()
-		rect = Rect2(xf.affine_inverse() * tl, Vector2(dpx, dpx) / sc)
+	if absf(xf.x.y) < 0.001 and absf(xf.y.x) < 0.001:                         # no rotation: whole device pixels, so it is crisp; one pixel larger or smaller where that brings its middle nearer the plate's middle
+		var cd: Vector2 = xf * c; var best := 9.0
+		for q in [dpx, dpx + 1.0, dpx - 1.0]:
+			if q < 2.0: continue
+			var tl: Vector2 = (cd - Vector2(q, q) * 0.5).round(); var er: Vector2 = (tl + Vector2(q, q) * 0.5 - cd).abs(); var e: float = maxf(er.x, er.y)
+			if e < best - 0.12: best = e; rect = Rect2(xf.affine_inverse() * tl, Vector2(q, q) / sc); dpx = q
 	var tex := _texture(id, dpx)
 	if tex == null: return false
 	ci.draw_texture_rect(tex, rect, false, col if mono else tint(id, col))

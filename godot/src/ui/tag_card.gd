@@ -33,8 +33,7 @@ class Cell extends Control:
 		TBBz.text(ci, fc, Vector2((size.x - cw) * 0.5, 1.0 + 5.0 + 18.0 + roundf(TBBz.ascent(fc, 12.5)) + 1.0), cap, 12.5, TBTokens.BZ_DIM)
 		if bar > 0.0:
 			var y: float = size.y - 1.0 - 4.0 - 3.0 + 3.0
-			draw_rect(Rect2(3, y, size.x - 6, 3), TBTokens.BZ_TRACK)
-			draw_rect(Rect2(3, y, (size.x - 6) * clampf(bar, 0.0, 1.0), 3), bar_col)
+			TBIns.tube(ci, Rect2(6.0, y - 1.5, size.x - 12.0, 5.0), bar, bar_col)
 
 ## "Dossier ›": a ruled top edge, Cinzel 600 12 tracked .18em in brass
 class Link extends Control:

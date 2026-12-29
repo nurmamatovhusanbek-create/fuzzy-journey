@@ -147,45 +147,21 @@ static func budget(parent: Control, g: TBGame, on_change: Callable) -> TBPanel.H
 	for i in 4: start.append(int(g.budget[n * 4 + i]))
 	var rows: Array = []
 	var sync_ref: Array = [Callable()]
-	var net_slot := K.hbox(16)                                  # the gauge and the six figures of the summary
-	var sum_m := MarginContainer.new(); sum_m.add_theme_constant_override("margin_bottom", 8 if h.phone else 16); sum_m.add_child(net_slot)
+	var river := TBIns.River.new(h.phone)                          # where the gold comes from and where it goes, as streams
+	var sum_m := MarginContainer.new(); sum_m.add_theme_constant_override("margin_bottom", 8 if h.phone else 14); sum_m.add_child(river)
 	h.body.add_theme_constant_override("separation", 0)
 	h.body.add_child(sum_m)
 	var sync := func() -> void:
-		var inc := g.income(n)
-		var net: int = int(inc["net"])
-		h.set_sub(T.call("bud_sub", {"n": K.signed(float(net))}))
-		for c in net_slot.get_children(): c.queue_free()
-		var gw := MarginContainer.new(); gw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		gw.add_child(K.gauge(24.0 if h.phone else 40.0, K.signed(float(net)), "" if h.phone else T.call("bud_per_turn"), clampf(absf(float(net)) / maxf(1.0, float(inc["gold"])), 0.02, 1.0), TBTokens.c("pos") if net >= 0 else TBTokens.c("neg")))
-		net_slot.add_child(gw)
-		var trade_inc: float = float(TBTrade.income(g, n))
-		var mods: float = float(inc["gold"]) - float(inc["tax"]) - float(inc["production"]) - trade_inc       # regime, technology, ruler, works, lineage, institutions: so the cells add up to the net
-		var stats: Array = [[T.call("bud_taxes"), float(inc["tax"]), 1], [T.call("bud_provinces"), float(inc["production"]), 1]]
-		if trade_inc > 0.0: stats.append([T.call("trade"), trade_inc, 1])
-		stats.append([T.call("bud_mods"), mods, 1 if mods >= 0.0 else -1])
-		stats.append([T.call("tkr_upkeep"), -float(inc["upkeep"]), -1]); stats.append([T.call("tkr_admin"), -float(inc["admin"]), -1])
-		if trade_inc <= 0.0: stats.append([T.call("infl_row"), -g.gold[n] * g.infl, -1])
-		var grid_s := GridContainer.new(); grid_s.columns = 3 if h.phone and vsb.x >= 900.0 else (2 if h.phone else 3)
-		grid_s.add_theme_constant_override("h_separation", 8); grid_s.add_theme_constant_override("v_separation", 8); grid_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for st in stats: grid_s.add_child(_stat_cell(String(st[0]), float(st[1]), int(st[2]), h.phone))
-		net_slot.add_child(grid_s)
+		h.set_sub(T.call("bud_sub", {"n": K.signed(float(g.income(n)["net"]))}))
+		river.from_income(g, n)
 		for i in 4: (rows[i] as TBBudgetRow).set_value(float(g.budget[n * 4 + i]))
 		(func(): _even_rows(rows)).call_deferred()
 		on_change.call()
-	# ---- the ledger: a header, then the four policies on one grid
-	if not stacked:
-		var hd := K.hbox(16); hd.custom_minimum_size.y = 24.0
-		var sp0 := Control.new(); sp0.custom_minimum_size.x = TBBudgetRow.ICON_W; hd.add_child(sp0)
-		var c1 := K.caps(T.call("bud_col_policy")); c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hd.add_child(c1)
-		var c2 := K.caps(T.call("bud_col_share")); c2.custom_minimum_size.x = TBBudgetRow.SLIDER_W; hd.add_child(c2)
-		var c3 := K.caps(T.call("bud_col_now")); c3.custom_minimum_size.x = TBBudgetRow.VAL_W; c3.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hd.add_child(c3)
-		var sp1 := Control.new(); sp1.custom_minimum_size.x = TBBudgetRow.STEP * 2.0 + 4.0; hd.add_child(sp1)
-		h.body.add_child(hd); h.body.add_child(HSeparator.new())
-	var pol: Control = h.body
-	if two_col:
-		var pg := GridContainer.new(); pg.columns = 2; pg.add_theme_constant_override("h_separation", 24); pg.add_theme_constant_override("v_separation", 0); pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.body.add_child(pg); pol = pg
+	# ---- the four policies: cards, two by two where there is room
+	var pg := GridContainer.new(); pg.columns = 2 if two_col or not stacked else 1
+	pg.add_theme_constant_override("h_separation", 10); pg.add_theme_constant_override("v_separation", 10); pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.body.add_child(pg)
+	var pol: Control = pg
 	for i in 4:
 		var idx := i
 		var r := TBBudgetRow.new(["tax", "happy", "research", "invest"][i], T.call(BUDGET_KEYS[i]), float(g.budget[n * 4 + i]),
@@ -195,9 +171,9 @@ static func budget(parent: Control, g: TBGame, on_change: Callable) -> TBPanel.H
 	sync_ref[0] = sync
 	var pre := K.hbox(16); pre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pm := MarginContainer.new(); pm.add_theme_constant_override("margin_top", 12); pm.add_child(pre); h.body.add_child(pm)
-	var pl := K.caps(T.call("preset")); pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pre.add_child(pl)
+	var pl := K.caps(T.call("preset")); pl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pre.add_child(pl)
 	var preset_seg := K.segmented([["balanced", T.call("pre_balanced")], ["war", T.call("pre_war")], ["growth", T.call("pre_growth")]], "", func(id: String): _budget_set(g, n, PRESETS[id]); sync.call(), true)
-	preset_seg.custom_minimum_size.x = 360.0; preset_seg.size_flags_horizontal = Control.SIZE_SHRINK_END
+	preset_seg.custom_minimum_size.x = 360.0; preset_seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pre.add_child(preset_seg)
 	var revert := K.button(T.call("revert"), func(): _budget_set(g, n, start); sync.call())
 	var done := K.button(T.call("done"), func(): h.close(), true)
@@ -212,20 +188,6 @@ static func _even_rows(rows: Array) -> void:
 		if is_instance_valid(r): mh = maxf(mh, (r as TBBudgetRow).natural_h())
 	for r in rows:
 		if is_instance_valid(r): (r as TBBudgetRow).set_row_h(mh)
-
-## one figure of the budget summary: its name, its signed amount (teal gain, rust cost), on an engraved plate of one fixed height
-static func _stat_cell(caption: String, amount: float, tone: int, phone: bool) -> Control:
-	var pc := PanelContainer.new(); pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pc.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 12.0, 6.0))
-	pc.custom_minimum_size.y = 44.0 if phone else 52.0
-	var v := K.vbox(0); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pc.add_child(v)
-	var cp := K.caps(caption); (cp as TBBz.TLabel).px = 9.5; (cp as TBBz.TLabel).refit(); cp.custom_minimum_size.x = 40; cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(cp)
-	var vl := TBBz.TLabel.new(TBKit.alegreya(700), 18.0 if phone else 20.0, 0.0)
-	vl.text = K.signed(amount) if (amount != 0.0 and tone != 0) else (str(int(amount)) if amount != 0.0 else "0"); vl.refit()
-	vl.add_theme_color_override("font_color", TBTokens.c("pos") if (tone > 0 and amount != 0.0) else (TBTokens.c("neg") if (tone < 0 and amount != 0.0) else TBTokens.c("ink_0")))
-	v.add_child(vl)
-	return pc
 
 # =====================================================================================================================================================
 # Decrees (panel / page): the demo's `decreesBody`, a grid of engraved cards (2 columns, 3 on a phone); doctrine (game only) above it
@@ -290,9 +252,9 @@ class DecisionRow extends PanelContainer:
 			var key := "dec_%s_e%d" % [id, k + 1]
 			if TBI18n.has_key(key): items.append(TBModals.fx_item(TBI18n.T(key), tones[k]))
 		if not items.is_empty():
-			var fx := TBKit.fxl(items); col.add_child(fx)
-			for r in fx.find_children("*", "HBoxContainer", true, false):
-				if r is TBBzParts.FxRow: (r as TBBzParts.FxRow).fit_narrow(172.0)          # a long effect wraps: one long line would force the whole list into a single column
+			var gs: Array = []
+			for it in items: gs.append([it[0], it[1], int(it[2]) if it.size() > 2 else 0, ""])
+			col.add_child(TBIns.Gains.new(gs, true))
 		if reason != "":                                  # a locked decree says why (the demo has no such state: a `.mk` rust mark)
 			col.add_child(TBKit.mark(reason, "bad"))
 		var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(sp)
@@ -746,10 +708,7 @@ static func event_choice(icon: String, title_text: String, chips: Array, cb: Cal
 	tl.refit(); tl.custom_minimum_size.x = 40             # after refit (which sets the one-line width): the title may wrap on a narrow screen
 	col.add_child(tl)
 	if not chips.is_empty():
-		_gap(col, 4)
-		for c in chips:
-			var fr: Control = K.fx_row(String(c[0]), String(c[2]) if c.size() > 2 else "neutral"); fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(fr)
-		_gap(col, 2)                                       # `.fxl{margin:2px 0}`: the bottom margin stays inside the row
+		_gap(col, 8); col.add_child(K.gains(chips)); _gap(col, 3)
 	K.a11y(rb, title_text, "button", " · ".join(chips.map(func(c): return String(c[0]))))
 	return rb
 
@@ -785,7 +744,9 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	if joining > 0: rows.append([T.call("war_fx_join", {"k": joining}), str(joining), -1])
 	if kin > 0: rows.append([T.call("war_fx_friends", {"k": kin}), "+%d" % int(roundf(float(gr) * TBDiplo.TIE_KIN)), -1])
 	if TBTrade.has(g, me, n): rows.append([T.call("war_fx_trade"), T.call("war_fx_ends"), 0])
-	col.add_child(K.fxl(rows, 2 if low and rows.size() > 3 else 1))                            # a low screen shows the consequences side by side: nothing to scroll before a war
+	var gs: Array = []
+	for r in rows: gs.append([r[0], r[1], r[2], {T.call("war_fx_join", {"k": joining}): "army", T.call("war_fx_friends", {"k": kin}): "pact", T.call("war_fx_trade"): "trade"}.get(r[0], "")])
+	col.add_child(TBIns.Gains.new(gs, low, true))                                                     # what it costs you, each cost as a coin
 	var cancel := K.button(T.call("cancel"), func(): h.close())
 	var seal := TBWarParts.Seal.new(T.call("war_hold"))
 	var veil0: Color = h.backdrop.color if h.backdrop != null else Color.TRANSPARENT
@@ -826,18 +787,17 @@ static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable)
 		var cn: Dictionary = g.can({"cmd": "access", "n": me, "t": n, "turns": turns})
 		var pc: int = TBAsks.chance(g, me, "access", n, str(turns))
 		var ai: bool = g.human[n] == 0
-		var rows: Array = [[T.call("acc_cost"), "%d ✉" % int(TBDiplo.DP_ACCESS), 0 if bool(cn["ok"]) else -1]]
+		var rows: Array = [[T.call("acc_cost"), "%d" % int(TBDiplo.DP_ACCESS), 0 if bool(cn["ok"]) else -1]]
 		rows.append([T.call("acc_chance"), (T.call("acc_next", {"p": pc}) if ai else T.call("acc_now")), 1 if (not ai or pc >= 50) else 0])
-		holder.add_child(K.fxl(rows))
+		holder.add_child(TBIns.Gains.new(rows))
 		if ai:                                                                                  # why they would or would not: the court's own sum, term by term
 			var vw: Dictionary = TBDipView.access(g, n, me, turns)
 			var why_rows: Array = []
 			for term in vw["terms"]:
 				var pts: int = int(roundf(float(term[1]) * 100.0))
-				if pts != 0: why_rows.append([T.call(String(term[0])), "%s%d" % ["+" if pts > 0 else "−", absi(pts)], 1 if pts > 0 else -1])
-			why_rows.append([T.call("dv_total"), "%d / %d" % [int(roundf(float(vw["score"]) * 100.0)), int(roundf(float(vw["need"]) * 100.0))], 1 if bool(vw["ok"]) else -1])
-			holder.add_child(K.head(T.call("dv_why")))
-			holder.add_child(K.fxl(why_rows))
+				if pts != 0: why_rows.append([T.call(String(term[0])), float(pts), "%s%d" % ["+" if pts > 0 else "−", absi(pts)]])
+			var wm := MarginContainer.new(); wm.add_theme_constant_override("margin_top", 10); wm.add_theme_constant_override("margin_bottom", 4); wm.add_child(K.head(T.call("dv_why"))); holder.add_child(wm)
+			holder.add_child(TBIns.Reasons.new(why_rows, float(vw["score"]) * 100.0, float(vw["need"]) * 100.0, T.call("dv_total")))
 		var why := ""
 		if not bool(cn["ok"]): why = T.call("err_" + String(cn["reason"])) if TBI18n.has_key("err_" + String(cn["reason"])) else String(cn["reason"])
 		elif ai and pc == 0: why = T.call("dvb_" + String(TBAsks.view(g, me, "access", n, str(turns)).get("blocked", "grudge")))
@@ -879,7 +839,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		var ws: int = gg.war_score[int(r["me_n"]) * gg.N1 + int(r["foe_n"])]
 		if ws != 0: facts.append([T.call("war_score"), ("+%d %%" % ws) if ws > 0 else "%d %%" % ws, signi(ws)])
 		if r["claimed"]: facts.append([T.call("br_claimed"), "+1", 1])
-		box.add_child(K.fxl(facts))
+		box.add_child(TBIns.Gains.new(facts))
 		if win and not r["claimed"]: _gap(box, 6); box.add_child(TBPanel.para(T.call("br_held"), 14, K.DIM))
 		bars.t = 0.0; rib.t = 0.0
 		TBFx.run(bars, 1.0, func(v: float): bars.t = v; bars.queue_redraw(), Callable(), TBFx.FULL, 0.4)

@@ -29,7 +29,7 @@ class BuildTile extends Control:
 	func _init(ic: String, l: String, s: String, is_built: bool, is_building: bool, ok: bool) -> void:
 		icon = ic; label = l; sub = s; built = is_built; building = is_building; enabled = ok
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 9.0 + 9.0 + 34.0 + 4.0 + 16.0 + 18.0 + 9.0 + 12.0)           # room for a second line of the name
+		custom_minimum_size = Vector2(0, 98.0)           # room for a second line of the name
 		focus_mode = Control.FOCUS_NONE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok and not built else Control.CURSOR_ARROW
@@ -44,7 +44,7 @@ class BuildTile extends Control:
 		if not enabled and not built: col = TBTokens.with_a(col, 0.6 if not TBTokens.is_hc() else 0.85)
 		if tex != null and w > 30.0:
 			TBScenes.cover_shape(self, Rect2(3, 3, w - 6.0, 46.0), TBBz.scoop(3, 3, w - 3.0, 49.0, 5.0), tex, Color.WHITE if built or enabled or building else TBTokens.with_a(TBTokens.P_OFF, 0.75))
-			TBScenes.shade(self, Rect2(3, 12, w - 6.0, 32.0), TBTokens.P_NIGHT, 0.0, 0.55); TBScenes.shade(self, Rect2(8, 44, w - 16.0, 5.0), TBTokens.P_NIGHT, 0.55, 0.65)
+			TBScenes.veil(self, TBBz.scoop(3, 3, w - 3.0, 49.0, 5.0), Rect2(3, 8, w - 6.0, 41.0), TBTokens.P_NIGHT, 0.0, 0.66)
 			TBPic.rim(ci, Rect2(3, 3, w - 6.0, 46.0), 5.0, ht)
 		TBBz.icon_medal(self, icon, Vector2(w * 0.5, 27.0), 34.0 + 3.0 * ht, ht, not built and not building and not enabled)
 		var fc: Font = TBKit.cinzel(700); var fi: Font = TBKit.alegreya(400, true)
@@ -130,22 +130,26 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	# ledger
 	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 14); lm.add_theme_constant_override("margin_bottom", 4); lm.add_child(_cap(T.call("dossier_ledger"), 13.2, K.GOLD)); body.add_child(lm)
 	var seen: bool = TBVision.sees(g, p)
-	var rows: Array = [[T.call("army"), str(g.army[p]) if seen else "?"], [T.call("ins_defense"), str(g.defense[p]) if seen else "?"], [T.call("dev"), str(g.dev[p])], [T.call("econ"), str(g.econ[p])],
-		[T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]])]]
-	rows.append([T.call("supply"), str(g.supply_limit(p))])
+	var col := K.vbox(8); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; body.add_child(col)
+	var sup: int = g.supply_limit(p); var men: int = g.army[p]; var top: float = maxf(float(maxi(sup, men if seen else 0)) * 1.12, 1.0)
+	col.add_child(TBIns.Bar.new("army", T.call("army"), K.fmt(float(men)) if seen else "?", float(men) / top if seen else 0.0, TBIns.red() if seen and men > sup else Color.TRANSPARENT, float(sup) / top))          # the peg is what the land can feed
 	if g.owner[p] == me:
+		col.add_child(TBIns.Bar.new("recruit", T.call("levy"), "%d / %d" % [g.levy[p], g.levy_cap(p)], float(g.levy[p]) / maxf(1.0, float(g.levy_cap(p))), TBIns.red() if g.levy_drained(p) else Color.TRANSPARENT))
 		var ip: Dictionary = TBInvest.progress(g, p)
-		if g.proj_kind[p] != 0: rows.append([T.call("pj_" + TBInvest.project_id(g.proj_kind[p])), T.call("pj_turns_n", {"n": g.proj_left[p]}) if g.proj_left[p] != 1 else T.call("pj_turn_1"), ""])
-		rows.append([T.call("invest_econ"), T.call("invest_pct", {"n": int(roundf(float(ip["econ"]) * 100.0))}), ""])
-		rows.append([T.call("invest_dev"), T.call("invest_pct", {"n": int(roundf(float(ip["dev"]) * 100.0))}), ""])
-		if g.econ[p] > TBInvest.econ_potential(g, p) + 0.01: rows.append([T.call("invest_limit"), T.call("invest_limit_v"), "neg"])
-	if g.owner[p] == me: rows.append([T.call("levy"), "%d / %d" % [g.levy[p], g.levy_cap(p)], "neg" if g.levy_drained(p) else ""])
-	if g.attrition(p) > 0: rows.append([T.call("attrition"), str(g.attrition(p)), "neg"])
-	if g.gen[p] != 0: rows.append([T.call("general"), TBGenerals.display_name(g, p)])
+		var pair := TBRealmScreen._grid(2); col.add_child(pair)
+		for it in [["econ", "invest_econ"], ["dev", "invest_dev"]]: pair.add_child(TBIns.Bar.new("", T.call(it[1]), T.call("invest_pct", {"n": int(roundf(float(ip[it[0]]) * 100.0))}), float(ip[it[0]])))
+	if g.occupier[p] != 0 and g.siege[p] == 0: col.add_child(TBIns.Bar.new("warn", T.call("resistance"), "%d / 100" % g.unrest[p], g.unrest[p] / 100.0, TBIns.red()))
+	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]]), 0, "terrain"],
+		[T.call("dev"), str(g.dev[p]), 0, "develop"], [T.call("econ"), str(g.econ[p]), 0, "coins"]]
+	if g.attrition(p) > 0: facts.append([T.call("attrition"), str(g.attrition(p)), -1, "skull"])
+	if g.gen[p] != 0: facts.append([T.call("general"), TBGenerals.display_name(g, p), 0, "general"])
+	col.add_child(TBIns.Facts.new(facts, 3))
+	var rows: Array = []                                                                      # what is under way or wrong here, in words
+	if g.owner[p] == me and g.proj_kind[p] != 0: rows.append([T.call("pj_" + TBInvest.project_id(g.proj_kind[p])), T.call("pj_turns_n", {"n": g.proj_left[p]}) if g.proj_left[p] != 1 else T.call("pj_turn_1"), ""])
+	if g.owner[p] == me and g.econ[p] > TBInvest.econ_potential(g, p) + 0.01: rows.append([T.call("invest_limit"), T.call("invest_limit_v"), "neg"])
 	if g.army[p] > 0 and g.controller(p) == me and g.owner[p] != me:
 		var sd := g.supply_depth(p, me)
 		rows.append([T.call("supply_line"), ("%d+" if sd >= TBGame.SUPPLY_REACH else "%d") % sd, "neg" if sd >= TBGame.SUPPLY_REACH else ""])
 	if g.occupier[p] != 0: rows.append([T.call("cc_occupation"), _occ_text(g, p), "neg"])
-	if g.occupier[p] != 0 and g.siege[p] == 0: rows.append([T.call("resistance"), "%d / 100" % g.unrest[p], "neg" if g.unrest[p] >= 70 else ""])
-	body.add_child(K.ledger(rows))
+	if not rows.is_empty(): col.add_child(K.ledger(rows))
 	return h
