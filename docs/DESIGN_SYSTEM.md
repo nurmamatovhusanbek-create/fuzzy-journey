@@ -53,18 +53,30 @@ One limb per surface. It is never used as an ornament between paragraphs; there 
 ## 4. Hierarchy
 
 1. **The world.** It fills the screen between two margins and is the brightest and only coloured thing.
-2. **The margins** (`HeroPlate`): realm and figures above, map modes below. No frames, no cards; an icon, a figure, its name.
-3. **A window**: a flat sheet. Title large in bone, one dim line under it, the limb, then the content. One brass button at most.
+2. **The margins** (`HeroPlate`): realm and figures above, map modes below. The realm, the calendar and the map modes stand out of the band by a step of 9. An emblem, a figure, its name.
+3. **A window**: a leather sheet in a bronze frame, its painting at the head. Title large in bone, one dim line under it, the limb, then the content. One brass button at most.
 4. **A decision**: the painting leads, the window is named after what happened ("Battle of Vienna", not "Battle report"), then what it means, then the choices.
 
 Squint test: in any screenshot three things may stand out, in this order: the world, the title, the brass button.
 
 ## 5. Shape and depth
 
-* Square corners. A circle is the dial, the globe, a flag, or a key that stands alone on the map. Nothing else.
-* Flat fills. No gradients, gloss, bevels, medallions, coins behind icons, rays or watermarks.
-* **No boxes in boxes.** A well (`draw_well`) is a darker field with no outline; it gets an edge only when the edge says something (chosen, armed, harmful).
-* Rows are parted by air and a hairline, not by frames.
+Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and paint. The light comes from the upper left, always.
+
+| form | made by | what it is for |
+|---|---|---|
+| hollow corner | `TBBz.scoop` | the outline of every sheet, button, tray, picture and portrait. Square only in high contrast |
+| moulding with rivets | `TBBz.moulding` (`draw_plate`, corner 10 and more) | a window, a card that lies on the map |
+| plaque | `TBBz.draw_notch`, `Track`, the chosen tab, the chosen map mode | what can be pressed, and what is chosen: raised, lit at the top, and it sinks when pressed |
+| tray | `TBBz.draw_well` | a place where things lie: a figure, a card, a group. Sunk, in the shade at the top |
+| coin | `TBBz.coin`, `icon_medal` from 30 | what an emblem stands on. One bronze for all, never a colour for each |
+| picture card | `TBPic.Card`, `Head`, `Cell`, `side`, `Face` | a choice, a person, an office, a goal: shown, not only named |
+
+* **Show it, then name it.** A list of things the player chooses from is a set of picture cards. Bare rows are for numbers and settings.
+* The pictures of one window come from one call of `TBScenes.cards`, so no painting hangs twice side by side. They are the small copies (`data/art/s`, 384 wide).
+* Relief is for things that are things. No gloss, no glow, no rays, no ornament that carries nothing, and no second metal.
+* **Trays are not nested.** An edge in brass, green or red only when it says something (chosen, in force, harmful).
+* Without pictures (high contrast, text from 140 %) every card folds to its emblem and its words.
 
 ## 6. Type
 
@@ -86,7 +98,7 @@ A section heading is dim, small, and followed by a hairline: place and air make 
 | button | raised, thin edge | lighter, edge brightens | | `P_OFF` text, no fill |
 | main button | brass, dark words | lighter brass | | as above |
 | harmful button | red edge on dark | fills with red | | as above |
-| segmented choice | dim word in a well | bone word | lit cell, 2 px of brass under it | dim |
+| segmented choice, tabs, map modes | dim word in a tray | bone word | a raised bronze plaque that slides there | dim |
 | slider | a rule with its scale | the index brightens | brass index; the part that harms is hatched red | grey |
 | switch | dark groove, grey key | edge warms | brass key | grey |
 | list row | bare | faint light | faint light and a brass bar at the left | dim |

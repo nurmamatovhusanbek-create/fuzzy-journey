@@ -1,5 +1,9 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **An interface with form**: windows of dark leather in moulded bronze frames with hollow corners and rivets; buttons are struck plaques that sink when pressed; figures lie in trays; every emblem is a struck coin. The calm palette stays: black, bone, one brass, one red.
+* **Pictures instead of lists of words**: forms of government, institutions, estates, doctrines, decrees, state works, goals, ministers, buildings and the steps of the history tree are picture cards painted for your age and land.
+* **The bars have a shape**: your realm, the calendar and the map modes step out of the top and bottom bars; every map mode has its emblem, and the chosen one is a raised plaque that slides along.
+* **Rulers in frames**: a country you tap, the nation you are about to choose and the two sides of a war are shown by a framed portrait with the flag on it.
 * **Real paintings**: 380 paintings, prints and photographs in the public domain hang in the game: David, Turner, Vereshchagin, Hokusai, Goya, Aivazovsky, Matejko, photographs from the world wars, NASA's from orbit. Every kind of event has one for each of the six ages and twelve parts of the world, 125 dated events show the very thing (Cannae, the taking of Jerusalem, Austerlitz, Dunkirk), and each picture is signed. Sources and licences: `docs/ART_CREDITS.md`.
 * **The rulers are themselves**: 112 of the rulers the ages begin with have their real portrait, from Hannibal and Qin Shi Huang to Napoleon, Victoria and Truman. When you declare war the two of them face each other. Sources: `docs/PORTRAIT_CREDITS.md`.
 * **The title and every age stand before a painting**: Turner's Carthage behind the globe of the main menu, another for each of the thirteen ages.

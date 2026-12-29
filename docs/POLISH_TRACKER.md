@@ -535,3 +535,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Low screens**: the portraits before a war shrink (136, 112, 72) so that nothing scrolls. `K.narrow()` (under 560 wide): one column, a row's button under its text. Phones are locked to landscape, so upright phones are not looked after further.
 * **Faults found on the way**: a painting that faded in behind a globe at rest stayed half dark, because nothing asked the map to draw again (`_drop_gen`; `tests/map_partial.gd` checks it now). The choice of a nation kept the painting of the title when it was reached without the ring.
 * **Gone**: `data/scenes` (522 drawn scenes) and `tools/gen_scenes.py`; they are in the history of the branch.
+
+## V9: form
+
+* **Why**: "our interface still looks squares and texts". The palette was right, the shapes were not: flat rectangles, and lists of words where a strategy game shows things. Pictures: `docs/screens/v9/` (before: `docs/screens/v8/windows.webp`).
+* **Shapes** (`bz.gd`): `scoop` (hollow corners), `bevel` (a line lit from the upper left), `grain` (`data/grain.pic`, `tools/art/build_grain.py`), `coin`, `rivet`, `moulding`. `draw_plate`, `draw_notch`, `draw_well`, `Track` and `icon_medal` are built from them, so every window has them.
+* **Bars** (`HeroPlate.set_steps`): one outline with steps of 9; the brass line under the calendar is still the year going by. Map modes: emblem over name, one tone for all.
+* **Picture cards** (`pic_parts.gd`, `TBPic`): `Card`, `Head`, `Cell`, `Face`, `side`. `TBScenes.cards(kinds, g, salt)` gives one small picture for each kind and none twice; 36 are kept in memory. Small copies: `data/art/s`, 380 files, 5.7 MB (`build_gallery.py` `small`).
+* **Doctrine**: choosing and then adopting is now one press on the card's own button.
+* **Folded away** in high contrast and from 140 % text: pictures; the cards keep emblem and words.
+* **End Turn dial**: untouched.
