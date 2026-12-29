@@ -24,8 +24,7 @@ class Fact extends Control:
 		custom_minimum_size = Vector2(ceilf(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(TBKit.fsf(14.0))).x) + 28.0, 30.0)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), TBTokens.BZ_WELL)
-		draw_rect(Rect2(Vector2(0.5, 0.5), size - Vector2.ONE), TBTokens.BZ_WELL_LINE, false, 1.0)
+		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE, 5.0)
 		var f: Font = TBKit.body_i() if dim else TBKit.body()
 		TBBuildPicker.ctext(self, txt, size * 0.5, f, int(TBKit.fsf(14.0)), TBTokens.BZ_DIM if dim else TBTokens.BZ_IVORY)
 
@@ -41,7 +40,7 @@ func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 20)
 	m.add_child(v)
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 18)
-	var medal := TBNationParts.FlagMedal.new(TBFlags.medal_of(g, n), 64.0)
+	var medal := TBPic.Face.new(g, n, 92.0)
 	top.add_child(medal)
 	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var nl: Label = K.wrappable(K.title(g.dname(n), 19, TBTokens.c("ink_0"), 0.06, 19.0 * 1.15))

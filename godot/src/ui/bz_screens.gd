@@ -62,30 +62,29 @@ class TimelineHolder extends MarginContainer:
 ## a minister: a 50 unit ring with the icon, the name (Cinzel 14.5), the role in brass caps, the advice in italic, an optional small button
 ## the council, one minister at a time: a heading (ring icon, name, role, how many matters) and under it one row per matter: a severity bar (crisis / warning / tip: the status tokens), the quote, the action.
 ## items: [{sev: 0..2, quote, btn, cb}]
-static func minister_group(icon: String, name_text: String, role: String, items: Array) -> Control:
-	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 0)
-	var head := HBoxContainer.new(); head.add_theme_constant_override("separation", 12)
-	var ring := K.ring_icon(icon, 40); ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(ring)
-	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 0); hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(hv)
-	var t := K.title(name_text, 15, Color.TRANSPARENT, 0.08, 0.0); (t as TBBz.TLabel).px = 14.5; (t as TBBz.TLabel).refit(); hv.add_child(t)
-	var c := K.caps("%s  ·  %d" % [role, items.size()], 10, TBTokens.c("ink_1")); (c as TBBz.TLabel).px = 12.0; (c as TBBz.TLabel).refit(); hv.add_child(c)
-	var hm := MarginContainer.new(); hm.add_theme_constant_override("margin_top", 14); hm.add_theme_constant_override("margin_bottom", 6); hm.add_child(head); box.add_child(hm)
+static func minister_group(icon: String, name_text: String, role: String, items: Array, tex: Texture2D = null) -> Control:
+	var card := PanelContainer.new(); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 9.0, 9.0))
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); card.add_child(hb)
+	var face: Control = TBPic.Cell.new(tex, icon, 84.0 if K.narrow() else 124.0, 78.0 if K.narrow() else 92.0) if tex != null else K.ring_icon(icon, 44)          # the office, painted, with its emblem
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hb.add_child(face)
+	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 0); hb.add_child(box)
+	var t := K.label(name_text, 18, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); box.add_child(t)
+	var c := K.label(role, 13, TBTokens.c("smoke")); box.add_child(c)
 	for it in items:
 		var sev: int = int(it["sev"])
-		var tone: Color = TBTokens.c("neg") if sev >= 2 else (TBTokens.c("warn") if sev == 1 else TBTokens.c("hair"))
-		var row := PanelContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var sb := StyleBoxFlat.new(); sb.bg_color = Color.TRANSPARENT; sb.border_color = tone; sb.border_width_left = 3
-		sb.content_margin_left = 14; sb.content_margin_right = 4; sb.content_margin_top = 6; sb.content_margin_bottom = 8
-		row.add_theme_stylebox_override("panel", sb)
-		var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 0); row.add_child(rv)
+		var row := HBoxContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_theme_constant_override("separation", 10)
+		var mark := Control.new(); mark.custom_minimum_size = Vector2(9, 0); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(mark)          # how grave it is: a stud, red, amber or plain
+		var tone: Color = TBTokens.c("neg") if sev >= 2 else (TBTokens.c("warn") if sev == 1 else TBTokens.P_DIM)
+		mark.draw.connect(func(): TBBz.rivet(mark.get_canvas_item(), Vector2(4.0, 14.0), 4.0, tone))
+		var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 0); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(rv)
 		rv.add_child(K.para_bz('[i]"%s"[/i]' % String(it["quote"]), 16.5, 1.35, TBTokens.ink_for(TBTokens.BZ_IVORY)))
 		var cb: Callable = it["cb"]
 		if String(it["btn"]) != "" and cb.is_valid():
 			var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 6)
 			var b: Button = K.button(String(it["btn"]), cb, false, true); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			bm.add_child(b); rv.add_child(bm)
-		var gap := MarginContainer.new(); gap.add_theme_constant_override("margin_bottom", 4); gap.add_child(row); box.add_child(gap)
-	return box
+		var gap := MarginContainer.new(); gap.add_theme_constant_override("margin_top", 7); gap.add_child(row); box.add_child(gap)
+	return card
 
 ## a goal: the progress medal (a ring, a 6 unit track and arc, the percentage) beside the title and the italic line, in a well
 class GoalCard extends PanelContainer:

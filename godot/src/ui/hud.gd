@@ -339,6 +339,7 @@ func _layout_demo(vp: Vector2) -> void:
 	_hero.visible = not ph; _hero_r.visible = not ph; _hero_r.bottom = true
 	_shade.left = not ph; _shade.position = Vector2(0, band); _shade.size = Vector2(vp.x, minf(176.0 * TBKit.text_scale, vp.y * 0.3)) if ph else Vector2(400.0 * maxf(1.0, TBKit.text_scale * 0.85), vp.y - foot - band); _shade.queue_redraw()
 	_hero.position = Vector2.ZERO; _hero.size = Vector2(vp.x, band); _hero_r.position = Vector2(0, vp.y - foot); _hero_r.size = Vector2(vp.x, foot)
+	_hero.set_steps([Vector2(0.0, roundf(_nat.position.x + _nat.size.x + 26.0)), Vector2(roundf(_date.position.x - 26.0), vp.x)])
 	_apply_year()
 	var gap_c: float = 8.0 if ph else 26.0
 	var x0: float = axis + med + 14.0
@@ -403,11 +404,12 @@ func _layout_demo(vp: Vector2) -> void:
 	_zout.position = _zin.position + Vector2(0, 42.0)
 	_mm_btn.visible = false
 	# ---- lens tuner (bottom centre)
-	var th_: float = 40.0 if ph else foot
+	var th_: float = 40.0 if ph else foot + P.HeroPlate.LIP
 	_set_tuner_items(ph)
 	var tw_: float = L["tunW"] if ph else clampf(float(_mode.items.size()) * 104.0 + 28.0, 380.0, maxf(380.0, vp.x - 330.0))
 	_mode.compact = ph
-	_mode.size = Vector2(tw_, th_); _mode.position = Vector2(roundf((vp.x - tw_) * 0.5), vp.y - m - th_) if ph else Vector2(roundf(minf((vp.x - tw_) * 0.5, vp.x - 190.0 - tw_)), vp.y - foot); _mode.visible = true
+	_mode.size = Vector2(tw_, th_); _mode.position = Vector2(roundf((vp.x - tw_) * 0.5), vp.y - m - th_) if ph else Vector2(roundf(minf((vp.x - tw_) * 0.5, vp.x - 190.0 - tw_)), vp.y - th_); _mode.visible = true
+	if not ph: _hero_r.set_steps([Vector2(_mode.position.x - 20.0, _mode.position.x + tw_ + 20.0)])
 	_lens_btn.framed = true; _lens_btn.ticks_n = 0; _lens_btn.size = Vector2(34.0, 34.0); _lens_btn.icon_px = 34.0 * 0.46
 	_lens_btn.position = Vector2(_mode.position.x + tw_ + 12.0, _mode.position.y + (th_ - 34.0) * 0.5); _lens_btn.visible = ph
 	_lens_btn.glyph = "dots"

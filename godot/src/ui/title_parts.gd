@@ -204,8 +204,11 @@ class CardBtn extends Button:
 		var ci := get_canvas_item()
 		if TBTokens.is_hc(): TBBz.bar_plate(ci, Rect2(0, 0, w, h), 0.0)
 		else:
-			draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, ht).darkened(0.18 * dn), 0.94))
-			draw_rect(Rect2(0, 0, 3.0, h), TBTokens.c("brass"))                        # the one thing to press here
+			var o := TBBz.scoop(0, 0, w, h, 11.0)                                      # the one thing to press here: a large plaque with a brass rim
+			TBBz.poly(ci, TBBz.scoop(0, 4.0, w, h + 4.0, 11.0), TBTokens.with_a(TBTokens.P_NIGHT, 0.55 * (1.0 - dn)))
+			TBBz.poly_g(ci, o, TBBz.vgrad(o, 0.0, h, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.38 + 0.22 * ht), TBTokens.P_RAISED.darkened(0.22 * dn)))
+			TBBz.grain(ci, Rect2(11, 11, w - 22.0, h - 22.0), 0.6)
+			TBBz.moulding(ci, w, h, 11.0, TBTokens.P_BRASS.lerp(TBTokens.P_BRASS_HI, ht))
 		var cy: float = h * 0.5 + dn
 		var cx: float = 16.0 * u + 26.0 * u
 		var md: float = 54.0 * u * (1.0 + 0.04 * ht)

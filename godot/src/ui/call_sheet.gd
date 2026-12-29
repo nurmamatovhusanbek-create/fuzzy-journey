@@ -17,7 +17,7 @@ static func callable_allies(g: TBGame, me: int, enemy: int) -> Array:
 static func open(parent: Control, g: TBGame, enemy: int, on_cmd: Callable) -> TBPanel.Handle:
 	var me: int = g.human_id
 	var allies: Array = callable_allies(g, me, enemy)
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("call_title", {"a": g.dname(enemy)}), "war", {"w": 560.0, "classic": true, "sub": T.call("call_sub", {"dp": D.DP_CALL})})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("call_title", {"a": g.dname(enemy)}), "war", {"art": TBScenes.head("pact", g, 14), "w": 560.0, "classic": true, "sub": T.call("call_sub", {"dp": D.DP_CALL})})
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
 	var chosen := {}
 	var ui := {}

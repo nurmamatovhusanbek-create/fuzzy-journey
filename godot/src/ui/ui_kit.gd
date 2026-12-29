@@ -1281,10 +1281,10 @@ class TabBtn extends Button:
 			var ht: float = TBLife.follow(self, "hot", (mode == BaseButton.DRAW_HOVER or mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED) and not active)
 			var lit: float = TBLife.follow(self, "on", active, 0.16, 0.16)
 			if ht > 0.0:
-				var cell := TBBz.scoop(2, 3, size.x - 2.0, size.y - 6.0, 6.0)
+				var cell := TBBz.scoop(3, 3, size.x - 3.0, size.y - 3.0, 6.0)
 				TBBz.poly(ci, cell, TBTokens.with_a(TBTokens.BZ_BTN_HA, 0.35 * ht))
 			var col: Color = TBTokens.c("ink_1").lerp(TBTokens.c("ink_0"), maxf(ht, lit))
-			TBBz.text(ci, f, Vector2(roundf((size.x - tw) * 0.5), TBBz.baseline(f, z, 0.0, size.y - 3.0)), text, z, col)
+			TBBz.text(ci, f, Vector2(roundf((size.x - tw) * 0.5), TBBz.baseline(f, z, 0.0, size.y)), text, z, col)
 			if has_focus() and TBFrame.kbd_nav: draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), TBTokens.c("brass_lt"), false, 2.0)
 			return
 		if TBFrame.bezel and TBTokens.is_hc():
@@ -1318,11 +1318,13 @@ class Tabs extends HBoxContainer:
 		if what == NOTIFICATION_SORT_CHILDREN and TBFrame.bezel: (func(): if is_inside_tree() and (_mtw == null or not _mtw.is_running()): _mx = _mark_to(); queue_redraw()).call_deferred()
 	func _draw() -> void:
 		if not TBFrame.bezel or TBTokens.is_hc(): return
-		draw_rect(Rect2(0, size.y - 1.0, size.x, 1.0), TBTokens.BZ_WELL_LINE)
+		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_TRACK_BG, TBTokens.BZ_WELL_LINE, 7.0)
 		if _mx.x < 0.0: return
-		var g := PackedVector2Array([Vector2(_mx.x, size.y - 22.0), Vector2(_mx.x + _mx.y, size.y - 22.0), Vector2(_mx.x + _mx.y, size.y - 1.0), Vector2(_mx.x, size.y - 1.0)])
-		TBBz.poly_g(get_canvas_item(), g, TBBz.vgrad(g, size.y - 22.0, 21.0, TBTokens.with_a(TBTokens.BZ_BRASS, 0.0), TBTokens.with_a(TBTokens.BZ_BRASS, 0.22)))
-		draw_rect(Rect2(_mx.x, size.y - 3.0, _mx.y, 3.0), TBTokens.c("brass_lt"))
+		var ci := get_canvas_item(); var pw: float = _mx.y + 10.0; var ph: float = size.y - 6.0; var po := TBBz.scoop(0, 0, pw, ph, 6.0)          # the chosen tab is a raised bronze plaque in the tray
+		TBBz.shift(ci, Vector2(_mx.x - 5.0, 3.0))
+		TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, ph, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.40), TBTokens.P_RAISED))
+		TBBz.bevel(ci, TBBz.scoop(0, 0, pw, ph, 6.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
+		TBBz.unshift(ci)
 	func setup(items: Array, cur: String) -> Tabs:
 		current = cur
 		add_theme_constant_override("separation", 2 if TBFrame.bezel else 4)

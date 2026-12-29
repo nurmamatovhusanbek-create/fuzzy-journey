@@ -25,11 +25,13 @@ class BuildTile extends Control:
 	var icon := ""
 	var enabled := true
 	var _hover := false
+	var tex: Texture2D                          # what it is, painted: the picture behind the emblem
 	func _init(ic: String, l: String, s: String, is_built: bool, is_building: bool, ok: bool) -> void:
 		icon = ic; label = l; sub = s; built = is_built; building = is_building; enabled = ok
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 2.0 + 9.0 + 34.0 + 4.0 + 16.0 + 18.0 + 9.0 + 12.0)           # room for a second line of the name
+		custom_minimum_size = Vector2(0, 9.0 + 9.0 + 34.0 + 4.0 + 16.0 + 18.0 + 9.0 + 12.0)           # room for a second line of the name
 		focus_mode = Control.FOCUS_NONE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok and not built else Control.CURSOR_ARROW
 		mouse_entered.connect(func(): _hover = true; queue_redraw()); mouse_exited.connect(func(): _hover = false; queue_redraw())
 	func _draw() -> void:
@@ -40,18 +42,22 @@ class BuildTile extends Control:
 		var col: Color = TBTokens.c("brass_lt") if built else TBTokens.BZ_DIM.lerp(TBTokens.BZ_IVORY, ht)
 		if TBTokens.on_paper(): col = TBTokens.c("brass_ink") if built else TBTokens.c("ink_1").lerp(TBTokens.c("ink_0"), ht)
 		if not enabled and not built: col = TBTokens.with_a(col, 0.6 if not TBTokens.is_hc() else 0.85)
-		TBBz.icon_medal(self, icon, Vector2(w * 0.5, 25.0), 32.0 + 3.0 * ht, ht, not built and not building and not enabled)
+		if tex != null and w > 30.0:
+			TBScenes.cover_shape(self, Rect2(3, 3, w - 6.0, 46.0), TBBz.scoop(3, 3, w - 3.0, 49.0, 5.0), tex, Color.WHITE if built or enabled or building else TBTokens.with_a(TBTokens.P_OFF, 0.75))
+			TBScenes.shade(self, Rect2(3, 12, w - 6.0, 32.0), TBTokens.P_NIGHT, 0.0, 0.55); TBScenes.shade(self, Rect2(8, 44, w - 16.0, 5.0), TBTokens.P_NIGHT, 0.55, 0.65)
+			TBPic.rim(ci, Rect2(3, 3, w - 6.0, 46.0), 5.0, ht)
+		TBBz.icon_medal(self, icon, Vector2(w * 0.5, 27.0), 34.0 + 3.0 * ht, ht, not built and not building and not enabled)
 		var fc: Font = TBKit.cinzel(700); var fi: Font = TBKit.alegreya(400, true)
 		var up: String = label
 		var ls: Array = _label_lines(fc, up, w - 10.0)                           # a long name (Uzbek, Russian) breaks onto a second line, or is set smaller: never over the tile's edge
-		var y0: float = 1.0 + 9.0 + 34.0 + 4.0 + 11.0
+		var y0: float = 8.0 + 9.0 + 34.0 + 4.0 + 11.0
 		for k in ls.size():
 			var lt: String = ls[k][0]; var lz: float = ls[k][1]
 			var lw: float = TBBz.tw(fc, lt, lz, 0.0) - 0.0
 			TBBz.text(ci, fc, Vector2((w - lw) * 0.5, y0 + float(k) * (lz + 1.5)), lt, lz, col, 0.0)
 		var extra: float = 0.0 if ls.size() < 2 else float(ls[1][1]) + 1.5
 		var sw: float = TBBz.tw(fi, sub, 14.0)
-		TBBz.text(ci, fi, Vector2((w - sw) * 0.5, 1.0 + 9.0 + 34.0 + 4.0 + 16.0 + 12.0 + extra), sub, 14.0, col)
+		TBBz.text(ci, fi, Vector2((w - sw) * 0.5, 8.0 + 9.0 + 34.0 + 4.0 + 16.0 + 12.0 + extra), sub, 14.0, col)
 	## the label in one line when it fits, else in two lines split at the space or hyphen that makes the wider line shortest; still too wide: a smaller size (never under 6.5)
 	func _label_lines(fc: Font, up: String, maxw: float) -> Array:
 		var sz := 14.0
@@ -108,6 +114,8 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	for i in D.BUILDINGS.size():
 		if order.size() >= 3: break
 		if not order.has(i): order.append(i)
+	var BP := {"fortress": "frontier", "armory": "industry", "port": "voyage", "market": "trade", "watchtower": "frontier", "supplycamp": "war", "library": "learn", "farm": "harvest", "workshop": "industry"}
+	var pics: Array = TBScenes.cards(order.slice(0, 3).map(func(i) -> String: return String(BP.get(String(D.BUILDINGS[i]["id"]), "trade"))), g, 71)
 	for i in order.slice(0, 3):
 		var bid: String = String(D.BUILDINGS[i]["id"])
 		var is_built: bool = g.bl(p, i + 1) > 0
@@ -117,6 +125,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		var tile := BuildTile.new(String(icons.get(bid, "build")), T.call("b_" + bid), sub, is_built, is_busy, bool(cn["ok"]))
 		var bi: int = i + 1
 		tile.pressed.connect(func(): h.close(); on_cmd.call({"cmd": "build", "p": p, "b": bi}))
+		if not pics.is_empty(): tile.tex = pics[grid.get_child_count()]
 		grid.add_child(tile)
 	# ledger
 	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 14); lm.add_theme_constant_override("margin_bottom", 4); lm.add_child(_cap(T.call("dossier_ledger"), 13.2, K.GOLD)); body.add_child(lm)

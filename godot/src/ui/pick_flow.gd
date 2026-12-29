@@ -303,7 +303,7 @@ func _build_card(n: int) -> void:
 	var vs := _vp()
 	var compact: bool = TBPanel.stacked(vs)                     # portrait and short landscape: three rows, no facts grid
 	var top := K.hbox(12); _card_v.add_child(top)
-	top.add_child(TBMenuCards.SlotMark.new(TBFlags.medal_of(g, n), "", "", false, 44.0 if compact else 66.0))
+	top.add_child(TBMenuCards.SlotMark.new(TBFlags.medal_of(g, n), "", "", false, 44.0) if compact else TBPic.Face.new(g, n, 92.0))
 	var names := K.vbox(0); names.size_flags_horizontal = Control.SIZE_EXPAND_FILL; names.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(names)
 	var nl := K.title(g.dname(n), 18 if compact else 21); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.custom_minimum_size.x = 40

@@ -520,22 +520,53 @@ static func card_box(radius: float = 16.0, fill_a: float = 0.97) -> StyleBox:
 ## a margin of the sheet: the world lies between two of them, as a chart lies between its margins. A plain band across the whole window whose inner edge is the graduated limb
 ## (TBBz.limb); `bottom` = the lower one (its limb is its upper edge). `mark` = where the brass pointer stands on the limb, in the band's units (the year on the top one).
 class HeroPlate extends Control:
+	const LIP := 9.0                     # how far a step stands out of the band
 	var bottom := false
 	var mark := Vector2.ZERO
-	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var steps: Array = []                # parts of the band that stand out towards the map (Vector2: from x, to x): the nation, the calendar, the maps to choose from
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	func set_mark(a: float, b: float) -> void:
 		var v := Vector2(roundf(a), roundf(b))
 		if v != mark: mark = v; queue_redraw()
+	func set_steps(a: Array) -> void:
+		if a != steps: steps = a; queue_redraw()
+	## the edge towards the map, from left to right; every step goes back into the band through a hollow corner, as the windows have them
+	func _edge() -> PackedVector2Array:
+		var y: float = 0.0 if bottom else size.y; var s: float = -1.0 if bottom else 1.0; var out := PackedVector2Array(); var w: float = size.x
+		out.append(Vector2(0, y + (s * LIP if not steps.is_empty() and steps[0].x <= 0.0 else 0.0)))
+		for st in steps:
+			if st.x > 0.0:
+				for i in 7: var t: float = PI * 0.5 * i / 6.0; out.append(Vector2(st.x + sin(t) * LIP, y + s * LIP - s * cos(t) * LIP))
+			if st.y < w:
+				for i in 7: var t: float = PI * 0.5 * i / 6.0; out.append(Vector2(st.y - cos(t) * LIP, y + s * LIP - s * sin(t) * LIP))
+		out.append(Vector2(w, y + (s * LIP if not steps.is_empty() and steps[-1].y >= w else 0.0)))
+		return out
+	static func _moved(p: PackedVector2Array, dy: float) -> PackedVector2Array:
+		var o := PackedVector2Array(); for q in p: o.append(q + Vector2(0, dy))
+		return o
 	func _draw() -> void:
 		var ci := get_canvas_item(); var w: float = size.x; var h: float = size.y
 		if w < 20.0 or h < 12.0: return
-		var y: float = 0.0 if bottom else h - 1.0
-		draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_GROUND, 0.95) if not TBTokens.is_hc() else TBTokens.c("bar_0"))
-		if not TBTokens.is_hc():                                              # the sheet throws a little shade on the world
-			var sh: float = 14.0; var a: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.45); var z: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.0)
-			if bottom: draw_polygon(PackedVector2Array([Vector2(0, -sh), Vector2(w, -sh), Vector2(w, 0), Vector2(0, 0)]), PackedColorArray([z, z, a, a]))
-			else: draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h + sh), Vector2(0, h + sh)]), PackedColorArray([a, a, z, z]))
-		TBBz.limb(ci, 0.0, w, y, 1.0 if bottom else -1.0, mark.x, mark.y)
+		if TBTokens.is_hc():
+			draw_rect(Rect2(0, 0, w, h), TBTokens.c("bar_0")); TBBz.limb(ci, 0.0, w, 0.0 if bottom else h - 1.0, 1.0 if bottom else -1.0, mark.x, mark.y); return
+		var e := _edge(); var s: float = -1.0 if bottom else 1.0; var y1: float = h if bottom else 0.0
+		var near := TBTokens.with_a(TBTokens.P_NIGHT, 0.55); var far := TBTokens.with_a(TBTokens.P_NIGHT, 0.0)
+		for i in e.size() - 1:                                                 # the shade it throws on the world
+			if e[i + 1].x - e[i].x > 0.01: draw_polygon(PackedVector2Array([e[i], e[i + 1], e[i + 1] + Vector2(0, 16.0 * s), e[i] + Vector2(0, 16.0 * s)]), PackedColorArray([near, near, far, far]))
+		var body := e.duplicate(); body.append(Vector2(w, y1)); body.append(Vector2(0, y1))
+		var top: Color = TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, 0.35); var y0: float = -LIP if bottom else 0.0
+		TBBz.poly_g(ci, body, TBBz.vgrad(body, y0, h + LIP, top, TBTokens.P_NIGHT.lerp(TBTokens.P_GROUND, 0.7)))
+		TBBz.grain(ci, Rect2(0, 0, w, h), 0.8)
+		for st in steps: TBBz.grain(ci, Rect2(st.x + (LIP if st.x > 0.0 else 0.0), -LIP if bottom else h, st.y - st.x - LIP * ((1.0 if st.x > 0.0 else 0.0) + (1.0 if st.y < w else 0.0)), LIP), 0.8)
+		# the moulding: a dark line, the lit shoulder, the bronze, its shaded foot, and a fine line inside
+		var m: Color = TBTokens.P_BRASS_LO.lerp(TBTokens.P_EDGE, 0.35); var hi: Color = m.lerp(TBTokens.P_BONE, 0.34); var lo: Color = TBBz.mul_rgb(m, 0.38)
+		draw_polyline(_moved(e, s * 0.6), TBTokens.with_a(TBTokens.P_NIGHT, 0.9), 1.6, true)
+		draw_polyline(_moved(e, -s * 1.0), hi if bottom else lo, 1.5, true); draw_polyline(_moved(e, -s * 2.6), TBBz.mul_rgb(m, 0.62), 1.8, true); draw_polyline(_moved(e, -s * 4.1), lo if bottom else hi, 1.1, true)
+		draw_polyline(_moved(e, -s * 7.0), TBTokens.with_a(m, 0.30), 1.0, true)
+		for st in steps:
+			if st.x > 0.0: TBBz.rivet(ci, Vector2(st.x + LIP + 7.0, (0.0 if bottom else h) + s * (LIP - 9.5)), 2.4, m.lerp(TBTokens.P_BRASS, 0.4))
+			if st.y < w: TBBz.rivet(ci, Vector2(st.y - LIP - 7.0, (0.0 if bottom else h) + s * (LIP - 9.5)), 2.4, m.lerp(TBTokens.P_BRASS, 0.4))
+		if mark.y > mark.x: draw_rect(Rect2(mark.x, (h + LIP - 3.6) if not bottom else -LIP + 1.6, mark.y - mark.x, 2.0), TBTokens.c("brass_lt"))          # how much of the year is gone
 
 # ---------------------------------------------------------------- resource gauge
 ## one figure of the hero line: an enamel medallion with the thing's emblem, ringed by a gauge arc; beside it the number, and under the number its name and how it changes.
@@ -803,7 +834,7 @@ class ModeSwitch extends Hit:
 	var _t: float = 1.0
 	func plate_w() -> float: return size.x if size.x > 40.0 else (380.0 if compact else 560.0)       # the plate takes the width the HUD gives it (ten lenses on a desktop)
 	func plate_h() -> float: return size.y if size.y > 20.0 else (40.0 if compact else 58.0)
-	func fz() -> int: return TBHudParts.fu(11.0 if compact else 15.5)
+	func fz() -> int: return TBHudParts.fu(11.0 if compact else 14.0)
 	func _font(on: bool) -> Font: return TBHudParts.fcz(on)
 	func _lab(i: int) -> String: return String(items[i][1])
 	func desired_w() -> float: return plate_w()
@@ -864,16 +895,18 @@ class ModeSwitch extends Hit:
 		var n: int = items.size()
 		if hc: TBBz.bar_plate(ci, Rect2(0, 0, w, h), 8.0)
 		elif compact:
-			draw_rect(Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_GROUND, 0.95)); TBBz.limb(ci, 0.0, w, 0.0, 1.0)
+			TBBz.draw_plate(ci, Rect2(0, 0, w, h), 7.0, true)
 		_measure(w, h)
 		if current != "" and _px >= 0.0 and n > 0:                                      # the pointer: a brass index that slides along the scale and hangs over the lens that is on
 			var a: Rect2 = _rects[clampi(int(floorf(_px)), 0, n - 1)]; var b: Rect2 = _rects[clampi(int(floorf(_px)) + 1, 0, n - 1)]; var fr: float = _px - floorf(_px)
 			var px0: float = lerpf(a.position.x, b.position.x, fr); var cw: float = lerpf(a.size.x, b.size.x, fr); var cx0: float = px0 + cw * 0.5
 			if hc: draw_rect(Rect2(px0 + 2.0, h - 6.0, cw - 4.0, 3.0), TBTokens.c("brass_lt"))
 			else:
-				var hw: float = 5.0 if compact else 7.0
-				TBBz.poly(ci, PackedVector2Array([Vector2(cx0 - hw, -1.0), Vector2(cx0 + hw, -1.0), Vector2(cx0, hw + 1.0)]), TBTokens.c("brass"))
-				draw_rect(Rect2(px0 + 8.0, -1.0, cw - 16.0, 2.0), TBTokens.c("brass"))
+				var pr := Rect2(roundf(px0 + 1.0), 3.0 if compact else 8.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)); var po := TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0)          # a struck plaque that slides from map to map
+				TBBz.shift(ci, pr.position)
+				TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, pr.size.y, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.42), TBTokens.P_RAISED))
+				TBBz.bevel(ci, TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
+				TBBz.unshift(ci)
 		var zz: int = _zz
 		for i in n:
 			var cx: float = (_rects[i] as Rect2).get_center().x
@@ -884,7 +917,10 @@ class ModeSwitch extends Hit:
 			if compact:
 				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc)
 				TBHudParts.txtl(self, _font(on), cx, h - 7.0, _lab(i), zz, gc, 0.0, 1)
-			else: TBHudParts.txtl(self, _font(on), cx, TBHudParts.base(_font(on), zz, h * 0.5 + 3.0), _lab(i), zz, gc, 0.0, 1)       # only the word: eleven pictures in a row were noise
+			else:                                                                    # the emblem of the map over its name, one tone for all: quiet until it is the chosen one
+				var ig: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.55 * ht).lerp(TBTokens.c("brass_lt"), lit); var iy: float = h * 0.5 - 8.0; var ip: float = 21.0 + 1.5 * ht
+				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig)
+				TBHudParts.txtl(self, _font(on), cx, h - 12.0, _lab(i), zz, gc, 0.0, 1)
 		if has_focus(): TBHudParts.focus_box(self, Rect2(0, 0, w, h).grow(3.0))
 
 # ---------------------------------------------------------------- dock / lens / menu icon button

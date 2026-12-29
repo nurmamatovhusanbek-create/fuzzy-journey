@@ -350,39 +350,21 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	# ---- doctrine (game rules >= 1)
 	body.add_child(K.head(T.call("doctrine")))
 	body.add_child(K.para_bz(T.call("doctrine_hint", {"c": TBDoctrine.cost(g, me)}), 16.0, 1.3))
-	var items: Array = []
-	for di in range(1, TBDoctrine.IDS.size()): items.append([TBDoctrine.IDS[di], T.call("doc_" + TBDoctrine.IDS[di])])
-	var cur_id: String = TBDoctrine.IDS[g.doctrine[me]] if g.doctrine[me] != 0 else ""
-	var fx_slot := K.vbox(0)
-	var say := func(txt: String, col: Color) -> void:
-		for c in fx_slot.get_children(): c.queue_free()
-		fx_slot.add_child(K.para_bz(txt, 16.0, 1.3, col))
-	var DS := {"sel": cur_id}
-	var adopt_slot := K.hbox(0); adopt_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var refresh_adopt := func() -> void:                                        # choosing a doctrine only selects it: the player adopts it with the button
-		for c in adopt_slot.get_children(): c.queue_free()
-		var sid: String = DS["sel"]
-		adopt_slot.visible = sid != ""
-		if sid == "": return
-		var cost: int = TBDoctrine.cost(g, me)
-		var same: bool = sid == cur_id
+	var cost: int = TBDoctrine.cost(g, me)
+	var dgrid := GridContainer.new(); dgrid.columns = 3 if K.text_scale < 1.4 else 1; dgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL          # the three stances as picture cards, each with its own Adopt
+	dgrid.add_theme_constant_override("h_separation", 10); dgrid.add_theme_constant_override("v_separation", 10); body.add_child(dgrid)
+	var docs: Array = Array(TBDoctrine.IDS).slice(1)
+	var DOC := {"martial": ["war", "swords"], "mercantile": ["voyage", "coins"], "administrative": ["court", "scroll"]}
+	var opics: Array = TBScenes.cards(docs.map(func(x) -> String: return String(DOC.get(String(x), ["court", "scroll"])[0])), g, 37)
+	for di in docs.size():
+		var sid: String = String(docs[di]); var same: bool = TBDoctrine.IDS[g.doctrine[me]] == sid and g.doctrine[me] != 0
 		var ab := K.button(T.call("doc_in_force") if same else T.call("doc_adopt"), func():
 			if same or g.dp[me] < cost: return
 			on_cmd.call({"cmd": "doctrine", "id": sid})
-			h.close(), true, true, "", "" if same else "%d ✉" % cost)
+			h.close(), false, true, "", "" if same else "%d ✉" % cost)
 		if same: K.disable(ab, "")
 		elif g.dp[me] < cost: K.disable(ab, T.call("err_dp"))
-		var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		adopt_slot.add_child(sp); adopt_slot.add_child(ab)
-	var seg := K.segmented(items, cur_id, func(id: String):
-		DS["sel"] = id
-		say.call(T.call("doc_%s_d" % id), TBTokens.c("ink_1"))
-		refresh_adopt.call(), true)                                # the same segmented control as everywhere: equal cells
-	var sm := MarginContainer.new(); sm.add_theme_constant_override("margin_top", 8); sm.add_theme_constant_override("margin_bottom", 8); sm.add_child(seg)
-	body.add_child(sm)
-	say.call(T.call("doc_%s_d" % cur_id) if cur_id != "" else T.call("doc_none"), TBTokens.c("ink_1"))
-	body.add_child(fx_slot)
-	body.add_child(adopt_slot); refresh_adopt.call(); adopt_slot.visible = cur_id != ""
+		dgrid.add_child(TBPic.Card.new(opics[di] if not opics.is_empty() else null, String(DOC.get(sid, ["", "scroll"])[1]), T.call("doc_" + sid), T.call("doc_%s_d" % sid), ab, same))
 	body.add_child(K.head(T.call("dk_decisions")))
 	# ---- the decrees, in the game's order (the card carries the state: teal rule = in force, rust mark = why not)
 	var grid := GridContainer.new(); grid.columns = 3                                  # three columns on desktop too (a 900 wide panel): the whole list fits without scrolling
@@ -522,8 +504,10 @@ static func council(parent: Control, g: TBGame, on_goto: Callable, tab: String =
 		var key := String(m[1])
 		if not by_min.has(key): by_min[key] = {"icon": String(m[0]), "items": []}; order.append(key)
 		(by_min[key]["items"] as Array).append({"sev": int(a["sev"]), "quote": quote, "btn": btn, "cb": cb})
+	var mp := {"treasury": "trade", "gold": "trade", "coins": "trade", "army": "war", "host": "war", "war": "war", "envoys": "pact", "diplomacy": "pact", "council": "court", "spy": "unrest", "pact": "pact", "research": "learn", "people": "harvest"}
+	var pics: Array = TBScenes.cards(order.map(func(key) -> String: return String(mp.get(String(by_min[key]["icon"]), "court"))), g, 83)
 	for key in order:
-		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"]))
+		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"], pics[order.find(key)] if not pics.is_empty() else null))
 	return h
 
 ## the nation's own next steps, as goal cards: [{t, s, f, tip}] (a stage of its line it could form, institutions it could embrace)
@@ -672,7 +656,7 @@ static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.H
 # =====================================================================================================================================================
 static func tutorial(parent: Control, on_done: Callable, on_skip: Callable = Callable(), on_target: Callable = Callable()) -> TBPanel.Handle:
 	var step := [1]
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("tut_title"), "book", {"width": 460})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("tut_title"), "book", {"art": null if TBTokens.is_hc() or K.is_phone(parent) else TBScenes.named("learn", 2), "width": 520})
 	var title := K.title("", 18, K.TEXT)
 	var body := TBPanel.para("", 17)
 	var pips := K.Pips.new(1, 7); pips.custom_minimum_size = Vector2(7 * 14, 18)
@@ -826,7 +810,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 ## how likely a court is to agree; an AI court answers next turn, a human one at once. `on_send` gets the plain command, the interface turns it into an ask.
 static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable) -> TBPanel.Handle:
 	var me: int = g.human_id
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("acc_title", {"a": g.dname(n)}), "move", {"w": 520.0})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("acc_title", {"a": g.dname(n)}), "move", {"art": TBScenes.head("frontier", g, 13), "w": 520.0})
 	var col := K.vbox(10); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
 	col.add_child(K.para_bz(T.call("acc_body", {"a": g.dname(n)}), 16.0, 1.4))
 	var left: int = g.access_left(me, n)

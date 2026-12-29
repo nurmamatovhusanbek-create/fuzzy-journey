@@ -72,3 +72,16 @@ class Card extends PanelContainer:
 		var v := TBKit.vbox(6); m.add_child(v)
 		var d := TBKit.label(desc, 14, TBTokens.c("smoke")); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(d)
 		if action != null: action.size_flags_horizontal = Control.SIZE_SHRINK_END; v.add_child(action)
+
+## whose land it is: the ruler's portrait in a frame with the flag on a coin at its corner; the flag alone, large, when nobody painted them
+class Face extends Control:
+	var tex: Texture2D
+	var flag: Texture2D
+	func _init(g: TBGame, n: int, high: float = 88.0) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tex = TBPortrait.likeness(g, n) if not TBTokens.is_hc() else null; flag = TBFlags.medal_of(g, n)
+		custom_minimum_size = Vector2(roundf(high * 0.8), high) if tex != null else Vector2(64, 64)
+	func _draw() -> void:
+		if tex == null: TBFlags.draw_flag_medal(self, flag, size * 0.5, minf(size.x, size.y)); return
+		TBPortrait.hang(self, Rect2(0, 0, size.x, size.y - 4.0), tex)
+		TBFlags.draw_flag_medal(self, flag, Vector2(size.x - 9.0, size.y - 12.0), 30.0)
