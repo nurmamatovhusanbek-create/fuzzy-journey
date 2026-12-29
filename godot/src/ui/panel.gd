@@ -28,6 +28,7 @@ const SNAP_HIGH := 0.92
 
 ## everything a caller needs about an open container
 class Handle extends RefCounted:
+	var head_art := false              # the head shows a picture
 	var root: Control
 	var holder: Control
 	var backdrop: ColorRect
@@ -606,6 +607,7 @@ class HeadBand extends PanelContainer:
 	var glyph := ""
 	var at_x := 45.0                   # where the title starts
 	var centred := false                # an announcement: the title stands in the middle
+	var art: Texture2D                  # the window's picture (opts "art"): it fills the head, darkens towards the words and melts into the sheet
 	func _init(g: String) -> void:
 		glyph = g; clip_contents = true; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	func _draw() -> void:
@@ -613,6 +615,12 @@ class HeadBand extends PanelContainer:
 		if w < 20.0 or h < 10.0: return
 		if TBTokens.is_hc():
 			draw_rect(Rect2(6, h - 2.0, w - 12.0, 2.0), TBTokens.c("rule")); return
+		if art != null:
+			var r := Rect2(0, 0, w, h)
+			TBScenes.cover(self, r, art, Color.WHITE)
+			if not centred: TBScenes.shade_x(self, Rect2(0, 0, w * 0.55, h), TBTokens.P_NIGHT, 0.52, 0.0)
+			else: draw_rect(r, TBTokens.with_a(TBTokens.P_NIGHT, 0.34))
+			TBScenes.shade(self, Rect2(0, h * 0.42, w, h * 0.58), TBTokens.P_GROUND, 0.0, 1.0 if centred else 0.90)
 		var a: float = w * 0.5 - 28.0 if centred else at_x
 		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)
 
@@ -651,9 +659,16 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
 	var band := HeadBand.new(glyph_id); band.at_x = 14.0 if phone else 22.0
+	var pic: Texture2D = opts.get("art")
+	if pic != null and not phone and not h.short and vp0.y >= 760.0 and K.text_scale < 1.3 and not TBTokens.is_hc():
+		h.head_art = true; band.art = pic; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; band.custom_minimum_size.y = ART_H
+		tb.size_flags_vertical = Control.SIZE_SHRINK_END; hm.add_theme_constant_override("margin_bottom", 14)
+		for c in hb.get_children(): if c is K.IconBtn: (c as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)
+
+const ART_H := 178.0                    # how high a window's head with a picture is
 
 ## the announcement header: a brass medallion with the dialog's glyph, an optional tracked kicker (opts eyebrow), the title centred in large caps, the graduated rule
 ## (a close button sits at the right of the medallion row; a spacer of the same size on the left keeps the medallion on the card's axis)
@@ -703,6 +718,7 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	var chips := K.hbox(6); chips.alignment = BoxContainer.ALIGNMENT_CENTER; col.add_child(chips); h.chip_slot = chips
 	var acts := K.hbox(4); acts.visible = false; col.add_child(acts); h.action_slot = acts
 	var band := HeadBand.new(glyph_id if glyph_id != "" else "info"); band.centred = true
+	if opts.get("art") != null and not phone and not TBTokens.is_hc(): band.art = opts["art"]; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)

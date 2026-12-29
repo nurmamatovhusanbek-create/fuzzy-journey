@@ -99,7 +99,8 @@ class Orrery extends Control:
 		var par: float = (spin - _spin0) * size.x * 0.012 if TBFx.level >= TBFx.FULL else 0.0
 		var clear2: float = pow(R * (ring_scale() + 0.12), 2.0)
 		var sc: float = maxf(1.0, size.y / 720.0 * 0.8)
-		for i in stars.size():
+		var pic: bool = map.get("_drop") != null                                # a painting stands behind: no stars, and brighter scales and years
+		for i in (0 if pic else stars.size()):
 			var p := Vector2(fposmod(stars[i].x * size.x + par * (0.4 + star_a[i]), size.x), stars[i].y * size.y)
 			if p.distance_squared_to(c) < clear2: continue
 			draw_rect(Rect2(p, Vector2(sc, sc) * (1.4 if star_a[i] > 0.6 else 1.0)), TBTokens.with_a(TBTokens.BZ_IVORY, star_a[i] * (0.55 + 0.45 * (1.0 - open))))
@@ -115,14 +116,14 @@ class Orrery extends Control:
 			draw_arc(c, R * 1.026, 0.0, TAU, 180, TBTokens.with_a(ink, 0.97 * a), R * 0.056, true)
 			draw_circle(c, R * 1.0, TBTokens.with_a(ink, 0.50 * a))
 		# the graduated limb of the instrument, the same scale that runs along every edge of the interface: a hairline and its ticks; brass only at the index
-		draw_arc(c, R * rs, 0.0, TAU, 180, TBTokens.with_a(TBTokens.P_DIM, 0.70 * a), 1.2, true)
+		draw_arc(c, R * rs, 0.0, TAU, 180, TBTokens.with_a(TBTokens.P_BONE if pic else TBTokens.P_DIM, 0.70 * a), 1.2, true)
 		var r_in: float = R * rs
 		for i in 180:                                                          # one tick every 2 degrees, a longer one every 10, turning with the globe
 			if not wide and i % 5 != 0: continue
 			var ang := i * TAU / 180.0 + spin
 			var d := Vector2(cos(ang), sin(ang))
 			var long := i % 5 == 0
-			draw_line(c + d * r_in, c + d * (r_in + R * (0.034 if long else 0.016)), TBTokens.with_a(TBTokens.P_DIM if long else TBTokens.P_EDGE, (0.85 if long else 0.70) * a), 1.2 if long else 1.0, true)
+			draw_line(c + d * r_in, c + d * (r_in + R * (0.034 if long else 0.016)), TBTokens.with_a(TBTokens.P_BONE if pic else (TBTokens.P_DIM if long else TBTokens.P_EDGE), (0.85 if long else 0.70) * a), 1.2 if long else 1.0, true)
 		if wide:
 			if not eras.is_empty() and era_a > 0.01: _draw_eras(c, R, rs, a * era_a)
 		else:
@@ -134,6 +135,7 @@ class Orrery extends Control:
 				draw_colored_polygon(PackedVector2Array([p, p + d2 * R * 0.03 + t * R * 0.014, p + d2 * R * 0.03 - t * R * 0.014]), TBTokens.with_a(gold, a))
 	## the thirteen worlds around the ring, the chosen one at the top with a brass diamond (and its name under the year; also the hovered one)
 	func _draw_eras(c: Vector2, R: float, rs: float, a: float) -> void:
+		var pic: bool = map.get("_drop") != null
 		var f := TBKit.mono_b()
 		var fsz := TBKit.fs(11.0 * size.y / 720.0 * 0.9)
 		var nf := TBKit.titling(700)
@@ -155,7 +157,9 @@ class Orrery extends Control:
 			var lp0: Vector2 = c + d * R * (rs + 0.15)
 			var fs2: int = fsz + (2 if (is_top or is_hov) else 0)
 			var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-			draw_string(f, lp0 - Vector2(tw * 0.5, -f.get_ascent(fs2) * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, TBTokens.with_a(TBTokens.P_BONE if (is_top or is_hov) else TBTokens.P_OFF, a))
+			var at := lp0 - Vector2(tw * 0.5, -f.get_ascent(fs2) * 0.35)
+			if pic: draw_string_outline(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 5, TBTokens.with_a(TBTokens.P_NIGHT, 0.72 * a))
+			draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, TBTokens.with_a(TBTokens.P_BONE if (is_top or is_hov or pic) else TBTokens.P_OFF, a))
 			if interactive and (is_top or is_hov) and eras[i].size() > 2:
 				var nm: String = String(eras[i][2])
 				var nw: float = nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz).x
@@ -167,6 +171,7 @@ class Orrery extends Control:
 					var cp := Vector2(clampf(c.x, rect.position.x, rect.end.x), clampf(c.y, rect.position.y, rect.end.y))          # the point of the name's box nearest the ring's centre
 					if cp.distance_to(c) >= clear: break
 					base += d * 2.0
+				if pic: draw_string_outline(nf, base, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz, 5, TBTokens.with_a(TBTokens.P_NIGHT, 0.72 * a))
 				draw_string(nf, base, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz, TBTokens.with_a(TBTokens.P_BONE if is_top else TBTokens.P_DIM, a))
 
 # ================================================================================================================================ the Continue card (style 4)

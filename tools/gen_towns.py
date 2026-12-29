@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the towns on the map: godot/data/towns_<age>.webp, one atlas of small 3-D models for each age, lit from the north-west like the hills.
+"""Draws the towns on the map: godot/data/towns_<age>.pic, one atlas of small 3-D models for each age, lit from the north-west like the hills.
 Columns: five sizes of town, fort, great fort, harbour, workshop, farm. Rows: the twelve ways of building (STYLES). Ages: ancient, medieval, early modern, industrial, mid-century, present day.
 The game loads only the atlas of its own age. tools/gen_scenes.py builds its pictures from the same models.
 Usage: python3 tools/gen_towns.py [ages, e.g. 1 2]            (needs numpy and Pillow; everything here is made by this script, no outside pictures)"""
@@ -446,4 +446,4 @@ if __name__ == "__main__":
     root = os.environ.get("OUT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "godot/data"); ages = [int(v) for v in sys.argv[1:]] or list(range(AGES)); out = {a: np.zeros((CH * len(STYLES), CW * len(COLS), 4), np.uint8) for a in ages}
     with Pool(int(os.environ.get("JOBS", 4))) as pool:
         for a, r, c, im in pool.imap_unordered(one, [(a, r, c) for a in ages for r in range(len(STYLES)) for c in range(len(COLS))], 4): out[a][r * CH:(r + 1) * CH, c * CW:(c + 1) * CW] = im
-    for a in ages: p = os.path.join(root, f"towns_{a}.webp"); Image.fromarray(out[a]).save(p, quality=90, method=6, exact=True); print(p, out[a].shape, os.path.getsize(p))
+    for a in ages: p = os.path.join(root, f"towns_{a}.pic"); Image.fromarray(out[a]).save(p, "WEBP", quality=90, method=6, exact=True); print(p, out[a].shape, os.path.getsize(p))

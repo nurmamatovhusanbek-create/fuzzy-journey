@@ -6,12 +6,12 @@
   ETOPO 2022, 1 arc-minute, ice surface (NOAA)          https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/
   Natural Earth II land cover, rivers and lakes 1:10m   https://www.naturalearthdata.com
 
-  godot/data/relief.webp   8192 x 4096 grey  hill shading of the land and of the sea floor; flat ground = 0.5 (light from the north-west, like the globe's)
-  godot/data/ground.webp   2048 x 1024 RGB   the colour of the ground: forest, grass, steppe, sand, rock, snow. Carried out over the sea, so nothing bleeds along a coast
-  godot/data/cover.webp    2048 x 1024 RGB   what the close-up detail is made of: red = ruggedness, green = trees, blue = dunes
-  godot/data/seabed.webp   2048 x 1024 grey  depth of the sea (white = shallow); land above the sea south of 60 S is pure white (Antarctica has no provinces)
-  godot/data/lights.webp   2048 x 1024 grey  city lights at night, only made when a fifth picture is given (NASA's "Earth at night", public domain)
-  godot/data/lakes.webp    4096 x 2048 grey  signed distance to the lakes' shores (0.5 = the shore, brighter = water)
+  godot/data/relief.pic   8192 x 4096 grey  hill shading of the land and of the sea floor; flat ground = 0.5 (light from the north-west, like the globe's)
+  godot/data/ground.pic   2048 x 1024 RGB   the colour of the ground: forest, grass, steppe, sand, rock, snow. Carried out over the sea, so nothing bleeds along a coast
+  godot/data/cover.pic    2048 x 1024 RGB   what the close-up detail is made of: red = ruggedness, green = trees, blue = dunes
+  godot/data/seabed.pic   2048 x 1024 grey  depth of the sea (white = shallow); land above the sea south of 60 S is pure white (Antarctica has no provinces)
+  godot/data/lights.pic   2048 x 1024 grey  city lights at night, only made when a fifth picture is given (NASA's "Earth at night", public domain)
+  godot/data/lakes.pic    4096 x 2048 grey  signed distance to the lakes' shores (0.5 = the shore, brighter = water)
   godot/data/rivers.bin.gz the rivers as lines
 
 All equirectangular, 180 W at the left edge, like the province map. The map shader (godot/src/render/globe.gdshader, `relief`) reads them; without them the map is plain.
@@ -65,7 +65,7 @@ if "relief" in only:
     f = 0.50 * lit(blur(zs, 0.8), 6.0) + 0.45 * lit(blur(zs, 5), 9.0)
     f = np.tanh(f * 1.2) * 0.42
     m = blur(land.astype(np.float32), 0.7)
-    save(0.5 + s * m + f * (1 - m), "relief.webp", quality=80)
+    save(0.5 + s * m + f * (1 - m), "relief.pic", quality=80)
 
 if "ground" in only:
     W, H = 2048, 1024
@@ -104,12 +104,12 @@ if "ground" in only:
     tree = tree * (1 - rock) * (1 - snow); dune = dune * (1 - 0.8 * sm(60, 220, rough))
     idx = nd.distance_transform_edt(land < 0.5, return_distances=False, return_indices=True)
     for k in range(3): col[..., k] = col[idx[0], idx[1], k]
-    save(np.sqrt(np.clip(col, 0, 1)), "ground.webp", quality=88)       # square root: the dark greens keep their steps in 8 bits; the shader squares it
-    save(np.stack([sm(10, 520, blur(rough, 1.0)), blur(tree, 0.8), blur(dune, 0.8)], -1), "cover.webp", quality=86)
+    save(np.sqrt(np.clip(col, 0, 1)), "ground.pic", quality=88)       # square root: the dark greens keep their steps in 8 bits; the shader squares it
+    save(np.stack([sm(10, 520, blur(rough, 1.0)), blur(tree, 0.8), blur(dune, 0.8)], -1), "cover.pic", quality=86)
     d = shrink(np.minimum(Z, 0), W, H)
     dep = 1.0 - np.clip((-d / 6200.0), 0, 1) ** 0.42                    # shelves take a large share of the scale
     dep = np.where((latd < -60) & (land > 0.5), 1.0, np.minimum(dep, 0.93))
-    save(dep, "seabed.webp", quality=88)
+    save(dep, "seabed.pic", quality=88)
 
 if "water" in only:
     # rivers are lines, not pixels (src/render/river_layer.gd draws them): u16 number of lines, then for each u8 rank, u16 points, points as i16 lon, i16 lat (1/32767 of 180 degrees)
@@ -142,8 +142,8 @@ if "water" in only:
     m = np.asarray(L) > 127
     R = int(REACH * K)
     di = np.minimum(nd.distance_transform_edt(m), R).astype(np.float32); do = np.minimum(nd.distance_transform_edt(~m), R).astype(np.float32)
-    save(0.5 + 0.5 * shrink((di - do) / R, W, H), "lakes.webp", quality=90)
+    save(0.5 + 0.5 * shrink((di - do) / R, W, H), "lakes.pic", quality=90)
 if len(sys.argv) > 6:
     a = np.asarray(Image.open(sys.argv[6]).convert("RGB").resize((2048, 1024), Image.BOX)).astype(np.float32) / 255.0
     g = np.minimum(a[..., 0], a[..., 1])                                # the lamps are yellow; the raster's moonlit land is blue
-    save(np.clip((g - 0.16) / 0.55, 0, 1) ** 0.8, "lights.webp", quality=84)
+    save(np.clip((g - 0.16) / 0.55, 0, 1) ** 0.8, "lights.pic", quality=84)

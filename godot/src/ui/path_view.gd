@@ -481,7 +481,7 @@ static func open(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle
 	var me := g.human_id
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
 	var wide: bool = vs.x >= 900.0 and not TBPanel.is_portrait(vs)
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_path"), "path", {"w": 1240, "h": 730, "sub": sub_text(g, me), "scroll": not wide, "key": "path"})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_path"), "path", {"art": TBScenes.head("learn", g, 9), "w": 1240, "h": 730, "sub": sub_text(g, me), "scroll": not wide, "key": "path"})
 	var v := View.new(g, me, on_cmd, parent, wide)
 	h.body.add_child(v)
 	if wide:                                                          # as tall as the tree where the screen has the room, else the tree scrolls beside its page

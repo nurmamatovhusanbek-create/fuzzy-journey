@@ -81,7 +81,7 @@ class Painting extends Control:
 		tex = p; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	func _draw() -> void:
 		var h: float = size.y * 0.66; var r := Rect2(0, 0, size.x, h); var tb: Color = TBTokens.c("table")
-		TBScenes.cover(self, r, tex, TBTokens.with_a(Color.WHITE, TBFx.smooth(t / 0.25)), 1.0 + 0.07 * (1.0 - TBFx.smooth(t)), 0.55)
+		TBScenes.cover(self, r, tex, TBTokens.with_a(Color.WHITE, TBFx.smooth(t / 0.25)), 1.0 + 0.07 * (1.0 - TBFx.smooth(t)))
 		draw_rect(r, TBTokens.with_a(tb, 0.30))
 		TBScenes.shade(self, Rect2(0, h * 0.30, size.x, h * 0.42), tb, 0.0, 0.78)                  # in two steps: it eases out and leaves no edge where the picture ends
 		TBScenes.shade(self, Rect2(0, h * 0.72, size.x, h * 0.28 + 1.0), tb, 0.78, 1.0)

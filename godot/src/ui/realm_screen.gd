@@ -116,7 +116,10 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 	var me: int = g.human_id
 	var on_nation: Callable = opts.get("on_nation", Callable())
 	var sub: String = (T.call(TBRulers.title_key(g, me)) + " " + TBRulers.display_name(g, me)) if (g.r_name[me] != "") else T.call("era_name_%d" % g.era[me])
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, g.dname(me), "crown", {"w": 760, "h": 900, "sub": sub, "key": "realm"})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, g.dname(me), "crown", {"art": TBScenes.head("court", g, 8), "w": 760, "h": 900, "sub": sub, "key": "realm"})
+	if TBPortrait.likeness(g, me) != null and h.head_art and h.head_row != null:                 # the ruler stands at the head of the realm
+		var pt := TBPortrait.new().setup(g, me, 96.0); pt.size_flags_vertical = Control.SIZE_SHRINK_END
+		h.head_row.add_child(pt); h.head_row.move_child(pt, 0)
 	var body: VBoxContainer = h.body
 	body.add_theme_constant_override("separation", 0)
 	var st := TBNationsScreen.compute(g)

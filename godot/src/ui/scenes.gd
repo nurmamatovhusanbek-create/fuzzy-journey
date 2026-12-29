@@ -1,12 +1,12 @@
-## The painted pictures of the windows: which one belongs to an event, a battle, a war, the end of a game, and how it is drawn. The pictures are data/scenes/<kind>_<age>_<land>.webp,
-## painted by tools/gen_scenes.py: six ages (as the towns of the map, TBMapTowns), and for each the land it happens in: the scenes of a city (CITY) are painted for all twelve ways of building,
-## the others for three parts of the world, west, middle and east, where people also dress and fight differently. Loaded when first shown; the last few stay in memory.
+## The pictures of the windows: which one belongs to an event, a battle, a war, the end of a game, and how it is drawn. They are real paintings and photographs in the public domain
+## (data/art/<key>.pic; tools/art/gallery.txt says which one fits what, tools/art/build_gallery.py makes them and data/art.json). A dated event has its own picture where one was painted;
+## anything else takes the best of its kind for the age and the land it happens in. Every kind has something for every age and land (tests/scenes.gd).
+## Loaded when first shown; the last few stay in memory. The texture knows what it shows: caption(tex).
 class_name TBScenes
 extends RefCounted
 
-const KEEP := 10
+const KEEP := 6
 static var _have: Dictionary = {}                  # name -> texture, oldest first
-static var CITY: Array = ["court", "faith", "trade", "triumph"]           # drawn for every way of building
 static var PART: Dictionary = {"arab": "middle", "turan": "middle", "india": "middle", "africa": "middle", "steppe": "middle", "china": "east", "japan": "east", "seasia": "east"}       # way of building -> part of the world; the others are the west
 
 static func age(year: int) -> int: return TBMapTowns.age_of(year)
@@ -19,32 +19,97 @@ static func way(g: TBGame, n: int) -> String:
 	return TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], age(g.year))]
 
 static func pic(kind: String, g: TBGame, n: int = -1) -> Texture2D:
-	return named(kind, age(g.year) if g != null else 2, way(g, n if n > 0 else (g.human_id if g != null else 0)))
+	return named(kind, age(g.year) if g != null else 2, way(g, n if n > 0 else (g.human_id if g != null else 0)), g.turn if g != null else 0)
 
-static func named(kind: String, a: int, w: String = "europe") -> Texture2D:
-	var nm := "%s_%d_%s" % [kind, a, w if CITY.has(kind) else String(PART.get(w, "west"))]
-	if _have.has(nm):
-		var t: Texture2D = _have[nm]; _have.erase(nm); _have[nm] = t; return t
-	var raw := FileAccess.get_file_as_bytes("res://data/scenes/%s.webp" % nm)
-	var img := Image.new()
+# ---------------------------------------------------------------------------------------------------------------- the gallery
+static var _art: Dictionary = {}                   # key -> {k kinds, a ages, w lands, e dated events, y the height that stays in view, t title, by, on}
+static var _of: Dictionary = {}                    # id of a dated event -> key
+
+static func gallery() -> Dictionary:
+	if _art.is_empty():
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/art.json"))
+		_art = j if j is Dictionary else {"": {}}
+		for k in _art:
+			for id in (_art[k] as Dictionary).get("e", []): _of[id] = k
+	return _art
+
+static func part(w: String) -> String: return PART.get(w, "west")
+
+## the picture of a kind that fits an age and a land best; `salt` picks among those that fit equally well. "" when none really fits
+static func choose(kind: String, a: int, w: String, salt: int = 0) -> String:
+	var best: Array = []; var top := 3.4
+	for k in gallery():
+		var d: Dictionary = _art[k]; var ks: Array = d.get("k", [])
+		if not ks.has(kind): continue
+		var ws: Array = d["w"]; var s := 0.0
+		if ws.has(w): s = 4.0
+		elif ws.has("*"): s = 2.6
+		elif ws.any(func(x) -> bool: return part(x) == part(w)): s = 2.4
+		var far := 9.0
+		for y in d["a"]: far = minf(far, absf(float(y) - a))
+		s += (3.0 if far < 0.5 else 1.0 - 2.0 * far) + (0.5 if ks[0] == kind else 0.0)
+		if s > top + 0.01: top = s; best = [k]
+		elif absf(s - top) <= 0.01: best.append(k)
+	return "" if best.is_empty() else String(best[absi(hash(salt * 7919 + kind.hash())) % best.size()])
+
+static func art(key: String) -> Texture2D:
+	if _have.has(key):
+		var t: Texture2D = _have[key]; _have.erase(key); _have[key] = t; return t
+	var raw := FileAccess.get_file_as_bytes("res://data/art/%s.pic" % key); var img := Image.new()
 	if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return null
-	img.adjust_bcs(0.96, 1.06, 0.55)                      # one graded palette for all the pictures: the hues stay, their strength goes down to the map's
+	var d: Dictionary = gallery().get(key, {})
+	return _keep(key, img, {"y": float(d.get("y", 0.55)), "art": key})
+
+static func _keep(key: String, img: Image, meta: Dictionary) -> Texture2D:
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
-	_have[nm] = tex
+	for m in meta: tex.set_meta(m, meta[m])
+	_have[key] = tex
 	if _have.size() > KEEP: _have.erase(_have.keys()[0])
 	return tex
 
-## the picture fills the rectangle and keeps its proportions; `zoom` over 1 moves nearer, `fy` is the height it holds on to (0 top, 1 bottom)
-static func cover(ci: CanvasItem, r: Rect2, tex: Texture2D, tint: Color, zoom: float = 1.0, fy: float = 0.62) -> void:
+## who made the picture and when ("J. M. W. Turner, 1812")
+static func caption(tex: Texture2D, full: bool = false) -> String:
+	if tex == null or not tex.has_meta("art"): return ""
+	var d: Dictionary = gallery().get(tex.get_meta("art"), {}); var by := String(d.get("by", "")); var on := String(d.get("on", ""))
+	var s: String = by if on == "" else (on if by == "" else "%s, %s" % [by, on])
+	return "%s. %s" % [d.get("t", ""), s] if full and d.get("t", "") != "" else s
+
+static func named(kind: String, a: int, w: String = "europe", salt: int = 0) -> Texture2D:
+	var key := choose(kind, a, w, salt)
+	return art(key) if key != "" else null
+
+## the picture fills the rectangle and keeps its proportions; `zoom` over 1 moves nearer, `fy` is the height it holds on to (0 top, 1 bottom; the picture's own when left out)
+static func cover(ci: CanvasItem, r: Rect2, tex: Texture2D, tint: Color, zoom: float = 1.0, fy: float = -1.0) -> void:
 	if tex == null or r.size.x < 1.0 or r.size.y < 1.0: return
+	if fy < 0.0: fy = float(tex.get_meta("y", 0.62))
 	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y) * zoom; var s := r.size / k
 	ci.draw_texture_rect_region(tex, r, Rect2(Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy), s), tint)
+
+## the picture at the head of a window: its kind in the land and the age of the game. Each window asks with its own number, so that two windows of one kind show two pictures
+static func head(kind: String, g: TBGame, salt: int = 0) -> Texture2D:
+	if g == null or TBTokens.is_hc(): return null
+	var key := choose(kind, age(g.year), way(g, g.human_id), salt)
+	return art(key) if key != "" else null
 
 ## a shade over the picture from one alpha to another, top to bottom
 static func shade(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) -> void:
 	var c0 := TBTokens.with_a(col, a0); var c1 := TBTokens.with_a(col, a1)
 	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([c0, c0, c1, c1]))
+
+## the maker's name in the lower right corner of a picture, on a shade of its own
+static func signed(ci: CanvasItem, r: Rect2, tex: Texture2D) -> void:
+	var s := caption(tex)
+	if s == "" or r.size.x < 300.0 or r.size.y < 100.0: return
+	var f := TBKit.body(); var z := TBKit.fs(12); var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
+	if w > r.size.x - 24.0: return
+	shade(ci, Rect2(r.position.x, r.end.y - 44.0, r.size.x, 44.0), TBTokens.P_NIGHT, 0.0, 0.62)
+	ci.draw_string(f, Vector2(r.end.x - w - 10.0, r.end.y - 10.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, TBTokens.with_a(TBTokens.P_BONE, 0.82))
+
+## the same, from left to right
+static func shade_x(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) -> void:
+	var c0 := TBTokens.with_a(col, a0); var c1 := TBTokens.with_a(col, a1)
+	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([c0, c1, c1, c0]))
 
 # ---------------------------------------------------------------------------------------------------------------- events
 static var RANDOM: Dictionary = {"academy_charter": "learn", "army_mutinies": "unrest", "bandits": "frontier", "border_incident": "frontier", "bountiful_harvest": "harvest", "clergy_interdict": "faith", "clergy_sermons": "faith",
@@ -85,18 +150,22 @@ static var WHERE: Array = [["great wall", "china"], ["kaifeng", "china"], ["ming
 	["black ships", "japan"], ["meiji", "japan"], ["sekigahara", "japan"], ["pearl harbor", "seasia"], ["midway", "seasia"], ["hadrian", "europe"], ["berlin", "europe"], ["verdun", "europe"], ["runnymede", "europe"], ["reformation", "europe"], ["battle of britain", "europe"], ["stalingrad", "rus"], ["serfs", "rus"], ["russian", "rus"],
 	["cannae", "med"], ["trasimene", "med"], ["pantheon", "med"], ["carthago", "med"], ["clermont", "med"], ["tordesillas", "med"], ["world's desire", "med"], ["second of may", "med"], ["duce", "med"]]
 static func for_event(e: Dictionary, g: TBGame) -> Texture2D:
+	gallery()
+	if _of.has(String(e.get("id", ""))):
+		var own := art(_of[String(e["id"])])
+		if own != null: return own
 	var t = e.get("title", {}); var en := (String((t as Dictionary).get("en", "")) if t is Dictionary else String(t)).to_lower()
 	if g != null and e.get("kind", "") != "rand":
 		for kv in WHERE:
-			if en.contains(String(kv[0])): return named(of_event(e), age(g.year), kv[1])
+			if en.contains(String(kv[0])): return named(of_event(e), age(g.year), kv[1], g.turn)
 	return pic(of_event(e), g)
 
 # ---------------------------------------------------------------------------------------------------------------- the ages of the New Game screen
-static var ERA: Dictionary = {"ancient": ["war", 0, "europe"], "roman": ["triumph", 0, "med"], "medieval": ["frontier", 1, "europe"], "mongol": ["war", 1, "steppe"], "timurid": ["faith", 1, "turan"], "discovery": ["voyage", 2, "med"], "gunpowder": ["war", 2, "arab"],
-	"napoleonic": ["war", 2, "europe"], "victorian": ["industry", 3, "europe"], "ww1": ["ruin", 3, "europe"], "ww2": ["war", 4, "europe"], "coldwar": ["voyage", 4, "europe"], "modern": ["trade", 5, "arab"]}
-static func of_era(id: String) -> Texture2D:
-	var e: Array = ERA.get(id, ["court", 2, "europe"])
-	return named(e[0], e[1], e[2])
+## the painting an age is announced with: whole behind the globe on the New Game screen, small in its dialog
+static var ERA_ART: Dictionary = {"title": "an_carthage2.0", "ancient": "an_alps.0", "roman": "an_syracuse.0", "medieval": "me_devol.0", "mongol": "va_igor.0", "timurid": "ve_beggar.1", "discovery": "cl_embark.0",
+	"gunpowder": "ko_poltava.0", "napoleonic": "gr_eylau.0", "victorian": "tu_rain.0", "ww1": "na_nash.2", "ww2": "h_dunkirk", "coldwar": "us_control", "modern": "us_night"}
+static func backdrop(id: String) -> Texture2D: return art(ERA_ART[id]) if ERA_ART.has(id) and not TBTokens.is_hc() else null
+static func of_era(id: String) -> Texture2D: return art(ERA_ART.get(id, "title"))
 
 ## a framed picture that keeps its proportions in a column
 class Frame extends Control:
@@ -109,4 +178,5 @@ class Frame extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		TBScenes.cover(self, r, tex, Color.WHITE)
+		TBScenes.signed(self, r, tex)
 		draw_rect(Rect2(0, size.y - 2.0, size.x, 2.0), TBTokens.P_EDGE)

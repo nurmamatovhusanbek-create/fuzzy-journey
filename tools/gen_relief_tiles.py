@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The ground close up: hill shading twice as fine as data/relief.webp, cut into tiles that the map loads only where the camera stands (src/render/relief_tiles.gd).
+"""The ground close up: hill shading twice as fine as data/relief.pic, cut into tiles that the map loads only where the camera stands (src/render/relief_tiles.gd).
 
   python3 tools/gen_relief_tiles.py <ETOPO_2022_v1_60s_N90W180_surface.tif>       (the same source as gen_relief.py: NOAA, public domain)
 

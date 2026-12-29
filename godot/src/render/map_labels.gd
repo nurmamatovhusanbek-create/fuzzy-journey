@@ -1328,6 +1328,7 @@ func _marker_rect(pos: Vector2, ztier: int, army: int, gen: bool, gw: float) -> 
 	match ztier:
 		0: return Rect2(pos.x - 8.0 * m, pos.y - 8.0 * m, 16.0 * m, 16.0 * m)
 		1: return Rect2(pos.x - (gw * 0.5 + 4.0) * m, pos.y - (_badge_h(false) * 0.5 + 4.0) * m, (gw + 8.0) * m, (_badge_h(false) + 8.0) * m)
+	if figures(): return Rect2(pos.x - (gw * 0.5 + FIG_W) * m, pos.y + (_badge_h(true) * 0.5 + 3.0 - FIG_H) * m, (gw + FIG_W + 4.0) * m, (FIG_H + 2.0) * m)
 	return Rect2(pos.x - (gw * 0.5 + 4.0) * m, pos.y - ((_badge_h(true) * 0.5 + 16.0) if gen else (_badge_h(true) * 0.5 + 5.0)) * m, (gw + 8.0) * m, ((_badge_h(true) + 21.0) if gen else (_badge_h(true) + 10.0)) * m)
 
 func _draw() -> void:
@@ -1692,6 +1693,38 @@ const C_RING_WAR := Color("D2603F")
 const C_RING_ALLY := Color("7FA8E8")
 const C_INK_TXT := Color("EFE6CF")
 const C_PILL := Color("14110d")
+## The figure of the age that stands on an army counter close up (data/soldiers.pic, tools/art/build_soldiers.py): eight columns, above what keeps its colour, below the coat in the country's.
+const FIG_H := 64.0                       # how high it stands, before the marker scale: at the counter's left end, its feet on the counter's lower edge
+const FIG_W := 37.0                       # the room it takes there
+static var _fig: Texture2D
+static var _fig_none := false
+var _fig_of := {}                         # nation -> column, for this game
+var _fig_g: TBGame
+func figures() -> bool: return map != null and map.atlas_look() and TBKit.text_scale < 1.3
+func _figure(o: int) -> int:
+	if _fig_g != g: _fig_g = g; _fig_of.clear()
+	if _fig_of.has(o): return _fig_of[o]
+	var a: int = TBScenes.age(g.year); var w: String = TBScenes.way(g, o); var c := 0
+	match a:
+		0: c = 0 if w in ["med", "europe", "africa", "arab"] else 3
+		1, 2: c = 2 if w in ["arab", "turan", "india", "africa"] else (3 if w in ["china", "japan", "seasia", "steppe", "mesoam"] else (1 if g.start_year < 1600 else 4))
+		3: c = 5
+		4: c = 6
+		_: c = 7
+	_fig_of[o] = c
+	return c
+func _draw_figure(o: int, foot: Vector2, sc: float, al: float) -> void:
+	if _fig == null:
+		if _fig_none: return
+		var img := Image.new(); var raw := FileAccess.get_file_as_bytes("res://data/soldiers.pic")
+		if raw.is_empty() or img.load_png_from_buffer(raw) != OK: _fig_none = true; return
+		img.generate_mipmaps(); _fig = ImageTexture.create_from_image(img); texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var h := FIG_H * sc; var at := Rect2(foot.x - h * 0.375, foot.y - h, h * 0.75, h); var src := Rect2(_figure(o) * 96.0, 0.0, 96.0, 128.0)
+	draw_texture_rect_region(_fig, at, src, _a(Color.WHITE, al)); src.position.y = 128.0
+	var rgb: int = int(map.lenses.nat_rgb[o]) if map.lenses != null and map.lenses.nat_rgb.size() > o else g.color[o]
+	var coat := Color.hex((rgb << 8) | 0xFF); coat.s = minf(1.0, coat.s * 1.15); coat.v = clampf(coat.v * 1.25, 0.55, 0.95); coat.a = al
+	draw_texture_rect_region(_fig, at, src, coat)
+
 func _draw_token(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, o: int, own: bool, war: bool, ally: bool, hot: bool, txt: String, fsz: int, bw: float, bh: float, sc: float, near: bool) -> void:
 	var ring := C_RING
 	if own: ring = C_RING_OWN
@@ -1702,6 +1735,7 @@ func _draw_token(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, o
 	var half := Vector2(w, h) * 0.5
 	var outer := Rect2(pos - half - Vector2(0.8, 0.8) * sc, Vector2(w + 1.6 * sc, h + 1.6 * sc))
 	var inner := Rect2(pos - half + Vector2(0.8, 0.8) * sc, Vector2(w - 1.6 * sc, h - 1.6 * sc))
+	if near and o != 0 and figures(): _draw_figure(o, Vector2(pos.x - w * 0.5 - 12.0 * sc, pos.y + h * 0.5 + 3.0 * sc), sc, al)
 	if hot: _pill(outer.grow(3.0), _a(Color(0.02, 0.03, 0.05), 0.4 * al))
 	_pill(outer, _a(ring, al))
 	_pill(inner, _a(C_PILL, al))
@@ -1725,7 +1759,7 @@ func _draw_token(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, o
 			draw_set_transform(Vector2(pos.x + sx * sc, pos.y - h * 0.5 - 7.0), 0.0, Vector2(sc, sc))
 			draw_colored_polygon(_star_poly, _a(TBTokens.WARN, al))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if near and g.capital[p] != 0: _capital_mark(Vector2(pos.x - w * 0.5 - 8.0 * sc, pos.y - h * 0.5 + 2.0), al, own)
+	if near and g.capital[p] != 0: _capital_mark(Vector2(pos.x + (w * 0.5 + 9.0 * sc if figures() else -w * 0.5 - 8.0 * sc), pos.y + (3.0 if figures() else -h * 0.5 + 2.0)), al, own)
 	_pip(Vector2(pos.x + w * 0.5 + 1.0, pos.y - h * 0.5), war, ally, al, 1.0 if near else 0.8)
 	_floater(p, pos, st, o, 0 if g == null else g.human_id, nfont)
 

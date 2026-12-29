@@ -1,6 +1,6 @@
 # Design system: the chart and its instrument
 
-**The world is the only thing in colour. The interface is the instrument you read it with: black, bone, one brass, one red.** They are the materials of the End Turn dial, which was there first and does not change.
+**The world is the only thing in colour, and the paintings of it. The interface is the instrument you read it with: black, bone, one brass, one red.** They are the materials of the End Turn dial, which was there first and does not change.
 
 Everything below follows from that sentence. A new screen that needs a rule not written here needs the rule first.
 
@@ -37,7 +37,7 @@ High contrast (light and dark) swaps the theme names and draws outlines; it is a
 * **Red** is war, loss and what cannot be undone. Not "important".
 * **A field of the game has no colour.** Money, war, people and diplomacy are told apart by their sign and their word.
 * **Gain and loss** colour a signed figure and nothing around it.
-* **Flags** keep their own colours: they belong to the world.
+* **Flags, paintings and portraits** keep their own colours: they belong to the world.
 
 ## 3. The signature: the graduated limb
 
@@ -55,7 +55,7 @@ One limb per surface. It is never used as an ornament between paragraphs; there 
 1. **The world.** It fills the screen between two margins and is the brightest and only coloured thing.
 2. **The margins** (`HeroPlate`): realm and figures above, map modes below. No frames, no cards; an icon, a figure, its name.
 3. **A window**: a flat sheet. Title large in bone, one dim line under it, the limb, then the content. One brass button at most.
-4. **A decision**: the painted scene leads, the window is named after what happened ("Battle of Vienna", not "Battle report"), then what it means, then the choices.
+4. **A decision**: the painting leads, the window is named after what happened ("Battle of Vienna", not "Battle report"), then what it means, then the choices.
 
 Squint test: in any screenshot three things may stand out, in this order: the world, the title, the brass button.
 
@@ -102,7 +102,8 @@ Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; 
 * Town pictures show near the ground and in the Buildings view only; a country the size of France on the screen has none.
 * A map mode that shows a quantity shows it as light: dark ground for little, bone for much, one lean of hue (ochre for wealth, slate for people). Nothing on a data map is brighter than the data; land without an owner is the darkest.
 * A ruler is a cameo (`TBPortrait`): bone on black in the same ring as a flag. What the head wears follows the land and the year (`dress`).
-* Painted scenes are graded when they are loaded (`TBScenes.named`): hues stay, their strength comes down to the map's.
+* Pictures are real: paintings, prints and photographs in the public domain, graded by one hand when they are built (`tools/art/`). Never a drawn stand-in, never a picture without its maker's name.
+* A picture stands in one of four places: behind the globe on the title and the ages, as the head of a window, as the scene of an event or a battle, as the portrait of a ruler. Never behind text one has to read; it ends in the ground colour before the text begins.
 
 ## 9. Before it ships
 

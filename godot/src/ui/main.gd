@@ -315,6 +315,7 @@ var ring: TBMapRing
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
+	if mode != "pick": map.set_backdrop(null)
 	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
 	if g != null and g.human_id > 0:                                    # wars already running when the game starts or loads have had their first battle
@@ -384,6 +385,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = SPIN_STAGE2; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
 	TBFx.apply(cfg)
 	map.outline_nation(-1)
+	_title_backdrop()
 	map.set_mode(0)                                           # the title is always the globe inside its ring, whatever view the game uses
 	if not TBLenses.dark_land:
 		TBLenses.dark_land = true
@@ -546,6 +548,7 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	hud.visible = false; panel.visible = false; _clear_overlay(); map.labels.visible = false
 	var u: float = vs.y / 720.0
 	# the same live globe as the second stage and the game, only placed in the lower right corner and bigger, nothing on it to pick; the ring around it is the second stage's ring
+	_title_backdrop()
 	map.set_mode(0); map._fly = {}; map.calm = true; map.grid_k = 0.38
 	map.lat0 = 0.21; map.centre_off = Vector2(vs.x * 0.945 - vs.x * 0.5, vs.y * 1.028 - vs.y * 0.5)
 	map.zoom = vs.y * 0.958 / (minf(vs.x, vs.y) * 0.44)                      # the radius in the screen's own units (the same rule as _fit_title_globe), whether or not the map has been laid out yet
@@ -817,9 +820,13 @@ func _title_panel_opened(h: TBPanel.Handle) -> void:
 	if is_instance_valid(_bezel): _bezel.dim = 0.35; _bezel.queue_redraw()
 	h.root.tree_exited.connect(func(): _title_restore.call_deferred())
 
+func _title_backdrop() -> void:
+	var pic := TBScenes.backdrop("title")
+	map.set_backdrop(pic, 1.0, float(pic.get_meta("y", 0.5)) if pic != null else 0.5)
+
 func _title_restore() -> void:
 	if mode != "menu" or _front or TBPanel.any_open(_overlay): return
-	_spin = true
+	_spin = true; _title_backdrop()
 	if is_instance_valid(_bezel): _bezel.dim = 1.0
 
 # ================================================================================================================================

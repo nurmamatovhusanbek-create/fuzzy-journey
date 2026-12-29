@@ -520,3 +520,15 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Notices** (`alert_ticker.gd`, `hud.gd`): `tk_threat_bare` above 10 to 1; the leaving toast is gone in 0.1 s; the change figure is one sum under its cell (`hud_parts.gd` `_floats`).
 * **English after 1** (`TBI18n.ONE`): "1 loose end", "1 province".
 * **Tutorial** (`spotlight.gd`): `groups()` joins neighbours, four corners instead of boxes. **Pick screen**: the nation strip is as wide as the window until a card is open.
+
+## V8: real pictures
+
+* **Why**: the drawn scenes and cameos were the part that still looked home-made. The strategy games people call beautiful lead with painted art and with faces; the great museums give away better paintings than anything we could draw. Picture: `docs/screens/v8/`.
+* **Gallery** (`tools/art/gallery.txt`: key, kinds, ages, lands, dated events, the height that stays in view; `sources.json`: where from; `build_gallery.py`: fetches, crops, grades, writes `data/art/*.pic`, `data/art.json`, `docs/ART_CREDITS.md`). Only public domain and CC0; the build stops on anything else. To add one: a line in `gallery.txt`, an entry in `sources.json`, run the build. `--check` finds missing files.
+* **Choice** (`TBScenes.choose`): land 4 / anywhere 2.6 / same part of the world 2.4, age 3 falling by 2 a step, at least 3.4; equal ones take turns by the turn number. `tests/scenes.gd` fails when a kind has nothing for an age and a land.
+* **Portraits** (`tools/art/portraits.json`, `build_portraits.py`, `TBPortrait.likeness`): the face centred, one grade, the light on the face. Shown only while the ruler the age begins with lives; an heir gets the cameo. Without a free portrait (cameo): Antiochus III, Touman, Roosevelt, Chiang and some others.
+* **Behind the globe** (`map_view.set_backdrop`, `globe.gdshader` `backdrop*`): one full-screen picture at most, darkened round the globe and at the edges, cross-faded in 0.6 s. `TBScenes.ERA_ART` names them.
+* **Window heads** (`panel.gd` `HeadBand.art`, option `"art"`): from 760 px of height, text below 130 %, never in high contrast.
+* **Army figures** (`tools/art/build_soldiers.py`, `data/soldiers.pic`, `map_labels.gd` `_draw_figure`): two draws each, close view only, painted map only, text below 130 %.
+* **`.pic`**: WebP or PNG that the game reads itself. Under its own name Godot imports each into an uncompressed copy (364 MB of cache) and ships both.
+* **Gone**: `data/scenes` (522 drawn scenes) and `tools/gen_scenes.py`; they are in the history of the branch.

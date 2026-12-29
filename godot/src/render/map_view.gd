@@ -34,7 +34,7 @@ const PICS := ["relief", "seabed", "ground", "cover", "lakes", "lights"]
 static func _load_relief() -> void:
 	var t := {}
 	for k in PICS:
-		var raw := FileAccess.get_file_as_bytes("res://data/%s.webp" % k)
+		var raw := FileAccess.get_file_as_bytes("res://data/%s.pic" % k)
 		var img := Image.new()
 		if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return
 		img.convert(Image.FORMAT_L8 if k in ["relief", "seabed", "lights", "lakes"] else Image.FORMAT_RGB8)
@@ -403,6 +403,24 @@ func _select_ids_texture() -> void:
 func radius_px() -> float: return minf(size.x, size.y) * 0.44 * zoom
 ## where the globe's centre is on screen (the view's middle unless a title stage has set `centre_off`)
 func view_centre() -> Vector2: return size * 0.5 + centre_off
+
+## the painting behind the globe (title, New Game, the choice of a nation); null = the night sky. `y`: the height of it that stays in view. A change passes through the dark
+var _drop: Texture2D = null
+var _drop_tw: Tween
+func set_backdrop(tex: Texture2D, k: float = 1.0, y: float = 0.5) -> void:
+	if tex == _drop: return
+	var had := _drop != null; _drop = tex
+	if _drop_tw != null and _drop_tw.is_valid(): _drop_tw.kill()
+	set_meta("drop_in", false)
+	var put := func() -> void:
+		_mat.set_shader_parameter("backdrop", tex); _mat.set_shader_parameter("backdrop_y", y)
+	var fade := func(v: float) -> void: _mat.set_shader_parameter("backdrop_k", v)
+	if tex == null: fade.call(0.0); _mat.set_shader_parameter("backdrop", null); return
+	if not had: put.call(); fade.call(k); return
+	_drop_tw = TBFx.run(self, 0.6, func(t: float) -> void:
+		if t >= 0.4 and not bool(get_meta("drop_in", false)): set_meta("drop_in", true); put.call()
+		fade.call(k * (1.0 - TBFx.smooth(t / 0.4) if t < 0.4 else TBFx.smooth((t - 0.4) / 0.6))),
+		func() -> void: put.call(); fade.call(k), TBFx.LIGHT)
 func flat_scale() -> float: return size.x / TAU * zoom
 ## the flat map is a Mercator (as in the Bezel demo): x = lon, y = ln tan(pi/4 + lat/2), so shapes keep their proportions at every latitude
 const MERC_LIM := 1.4844                                    # 85.05 deg, where the Mercator square ends

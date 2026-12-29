@@ -1,5 +1,5 @@
 ## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age (six) and of its land (twelve ways of building);
-## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.webp (tools/gen_towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
+## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.pic (tools/gen_towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
 ## They belong to the close view: they are gone before a country the size of France fits the screen, and a map mode shows only the ones it is about (SHOWS).
 class_name TBMapTowns
 extends Control
@@ -72,7 +72,7 @@ static func style(lon: float, lat: float, a: int) -> int:
 static func age_of(y: int) -> int: return 0 if y < 450 else (1 if y < 1450 else (2 if y < 1830 else (3 if y < 1935 else (4 if y < 1980 else 5))))
 
 static func _load(a: int) -> void:
-	var raw := FileAccess.get_file_as_bytes("res://data/towns_%d.webp" % a); var im := Image.new()
+	var raw := FileAccess.get_file_as_bytes("res://data/towns_%d.pic" % a); var im := Image.new()
 	if raw.is_empty() or im.load_webp_from_buffer(raw) != OK: return
 	im.convert(Image.FORMAT_RGBA8); im.generate_mipmaps(); _img = im
 ## the pictures of this age, decoded on a worker thread; null until they are there

@@ -140,7 +140,7 @@ static func _bud_effect(g: TBGame, n: int, i: int, v: float) -> String:
 static func budget(parent: Control, g: TBGame, on_change: Callable) -> TBPanel.Handle:
 	var n := g.human_id
 	var vsb: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
-	var h := TBPanel.open(parent, TBPanel.Kind.DRAWER, T.call("budget"), "treasury", {"w": 740, "h": 850})
+	var h := TBPanel.open(parent, TBPanel.Kind.DRAWER, T.call("budget"), "treasury", {"art": TBScenes.head("trade", g, 1), "w": 740, "h": 850})
 	var two_col: bool = h.phone and vsb.x >= 900.0                                   # a phone held sideways: the four policies sit two by two
 	var stacked: bool = h.phone or vsb.x < 900.0 or K.text_scale >= 1.5            # a narrow window: each policy is a name line and a slider line
 	var start: Array = []
@@ -331,7 +331,7 @@ class WorkCard extends PanelContainer:
 
 static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle:
 	var me := g.human_id
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_decisions"), "decrees", {"w": 740 if K.is_phone(parent) else 900, "h": 540, "sub": T.call("dec_sub", {"n": int(g.dp[me])})})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_decisions"), "decrees", {"art": TBScenes.head("court", g, 2), "w": 740 if K.is_phone(parent) else 900, "h": 540, "sub": T.call("dec_sub", {"n": int(g.dp[me])})})
 	var body: VBoxContainer = h.body
 	# ---- doctrine (game rules >= 1)
 	body.add_child(K.head(T.call("doctrine")))
@@ -398,7 +398,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 # Annals (drawer / sheet): filter chips, rows grouped by turn, whole row jumps to the map, "Older" instead of a silent cap
 # =====================================================================================================================================================
 static func chronicle(parent: Control, g: TBGame, on_goto: Callable, feed: Array = []) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_chronicle"), "annals", {"w": 560, "h": 660, "sub": T.call("annals_sub")})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_chronicle"), "annals", {"art": TBScenes.head("learn", g, 3), "w": 560, "h": 660, "sub": T.call("annals_sub")})
 	var S := {"cat": "mine", "limit": 40}
 	var mirror := Label.new()                                    # text mirror of the toasts and alerts of this session (A11Y-SR-003): for screen readers, not drawn
 	var lines := PackedStringArray()
@@ -484,7 +484,7 @@ static func _alert_name(id: String, k: int) -> String:
 
 static func council(parent: Control, g: TBGame, on_goto: Callable, tab: String = "", on_screen: Callable = Callable()) -> TBPanel.Handle:
 	if tab == "goals": return goals(parent, g, on_screen)
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("council"), "council", {"w": 600, "h": 560, "sub": T.call("council_sub")})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("council"), "council", {"art": TBScenes.head("court", g, 4), "w": 600, "h": 560, "sub": T.call("council_sub")})
 	var al := TBAlertPrefs.filter(TBAdvisor.alerts(g, g.human_id))
 	if al.is_empty():
 		h.body.add_child(TBPanel.empty_state("council", T.call("al_quiet"), T.call("al_quiet_why"))); return h
@@ -534,7 +534,7 @@ static func _ambitions(g: TBGame, me: int) -> Array:
 	return out
 
 static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_goals"), "goals", {"w": 660, "h": 400, "sub": T.call("goals_sub")})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_goals"), "goals", {"art": TBScenes.head("triumph", g, 5), "w": 660, "h": 400, "sub": T.call("goals_sub")})
 	var me := g.human_id
 	var prog := TBTurn.victory_progress(g, me)
 	var ids: Array = TBTurn.win_ids(g).duplicate()
@@ -593,7 +593,7 @@ static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) 
 # =====================================================================================================================================================
 static func briefing(parent: Control, g: TBGame, on_done: Callable) -> TBPanel.Handle:
 	var me := g.human_id
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, g.dname(me), "flag", {"wide": true, "on_dismiss": on_done})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, g.dname(me), "flag", {"art": TBScenes.head("triumph", g, 11), "wide": true, "on_dismiss": on_done})
 	var year := g.year
 	var sub := TBI18n.year(year)
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
@@ -755,7 +755,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	var me: int = g.human_id
 	var phone: bool = K.is_phone(parent)
 	var low: bool = parent.size.y < 820.0
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"w": 540.0 if phone else (620.0 if low else 520.0)})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"art": TBScenes.head("war", g, 12), "w": 540.0 if phone else (620.0 if low else 520.0)})
 	if h.bz: h.card.add_theme_stylebox_override("panel", TBBz.plate_box(12.0, true, TBWarParts.rust()))
 	var cbk := TBDiplo.cb(g, me, n)
 	var dp: int = int(D.DP_WAR)
@@ -855,7 +855,7 @@ static func access_picker(parent: Control, g: TBGame, n: int, on_send: Callable)
 static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	var win: bool = r["win"]
 	var phone: bool = K.is_phone(parent)
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("br_of", {"p": r["name"]}), "attack", {"classic": true, "w": 480.0 if phone else 520.0, "sub": T.call("br_won" if win else "br_lost")})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("br_of", {"p": r["name"]}), "attack", {"classic": true, "w": 480.0 if phone else 640.0, "sub": T.call("br_won" if win else "br_lost")})
 	var box := K.vbox(0); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(box)
 	if r.has("my0") and r.has("g") and not h.short and not h.phone and K.text_scale < 1.5:                      # B4: the armies face to face
 		var gg: TBGame = r["g"]
@@ -863,7 +863,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		if not TBTokens.is_hc():
 			var tone2: Color = TBTokens.c("brass_lt") if win else TBTokens.BZ_NOTICE_BAD
 			var sc := TBScenes.pic(("triumph" if r["claimed"] else "war") if win else "ruin", gg)
-			box.add_child(TBEventBand.new("swords", tone2).paint(sc, scene_high(parent, 160.0))); _gap(box, 8)
+			box.add_child(TBEventBand.new("swords", tone2).paint(sc, scene_high(parent, 270.0))); _gap(box, 8)
 		var bars := TBBattleParts.Bars.new(gg, r)
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
@@ -903,13 +903,13 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 ## how tall a painted picture may be in a window: less where the window has little room
 static func scene_high(parent: Control, want: float) -> float:
 	var vh: float = parent.size.y if parent.size.y > 1.0 else parent.get_viewport_rect().size.y
-	return clampf(vh * 0.19, 96.0, want)
+	return clampf(vh * 0.31, 96.0, want)
 
 static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g: TBGame = null, on_defer: Callable = Callable()) -> TBPanel.Handle:
 	var can_defer: bool = on_defer.is_valid() and not (e["kind"] == "prop" and e["id"] == "ultimatum")
 	var phone: bool = K.is_phone(parent)
 	var turn: int = g.turn if g != null else 0
-	var opts := {"classic": true, "w": 600.0 if phone else 520.0, "dismissable": can_defer, "sub": ("%s %d" % [T.call("turn"), turn]) if turn > 0 else ""}
+	var opts := {"classic": true, "w": 600.0 if phone else 640.0, "dismissable": can_defer, "sub": ("%s %d" % [T.call("turn"), turn]) if turn > 0 else ""}
 	if can_defer: opts["on_dismiss"] = on_defer
 	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("ev_event"), "warn", opts)
 	var box := K.vbox(0); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -974,7 +974,7 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 	if use_band:
 		var tone_cat: String = "" if e["kind"] == "prop" else String(e.get("cat", ""))
 		var band := TBEventBand.new(icon, TBEventBand.tone_of(tone_cat, bad))
-		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.for_event(e, g), scene_high(parent, 176.0))
+		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.for_event(e, g), scene_high(parent, 290.0))
 		box.add_child(band); _gap(box, 10)
 	h.set_title(title); h.set_sub("%s · %s %d" % [kicker, T.call("turn"), turn] if turn > 0 else kicker)          # the window is named after what happened; its kind and the turn are the small line
 	box.add_child(K.para_bz(flavor, 17.0, 1.4)); _gap(box, 12)

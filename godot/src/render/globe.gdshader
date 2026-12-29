@@ -68,6 +68,9 @@ uniform int cq_n = 0;
 uniform int cq_id[6];
 uniform vec4 cq_col[6];           // rgb = the old colour, a = progress 0..1
 uniform vec4 cq_from[6];          // xy = where it starts, z = how far it has to run, w = 1 conquest (embers), 0 = peaceful
+uniform sampler2D backdrop : source_color, filter_linear_mipmap, repeat_disable;      // the painting behind the globe on the title and the New Game screens
+uniform float backdrop_k = 0.0;    // how much of it shows; 0 = the night sky
+uniform float backdrop_y = 0.5;    // the height of the painting that stays in view
 uniform vec4 bg_color : source_color = vec4(0.022, 0.024, 0.028, 1.0);
 
 
@@ -454,16 +457,16 @@ vec3 hi_ground(vec2 uv, float lod) {
 vec3 sea_paint(vec2 uv, vec2 t, float lod, float tpp, float dpx, float ms, float rings, float latd) {
 	float d = textureLod(seabed_tex, uv, max(lod - 2.0, 0.0)).r;
 	float fl = textureLod(relief_tex, uv, max(lod, 0.0)).r - 0.5;
-	vec3 c = mix(vec3(0.026, 0.036, 0.050), vec3(0.036, 0.054, 0.072), smoothstep(0.02, 0.34, d));      // ink, a little lighter where it is shallow: the land is what the eye is here for
-	c = mix(c, vec3(0.054, 0.080, 0.100), smoothstep(0.34, 0.66, d));
-	c = mix(c, vec3(0.078, 0.112, 0.130), smoothstep(0.66, 0.92, d));
+	vec3 c = mix(vec3(0.046, 0.108, 0.158), vec3(0.060, 0.146, 0.204), smoothstep(0.02, 0.34, d));      // deep water is blue, not black; it turns green over the shelves
+	c = mix(c, vec3(0.092, 0.212, 0.268), smoothstep(0.34, 0.66, d));
+	c = mix(c, vec3(0.138, 0.285, 0.322), smoothstep(0.66, 0.92, d));
 	c *= 1.0 + fl * 1.5;
 	float x = dpx / (7.5 * ms);
 	float near = clamp(1.0 - x / 5.0, 0.0, 1.0);
-	c += vec3(0.018, 0.027, 0.031) * near * near;
+	c += vec3(0.022, 0.048, 0.050) * near * near;
 	float ring = abs(fract(x) - 0.5) * 7.5 * ms;
-	c += vec3(0.070, 0.084, 0.086) * near * near * rings * (1.0 - smoothstep(0.30, 1.10, ring));
-	c = mix(c, vec3(0.430, 0.470, 0.460), 0.26 * (1.0 - smoothstep(0.6, 3.2, dpx / ms)) * (0.45 + 0.55 * rings));                    // surf
+	c += vec3(0.075, 0.105, 0.104) * near * near * rings * (1.0 - smoothstep(0.30, 1.10, ring));
+	c = mix(c, vec3(0.620, 0.720, 0.690), 0.34 * (1.0 - smoothstep(0.6, 3.2, dpx / ms)) * (0.45 + 0.55 * rings));                    // surf
 	if (quality >= 2) {
 		float a = smoothstep(0.60, 0.18, tpp);                                 // a light swell once you are close
 		if (a > 0.0) c *= 1.0 + (vnoise(vec2(t.x * 1.1 + t.y * 0.5, t.y * 3.4 - t.x * 0.7)) - 0.5) * 0.16 * a;
@@ -488,11 +491,18 @@ vec3 space(vec2 p) {
 	if (mode != 0) return c;
 	vec2 q = (p - ctr) / radius; float r = length(q);
 	vec2 sp = p / px_scale;
-	if (stars > 0.0 && quality >= 1) {
+	float sky = 1.0 - backdrop_k;
+	if (backdrop_k > 0.0) {
+		vec2 ts = vec2(textureSize(backdrop, 0)); float k = max(rect_size.x / ts.x, rect_size.y / ts.y); vec2 s = rect_size / (ts * k); vec2 f = p / rect_size;
+		vec3 b = textureLod(backdrop, vec2(0.5, backdrop_y) * (1.0 - s) + f * s, max(-log2(k), 0.0)).rgb;
+		float lit = mix(0.30, 0.74, smoothstep(0.02, 0.46, f.x)) * mix(0.62, 1.0, smoothstep(1.02, 0.62, f.y));       // darker behind the words at the left and the tools at the foot
+		c = mix(c, b * lit * mix(0.58, 1.0, smoothstep(1.0, 1.55, r)), backdrop_k);                                   // and round the globe, so that it stands out
+	}
+	if (stars > 0.0 && quality >= 1 && sky > 0.02) {
 		vec2 rot = vec2(sp.x * 0.88 + sp.y * 0.47, sp.y * 0.88 - sp.x * 0.47);
 		float band = exp(-pow((rot.y - rect_size.y / px_scale * 0.16) / (rect_size.y / px_scale * 0.26), 2.0));
 		float mist = fbm2(rot * vec2(0.0032, 0.0066) + 3.0) * fbm2(rot * vec2(0.011, 0.016) + 40.0);
-		c += vec3(0.040, 0.043, 0.050) * band * smoothstep(0.10, 0.52, mist) * stars;
+		c += vec3(0.040, 0.043, 0.050) * band * smoothstep(0.10, 0.52, mist) * stars * sky;
 		for (int k = 0; k < 2; k++) {
 			float cell = k == 0 ? 23.0 : 61.0;
 			vec2 g = floor(sp / cell); float h = hash21(g + float(k) * 71.0);
@@ -502,8 +512,8 @@ vec3 space(vec2 p) {
 				float dd = length(sp - (g + o) * cell); float m = hash21(g + 13.3); m = m * m * m;
 				float br = (k == 0 ? 0.24 : 0.38) + 0.62 * m;
 				vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.68), hash21(g + 17.9));
-				c += tint * br * exp(-dd * dd / (0.42 + 0.55 * m)) * stars * (k == 0 ? 0.75 : 1.0);
-				if (k == 1 && m > 0.55) c += tint * 0.10 * exp(-dd * 0.42) * stars;
+				c += tint * br * exp(-dd * dd / (0.42 + 0.55 * m)) * stars * sky * (k == 0 ? 0.75 : 1.0);
+				if (k == 1 && m > 0.55) c += tint * 0.10 * exp(-dd * 0.42) * stars * sky;
 			}
 		}
 	}
@@ -599,7 +609,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 			col = ink * clamp(1.0 + hs * 0.95, 0.55, 1.4);
 		} else {
 			float lum = dot(ink, vec3(0.2126, 0.7152, 0.0722));
-			vec3 full = max(mix(vec3(lum), ink, 1.06), vec3(0.0)) * 1.16;                         // the nation's ink
+			vec3 full = max(mix(vec3(lum), ink, 1.34), vec3(0.0)) * 1.28;                         // the nation's ink
 			float gl = dot(gr, vec3(0.30, 0.55, 0.15));
 			vec3 tint = full * (0.66 + 1.10 * min(gl, 0.62));                                 // ... laid over the ground: woods stay dark, sand stays light under it
 			float dpxn = dn * 16.0 * (id_size.x / 2048.0) / max(tpl, 1e-4);                     // logical px to the frontier
@@ -628,12 +638,12 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 			if (river_on == 1) {
 				vec2 rv = texelFetch(river_tex, ivec2(floor(p)), 0).rg;
 				col *= 1.0 - 0.30 * min(rv.g, 1.0) * close * hush;
-				col = mix(col, vec3(0.110, 0.160, 0.190), min(rv.r, 1.0) * 0.90 * hush);
+				col = mix(col, vec3(0.125, 0.255, 0.310), min(rv.r, 1.0) * 0.90 * hush);
 			}
 			float lk = (lake - 0.5) * 2.0 * txl;                                 // logical px inside the shore
 			float la = clamp(lk + 0.5, 0.0, 1.0);
 			if (la > 0.0) {
-				vec3 lc = mix(vec3(0.085, 0.122, 0.140), vec3(0.038, 0.058, 0.076), smoothstep(0.0, 9.0 * ms, lk));
+				vec3 lc = mix(vec3(0.150, 0.290, 0.325), vec3(0.070, 0.165, 0.215), smoothstep(0.0, 9.0 * ms, lk));
 				lc = mix(lc, vec3(0.40, 0.44, 0.43), 0.24 * (1.0 - smoothstep(0.4, 2.2 * ms, lk)));
 				if (data) lc = vec3(dot(lc, vec3(0.33))) * 0.55;
 				col = mix(col, lc, la); wet = la;
@@ -706,7 +716,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 		}
 		if (wet > 0.0) {                                                            // the sun on open water
 			vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0)); float sp = max(dot(n, hv), 0.0);
-			col += (vec3(0.52, 0.60, 0.56) * pow(sp, 90.0) * 0.16 + vec3(0.22, 0.36, 0.42) * pow(sp, 14.0) * 0.12) * wet * (data ? 0.4 : 1.0) * mix(0.35, 1.0, out_k);
+			col += (vec3(0.52, 0.60, 0.56) * pow(sp, 90.0) * 0.30 + vec3(0.22, 0.40, 0.46) * pow(sp, 14.0) * 0.24) * wet * (data ? 0.4 : 1.0) * mix(0.35, 1.0, out_k);
 		}
 		float r = length(n.xy); float rim = 1.0 - n.z;
 		float side = clamp(0.5 + 0.6 * dot(n.xy, vec2(-0.66, 0.75)), 0.0, 1.0);

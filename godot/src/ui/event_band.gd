@@ -21,6 +21,7 @@ func paint(tex: Texture2D, high: float) -> TBEventBand:
 	if tex == null: return self
 	scene = tex; custom_minimum_size.y = high
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if TBScenes.caption(tex) != "": TBKit.a11y(self, TBScenes.caption(tex, true), "image")
 	ready.connect(func():
 		if TBFx.on(TBFx.FULL): near = 1.0; TBFx.run(self, 1.6, func(v: float): near = 1.0 - TBFx.smooth(v); queue_redraw(), Callable(), TBFx.FULL))
 	return self
@@ -29,6 +30,7 @@ func _painted() -> void:
 	var r := Rect2(0, 0, size.x, size.y)
 	draw_rect(r, TBTokens.BZ_PLATE_BOT)
 	TBScenes.cover(self, r, scene, Color.WHITE, 1.0 + 0.09 * near)
+	TBScenes.signed(self, r, scene)
 	draw_rect(Rect2(0, r.end.y - 2.0, r.size.x, 2.0), tone if tone == TBTokens.BZ_NOTICE_BAD else TBTokens.P_EDGE)       # the foot of the picture: red when it is a loss
 
 ## without a picture: the sign of the event on the bare surface

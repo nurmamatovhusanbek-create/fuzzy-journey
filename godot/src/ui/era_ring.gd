@@ -60,8 +60,10 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 		nl.add_theme_font_size_override("font_size", nz); TBTitleParts.cast(nl); head.add_child(nl)
 		var yl := K.title(TBNewGame.year_text(id), 17, TBTokens.c("cream")); head.add_child(yl)
 		det.add_child(TBTitleParts.Flourish.new(true))
-		var art: Texture2D = null if TBTokens.is_hc() or vs.y < 640.0 or K.text_scale >= 1.4 else TBScenes.of_era(id)
-		if art != null: det.add_child(TBScenes.Frame.new(art, 126.0 * u))
+		var art: Texture2D = TBScenes.of_era(id) if not TBTokens.is_hc() else null
+		var whole := art != null and art.has_meta("art")                      # a painting of the gallery fills the screen behind the globe; a drawn scene stays a small picture in the column
+		map.set_backdrop(art if whole else null, 1.0, float(art.get_meta("y", 0.5)) if whole else 0.5)
+		if art != null and not whole and vs.y >= 640.0 and K.text_scale < 1.4: det.add_child(TBScenes.Frame.new(art, 126.0 * u))
 		det.add_child(TBPanel.para(T.call("blurb_" + id), int(14.0 * u), TBTokens.c("cream")))
 		var card := PanelContainer.new(); var pb: StyleBox = TBBz.plate_box(11.0, true)
 		pb.content_margin_left = 18.0 * u; pb.content_margin_right = 18.0 * u; pb.content_margin_top = 14.0 * u; pb.content_margin_bottom = 14.0 * u
@@ -93,7 +95,7 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 	overlay.add_child(root)
 	# the globe moves to the right to make room for the column
 	var dx: float = vs.x * 0.125
-	var shift := func(t: float): map.offset_left = dx * t; map.offset_right = dx * t; orr.queue_redraw()
+	var shift := func(t: float): map.centre_off = Vector2(dx * t, 0.0); map._push_view(); orr.queue_redraw()
 	TBFx.run(root, 0.4, shift, Callable(), TBFx.LIGHT)
 	show.call(String(S["era"]), false)
 	map.lon0 = deg_to_rad(float(VIEW[S["era"]][0])) if VIEW.has(S["era"]) else map.lon0
@@ -103,7 +105,7 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 		var o: Variant = ring.get_ref()
 		if o != null:
 			o.interactive = false; o.mouse_filter = Control.MOUSE_FILTER_IGNORE; o.hover_i = -1; o.set_rim(TBTokens.BZ_RIM, false); o.queue_redraw()
-		if is_instance_valid(map): map.offset_left = 0.0; map.offset_right = 0.0
+		if is_instance_valid(map): map.centre_off = Vector2.ZERO; map._push_view()
 		for e in was: if is_instance_valid(e[0]): (e[0] as CanvasItem).visible = bool(e[1]))
 	if TBPanel.wants_focus(): go.grab_focus.call_deferred()
 	return h

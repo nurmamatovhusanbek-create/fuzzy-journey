@@ -9,7 +9,7 @@ static var T: Callable = TBI18n.T
 static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) -> TBPanel.Handle:
 	var me: int = g.human_id
 	var on_cmd: Callable = opts.get("on_cmd", Callable())
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("terms_title"), "flag", {"w": 560, "h": 760, "key": "terms",
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("terms_title"), "flag", {"art": TBScenes.head("pact", g, 10), "w": 560, "h": 760, "key": "terms",
 		"sub": T.call("terms_sub", {"a": g.dname(enemy), "k": g.war_turns[me * g.N1 + enemy]})})
 	var body: VBoxContainer = h.body
 	body.add_theme_constant_override("separation", 10)

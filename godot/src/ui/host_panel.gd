@@ -31,7 +31,7 @@ static func data(g: TBGame, me: int) -> Dictionary:
 	return {"armies": armies, "men": men, "pool": pool, "cap": cap, "provs": provs, "src": src, "spread": spread, "muster": muster}
 
 static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Callable, on_disband: Callable = Callable()) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_host"), "host", {"w": 520, "h": 600, "sub": T.call("host_sub")})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_host"), "host", {"art": TBScenes.head("war", g, 7), "w": 520, "h": 600, "sub": T.call("host_sub")})
 	var me := g.human_id
 	var d := data(g, me)
 	var again := func(cmd: Dictionary):

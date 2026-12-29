@@ -1,4 +1,4 @@
-## A ruler's likeness: a cameo cut in bone on a dark disc, inside the same graduated ring as every other instrument of the game (docs/DESIGN_SYSTEM.md). A profile looking right;
+## A ruler's likeness. Those the ages begin with have their real portrait where one is free to use (data/portraits, tools/art/portraits.txt), hung upright in a thin frame; anyone else is a cameo cut in bone on a dark disc, inside the same graduated ring as every other instrument of the game (docs/DESIGN_SYSTEM.md). A profile looking right;
 ## what the head wears follows the age and the land (a turban in Samarkand, a crown in medieval Paris, a bicorne under Napoleon, a plain coat today), the beard and the hair come
 ## from the ruler's name, so the same ruler always looks the same, and the hair pales with age.
 class_name TBPortrait
@@ -16,8 +16,47 @@ var _age := 40
 var _beard := 0
 var _suit := false
 
+# ---------------------------------------------------------------------------------------------------------------- the real portraits
+static var _who: Dictionary = {}                   # "era/nation" -> {n the English name, f file}
+static var _kept: Dictionary = {}
+
+static func _card(g: TBGame, n: int) -> Dictionary:
+	if g == null or n <= 0 or g.r_name[n] == "" or TBTokens.is_hc(): return {}
+	if _who.is_empty():
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/portraits.json"))
+		_who = j if j is Dictionary and not (j as Dictionary).is_empty() else {"": {}}
+	var d: Dictionary = _who.get("%s/%s" % [g.era_id, g.nat_code[n].to_lower()], _who.get("%s/%s" % [g.era_id, g.nat_name[n].to_lower()], {}))
+	return d if not d.is_empty() and String(g.r_name[n]).begins_with(String(d["n"]) + "|") else {}
+
+## the portrait of the one who rules `n` now; null when there is none
+static func likeness(g: TBGame, n: int) -> Texture2D:
+	var d := _card(g, n)
+	if d.is_empty(): return null
+	var f := String(d["f"])
+	if _kept.has(f): return _kept[f]
+	var raw := FileAccess.get_file_as_bytes("res://data/portraits/%s.pic" % f); var img := Image.new()
+	if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return null
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_kept[f] = tex
+	if _kept.size() > 24: _kept.erase(_kept.keys()[0])
+	return tex
+
+## the portrait in its frame: a dark mount, a thin bright edge, the picture a little deeper at the foot
+static func hang(ci: CanvasItem, r: Rect2, tex: Texture2D, edge: Color = Color.TRANSPARENT) -> void:
+	ci.draw_rect(r.grow(5.0), TBTokens.with_a(TBTokens.P_NIGHT, 0.55)); ci.draw_rect(r.grow(2.5), TBTokens.P_NIGHT)
+	ci.draw_rect(r.grow(2.0), edge if edge.a > 0.0 else TBTokens.P_DIM, false, 1.0)
+	TBScenes.cover(ci, r, tex, Color.WHITE, 1.0, 0.0)
+	TBScenes.shade(ci, Rect2(r.position.x, r.position.y + r.size.y * 0.72, r.size.x, r.size.y * 0.28), TBTokens.P_NIGHT, 0.0, 0.42)
+
+var _tex: Texture2D
+
 func setup(g: TBGame, n: int, px: float = 48.0) -> TBPortrait:
-	custom_minimum_size = Vector2(px, px)
+	_tex = likeness(g, n)
+	custom_minimum_size = Vector2(px, px) if _tex == null else Vector2(px * 1.16, px * 1.46)
+	if _tex != null:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		TBKit.a11y(self, TBRulers.display_name(g, n), "image")
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_age = TBRulers.age(g, n) if g.r_name[n] != "" else 40
@@ -81,6 +120,7 @@ func _cut(pts: Array, col: Color, w: float) -> void: draw_polyline(_curve(pts, f
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	if s < 12.0: return
+	if _tex != null: hang(self, Rect2(Vector2.ZERO, size).grow(-4.0), _tex); return
 	var hc := TBTokens.is_hc()
 	_c = size * 0.5; _r = s * 0.5 - 3.0
 	var night: Color = TBTokens.c("paper_0") if hc else TBTokens.P_NIGHT

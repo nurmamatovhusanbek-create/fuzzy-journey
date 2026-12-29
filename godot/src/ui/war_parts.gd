@@ -21,13 +21,17 @@ class FaceOff extends Control:
 	var g: TBGame
 	var a := 0                      # you
 	var b := 0                      # them
+	var pa: Texture2D               # the two rulers, when both have a portrait: they face each other, the flags at their feet
+	var pb: Texture2D
 	func _init(game: TBGame, me: int, them: int) -> void:
-		g = game; a = me; b = them
+		g = game; a = me; b = them; pa = TBPortrait.likeness(g, a); pb = TBPortrait.likeness(g, b)
+		if pa == null or pb == null: pa = null; pb = null
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(0, 96.0 + 54.0 * maxf(1.0, TBKit.text_scale))
+		custom_minimum_size = Vector2(0, (166.0 if pa != null else 96.0) + 54.0 * maxf(1.0, TBKit.text_scale))
 	func _draw() -> void:
 		var w := size.x
-		var cy: float = 46.0
+		var cy: float = 74.0 if pa != null else 46.0
 		var r: float = 36.0
 		var ca := Vector2(w * 0.19, cy); var cb := Vector2(w * 0.81, cy); var cm := Vector2(w * 0.5, cy)
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
@@ -42,8 +46,13 @@ class FaceOff extends Control:
 		for k in 6:                                                               # soft glow behind the disc
 			draw_circle(cm, 44.0 - k * 5.0, TBTokens.with_a(hi, 0.05 + 0.02 * k))
 		TBBz.icon_medal(self, "war", cm, 56.0, 0.3)
-		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), ca, r * 2.0)
-		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), cb, r * 2.0)
+		if pa != null:
+			for e in [[ca, pa, a], [cb, pb, b]]:
+				TBPortrait.hang(self, Rect2((e[0] as Vector2) - Vector2(52.0, 68.0), Vector2(104.0, 136.0)), e[1])
+				TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, int(e[2])), (e[0] as Vector2) + Vector2(0, 70.0), 34.0)
+		else:
+			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), ca, r * 2.0)
+			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), cb, r * 2.0)
 		var f := TBKit.titling(800)
 		var fsz := TBKit.fs(20)
 		var sf := TBKit.body_i()
@@ -51,7 +60,7 @@ class FaceOff extends Control:
 		for e in [[ca, a], [cb, b]]:
 			var nm: String = g.dname(int(e[1]))
 			var nz: int = TBTitleParts.fit(f, nm, fsz, w * 0.42); var tw: float = minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz).x, w * 0.42)
-			var y1: float = cy + r + 6.0 + 20.0 * maxf(1.0, TBKit.text_scale)
+			var y1: float = cy + (90.0 if pa != null else r + 6.0) + 20.0 * maxf(1.0, TBKit.text_scale)
 			draw_string(f, Vector2(roundf((e[0] as Vector2).x - tw * 0.5), y1), nm, HORIZONTAL_ALIGNMENT_LEFT, w * 0.42, nz, TBTokens.paper_or("cream", "ink_0"), TextServer.JUSTIFICATION_NONE)
 			var rl: String = TBWarParts.ruler_line(g, int(e[1]))
 			if rl != "":
@@ -195,7 +204,7 @@ class Moment extends Control:
 		draw_rect(Rect2(Vector2.ZERO, sz), TBTokens.with_a(TBTokens.BZ_SHADOW, 0.74 * env))
 		if scene != null:                                                                            # the two armies, drawing slowly nearer, darkest where the words stand
 			var band := Rect2(0, sz.y * 0.13, sz.x, sz.y * 0.74)
-			TBScenes.cover(self, band, scene, TBTokens.with_a(Color.WHITE, 0.92 * env), 1.0 + (0.10 * t if full else 0.0), 0.8)
+			TBScenes.cover(self, band, scene, TBTokens.with_a(Color.WHITE, 0.92 * env), 1.0 + (0.10 * t if full else 0.0))
 			draw_rect(band, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.34 * env))
 			TBScenes.shade(self, Rect2(0, band.position.y, sz.x, band.size.y * 0.5), TBTokens.BZ_SHADOW, 0.55 * env, 0.0)
 			TBScenes.shade(self, Rect2(0, cy, sz.x, band.end.y - cy), TBTokens.BZ_SHADOW, 0.10 * env, 0.72 * env)
