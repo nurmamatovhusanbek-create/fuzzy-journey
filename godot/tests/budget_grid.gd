@@ -1,5 +1,5 @@
 extends SceneTree
-## Budget window alignment: the four policy rows share one grid (same icon, slider, value and stepper columns, same row height, even spacing). Usage: -s tests/budget_grid.gd -- <w> <h> <text scale> <lang>
+## Budget window alignment: the four policy rows share one grid: the figure in the heading of its card, the slider under it (same icon, slider, value and stepper columns, same row height, even spacing). Usage: -s tests/budget_grid.gd -- <w> <h> <text scale> <lang>
 var fails := 0
 func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1; print("FAIL: ", what)
@@ -39,7 +39,8 @@ func _init() -> void:
 		var s0 := ref.slider.get_global_rect(); var v0 := ref.val.get_global_rect()
 		_check(absf(sr.position.x - s0.position.x) <= 1.0 and absf(sr.end.x - s0.end.x) <= 1.0, "row %d: slider columns differ (%.0f..%.0f vs %.0f..%.0f)" % [i, sr.position.x, sr.end.x, s0.position.x, s0.end.x])
 		_check(absf(vr.end.x - v0.end.x) <= 1.0, "row %d: value right edge %.0f vs %.0f" % [i, vr.end.x, v0.end.x])
-		_check(absf(sr.get_center().y - vr.get_center().y) <= 14.0 or not wide, "row %d: slider and value are on one line" % i)
+		# the cards (V10): the figure stands in the heading, over its slider and inside the card
+		_check(vr.get_center().y < sr.get_center().y - 14.0 and vr.position.y >= rr.position.y and vr.end.x <= rr.end.x, "row %d: the value is in the card's heading, above the slider" % i)
 		if i > 0:
 			var step: float = rr.position.y - (rows[i - 1] as TBBudgetRow).get_global_rect().position.y
 			if two_col: step = rr.position.y - (rows[i - 2] as TBBudgetRow).get_global_rect().position.y if i >= 2 else 0.0
