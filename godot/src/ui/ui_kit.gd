@@ -273,6 +273,11 @@ static func jbm(bold: bool = false) -> Font:
 ## the demo's phone layout (a 390 unit stage, css height < 560): 34 unit buttons, smaller leader rows, windows next to the rail. `phone_override` = 1 / 0 forces it
 ## (specimen sheets, tests); -1 decides by the viewport of `n` (landscape and shorter than 560 units)
 static var phone_override := -1
+## a screen held upright: no room for two columns, or for a button beside its text
+static func narrow() -> bool:
+	var t := Engine.get_main_loop() as SceneTree
+	return t != null and t.root != null and t.root.get_visible_rect().size.x < 560.0
+
 static func is_phone(n: Node = null) -> bool:
 	if phone_override >= 0: return phone_override == 1
 	if n == null or not n.is_inside_tree(): return false
@@ -915,7 +920,7 @@ static func fxl(items: Array, cols: int = 0) -> Control:
 		var fig: String = String(it[1])
 		if fig == "": fig = "✓" if sg > 0 else ("✕" if sg < 0 else "")          # neither good nor bad: a plain line, no leader that ends in a dot
 		rows.append(row(String(it[0]), fig, tone))
-	if cols > 1:
+	if cols > 1 and not narrow():
 		var g := GridContainer.new(); g.columns = cols
 		g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 0); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for r in rows: (r as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(r)

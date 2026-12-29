@@ -763,7 +763,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
 	var lead := K.para_bz(body, 17.0, 1.4); (lead as TBBzParts.Para).align_c = h.announce
 	col.add_child(lead); _gap(col, 10)
-	col.add_child(TBWarParts.FaceOff.new(g, me, n))
+	col.add_child(TBWarParts.FaceOff.new(g, me, n, parent.size.y))
 	var rows: Array = [[T.call("war_fx_env"), "−%d" % dp, -1]]
 	var was: int = g.get_rel(me, n)
 	rows.append([T.call("war_fx_grudge"), "+%d" % (80 if was == D.REL_ALLY else (60 if was == D.REL_NAP else 40)), -1])

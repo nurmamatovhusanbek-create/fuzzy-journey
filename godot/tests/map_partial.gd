@@ -11,6 +11,15 @@ func _init() -> void:
 	await process_frame
 	main.cfg["lang"] = "en"; TBI18n.load_lang("en"); main.cfg["seal_seen"] = true; main.cfg["tutorial"] = true; main.cfg["quality"] = "medium"
 	main._begin_pick("napoleonic", "normal")
+	# the painting behind the globe fades into another while the globe stands still: the last picture must be the finished one
+	var gen: int = main.map._drop_gen
+	var t_end: int = Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < t_end: await process_frame
+	var still: Image = main.map._vp.get_texture().get_image()
+	main.map._rend_sig = []; main.map._push_view()
+	for i in 6: await process_frame
+	var faded: bool = main.map._drop_gen > gen and still.get_data() == main.map._vp.get_texture().get_image().get_data() and main.map._mat.get_shader_parameter("backdrop") == TBScenes.backdrop("napoleonic")
+	print("BACKDROP ", "OK" if faded else "FAIL: the globe at rest shows an unfinished picture")
 	var fr: int = main.g.nat_code.find("france")
 	main._start_game(fr)
 	main.g.pending.clear(); main._clear_overlay(); main._select(-1)
@@ -50,5 +59,6 @@ func _init() -> void:
 		print("case %d %s z%.1f: %d differing pixels (full redraws %d, partial %d)" % [c, "globe" if globe else "flat", z, n, m.full_redraws, m.partial_redraws])
 		m.select(-1); m._set_hover(-1)
 		for i in 10: await process_frame
+	if not faded: bad += 1                                          # the runner looks at the last line
 	print("PARTIAL ", "OK" if bad == 0 else "FAIL (%d cases, %d pixels)" % [bad, total_px])
 	quit(0 if bad == 0 else 1)

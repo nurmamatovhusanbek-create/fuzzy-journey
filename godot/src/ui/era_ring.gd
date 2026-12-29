@@ -61,9 +61,7 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 		var yl := K.title(TBNewGame.year_text(id), 17, TBTokens.c("cream")); head.add_child(yl)
 		det.add_child(TBTitleParts.Flourish.new(true))
 		var art: Texture2D = TBScenes.of_era(id) if not TBTokens.is_hc() else null
-		var whole := art != null and art.has_meta("art")                      # a painting of the gallery fills the screen behind the globe; a drawn scene stays a small picture in the column
-		map.set_backdrop(art if whole else null, 1.0, float(art.get_meta("y", 0.5)) if whole else 0.5)
-		if art != null and not whole and vs.y >= 640.0 and K.text_scale < 1.4: det.add_child(TBScenes.Frame.new(art, 126.0 * u))
+		map.set_backdrop(art, 1.0, float(art.get_meta("y", 0.5)) if art != null else 0.5)                     # the painting of the age fills the screen behind the globe
 		det.add_child(TBPanel.para(T.call("blurb_" + id), int(14.0 * u), TBTokens.c("cream")))
 		var card := PanelContainer.new(); var pb: StyleBox = TBBz.plate_box(11.0, true)
 		pb.content_margin_left = 18.0 * u; pb.content_margin_right = 18.0 * u; pb.content_margin_top = 14.0 * u; pb.content_margin_bottom = 14.0 * u

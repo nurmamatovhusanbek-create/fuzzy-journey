@@ -407,6 +407,7 @@ func view_centre() -> Vector2: return size * 0.5 + centre_off
 ## the painting behind the globe (title, New Game, the choice of a nation); null = the night sky. `y`: the height of it that stays in view. A change passes through the dark
 var _drop: Texture2D = null
 var _drop_tw: Tween
+var _drop_gen := 0                        # counts its changes: a globe at rest is drawn again only when something it shows has changed
 func set_backdrop(tex: Texture2D, k: float = 1.0, y: float = 0.5) -> void:
 	if tex == _drop: return
 	var had := _drop != null; _drop = tex
@@ -414,8 +415,8 @@ func set_backdrop(tex: Texture2D, k: float = 1.0, y: float = 0.5) -> void:
 	set_meta("drop_in", false)
 	var put := func() -> void:
 		_mat.set_shader_parameter("backdrop", tex); _mat.set_shader_parameter("backdrop_y", y)
-	var fade := func(v: float) -> void: _mat.set_shader_parameter("backdrop_k", v)
-	if tex == null: fade.call(0.0); _mat.set_shader_parameter("backdrop", null); return
+	var fade := func(v: float) -> void: _mat.set_shader_parameter("backdrop_k", v); _drop_gen += 1; _request_render()
+	if tex == null: _mat.set_shader_parameter("backdrop", null); fade.call(0.0); return
 	if not had: put.call(); fade.call(k); return
 	_drop_tw = TBFx.run(self, 0.6, func(t: float) -> void:
 		if t >= 0.4 and not bool(get_meta("drop_in", false)): set_meta("drop_in", true); put.call()
@@ -545,7 +546,7 @@ func _on_drawn() -> void:
 func _request_render() -> void:
 	if _vp == null or _mat == null: return
 	var sig: Array = [_vp.size, lon0, lat0, radius_px(), flat_scale(), mode, quality, map_theme, TBTokens.is_hc(), TBLenses.cvd, atlas_look(), g.human_id if g != null else -1, TBTokens.accent,
-		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0), TBReliefTiles.gen if _hi_on else -1]
+		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0), TBReliefTiles.gen if _hi_on else -1, _drop_gen]
 	var hl: Array = [hover, _hover_t, _hover_prev, _hover_prev_t, selected, _sel_t, _sel_pulse]
 	if _pend_full or _rend_hl.is_empty() or sig != _rend_sig or not partial_ok:
 		_full_redraw(sig, hl); return

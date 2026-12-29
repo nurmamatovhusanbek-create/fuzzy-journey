@@ -531,4 +531,7 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Window heads** (`panel.gd` `HeadBand.art`, option `"art"`): from 760 px of height, text below 130 %, never in high contrast.
 * **Army figures** (`tools/art/build_soldiers.py`, `data/soldiers.pic`, `map_labels.gd` `_draw_figure`): two draws each, close view only, painted map only, text below 130 %.
 * **`.pic`**: WebP or PNG that the game reads itself. Under its own name Godot imports each into an uncompressed copy (364 MB of cache) and ships both.
+* **Province window**: `TBScenes.of_province` (a court in a capital, ships on a coast, a frontier in the mountains, fields elsewhere); a window at the side has a strip of 106 instead of 178, from 880 px of height.
+* **Low screens**: the portraits before a war shrink (136, 112, 72) so that nothing scrolls. `K.narrow()` (under 560 wide): one column, a row's button under its text. Phones are locked to landscape, so upright phones are not looked after further.
+* **Faults found on the way**: a painting that faded in behind a globe at rest stayed half dark, because nothing asked the map to draw again (`_drop_gen`; `tests/map_partial.gd` checks it now). The choice of a nation kept the painting of the title when it was reached without the ring.
 * **Gone**: `data/scenes` (522 drawn scenes) and `tools/gen_scenes.py`; they are in the history of the branch.

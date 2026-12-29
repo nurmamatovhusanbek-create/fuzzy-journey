@@ -3,7 +3,7 @@
 * **Real paintings**: 380 paintings, prints and photographs in the public domain hang in the game: David, Turner, Vereshchagin, Hokusai, Goya, Aivazovsky, Matejko, photographs from the world wars, NASA's from orbit. Every kind of event has one for each of the six ages and twelve parts of the world, 125 dated events show the very thing (Cannae, the taking of Jerusalem, Austerlitz, Dunkirk), and each picture is signed. Sources and licences: `docs/ART_CREDITS.md`.
 * **The rulers are themselves**: 112 of the rulers the ages begin with have their real portrait, from Hannibal and Qin Shi Huang to Napoleon, Victoria and Truman. When you declare war the two of them face each other. Sources: `docs/PORTRAIT_CREDITS.md`.
 * **The title and every age stand before a painting**: Turner's Carthage behind the globe of the main menu, another for each of the thirteen ages.
-* **Windows open with a picture**: Budget, Decrees, Council, Goals, Annals, History tree, Nations, the realm, the peace table and more have a painted head of your own age and land.
+* **Windows open with a picture**: Budget, Decrees, Council, Goals, Annals, History tree, Nations, the realm, the peace table, every province and more have a painted head of your own age and land.
 * **Armies with a face**: close up a figure stands by every army, dressed for its age and in the colour of its country: legionary, knight, turbaned warrior, warrior in lamellar, musketeer, rifleman, helmeted soldier, tank.
 * **A blue sea**, light along the coasts, warmer and more vivid land.
 * **A smaller game**: the pictures no longer ship twice (Godot kept an unpacked copy of each). The whole game is about 92 MB.

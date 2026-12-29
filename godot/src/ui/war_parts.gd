@@ -23,15 +23,17 @@ class FaceOff extends Control:
 	var b := 0                      # them
 	var pa: Texture2D               # the two rulers, when both have a portrait: they face each other, the flags at their feet
 	var pb: Texture2D
-	func _init(game: TBGame, me: int, them: int) -> void:
+	var ph := 136.0                 # how tall the portraits are: less on a low screen, where the whole question has to fit
+	func _init(game: TBGame, me: int, them: int, room: float = 900.0) -> void:
+		ph = 72.0 if room < 640.0 else (112.0 if room < 820.0 else 136.0)
 		g = game; a = me; b = them; pa = TBPortrait.likeness(g, a); pb = TBPortrait.likeness(g, b)
 		if pa == null or pb == null: pa = null; pb = null
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(0, (166.0 if pa != null else 96.0) + 54.0 * maxf(1.0, TBKit.text_scale))
+		custom_minimum_size = Vector2(0, (ph + 30.0 if pa != null else 96.0) + 54.0 * maxf(1.0, TBKit.text_scale))
 	func _draw() -> void:
 		var w := size.x
-		var cy: float = 74.0 if pa != null else 46.0
+		var cy: float = ph * 0.5 + 6.0 if pa != null else 46.0
 		var r: float = 36.0
 		var ca := Vector2(w * 0.19, cy); var cb := Vector2(w * 0.81, cy); var cm := Vector2(w * 0.5, cy)
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
@@ -47,9 +49,10 @@ class FaceOff extends Control:
 			draw_circle(cm, 44.0 - k * 5.0, TBTokens.with_a(hi, 0.05 + 0.02 * k))
 		TBBz.icon_medal(self, "war", cm, 56.0, 0.3)
 		if pa != null:
+			var pw: float = minf(ph * 104.0 / 136.0, w * 0.36); var hh: float = pw * 136.0 / 104.0               # a narrow card: smaller frames, the same feet
 			for e in [[ca, pa, a], [cb, pb, b]]:
-				TBPortrait.hang(self, Rect2((e[0] as Vector2) - Vector2(52.0, 68.0), Vector2(104.0, 136.0)), e[1])
-				TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, int(e[2])), (e[0] as Vector2) + Vector2(0, 70.0), 34.0)
+				TBPortrait.hang(self, Rect2((e[0] as Vector2) + Vector2(-pw * 0.5, ph * 0.5 - hh), Vector2(pw, hh)), e[1])
+				TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, int(e[2])), (e[0] as Vector2) + Vector2(0, ph * 0.5 + 2.0), 34.0 if ph > 100.0 else 26.0)
 		else:
 			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), ca, r * 2.0)
 			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), cb, r * 2.0)
@@ -60,7 +63,7 @@ class FaceOff extends Control:
 		for e in [[ca, a], [cb, b]]:
 			var nm: String = g.dname(int(e[1]))
 			var nz: int = TBTitleParts.fit(f, nm, fsz, w * 0.42); var tw: float = minf(f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz).x, w * 0.42)
-			var y1: float = cy + (90.0 if pa != null else r + 6.0) + 20.0 * maxf(1.0, TBKit.text_scale)
+			var y1: float = cy + (ph * 0.5 + 22.0 if pa != null else r + 6.0) + 20.0 * maxf(1.0, TBKit.text_scale)
 			draw_string(f, Vector2(roundf((e[0] as Vector2).x - tw * 0.5), y1), nm, HORIZONTAL_ALIGNMENT_LEFT, w * 0.42, nz, TBTokens.paper_or("cream", "ink_0"), TextServer.JUSTIFICATION_NONE)
 			var rl: String = TBWarParts.ruler_line(g, int(e[1]))
 			if rl != "":
@@ -120,7 +123,7 @@ class Seal extends Button:
 	## the stacked form: a square disc box with the caption under it, centred
 	func stack() -> void:
 		stacked = true
-		custom_minimum_size = Vector2(maxf(minf(_cw, 380.0) + 24.0, 170.0), 84.0 + 44.0)          # room under the caption: the Cancel button below it never touches the text
+		custom_minimum_size = Vector2(maxf(minf(_cw, 220.0 if TBKit.narrow() else 380.0) + 24.0, 170.0), 84.0 + 44.0)          # room under the caption: the Cancel button below it never touches the text
 	func _reset() -> void:
 		_holding = false; _hold = 0.0; progress.emit(0.0); queue_redraw()
 	func _flash_hint() -> void:

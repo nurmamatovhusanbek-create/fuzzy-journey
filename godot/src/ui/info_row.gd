@@ -20,7 +20,11 @@ static func make(icon: String, icon_tone: String, title: String, desc: String, m
 		if caption != "":
 			var c := K.label(caption, 12, TBTokens.c("smoke")); c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(c)
 	if action != null:
-		action.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(action)
+		action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if K.narrow():                                                                     # a phone held upright: the button stands under the text
+			action.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			var am := MarginContainer.new(); am.add_theme_constant_override("margin_top", 6); am.add_child(action); v.add_child(am)
+		else: r.add_child(action)
 	return r
 
 func _draw() -> void:                                                                  # a fine line under each row, fading out to the right
@@ -44,7 +48,7 @@ class Meters extends Control:
 		items = m; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var h := 3.0
 		for it in items: h += (8.0 if bool(it.get("thick", false)) else 4.0) + 2.0
-		custom_minimum_size = Vector2(300, h)
+		custom_minimum_size = Vector2(180 if K.narrow() else 300, h)
 	var _k := 1.0                                              # the bars fill from the left when the page opens
 	func _ready() -> void: TBFx.run(self, 0.55, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:

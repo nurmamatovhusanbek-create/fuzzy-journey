@@ -820,8 +820,8 @@ func _title_panel_opened(h: TBPanel.Handle) -> void:
 	if is_instance_valid(_bezel): _bezel.dim = 0.35; _bezel.queue_redraw()
 	h.root.tree_exited.connect(func(): _title_restore.call_deferred())
 
-func _title_backdrop() -> void:
-	var pic := TBScenes.backdrop("title")
+func _title_backdrop(id: String = "title") -> void:
+	var pic := TBScenes.backdrop(id)
 	map.set_backdrop(pic, 1.0, float(pic.get_meta("y", 0.5)) if pic != null else 0.5)
 
 func _title_restore() -> void:
@@ -1113,7 +1113,7 @@ func _begin_pick(era_id: String, difficulty: String) -> void:
 	g = TBGame.new(world, era, {"seed": (int(OS.get_environment("TB_SEED")) if OS.get_environment("TB_SEED") != "" else int(Time.get_unix_time_from_system()) & 0x7fffffff | 1), "difficulty": difficulty, "aggression": int(cfg.get("aggression", 1))})
 	TBLenses.dark_land = true
 	map.setup(g)
-	mode = "pick"; _spin = false; _enter_game_visuals()
+	mode = "pick"; _spin = false; _enter_game_visuals(); _title_backdrop(era_id)
 	TBLenses.dark_land = true
 	map.set_mode(0 if cfg["view"] == "globe" else 1)
 	_show_pick()

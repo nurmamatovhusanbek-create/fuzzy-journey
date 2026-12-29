@@ -660,8 +660,9 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
 	var band := HeadBand.new(glyph_id); band.at_x = 14.0 if phone else 22.0
 	var pic: Texture2D = opts.get("art")
-	if pic != null and not phone and not h.short and vp0.y >= 760.0 and K.text_scale < 1.3 and not TBTokens.is_hc():
-		h.head_art = true; band.art = pic; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; band.custom_minimum_size.y = ART_H
+	var side: bool = opts.get("dock", "") == "right"                              # a window at the side is lower: its picture is a strip, and only where the page still fits beneath it
+	if pic != null and not phone and not h.short and vp0.y >= (880.0 if side else 760.0) and K.text_scale < 1.3 and not TBTokens.is_hc():
+		h.head_art = true; band.art = pic; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; band.custom_minimum_size.y = 106.0 if side else ART_H
 		tb.size_flags_vertical = Control.SIZE_SHRINK_END; hm.add_theme_constant_override("margin_bottom", 14)
 		for c in hb.get_children(): if c is K.IconBtn: (c as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	band.add_child(hm); box.add_child(band)
