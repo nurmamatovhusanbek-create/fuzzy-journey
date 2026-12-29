@@ -1,6 +1,6 @@
 extends SceneTree
-## The command ring and the words around it stay on the screen and clear of the turn dial, the minimap, the zoom buttons and the rail, wherever the province is.
-## Usage: -s tests/ring_clear.gd -- <w> <h>        (phone: TB_DPR=2.66 TB_DPI=425 TB_PHONE_UI=compact with 2340 1080)
+## The card of a province stays on the screen and clear of the turn dial, the minimap, the zoom buttons, the map buttons and the rail, wherever the province is.
+## Usage: -s tests/ring_clear.gd -- <w> <h>        TB_TEXT: text size (phone: TB_DPR=2.66 TB_DPI=425 TB_PHONE_UI=compact with 2340 1080)
 var fails := 0
 func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1; print("FAIL: ", what)
@@ -14,6 +14,7 @@ func _run() -> void:
 	root.add_child(main)
 	for i in 20: await process_frame
 	main.cfg["seal_seen"] = true; main.cfg["tutorial"] = true; main.cfg["fx"] = "off"
+	if OS.get_environment("TB_TEXT") != "": main.cfg["text_scale"] = float(OS.get_environment("TB_TEXT")); main._on_setting_changed("text_scale")          # 1.5 and more: the map buttons are on the screen too
 	main._begin_pick("napoleonic", "normal")
 	main._start_game(main.g.nat_code.find("france"))
 	main.g.pending.clear(); main._clear_overlay(); main._select(-1)
@@ -38,20 +39,20 @@ func _run() -> void:
 		for i in 4: await process_frame
 		main._select(p)
 		for i in 30: await process_frame
-		var lr: Rect2 = main.ring.label_rect()
+		var lr: Rect2 = main.card.box()
 		if lr.size == Vector2.ZERO: continue
 		var bad := ""
 		if lr.position.x < vis.position.x - 1.0 or lr.end.x > vis.end.x + 1.0 or lr.end.y > vis.end.y + 1.0: bad = "off the screen"
 		var seal: Rect2 = main.hud.end_turn_rect()
 		seal.position += main.hud.global_position
 		if lr.intersects(seal): bad = "over the turn dial"
-		for kr in main.hud.keepouts():
+		for kr in main.screen_parts():
 			var rr: Rect2 = kr
 			if rr.size.y < 140.0 and rr.get_center().y < 150.0: continue
 			if lr.intersects(rr.grow(-1.0)): bad = "over the HUD %s" % str(rr)
 		if OS.get_environment("TB_SHOT_DIR") != "": root.get_viewport().get_texture().get_image().save_png("%s/ring_%d.png" % [OS.get_environment("TB_SHOT_DIR"), int(sp.x * 100) * 1000 + int(sp.y * 100)])
 		print("anchor %s: ring box %s %s" % [str(sp), str(lr), bad if bad != "" else "clear"])
 		if bad != "": worst += 1
-		_check(bad == "", "anchor %s: the ring and its words are %s" % [str(sp), bad])
+		_check(bad == "", "anchor %s: the card is %s" % [str(sp), bad])
 	print("RING_CLEAR OK" if fails == 0 else "RING_CLEAR FAIL %d" % fails)
 	quit(fails)

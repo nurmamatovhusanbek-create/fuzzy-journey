@@ -176,23 +176,9 @@ def rim(name, metal, seed=21):
     inn = np.clip(ndi.gaussian_filter(np.roll(A, int(5 * ss), 0), 5 * ss), 0, 1) * (r < R * .81) * 0.75
     im = over(comp(ramp(v, metal), A), over(comp(np.zeros(A.shape + (3,)), inn), shadow(A * (r > R * .5), 0, 5 * ss, 6 * ss, 0.55) * np.where(r[..., None] < R * .81, 0, 1))); save(name, im, ss)
 
-def dial(name):
-    """the ring of orders on the map: a broad bronze band with an engraved scale between two mouldings"""
-    ss = 2; n = 640; N = n * ss; C = N / 2; X, Y = grid(N); R = C * 0.955
-    prof = [(0, 0), (R * .690, 0), (R * .697, 13), (R * .715, 18), (R * .732, 8), (R * .738, 7), (R * .925, 7), (R * .931, 14), (R * .950, 23), (R * .975, 23), (R, 0), (R * 3, 0)]
-    h, r = annulus(X, Y, C, [(a, b * ss * .55) for a, b in prof]); th = np.arctan2(X - C, -(Y - C)); cut = np.zeros(r.shape)
-    for k, l0, w in [(120, .872, 1.25), (24, .835, 1.9), (8, .80, 2.8)]:
-        st = 2 * np.pi / k; dt = np.abs((th / st - np.round(th / st)) * st) * r; cut = np.maximum(cut, smooth(w * ss, w * ss * .35, dt) * (r > R * l0) * (r < R * .908))
-    cut = np.maximum(cut, smooth(1.5 * ss, .5 * ss, np.abs(r - R * .912))); cut = np.maximum(cut, smooth(1.3 * ss, .4 * ss, np.abs(r - R * .752)))
-    h = ndi.gaussian_filter(h - cut * 5.5 * ss * .55, 0.5 * ss); A = aa(r - R) * aa(R * .69 - r); v = shade(h, ss, seed=31, wear=.09)
-    rgb = ramp(v * 1.12 + .04, "bronze"); band = smooth(R * .738, R * .748, r) * smooth(R * .925, R * .915, r)
-    rgb = rgb * (1 - band[..., None] * 0.22); rgb = rgb * (1 - 0.70 * cut[..., None]) + ramp(np.full(r.shape, .05), "bronze") * 0.70 * cut[..., None]
-    inn = np.clip(ndi.gaussian_filter(np.roll(A, int(6 * ss), 0), 6 * ss), 0, 1) * (r < R * .70) * 0.8
-    im = over(comp(rgb, A), over(comp(np.zeros(A.shape + (3,)), inn), shadow(A, 0, 6 * ss, 9 * ss, 0.70) * np.where(r[..., None] < R * .70, 0, 1))); save(name, im, ss)
-
 JOBS = {
     "laurel": lambda: laurel("gold", "laurel"), "laurel_iron": lambda: laurel("iron", "laurel_iron", True),
-    "rim": lambda: rim("rim", "gold"), "rim_iron": lambda: rim("rim_iron", "iron"), "dial": lambda: dial("dial"),
+    "rim": lambda: rim("rim", "gold"), "rim_iron": lambda: rim("rim_iron", "iron"),
 }
 
 def run(k): JOBS[k]()

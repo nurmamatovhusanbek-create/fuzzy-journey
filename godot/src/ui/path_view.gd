@@ -83,12 +83,12 @@ class Node_ extends Button:
 		if TBTokens.is_hc():
 			draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("paper_1")); draw_rect(Rect2(1, 1, w - 2, h - 2), TBTokens.c("ink_0") if sel else TBTokens.c("rule"), false, 3.0 if sel else 1.0)
 		else:
-			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.60 if st == St.OPEN or st == St.NOW else (0.42 if st == St.DONE else (0.20 if st == St.FAR else 0.08))) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
+			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.60 if st == St.OPEN or st == St.NOW else (0.42 if st == St.DONE else (0.26 if st == St.FAR else 0.14))) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
 			var edge: Color = TBTokens.P_EDGE.lerp(TBTokens.c("brass"), clampf((1.0 if st == St.NOW else 0.0) + 0.3 * ht + on, 0.0, 1.0)) if live else TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.9 if st == St.FAR else 0.45).lerp(TBTokens.c("brass_lt"), clampf(0.45 * ht + 0.85 * on, 0.0, 1.0))
 			TBBz.draw_well(ci, w, h, fill, edge)
 		var c := med_c(); var d: float = med_d() * (1.0 + 0.05 * maxf(ht, on))
 		var ic: String = TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star")
-		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.45 if st == St.SHUT else 0.8)
+		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.62 if st == St.SHUT else 0.95)
 		var bl: Color = TBTokens.ink_for(TBTokens.c("brass_lt"))
 		if (st == St.NOW or st == St.DONE) and not TBTokens.is_hc(): gc = bl                          # brass: where you are and where you have been
 		if not TBTokens.is_hc() and live: TBBz.coin(ci, c, d, maxf(ht, on)); d *= 0.9                    # a step that can be taken, or has been, is a struck coin
@@ -102,9 +102,9 @@ class Node_ extends Button:
 		var f: Font = K.cinzel(700); var fb: Font = K.alegreya(500)
 		var tz: float = K.fsf(15.5 if big else 14.0) if not stacked else K.fsf(13.0)
 		var sz: float = K.fsf(12.5)
-		var col: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.6 if st == St.SHUT else 0.95)
+		var col: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.8 if st == St.SHUT else 1.0)
 		var scol: Color = TBTokens.ink_for(TBTokens.c("brass_lt")) if st == St.NOW else TBTokens.ink_for(TBTokens.BZ_DIM)
-		if st == St.SHUT: scol = TBTokens.with_a(scol, 0.6)
+		if st == St.SHUT: scol = TBTokens.with_a(scol, 0.8)
 		var x0: float = 4.0 if stacked else c.x + med_d() * 0.5 + 11.0
 		var maxw: float = w - x0 - (4.0 if stacked else 8.0)
 		var ls: Array = TBPathView.wrap2(f, nm, tz, maxw)
@@ -488,7 +488,7 @@ static func open(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle
 	var me := g.human_id
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
 	var wide: bool = vs.x >= 900.0 and not TBPanel.is_portrait(vs)
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_path"), "path", {"art": TBScenes.head("learn", g, 9), "w": 1240, "h": 730, "sub": sub_text(g, me), "scroll": not wide, "key": "path"})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_path"), "path", {"w": 1240, "h": 730, "sub": sub_text(g, me), "scroll": not wide, "key": "path"})
 	var v := View.new(g, me, on_cmd, parent, wide)
 	h.body.add_child(v)
 	if wide:                                                          # as tall as the tree where the screen has the room, else the tree scrolls beside its page

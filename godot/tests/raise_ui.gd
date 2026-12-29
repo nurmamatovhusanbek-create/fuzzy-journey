@@ -23,7 +23,7 @@ func _init() -> void:
 	main._select(p)
 	for i in 20: await process_frame
 	var ids: Array = []
-	for v in main.ring.verbs: ids.append(String(v["id"]))
+	for v in main.card.verbs: ids.append(String(v["id"]))
 	print("ring verbs: ", ids)
 	_check(ids.has("raise"), "the ring has Raise troops")
 	_check(not ids.has("recruit") and not ids.has("hire"), "Recruit and Hire are gone from the ring at rules 5")

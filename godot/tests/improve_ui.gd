@@ -73,7 +73,7 @@ func _init() -> void:
 		var pr: Rect2 = pop.get_global_rect()
 		_check(main.get_global_rect().grow(0.5).encloses(pr), "the list is inside the screen (%s)" % str(pr))
 		for k in main.hud.keepouts(): _check(not (k as Rect2).intersects(pr), "the list is clear of a HUD part (%s over %s)" % [str(pr), str(k)])
-		var ring: Rect2 = main.ring.ring_rect()
+		var ring: Rect2 = main.card.box()
 		if ring.size.x > 0.0: _check(absf(pr.get_center().y - ring.get_center().y) < 260.0 and (pr.end.x <= ring.position.x + 1.0 or pr.position.x >= ring.end.x - 1.0), "the list stands beside the ring, not in a corner (%s, ring %s)" % [str(pr), str(ring)])
 		var lines := 0
 		for b in pop._btns:

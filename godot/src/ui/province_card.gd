@@ -1,0 +1,311 @@
+## The province card: what is chosen on the map, and what can be done there. One slab beside the province, tied to it by a short pointer, so the land itself is never covered:
+## the name (a press opens the dossier), three facts, and the verbs as buttons of one size, the first of them brass.
+## It mirrors the inspector's verb list (same ids, same costs, same hotkeys): a press runs the panel's own verb. Pure view over TBProvincePanel.
+class_name TBProvinceCard
+extends Control
+
+signal pressed(idx: int)
+signal hovered(idx: int)
+signal dossier_requested(p: int)
+
+const K = preload("res://src/ui/ui_kit.gd")
+const P = preload("res://src/ui/hud_parts.gd")
+const HEAD := -2                                 # _hover: the pointer is on the name
+const PER_ROW := 4
+
+var map: TBMapView
+var g: TBGame
+var avoid_fn: Callable = Callable()              # () -> Array of global Rect2 the card keeps clear of (inspector, rail, bar)
+var subject := -1
+var verbs: Array = []                            # [{id, glyph, label, can, why, primary, danger, hot}]
+var sel := -1                                    # the selected province
+var _hover := -1
+var _tip: Control                                # the verb's tooltip, 220 ms after the pointer rests on it
+var _tip_wait := 0.0
+var _t := 0.0
+var _draw_key: Array = []
+var _side := -1                                  # which side of the province the card stands on: 0 below, 1 above, 2 right, 3 left. Kept while it fits, so the card does not jump about under a moving map
+var _at := Vector2.INF                           # the province, local
+var _r := Rect2()                                # the card, local
+var _head := Rect2()
+var _cells: Array = []                           # Rect2 per verb, local
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+
+## the card on the screen (global; empty when it is not up): map names, pickers and lists keep clear of it
+func box() -> Rect2:
+	if not visible: return Rect2()
+	_layout()
+	return Rect2() if _at == Vector2.INF else Rect2(get_global_position() + _r.position, _r.size)
+
+## the pointer's own strip (global): a country's name does not run through it
+func stem() -> Rect2:
+	var b := box()
+	return Rect2() if b.size == Vector2.ZERO else stem_of(_at + get_global_position(), b)
+static func stem_of(at: Vector2, r: Rect2) -> Rect2: return Rect2(at, Vector2.ZERO).expand(at.clamp(r.position, r.end)).grow(9.0)
+
+func show_verbs(p: int, list: Array) -> void:
+	var same: bool = p == subject and visible and _same_ids(list)         # a rebuild of the same card (a hover, a refresh) must not replay its entrance
+	if p != subject: _side = -1
+	subject = p; verbs = list
+	if not same: _t = 0.0
+	visible = _want()
+	_hover = -1
+	set_process(p >= 0); queue_redraw()
+
+func _same_ids(list: Array) -> bool:
+	if list.size() != verbs.size(): return false
+	for i in list.size():
+		if String(list[i]["id"]) != String(verbs[i]["id"]): return false
+	return true
+
+func clear() -> void:
+	subject = -1; verbs = []; visible = false; _tip_hide(); set_process(false)
+
+## the selection (any province); its verbs arrive in show_verbs
+func set_selection(p: int) -> void:
+	sel = p
+	visible = _want()
+	set_process(p >= 0 or subject >= 0); queue_redraw()
+
+## land of another nation: its country opens as the country plate, there is no card for it
+func _nation_mode() -> bool:
+	if g == null or sel < 0 or sel >= g.P or g.human_id <= 0: return false
+	var o: int = g.owner[sel]
+	return o != 0 and o != g.human_id and g.controller(sel) != g.human_id         # land you hold (occupied) gets the card like your own
+
+func _want() -> bool:
+	return not _nation_mode() and subject >= 0 and not verbs.is_empty() and not (map != null and map.labels != null and map.labels.order_committed())          # while an order is aimed the army's own pill on the map speaks
+
+func _process(d: float) -> void:
+	var want: bool = _want()
+	if want != visible: visible = want; _t = 0.0
+	_t += d
+	if _tip_wait > 0.0:
+		_tip_wait -= d
+		if _tip_wait <= 0.0 and _hover >= 0: _tip_show(_hover)
+	if _hover < 0 or not visible: _tip_hide()
+	# redrawn only when it can look different: the entrance, a hover, the camera moving it, a changed order
+	var key: Array = [_anchor(), _hover, visible, size, subject, sel, verbs.size(), has_focus(), TBKit.text_scale]
+	if key != _draw_key or _t <= 0.5: _draw_key = key; queue_redraw()
+
+# ---- layout ----------------------------------------------------------------------------------------------------------------------
+func _small() -> bool: return size.y < 560.0
+
+## where the province sits on screen (local), or Vector2.INF when it is on the far side of the globe or off the screen
+func _anchor() -> Vector2:
+	if g == null or map == null or subject < 0 or subject >= g.P: return Vector2.INF
+	var pr: Vector3 = map.project(g.world.vlon[subject], g.world.vlat[subject])
+	if pr.z <= 0.05: return Vector2.INF
+	var a := Vector2(pr.x, pr.y) + map.global_position - global_position
+	return a if Rect2(Vector2.ZERO, size).grow(40.0).has_point(a) else Vector2.INF
+
+func _facts() -> Array:                          # [figure, what it is, trend]
+	var w := K.fmt(float(int(roundf(g.province_value(subject)))))
+	return [[K.fmt(float(g.army[subject])), TBI18n.T("army"), 0.0], ["%d%%" % g.stab[subject], TBI18n.T("stability"), 0.0], [w, TBI18n.T("card_worth"), g.worth_trend(subject)]]
+
+func _z(px: float) -> int: return P.fs(px * (0.84 if _small() else 1.0))
+func _pad() -> float: return 11.0 if _small() else 16.0
+func _name() -> String: return TBI18n.place_short(g.pname(subject))
+
+## the size of the card, and its parts from its own corner: {size, head, facts_y, cells}
+func _measure() -> Dictionary:
+	var sm := _small(); var pad := _pad(); var gap := 6.0 if sm else 8.0
+	var lf: Font = K.titling(700); var lz := _z(15.0); var room: float = size.x - 24.0
+	var n: int = verbs.size(); var per: int = n if n <= PER_ROW else ceili(n * 0.5); var rows: int = ceili(float(n) / per)
+	var cw: float = 76.0 if sm else 92.0
+	for v in verbs: cw = maxf(cw, P.tw(lf, String(v["label"]), lz) + (16.0 if sm else 24.0))
+	var w: float = per * cw + (per - 1) * gap
+	w = maxf(w, minf(P.tw(K.titling(700), _name(), _z(21.0)) + 34.0, 420.0))
+	var fw := 0.0
+	for f in _facts(): fw = maxf(fw, maxf(P.tw(K.titling(700), f[0], _z(19.0)) + 14.0, P.tw(K.body(), f[1], _z(14.0))) + 14.0)
+	w = minf(maxf(w, fw * 3.0), room - pad * 2.0)
+	cw = (w - (per - 1) * gap) / per
+	var hh: float = _z(21.0) * 1.35; var fh: float = _z(19.0) * 1.12 + _z(14.0) * 1.3; var ch: float = maxf((26.0 if sm else 32.0) + lz * 1.35 + (12.0 if sm else 18.0), P.touch() if sm else 0.0)
+	var y: float = pad - 3.0
+	var head := Rect2(pad, y, w, hh); y += hh + (5.0 if sm else 9.0)
+	var fy: float = y; y += fh + (7.0 if sm else 12.0)
+	var cells: Array = []
+	for i in n: cells.append(Rect2(pad + (i % per) * (cw + gap), y + (i / per) * (ch + gap), cw, ch))
+	y += rows * ch + (rows - 1) * gap + pad
+	return {"size": Vector2(w + pad * 2.0, y).ceil(), "head": head, "facts_y": fy, "cells": cells}
+
+var _facts_y := 0.0
+func _layout() -> void:
+	_cells.clear(); _at = Vector2.INF
+	if verbs.is_empty(): return
+	var a := _anchor()
+	if a == Vector2.INF: return
+	var m := _measure(); var sz: Vector2 = m["size"]
+	# the room: under the top bar, over the bottom row, clear of the turn dial, the minimap and the rail
+	var top := 8.0; var rects: Array = []
+	if avoid_fn.is_valid():
+		for r in avoid_fn.call():
+			var rc := Rect2((r as Rect2).position - global_position, (r as Rect2).size)
+			if rc.size.x <= 0.0 or rc.size.y <= 0.0: continue
+			if rc.get_center().y < 150.0 and rc.size.y < 140.0 and rc.position.y < 60.0: top = maxf(top, rc.end.y + 16.0)
+			else: rects.append(rc)
+	var lo := Vector2(10.0, top); var hi := Vector2(size.x - sz.x - 10.0, size.y - sz.y - (52.0 if _small() else 66.0)); hi = Vector2(maxf(lo.x, hi.x), maxf(lo.y, hi.y))
+	var gp: float = clampf(map.labels.prov_px() * 0.5 + 16.0, 30.0, 84.0) if map.labels != null else 40.0          # clear of the province, however large it is drawn
+	if _small(): gp = minf(gp, 40.0)
+	var got := place(a, sz, gp, lo, hi, rects, _side)
+	_side = got[1]; _at = a; _r = Rect2(got[0], sz)
+	_head = Rect2(_r.position + (m["head"] as Rect2).position, (m["head"] as Rect2).size); _facts_y = _r.position.y + float(m["facts_y"])
+	for c2 in m["cells"]: _cells.append(Rect2(_r.position + (c2 as Rect2).position, (c2 as Rect2).size))
+
+## where a card of size `sz` stands beside the point `a` (the country plate asks the same): below it, over it, right or left of it, `gp` away, whichever has to give way least to the room (lo..hi) and to
+## the parts of the screen in `rects`; the side it already stands on (`side`, -1: none) is kept unless another is much better. -> [corner, side]
+static func place(a: Vector2, sz: Vector2, gp: float, lo: Vector2, hi: Vector2, rects: Array, side: int = -1) -> Array:
+	var spots: Array = [Vector2(a.x - sz.x * 0.5, a.y + gp), Vector2(a.x - sz.x * 0.5, a.y - gp - sz.y), Vector2(a.x + gp, a.y - sz.y * 0.5), Vector2(a.x - gp - sz.x, a.y - sz.y * 0.5)]
+	var best := Vector2.INF; var bc := INF; var bs := 0
+	for i in 4:
+		var q: Vector2 = _clear_of(spots[i], sz, lo, hi, rects)
+		var c: float = q.distance_to(spots[i]) + i * 12.0
+		if i == side: c -= 60.0
+		var rr := Rect2(q, sz)
+		if rr.grow(8.0).has_point(a): c += 600.0
+		for rc in rects: if rr.intersects(rc): c += 2000.0
+		if c < bc: bc = c; best = q; bs = i
+	return [best.floor(), bs]
+
+## the nearest place to `q` inside the room and off the parts of the screen in `rects`
+static func _clear_of(q: Vector2, sz: Vector2, lo: Vector2, hi: Vector2, rects: Array) -> Vector2:
+	var c := q.clamp(lo, hi)
+	for pass_i in 4:
+		var moved := false
+		for rc in rects:
+			if not Rect2(c, sz).intersects(rc): continue
+			var best := Vector2.INF; var bd := INF
+			for v in [Vector2(rc.position.x - sz.x - 6.0, c.y), Vector2(rc.end.x + 6.0, c.y), Vector2(c.x, rc.position.y - sz.y - 6.0), Vector2(c.x, rc.end.y + 6.0)]:
+				if v.x < lo.x or v.x > hi.x or v.y < lo.y or v.y > hi.y: continue
+				if (v as Vector2).distance_to(c) < bd: bd = (v as Vector2).distance_to(c); best = v
+			if best != Vector2.INF: c = best; moved = true
+		if not moved: break
+	return c
+
+# ---- input -----------------------------------------------------------------------------------------------------------------------
+func _has_point(pt: Vector2) -> bool: return visible and _at != Vector2.INF and _r.has_point(pt)
+
+func _idx_at(pt: Vector2) -> int:
+	for i in _cells.size(): if (_cells[i] as Rect2).grow(3.0).has_point(pt): return i
+	return HEAD if _at != Vector2.INF and _r.has_point(pt) and not _cells.is_empty() and pt.y < (_cells[0] as Rect2).position.y - 4.0 else -1
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		var i := _idx_at((e as InputEventMouseMotion).position)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if i != -1 else Control.CURSOR_ARROW
+		if i != _hover:
+			_hover = i; hovered.emit(maxi(i, 0)); queue_redraw()
+			_tip_hide(); _tip_wait = 0.22 if i >= 0 else 0.0
+	elif e is InputEventMouseButton:
+		var b := e as InputEventMouseButton
+		if b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:                       # the wheel goes on to the map: the card must not stop a zoom that began beside it
+			var w: InputEventMouseButton = b.duplicate(); w.position = b.position + global_position - map.global_position; map._gui_input(w); accept_event(); return
+		if b.button_index != MOUSE_BUTTON_LEFT: return
+		accept_event()
+		if b.pressed: return
+		var j := _idx_at(b.position)
+		_tip_hide(); _tip_wait = 0.0
+		if j >= 0: pressed.emit(j)
+		elif j == HEAD and subject >= 0: dossier_requested.emit(subject)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and _hover != -1:
+		_hover = -1; _tip_hide(); _tip_wait = 0.0; queue_redraw()
+
+func _tip_hide() -> void:
+	if _tip != null and is_instance_valid(_tip): _tip.queue_free()
+	_tip = null
+
+## what the verb does and what it needs: under the card, or over it where there is no room; never on the buttons
+func _tip_show(i: int) -> void:
+	_tip_hide()
+	if i < 0 or i >= _cells.size() or i >= verbs.size(): return
+	var v: Dictionary = verbs[i]
+	var id: String = String(v["id"])
+	var key := "vt_" + id.trim_prefix("cmd:")
+	var body: String = TBI18n.T(key) if TBI18n.has_key(key) else ""
+	var hot: String = String(TBProvincePanel.HOT.get(id, ""))
+	var rows: Array = []                                                    # what the order needs, with its state; a refused order says why
+	var cn: Dictionary = v["can"]
+	if cn.has("needs"):
+		for nd in cn["needs"]: rows.append([String(TBI18n.T(String(nd[1]), nd[2])), "✓" if bool(nd[0]) else "✕", "pos" if bool(nd[0]) else "neg"])
+	elif not bool(cn["ok"]) and String(v.get("why", "")) != "":
+		rows.append([String(v["why"]), "✕", "neg"])
+	_tip = TBHudParts.tip_box(String(v.get("label", "")).split("  ")[0], body, 190.0 if rows.is_empty() else 300.0, rows, hot)
+	_tip.z_index = 20
+	add_child(_tip)
+	var sz: Vector2 = _tip.get_combined_minimum_size()
+	_tip.size = sz
+	var y: float = _r.end.y + 8.0 if _r.end.y + 8.0 + sz.y <= size.y - 6.0 else _r.position.y - sz.y - 8.0
+	_tip.position = Vector2(clampf((_cells[i] as Rect2).get_center().x - sz.x * 0.5, 6.0, maxf(6.0, size.x - sz.x - 6.0)), maxf(4.0, y)).floor()
+
+# ---- drawing ---------------------------------------------------------------------------------------------------------------------
+func _draw() -> void:
+	if g == null or map == null or not visible: return
+	_layout()
+	if _at == Vector2.INF: return
+	var ci := get_canvas_item(); var hc: bool = TBTokens.is_hc(); var sm := _small()
+	var k: float = 1.0 if not K.motion_ok() else 1.0 - pow(1.0 - clampf(_t / 0.18, 0.0, 1.0), 3.0)
+	modulate.a = k
+	pointer(self, _at, _r)
+	draw_set_transform(((_r.get_center() - _at).normalized() * -8.0 * (1.0 - k)).round())                       # it comes out from the province
+	TBBz.draw_plate(ci, _r, 8.0, true)
+	# the name: a press on it opens the dossier
+	var tf: Font = K.titling(700); var ht: float = TBLife.follow(self, "head", _hover == HEAD); var ivory: Color = TBTokens.c("ink_0") if hc else TBTokens.P_BONE; var dim: Color = TBTokens.c("ink_1") if hc else TBTokens.P_DIM
+	var nz := _z(21.0); var nm: String = P.fit(tf, _name(), nz, _head.size.x - 26.0)
+	draw_string(tf, Vector2(_head.position.x, P.base(tf, nz, _head.get_center().y)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz, ivory)
+	var ch := Vector2(_head.end.x - 7.0 + 3.0 * ht, _head.get_center().y); var cc: Color = dim.lerp(TBTokens.c("brass"), ht); var cs: float = 4.5
+	draw_polyline(PackedVector2Array([ch + Vector2(-cs * 0.6, -cs), ch + Vector2(cs * 0.4, 0), ch + Vector2(-cs * 0.6, cs)]), cc, 1.8, true)
+	var ly: float = roundf((_head.end.y + _facts_y) * 0.5) - 0.5
+	draw_line(Vector2(_head.position.x, ly), Vector2(_head.end.x, ly), TBTokens.c("rule") if hc else TBTokens.P_LINE, 1.0)
+	if ht > 0.0: draw_line(Vector2(_head.position.x, ly), Vector2(_head.position.x + _head.size.x * ht, ly), TBTokens.c("brass"), 1.0)
+	# three facts on one grid
+	var fs := _facts(); var fw: float = _head.size.x / 3.0; var vz := _z(19.0); var cz := _z(14.0); var bf: Font = K.body()
+	for i in 3:
+		var x: float = _head.position.x + fw * i
+		draw_string(tf, Vector2(x, _facts_y + vz * 0.92), fs[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, vz, ivory)
+		var tr: float = fs[i][2]
+		if absf(tr) >= 0.05:                                                     # the worth moved since last turn
+			var ax: float = x + P.tw(tf, fs[i][0], vz) + 9.0; var ay: float = _facts_y + vz * 0.58; var aw: float = 4.0 * (1.0 if tr > 0.0 else -1.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(ax, ay - aw), Vector2(ax + 4.0, ay + aw * 0.8), Vector2(ax - 4.0, ay + aw * 0.8)]), TBTokens.BZ_GOOD if tr > 0.0 else TBTokens.BZ_BAD_TXT)
+		draw_string(bf, Vector2(x, _facts_y + vz * 1.12 + cz * 0.98), P.fit(bf, fs[i][1], cz, fw - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, cz, dim)
+	for i in verbs.size(): _verb(ci, i, hc, sm)
+
+## one verb: its sign over its name on a slab, every one the same size
+func _verb(ci: RID, i: int, hc: bool, sm: bool) -> void:
+	var v: Dictionary = verbs[i]; var r: Rect2 = _cells[i]
+	var ok: bool = bool(v["can"]["ok"]); var danger: bool = bool(v.get("danger", false)); var prim: bool = bool(v.get("primary", false)) and i == 0
+	var ht: float = TBLife.follow(self, "v%d" % i, i == _hover and ok)
+	var kind: String = "btn_off" if not ok else ("btn_dng" if danger else ("btn_pri" if prim else "btn_sec"))
+	var ink: Color = TBTokens.P_NIGHT if kind == "btn_pri" else TBTokens.P_BONE
+	if hc:
+		draw_rect(r, TBTokens.c("act") if kind == "btn_pri" else TBTokens.c("paper_1")); draw_rect(r.grow(-1.0), TBTokens.c("rule") if ok else TBTokens.c("ink_off"), false, 2.0)
+		ink = TBTokens.c("on_act") if kind == "btn_pri" else TBTokens.c("ink_0")
+		if ht > 0.0: draw_rect(r.grow(-4.0), TBTokens.with_a(ink, ht), false, 2.0)
+	else:
+		TBForge.plate(ci, r, kind)
+		if ht > 0.0: TBForge.plate(ci, r, "card_on", TBTokens.with_a(Color.WHITE, ht))
+	if not ok: ink = TBTokens.c("ink_off") if hc else TBTokens.with_a(TBTokens.P_BONE, 0.42)
+	var lf: Font = K.titling(700); var lz := _z(15.0); var ic: float = 24.0 if sm else 30.0; var lab: String = P.fit(lf, String(v["label"]), lz, r.size.x - 8.0)
+	var ink_h: float = lf.get_ascent(lz) * 0.72; var gap: float = 6.0 if sm else 9.0
+	var y0: float = r.get_center().y - (ic + gap + ink_h) * 0.5                                    # the sign and the name are centred together, by what is seen of them
+	var ename: String = String(v["id"]) if TBEmblem.id_of(String(v["id"])) != "" else String(v["glyph"])
+	var c := Vector2(r.get_center().x, y0 + ic * 0.5)
+	if not TBEmblem.draw(self, ename, c, ic, ink, true): P.icon(self, String(v["glyph"]), c, ic, ink, 2.0)
+	var ib: Rect2 = K.ink_box(lf, lz, lab)
+	draw_string(lf, Vector2(r.get_center().x - ib.get_center().x, y0 + ic + gap + ink_h), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, ink)
+	if not ok: TBHudParts.icon(self, "lock", Vector2(r.end.x - 13.0, r.position.y + 13.0), 13.0, TBTokens.c("neg_bar"), 1.4)
+	if has_focus() and i == _hover: P.focus_ring(self, r)
+
+## the pointer: a mark on the province and a line from it to the card
+static func pointer(ci: CanvasItem, at: Vector2, r: Rect2) -> void:
+	var col: Color = TBTokens.c("brass") if TBTokens.is_hc() else TBTokens.P_BRASS_HI; var shade: Color = TBTokens.with_a(TBTokens.P_NIGHT, 0.75)
+	var e := at.clamp(r.position + Vector2(14, 14), r.end - Vector2(14, 14)); var d := e - at
+	if d.length() > 10.0:
+		var dir := d.normalized(); var q := at + dir * 7.0
+		ci.draw_line(q, e, shade, 4.5, true); ci.draw_line(q, e, col, 1.6, true)
+	ci.draw_circle(at, 8.0, shade); ci.draw_arc(at, 6.0, 0.0, TAU, 28, col, 2.0, true); ci.draw_circle(at, 2.2, col)

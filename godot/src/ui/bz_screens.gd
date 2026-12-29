@@ -59,38 +59,36 @@ class TimelineHolder extends MarginContainer:
 			draw_rect(Rect2(14, y, 5, 1), TBTokens.c("rule")); y += 8.0
 		draw_rect(Rect2(23, 6, 1, size.y - 12.0), TBTokens.c("rule"))
 
-## a minister: a 50 unit ring with the icon, the name (Cinzel 14.5), the role in brass caps, the advice in italic, an optional small button
-## the council, one minister at a time: a heading (ring icon, name, role, how many matters) and under it one row per matter: a severity bar (crisis / warning / tip: the status tokens), the quote, the action.
-## items: [{sev: 0..2, quote, btn, cb}]
-static func minister_group(icon: String, name_text: String, role: String, items: Array, tex: Texture2D = null) -> Control:
-	var card := PanelContainer.new(); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 9.0, 9.0))
+## the council, one minister at a time: the sign of the office, the name and the role, and under them one row per matter: a bar that says how grave it is (red a crisis, amber a warning), the words, and the
+## way there at the right edge, every one in the same column. No pictures: the window has one in its head. items: [{sev: 0..2, quote, btn, cb}]
+static func minister_group(icon: String, name_text: String, role: String, items: Array) -> Control:
+	var card := PanelContainer.new(); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 16.0, 14.0))
 	card.set_meta("minister", name_text)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); card.add_child(hb)
-	var face: Control = TBPic.Cell.new(tex, icon, 84.0 if K.narrow() else 124.0, 78.0 if K.narrow() else 92.0) if tex != null else K.ring_icon(icon, 44)          # the office, painted, with its emblem
-	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hb.add_child(face)
-	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 0); hb.add_child(box)
-	var t := K.label(name_text, 18, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); box.add_child(t)
-	var c := K.label(role, 13, TBTokens.c("smoke") if not TBTokens.is_hc() else TBTokens.c("ink_1")); box.add_child(c)
+	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 12); card.add_child(box)
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); box.add_child(hb)
+	var face: Control = K.ring_icon(icon, 44); face.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(face)
+	var nv := VBoxContainer.new(); nv.add_theme_constant_override("separation", 0); nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(nv)
+	var t := K.label(name_text, 19, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); nv.add_child(t)
+	nv.add_child(K.label(role, 14, TBTokens.c("smoke") if not TBTokens.is_hc() else TBTokens.c("ink_1")))
 	for it in items:
 		var sev: int = int(it["sev"])
-		var row := HBoxContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_theme_constant_override("separation", 10)
-		var mark := Control.new(); mark.custom_minimum_size = Vector2(9, 0); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; mark.set_meta("severity", sev); row.add_child(mark)          # how grave it is: a stud, red, amber or plain
-		var tone: Color = TBTokens.c("neg") if sev >= 2 else (TBTokens.c("warn") if sev == 1 else TBTokens.P_DIM)
-		mark.draw.connect(func(): TBBz.rivet(mark.get_canvas_item(), Vector2(4.0, 14.0), 4.0, tone))
-		var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 0); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(rv)
-		rv.add_child(K.para_bz('[i]"%s"[/i]' % String(it["quote"]), 16.5, 1.35, TBTokens.ink_for(TBTokens.BZ_IVORY)))
+		var row := HBoxContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_theme_constant_override("separation", 12)
+		var mark := Control.new(); mark.custom_minimum_size = Vector2(4, 0); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; mark.set_meta("severity", sev); row.add_child(mark)
+		var tone: Color = TBTokens.c("neg") if sev >= 2 else (TBTokens.c("warn") if sev == 1 else (TBTokens.P_EDGE if not TBTokens.is_hc() else TBTokens.c("ink_1")))
+		mark.draw.connect(func(): mark.draw_rect(Rect2(0, 1, 4, mark.size.y - 2.0), tone))
+		var rv := BoxContainer.new(); rv.vertical = K.narrow() or K.text_scale >= 1.4; rv.add_theme_constant_override("separation", 8 if rv.vertical else 16); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(rv)
+		var words := K.para_bz(String(it["quote"]), 16.5, 1.35, TBTokens.ink_for(TBTokens.BZ_IVORY)); words.size_flags_horizontal = Control.SIZE_EXPAND_FILL; words.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rv.add_child(words)
 		var cb: Callable = it["cb"]
 		if String(it["btn"]) != "" and cb.is_valid():
-			var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 6)
-			var b: Button = K.button(String(it["btn"]), cb, false, true); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			bm.add_child(b); rv.add_child(bm)
-		var gap := MarginContainer.new(); gap.add_theme_constant_override("margin_top", 7); gap.add_child(row); box.add_child(gap)
+			var b: Button = K.button(String(it["btn"]), cb, false, true); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if rv.vertical else Control.SIZE_SHRINK_END; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if not rv.vertical: b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 132.0)
+			rv.add_child(b)
+		box.add_child(row)
 	return card
 
-## a goal: the progress medal (a ring, a 6 unit track and arc, the percentage) beside the title and the italic line, in a well
+## a goal: its sign, its name with where it stands under it, how far along it is as a large figure at the right edge, and a bar under all of it
 class GoalCard extends PanelContainer:
 	var frac := 0.0
-	var tex: Texture2D                                          # the painting that fades into the card from its right side
 	var on_press := Callable()                                  # a card that leads somewhere (an ambition to form a name opens the Realm page)
 	var _hot := false
 	func _notification(what: int) -> void:
@@ -99,43 +97,24 @@ class GoalCard extends PanelContainer:
 	func _gui_input(ev: InputEvent) -> void:
 		if on_press.is_valid() and ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			accept_event(); on_press.call()
-	func _init(title: String, sub: String, f: float, tip: String = "") -> void:
+	func _init(icon: String, title: String, sub: String, f: float, tip: String = "") -> void:
 		if not TBTokens.on_paper(): set_meta("tb_dark", true)           # a dark well keeps its cream text; in high contrast light the card is paper
 		frac = clampf(f, 0.0, 1.0)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tooltip_text = tip
-		var sb := StyleBoxEmpty.new(); for s in ["left", "right", "top", "bottom"]: sb.set("content_margin_" + s, 12.0)
+		var sb := StyleBoxEmpty.new(); sb.content_margin_left = 14.0; sb.content_margin_right = 16.0; sb.content_margin_top = 10.0; sb.content_margin_bottom = 9.0
 		add_theme_stylebox_override("panel", sb)
-		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 12); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hb)
-		var m := TBBzParts.Gauge.new(27.0, "%d%%" % int(roundf(frac * 100.0)), "", frac, TBTokens.BZ_GOOD if frac >= 1.0 else TBTokens.c("brass"))       # the HUD's gauge: its figure sits in the middle of the ring
-		hb.add_child(m)
+		var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 6); all.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(all)
+		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; all.add_child(hb)
+		var ri: Control = K.ring_icon(icon, 38); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ri.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ri)
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(v)
-		var t := K.title(title, 13, Color.TRANSPARENT, 0.07, 12.5 * 1.25); (t as TBBz.TLabel).px = 14.0; (t as TBBz.TLabel).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; (t as TBBz.TLabel).refit()
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 40; v.add_child(t)
-		var sm := MarginContainer.new(); sm.add_theme_constant_override("margin_top", 3); sm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sm.add_child(K.para_bz("[i]%s[/i]" % sub, 15.0, 1.25)); v.add_child(sm)
+		var t := TBBz.TLabel.new(K.titling(700), 17.0, 0.0, 0.0, true); t.text = title; t.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_IVORY)); t.wrap_ok = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.refit(); t.custom_minimum_size.x = 40; v.add_child(t)
+		v.add_child(K.para_bz(sub, 15.0, 1.25))
+		var done: bool = frac >= 1.0; var tone: Color = TBIns.green() if done else TBTokens.ink_for(TBTokens.BZ_IVORY)
+		var n := TBBz.TLabel.new(K.titling(700), 22.0, 0.0, 0.0, true); n.text = "%d%%" % int(roundf(frac * 100.0)); n.add_theme_color_override("font_color", tone); n.refit()
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; n.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(n)
+		all.add_child(TBIns.Thin.new(frac, TBIns.green() if done else TBIns.gold(), 6.0))
 	func _draw() -> void:
-		var ht: float = TBLife.follow(self, "hot", _hot)
+		var ht: float = TBLife.follow(self, "hot", _hot and on_press.is_valid())
 		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL.lerp(TBTokens.BZ_BTN_A, 0.45 * ht), (TBTokens.c("rule") if TBTokens.on_paper() else TBTokens.BZ_WELL_LINE).lerp(TBTokens.c("brass_lt"), 0.8 * ht))
-		TBPic.side(self, size.x, size.y, tex)
-
-class Medal extends Control:
-	var frac := 0.0
-	func _init(f: float) -> void:
-		frac = f; custom_minimum_size = Vector2(72, 72); size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var k: float = 72.0 / 86.0
-		var c := Vector2(36, 36)
-		TBBezel.ring(self, c, 40.0 * k, 0, Color.TRANSPARENT, true, false, k)
-		var r: float = 30.0 * k
-		var w: float = 6.0 * k
-		draw_arc(c, r, 0.0, TAU, 64, TBTokens.BZ_TRACK, w, true)
-		var col: Color = TBTokens.BZ_GOOD if frac >= 1.0 else TBTokens.c("brass")
-		var a0: float = -PI * 0.5
-		var a1: float = a0 + TAU * maxf(1.0 / 360.0, minf(359.0 / 360.0, frac)) if frac < 1.0 else a0 + TAU * 359.9 / 360.0
-		draw_arc(c, r, a0, a1, maxi(8, int(64 * maxf(frac, 0.05))), col, w, true)
-		for a in [a0, a1]: draw_circle(c + Vector2(cos(a), sin(a)) * r, w * 0.5, col)
-		var f: Font = TBKit.alegreya(700)
-		var txt := "%d%%" % int(roundf(frac * 100.0))
-		var sz: float = 17.0 * k
-		TBBz.text(get_canvas_item(), f, Vector2(36.0 - TBBz.tw(f, txt, sz) * 0.5, 48.0 * k + sz * 0.3), txt, sz, TBTokens.BZ_IVORY)

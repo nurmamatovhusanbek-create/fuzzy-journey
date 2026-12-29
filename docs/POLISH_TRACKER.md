@@ -548,6 +548,14 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 
 ## V10: data and balance
 - [x] Bars, dials, duel, chamber, budget and ledger as instruments (`instruments.gd`); texts centred on their rows, fonts corrected at the source; the audit checks for text off the middle of its row.
-- [x] Crafted pieces rendered from height maps (`tools/forge/forge.py`): laurel, frame, map dial.
+- [x] Crafted pieces rendered from height maps (`tools/forge/forge.py`): laurel, frame (the map dial left again in V11).
 - [x] First version put metal on every part (coins, rods, plates, ranks of soldiers); the owner found it overdone. Now one crafted piece to a window, the rest solid and matt (`docs/DESIGN_SYSTEM.md` section 6).
 - [x] Budget, battle report, relations, diplomacy buttons, event choices, victory screen and map ring rebuilt on that rule. Pictures: `docs/screens/v10/`.
+
+## V11: the ring becomes a card, one picture to a window
+- [x] The ring of orders round a province (`TBMapRing`) is removed: signs on a circle, words outside it, a dial under them and the country hidden below. In its place `TBProvinceCard` (`src/ui/province_card.gd`): a slab beside the province with a line to its mark, name, army, stability, worth, and the orders as equal buttons. While an order is aimed the card is away.
+- [x] The card of a country (`country_plate.gd`) belongs to the same family and is placed by the same function (`TBProvinceCard.place`): clear of the bars, the dial, the minimap and the rail.
+- [x] Names on the map step aside for a card, and none runs under its pointer (`map.stem_fn`, `map_labels.gd`).
+- [x] Decrees, realm, estates, institutions, council, goals, dossier: plain cards under one painting; the history tree has its picture on the chosen step only, and the whole tree fits at 1600 x 900.
+- [x] A one-letter shortcut in a tip is a key cap in its title line.
+- Removed: `tag_card.gd`, `TBPic.Cell`, `TBPic.side`, `TBScenes.emerge`, `assets/forge/dial.png`. Pictures: `docs/screens/v11/`.

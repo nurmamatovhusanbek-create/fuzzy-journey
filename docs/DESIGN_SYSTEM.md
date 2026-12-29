@@ -46,7 +46,7 @@ High contrast (light and dark) swaps the theme names and draws outlines; it is a
 * the lower edge of the top margin (the pointer under the date is the part of the year that has passed),
 * the upper edge of the bottom margin (the pointer hangs over the map mode that is on),
 * the arc the screens' names stand on (the pointer marks the open screen),
-* under the title of every window, on the title screen's ring, round the minimap and the order ring, under a slider.
+* under the title of every window, on the title screen's ring, round the minimap, under a slider.
 
 One limb per surface. It is never used as an ornament between paragraphs; there a hairline is enough.
 
@@ -70,17 +70,18 @@ Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and 
 | plaque | `TBBz.draw_notch`, `Track`, the chosen tab, the chosen map mode | what can be pressed, and what is chosen: raised, lit at the top, and it sinks when pressed |
 | tray | `TBBz.draw_well` | a place where things lie: a figure, a card, a group. Sunk, in the shade at the top |
 | coin | `TBBz.coin`, `icon_medal` from 30 | what an emblem stands on. One bronze for all, never a colour for each |
-| picture card | `TBPic.Card`, `Head`, `Cell`, `side`, `Face` | a choice, a person, an office, a goal: shown, not only named |
+| card | `TBPic.Card`, `TBInfoRow`, `TBProvinceCard` | a choice, a goal, a place: its sign, its name, one line, its button. No picture |
+| picture | the head of a window, `TBPic.Head`, `Face` | one to a window: the painting at its head, or the chosen step of the history tree, or whose land it is |
 
-* **Show it, then name it.** A list of things the player chooses from is a set of picture cards. Bare rows are for numbers and settings.
-* The pictures of one window come from one call of `TBScenes.cards`, so no painting hangs twice side by side. They are the small copies (`data/art/s`, 384 wide).
+* **One picture to a window.** A window opens with a painting; the choices in it are plain cards, told apart by their sign and their name. Ten small paintings in a grid are noise.
+* Small pictures come from `TBScenes.cards`: the light copies (`data/art/s`, 384 wide).
 * Relief is for things that are things. No gloss, no glow, no rays, no ornament that carries nothing, and no second metal.
 * **Trays are not nested.** An edge in brass, green or red only when it says something (chosen, in force, harmful).
 * Without pictures (high contrast, text from 140 %) every card folds to its emblem and its words.
 
 ## 6. Weight, and where ornament stops
 The balance the owner asked for: not thin lines on black, and not metal on everything.
-* **One crafted piece to a window, at most.** The crafted pieces are pictures made by `tools/forge/forge.py` (`godot/assets/forge/`): the laurel and its frame on the last screen, the dial of the map ring. Nothing else gets relief, gloss, beads or a moulded frame of its own.
+* **One crafted piece to a window, at most.** The crafted pieces are pictures made by `tools/forge/forge.py` (`godot/assets/forge/`): the laurel and its frame on the last screen. Nothing else gets relief, gloss, beads or a moulded frame of its own.
 * **Everything else is solid and matt** (`TBForge`): one fill, one thin edge. It weighs by size, contrast and room, never by shine.
 * **Buttons** (`TBForge.plate`): brass for the one thing to press, warm grey for the rest, wine for what cannot be taken back. 40 units high, 50 on a screen that ends in two buttons, lettered in the title face. The sign on a button stands bare, without a seat.
 * **Bars** (`TBIns.tube`): a dark groove, a solid colour, corners of 3 units. No round glass, no glowing end.
@@ -119,6 +120,7 @@ Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; 
 
 ## 9. The map
 
+* **What you tapped is a card beside it** (`TBProvinceCard` for a province, `TBCountryPlate` for a country): a solid slab, a line to a mark on the place, the name, three facts, the orders as equal buttons, the first one brass. It never covers the place, and no name of the map runs under its pointer (`map.stem_fn`). Nothing is arranged in a circle.
 * Nations take one of seven printer's inks (`TBLenses.PAL`): sage, ochre, slate, madder, plum, olive, sand. One lightness, little chroma. Your own land is a deeper blue nobody else has.
 * The sea is ink, a little lighter where it is shallow. No glow at the coast.
 * Your frontier is a thin line of brass; everyone else's is dark; a front burns red.

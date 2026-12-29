@@ -387,13 +387,13 @@ func _fit() -> void:
 	var hx: float = maxf(bounds.position.x + 8.0, bounds.end.x - size.x - 8.0)
 	position.x = clampf(position.x, bounds.position.x + 8.0, hx)
 
-## beside the ring (right of it, then left), inside the safe screen, clear of the HUD's parts; otherwise the nearest spot inside the screen
+## beside the card of the province (right of it, then left), inside the safe screen, clear of the HUD's parts; otherwise the nearest spot inside the screen
 func _place() -> void:
 	if not is_inside_tree(): return
 	reset_size(); size = get_combined_minimum_size()
 	position = TBBuildPicker.beside(_anchor, size, get_viewport_rect().size, _env)
 
-## where a window of size `sz` opens next to `anchor` (the ring): right of it, then left, inside env.bounds, clear of the HUD parts in env.keep; shared by every picker and list
+## where a window of size `sz` opens next to `anchor` (the card of the province): right of it, then left, inside env.bounds, clear of the HUD parts in env.keep; shared by every picker and list
 static func beside(anchor: Rect2, sz: Vector2, vp: Vector2, env: Dictionary) -> Vector2:
 	var bounds: Rect2 = env.get("bounds", Rect2(Vector2.ZERO, vp))
 	var keep: Array = env.get("keep", [])

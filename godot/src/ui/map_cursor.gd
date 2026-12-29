@@ -17,7 +17,7 @@ static func install(m: Node) -> TBMapCursor:
 	var c := TBMapCursor.new()
 	m.add_child(c); c.setup(m)
 	var pad := TBNavPad.new()
-	m.add_child(pad); pad.setup(m)
+	m.add_child(pad); pad.setup(m); m.nav_pad = pad
 	return c
 
 func setup(m: Node) -> void:

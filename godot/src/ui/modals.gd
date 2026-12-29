@@ -194,8 +194,6 @@ static func _even_rows(rows: Array) -> void:
 # =====================================================================================================================================================
 const DEC_GLYPH := {"mil_reform": "army", "trade_fair": "trade", "centralize": "decrees", "conscript": "people", "propaganda": "star", "patronage": "annals", "fortify": "fortify", "amnesty": "pact", "mil_academy": "army"}
 ## effect rows of each decree (i18n `dec_<id>_e1` / `_e2`), the tone of each: pos = good (teal), neg = bad (rust), "" = neutral note
-const DEC_PIC := {"mil_reform": "war", "trade_fair": "trade", "centralize": "court", "conscript": "triumph", "propaganda": "unrest", "patronage": "learn", "fortify": "frontier", "amnesty": "pact", "mil_academy": "war"}
-const WORK_PIC := {"academy": "learn", "roads": "trade", "granaries": "harvest", "guard": "triumph", "palace": "court", "canals": "voyage"}
 const DEC_FX := {"mil_reform": ["pos"], "trade_fair": ["pos"], "centralize": ["pos"], "conscript": ["pos", "neg"], "propaganda": ["pos", "pos"], "patronage": ["pos"], "fortify": ["pos"], "amnesty": ["pos", ""], "mil_academy": ["pos", "pos"]}
 
 static func _dec_reason(why: String) -> String:
@@ -220,7 +218,7 @@ static func fx_item(txt: String, tone: String) -> Array:
 
 ## one decree card: ring + name, the effect rows, then the cost mark and Enact / In force
 class DecisionRow extends PanelContainer:
-	func _init(g: TBGame, i: int, me: int, on_enact: Callable, tex: Texture2D = null) -> void:
+	func _init(g: TBGame, i: int, me: int, on_enact: Callable) -> void:
 		var d: Dictionary = TBDecisions.LIST[i]
 		var id: String = d["id"]
 		var active := TBDecisions.is_active(g, me, i)
@@ -231,19 +229,11 @@ class DecisionRow extends PanelContainer:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tooltip_text = TBI18n.T("dec_%s_d" % id)
 		var col := TBKit.vbox(8); add_child(col)
-		if tex != null:
-			var out := TBBz.well_box(TBTokens.BZ_GOOD if active else TBTokens.BZ_WELL_LINE, 5.0, 5.0); add_theme_stylebox_override("panel", out)
-			remove_child(col); var all := TBKit.vbox(7); add_child(all)
-			var ph := TBPic.Head.new(tex, 74.0); ph.off = locked; all.add_child(ph)
-			var im := MarginContainer.new(); im.size_flags_vertical = Control.SIZE_EXPAND_FILL; im.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			for sd in ["left", "right"]: im.add_theme_constant_override("margin_" + sd, 7)
-			im.add_theme_constant_override("margin_bottom", 5); im.add_child(col); all.add_child(im)
 		var head := TBKit.hbox(10)
-		if tex != null: head.size_flags_vertical = Control.SIZE_SHRINK_END; (get_child(0).get_child(0) as Control).add_child(head)
-		else: col.add_child(head)
+		col.add_child(head)
 		head.add_child(TBKit.ring_icon(TBModals.DEC_GLYPH.get(id, "decrees"), 36, locked))
-		var tt := TBKit.title(TBI18n.T("dec_" + id), 12, TBTokens.c("ink_0") if tex == null else TBTokens.P_BONE, 0.08, 1.2)
-		(tt as TBBz.TLabel).px = 12.5 if tex == null else 15.0; (tt as TBBz.TLabel).refit()
+		var tt := TBKit.title(TBI18n.T("dec_" + id), 17, TBTokens.c("ink_0"), 0.0, 1.2)
+		(tt as TBBz.TLabel).px = 17.0; (tt as TBBz.TLabel).refit()
 		tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tt.custom_minimum_size.x = 40
 		head.add_child(tt)
 		var items: Array = []
@@ -276,9 +266,7 @@ class DecisionRow extends PanelContainer:
 ## one state work: its emblem, name and what a level gives, a bar with a cell for every level, and the price of the next one on its button
 const WORK_IC := {"academy": "research", "roads": "routes", "granaries": "granary", "guard": "recruit", "palace": "crown", "canals": "trade"}
 class WorkCard extends PanelContainer:
-	var pic: Texture2D
-	func _init(g: TBGame, wi: int, me: int, on_build: Callable, tex: Texture2D = null) -> void:
-		pic = tex
+	func _init(g: TBGame, wi: int, me: int, on_build: Callable) -> void:
 		var wd: Dictionary = TBWorks.LIST[wi]
 		var id: String = wd["id"]
 		var lvl: int = TBWorks.level(g, me, wi); var top: int = int(wd["max"])
@@ -286,8 +274,7 @@ class WorkCard extends PanelContainer:
 		add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_GOOD if lvl >= top else TBTokens.BZ_WELL_LINE, 11.0, 11.0))
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var row := TBKit.hbox(12); add_child(row)
-		if pic != null: row.add_child(TBPic.Cell.new(pic, String(TBModals.WORK_IC.get(id, "build")), 96.0, 72.0))
-		else: row.add_child(TBKit.ring_icon(String(TBModals.WORK_IC.get(id, "build")), 40, why != "" and lvl == 0))
+		row.add_child(TBKit.ring_icon(String(TBModals.WORK_IC.get(id, "build")), 40, why != "" and lvl == 0))
 		var col := TBKit.vbox(2); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(col)
 		var nm := TBPanel.para(TBI18n.T("works_" + id + "_t"), 15, TBTokens.c("ink_0")); nm.add_theme_font_override("font", TBKit.body_b()); col.add_child(nm)
 		col.add_child(TBPanel.para(TBI18n.T("works_" + id + "_d", {"v": int(wd["per"])}), 13, TBKit.DIM))
@@ -316,8 +303,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	var dgrid := GridContainer.new(); dgrid.columns = 3 if K.text_scale < 1.4 else 1; dgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL          # the three stances as picture cards, each with its own Adopt
 	dgrid.add_theme_constant_override("h_separation", 10); dgrid.add_theme_constant_override("v_separation", 10); body.add_child(dgrid)
 	var docs: Array = Array(TBDoctrine.IDS).slice(1)
-	var DOC := {"martial": ["war", "swords"], "mercantile": ["voyage", "coins"], "administrative": ["court", "scroll"]}
-	var opics: Array = TBScenes.cards(docs.map(func(x) -> String: return String(DOC.get(String(x), ["court", "scroll"])[0])), g, 37)
+	var DOC := {"martial": "swords", "mercantile": "coins", "administrative": "scroll"}
 	for di in docs.size():
 		var sid: String = String(docs[di]); var same: bool = TBDoctrine.IDS[g.doctrine[me]] == sid and g.doctrine[me] != 0
 		var ab := K.button(T.call("doc_in_force") if same else T.call("doc_adopt"), func():
@@ -326,26 +312,24 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 			h.close(), false, true, "", "" if same else "%d ✉" % cost)
 		if same: K.disable(ab, "")
 		elif g.dp[me] < cost: K.disable(ab, T.call("err_dp"))
-		dgrid.add_child(TBPic.Card.new(opics[di] if not opics.is_empty() else null, String(DOC.get(sid, ["", "scroll"])[1]), T.call("doc_" + sid), T.call("doc_%s_d" % sid), ab, same))
+		dgrid.add_child(TBPic.Card.new(String(DOC.get(sid, "scroll")), T.call("doc_" + sid), T.call("doc_%s_d" % sid), ab, same))
 	body.add_child(K.head(T.call("dk_decisions")))
 	# ---- the decrees, in the game's order (the card carries the state: teal rule = in force, rust mark = why not)
 	var grid := GridContainer.new(); grid.columns = 3                                  # three columns on desktop too (a 900 wide panel): the whole list fits without scrolling
 	grid.add_theme_constant_override("h_separation", 10); grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
-	var dpics: Array = TBScenes.cards(TBDecisions.LIST.map(func(d) -> String: return String(DEC_PIC.get(String(d["id"]), "court"))), g, 41)
 	for i in TBDecisions.LIST.size():
 		var i2: int = i
-		grid.add_child(DecisionRow.new(g, i2, me, func(): on_cmd.call({"cmd": "decide", "id": String(TBDecisions.LIST[i2]["id"])}); h.close(), dpics[i] if not dpics.is_empty() else null))
+		grid.add_child(DecisionRow.new(g, i2, me, func(): on_cmd.call({"cmd": "decide", "id": String(TBDecisions.LIST[i2]["id"])}); h.close()))
 	body.add_child(K.head(T.call("works_head")))
 	body.add_child(K.para_bz(T.call("works_hint"), 16.0, 1.3))
 	var wgrid := GridContainer.new(); wgrid.columns = 2
 	wgrid.add_theme_constant_override("h_separation", 10); wgrid.add_theme_constant_override("v_separation", 10); wgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(wgrid)
-	var wpics: Array = TBScenes.cards(TBWorks.LIST.map(func(d) -> String: return String(WORK_PIC.get(String(d["id"]), "industry"))), g, 53)
 	for wi in TBWorks.LIST.size():
 		var wid: String = TBWorks.LIST[wi]["id"]
-		wgrid.add_child(WorkCard.new(g, wi, me, func(): on_cmd.call({"cmd": "works", "id": wid}); h.close(), wpics[wi] if not wpics.is_empty() else null))
+		wgrid.add_child(WorkCard.new(g, wi, me, func(): on_cmd.call({"cmd": "works", "id": wid}); h.close()))
 	var vsd: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size            # fewer columns when the rows do not fit side by side
 	var cell_w := 0.0
 	for k in grid.get_children(): cell_w = maxf(cell_w, (k as Control).get_combined_minimum_size().x)
@@ -466,10 +450,8 @@ static func council(parent: Control, g: TBGame, on_goto: Callable, tab: String =
 		var key := String(m[1])
 		if not by_min.has(key): by_min[key] = {"icon": String(m[0]), "items": []}; order.append(key)
 		(by_min[key]["items"] as Array).append({"sev": int(a["sev"]), "quote": quote, "btn": btn, "cb": cb})
-	var mp := {"treasury": "trade", "gold": "trade", "coins": "trade", "army": "war", "host": "war", "war": "war", "envoys": "pact", "diplomacy": "pact", "council": "court", "spy": "unrest", "pact": "pact", "research": "learn", "people": "harvest"}
-	var pics: Array = TBScenes.cards(order.map(func(key) -> String: return String(mp.get(String(by_min[key]["icon"]), "court"))), g, 83)
 	for key in order:
-		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"], pics[order.find(key)] if not pics.is_empty() else null))
+		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"]))
 	return h
 
 ## the nation's own next steps, as goal cards: [{t, s, f, tip}] (a stage of its line it could form, institutions it could embrace)
@@ -496,7 +478,7 @@ static func _ambitions(g: TBGame, me: int) -> Array:
 	return out
 
 static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_goals"), "goals", {"art": TBScenes.head("triumph", g, 5), "w": 660, "h": 400, "sub": T.call("goals_sub")})
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_goals"), "goals", {"art": TBScenes.head("triumph", g, 5), "w": 580, "h": 400, "sub": T.call("goals_sub")})
 	var me := g.human_id
 	var prog := TBTurn.victory_progress(g, me)
 	var ids: Array = TBTurn.win_ids(g).duplicate()
@@ -505,25 +487,18 @@ static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) 
 	var amb := _ambitions(g, me)                                              # what the nation's own systems offer next: a name to claim, an institution to embrace
 	if not amb.is_empty():
 		h.body.add_child(K.head(T.call("amb_title")))
-		var ag := GridContainer.new(); ag.columns = 2
-		if TBKit.text_scale >= 1.4: ag.columns = 1                                  # the same rule as the victory cards below: two cards need room a large text size does not leave
-		ag.add_theme_constant_override("h_separation", 12); ag.add_theme_constant_override("v_separation", 12); ag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ag := K.vbox(8); ag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for c in amb:
-			var gc := TBBzScreens.GoalCard.new(String(c["t"]), String(c["s"]), float(c["f"]), String(c["tip"]))
+			var gc := TBBzScreens.GoalCard.new("council" if bool(c.get("form", false)) else "lamp", String(c["t"]), String(c["s"]), float(c["f"]), String(c["tip"]))
 			if on_screen.is_valid() and bool(c.get("form", false)):                       # a name to proclaim: the card leads to the Realm page, where its provinces and their holders are
 				gc.tooltip_text += "\n" + String(T.call("amb_open_realm"))
 				gc.on_press = func(): h.close(); on_screen.call("realm")
 				gc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			ag.add_child(gc)
 		h.body.add_child(ag)
-		var apics: Array = TBScenes.cards(amb.map(func(c) -> String: return "court" if bool(c.get("form", false)) else "learn"), g, 61)
-		for i in apics.size(): (ag.get_child(i) as TBBzScreens.GoalCard).tex = apics[i]
 		h.body.add_child(K.head(T.call("amb_victory")))
-	var grid := GridContainer.new(); grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 12); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.body.add_child(grid)
-	var vp := parent.get_viewport()
-	if vp != null and (vp.get_visible_rect().size.x < 560.0 * TBKit.text_scale or TBKit.text_scale >= 1.4): grid.columns = 1       # two cards need ~330 px (more at a larger text size): one column on a narrow window
+	var grid := K.vbox(8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(grid)
+	var signs := {"domination": "goals", "economic": "treasury", "technological": "research", "diplomatic": "pact", "conquest": "war"}
 	var own: int = g.own_count(me)
 	var alive_others := 0; var allies := 0
 	for o in range(1, g.N1):
@@ -545,16 +520,11 @@ static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) 
 		var sub_t: String = T.call("vcs_" + String(id), {"a": a, "b": b})
 		var hold := TBTurn.hold_status(g, me, String(id))
 		if hold.x > 0 and hold.y > 0: sub_t += " · " + T.call("vc_hold", {"h": hold.x, "n": hold.y})
-		grid.add_child(TBBzScreens.GoalCard.new(T.call(tk), sub_t, float(prog[id]), T.call(dk, {"s": int(roundf(g.econ_goal * 100.0))})))
+		grid.add_child(TBBzScreens.GoalCard.new(String(signs.get(String(id), "goals")), T.call(tk), sub_t, float(prog[id]), T.call(dk, {"s": int(roundf(g.econ_goal * 100.0))})))
 	for i in TBRealms.count():
 		if g.realm_done.size() != g.N1 * TBRealms.count() or g.realm_done[me * TBRealms.count() + i] != 0: continue
 		var sh := TBRealms.share(g, me, i)
-		if sh >= 0.25: grid.add_child(TBBzScreens.GoalCard.new(T.call("realm_" + String(TBRealms.LIST[i][0])), T.call("realms_title"), sh))
-	var GP := {"domination": "triumph", "economic": "trade", "technological": "learn", "diplomatic": "pact", "conquest": "war"}
-	var gk: Array = []
-	for i in grid.get_child_count(): gk.append(GP.get(String(ids[i]), "court") if i < ids.size() else "frontier")
-	var gpics: Array = TBScenes.cards(gk, g, 67)
-	for i in gpics.size(): (grid.get_child(i) as TBBzScreens.GoalCard).tex = gpics[i]
+		if sh >= 0.25: grid.add_child(TBBzScreens.GoalCard.new("council", T.call("realm_" + String(TBRealms.LIST[i][0])), T.call("realms_title"), sh))
 	return h
 
 # =====================================================================================================================================================

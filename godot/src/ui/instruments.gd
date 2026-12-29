@@ -628,7 +628,7 @@ class Facts extends Control:
 		_wfor = size.x; var n: int = clampi(int(size.x / (118.0 * maxf(1.0, K.text_scale * 0.85))), 1, cols)
 		var need := 0.0                                                          # as many columns as the longest entry leaves room for
 		for it in items: need = maxf(need, maxf(TBBz.tw(TBIns.fb(), String(it[1]), TBKit.fsf(17.0)), TBBz.tw(TBIns.fr(), String(it[0]), TBKit.fsf(13.0))))
-		while n > 1 and (need + 46.0) * 0.9 > size.x / n: n -= 1
+		while n > 1 and (need + 50.0) * 0.96 > size.x / n: n -= 1
 		if n != _n: _n = n; custom_minimum_size.y = _rh() * ceili(float(items.size()) / _n)
 		queue_redraw()
 	func _draw() -> void:

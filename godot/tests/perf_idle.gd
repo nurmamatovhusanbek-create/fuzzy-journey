@@ -62,7 +62,7 @@ func _init() -> void:
 		main.map.drag_by(Vector2(14, 5)); await process_frame
 	print("dragging: %.1f ms/frame" % ((Time.get_ticks_msec() - t0) / 40.0))
 	for i in 30: await process_frame
-	main.map.labels.visible = false; main.map.routes.visible = false; main.ring.visible = false; main.hud.visible = false; main.panel.visible = false
+	main.map.labels.visible = false; main.map.routes.visible = false; main.card.visible = false; main.hud.visible = false; main.panel.visible = false
 	t0 = Time.get_ticks_msec()
 	for i in 40:
 		main.map.drag_by(Vector2(14, 5)); await process_frame

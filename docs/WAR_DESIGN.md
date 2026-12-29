@@ -28,7 +28,7 @@ Status: design contract, agreed with the owner in the Q&A of this session. Every
 One reusable control `TBTroopPicker(min, max, value, presets)` :
 
 - slider (integer steps, step grows with the maximum so it stays usable), preset buttons, a text field that accepts digits only, and a live caption (`3 200 of 7 450`, and for a move "leaves 4 250 behind").
-- Move/Attack: replaces the 25/50/75/100 % row in the province card and the command ring. The `troops` field of the `move` command already exists; the picker feeds it an absolute number (clamped to `army - 1`). `OrderFlow.troops_for` returns that number, previews and the arrow use it.
+- Move/Attack: replaces the 25/50/75/100 % row in the province card. The `troops` field of the `move` command already exists; the picker feeds it an absolute number (clamped to `army - 1`). `OrderFlow.troops_for` returns that number, previews and the arrow use it.
 - Recruit: `amount` of the `recruit` command is no longer clamped to 5..30. Under rules 4 it is `1 .. pool[p]` and the gold cost is shown live.
 - Touch: the slider thumb and the buttons are at least 44 px high at every UI scale; the typed field opens the platform keyboard.
 - Keyboard: `[` `]` change by one step, Shift by ten steps, Enter confirms, Esc cancels.

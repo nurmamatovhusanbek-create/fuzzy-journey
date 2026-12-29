@@ -51,19 +51,21 @@ static func open(parent: Control, g: TBGame, cfg: Dictionary, selected: int, on_
 	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_outliner"), "outliner", {"w": 520, "h": 560, "sub": T.call("outliner_sub")})
 	var me := g.human_id
 	var data := rows(g, me, cfg)
-	for sec in [["projects", "ol_projects"], ["armies", "ol_armies"], ["wars", "ol_wars"], ["pins", "ol_pins"]]:
+	var any := false
+	for sec in [["wars", "ol_wars", "war"], ["armies", "ol_armies", "army"], ["projects", "ol_projects", "build"], ["pins", "ol_pins", "goals"]]:          # the most pressing first; a part with nothing in it is left out
 		var list: Array = data[String(sec[0])]
-		if list.is_empty() and String(sec[0]) == "pins": continue                    # no pins: no empty heading at the foot of the page
-		h.body.add_child(TBPanel.section(T.call(String(sec[1]))))
-		if list.is_empty() and String(sec[0]) != "pins": h.body.add_child(TBPanel.para(T.call("ol_none"), 14, K.DIM)); continue
+		if list.is_empty(): continue
+		any = true; h.body.add_child(TBPanel.section(T.call(String(sec[1]))))
 		for r in list:
 			var pv: int = int(r[1])
 			var two := K.fact_split(String(r[0]))
 			var row := K.ListRow.new(two[0], two[1], func(): _hover(on_hover, -1); h.close(); on_goto.call(pv))
+			row.emblem = String(sec[2])
 			if on_hover.is_valid():                                           # the row lights its province on the map (the window stays open, the map stays uncovered)
 				row.mouse_entered.connect(func(): _hover(on_hover, pv))
 				row.mouse_exited.connect(func(): _hover(on_hover, -1))
 			h.body.add_child(row)
+	if not any: h.body.add_child(TBPanel.empty_state("outliner", T.call("ol_none"), ""))
 	if selected >= 0 and selected < g.P:
 		var pin_btn := K.button(T.call("ol_pin_sel"), func(): toggle_pin(cfg, selected); on_change.call(); h.close(); open(parent, g, cfg, selected, on_goto, on_change, on_hover))
 		h.body.add_child(pin_btn)

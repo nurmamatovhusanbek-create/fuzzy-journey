@@ -16,10 +16,9 @@ func _count(n: Node, cls: String) -> int:
 
 ## what is showing about a district right now
 func _info(main: Control) -> String:
-	var tags := _count(main, "TBTagCard")
-	return "selected %d, ring %s, tag cards %d, tip %s, inspector %s" % [main.selected, str(main.ring.visible), tags, str(main.tip.visible), str(main.panel.visible)]
+	return "selected %d, ring %s, tip %s, inspector %s" % [main.selected, str(main.card.visible), str(main.tip.visible), str(main.panel.visible)]
 func _showing(main: Control) -> bool:
-	return main.selected >= 0 or main.ring.visible or _count(main, "TBTagCard") > 0 or main.tip.visible
+	return main.selected >= 0 or main.card.visible or main.tip.visible
 
 func _click(main: Control, ctrl: Control) -> void:
 	var p: Vector2 = ctrl.get_viewport().get_final_transform() * ctrl.get_global_rect().get_center()
@@ -67,9 +66,9 @@ func _init() -> void:
 	main._clear_overlay(); main.hud._close_pop(); main._select(-1); await _frames(6)
 	main._on_pick(mine, false); await _frames(14)
 	main._on_pick(other, false); await _frames(14)
-	_check(main.selected == other and _count(main, "TBTagCard") <= 1, "another district replaces the first (%s)" % _info(main))
+	_check(main.selected == other, "another district replaces the first (%s)" % _info(main))
 	main._on_pick(foreign, false); await _frames(14)
-	_check(main.selected == foreign and _count(main, "TBTagCard") <= 1, "a foreign country replaces it (%s)" % _info(main))
+	_check(main.selected == foreign, "a foreign country replaces it (%s)" % _info(main))
 	# no floating card: neither a long press nor a hover shows one
 	main._select(-1); await _frames(4)
 	main._on_peek(foreign); await _frames(6)

@@ -1,4 +1,4 @@
-## Weight without ornament (docs/DESIGN_SYSTEM.md). A window has at most ONE crafted piece, a picture from assets/forge (tools/forge/forge.py): the laurel, its frame, the dial of the map.
+## Weight without ornament (docs/DESIGN_SYSTEM.md). A window has at most ONE crafted piece, a picture from assets/forge (tools/forge/forge.py): the laurel and its frame.
 ## Everything else here is solid and matt: one fill, one thin edge, no shine. It weighs by its size and its contrast.
 class_name TBForge
 extends RefCounted

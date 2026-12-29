@@ -900,18 +900,19 @@ static func style_cell(b: Button, on: bool) -> void:
 ## a key of the keyboard: a small engraved cap
 class KeyCap extends Control:
 	var text := ""
-	var on_paper := true
+	var on_paper := true                 # high contrast: dark ink; false on a dark tooltip
 	func _init(t: String) -> void:
 		text = t; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_vertical = Control.SIZE_SHRINK_CENTER; size_flags_horizontal = Control.SIZE_SHRINK_END
 		custom_minimum_size = Vector2(maxf(22.0, ceilf(TBBz.tw(TBKit.cinzel(700), t, _z()) + 13.0)), maxf(22.0, ceilf(_z() + 9.0)))
 	func _z() -> float: return TBKit.fsf(12.0)
 	func _draw() -> void:
-		TBBz.draw_key(get_canvas_item(), Rect2(Vector2.ZERO, size), text, _z())
-static func draw_key(ci: RID, r: Rect2, t: String, z: float) -> void:
+		TBBz.draw_key(get_canvas_item(), Rect2(Vector2.ZERO, size), text, _z(), on_paper)
+static func draw_key(ci: RID, r: Rect2, t: String, z: float, paper: bool = true) -> void:
 	var f: Font = TBKit.cinzel(700); var w: float = tw(f, t, z)
 	var hc: bool = TBTokens.is_hc()
 	var o := scoop(r.position.x, r.position.y, r.end.x, r.end.y - 2.0, 3.5, 0.5)
-	if hc: outline(ci, o, TBTokens.c("ink_0"), 1.5)
+	var hk: Color = TBTokens.c("ink_0" if paper else "cream")
+	if hc: outline(ci, o, hk, 1.5)
 	else:
 		outline(ci, o, TBTokens.with_a(TBTokens.BZ_SCROLL, 0.9), 1.0)
-	text(ci, f, Vector2(r.position.x + (r.size.x - w) * 0.5, baseline(f, z, r.position.y, r.size.y - 2.0)), t, z, TBTokens.BZ_IVORY if not hc else TBTokens.c("ink_0"))
+	text(ci, f, Vector2(r.position.x + (r.size.x - w) * 0.5, baseline(f, z, r.position.y, r.size.y - 2.0)), t, z, TBTokens.BZ_IVORY if not hc else hk)

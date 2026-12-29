@@ -101,7 +101,7 @@ func clear_order() -> void:
 	_push_p = -1; _order_box = Rect2()
 	queue_redraw()
 
-## true while an order is previewed / committed (not a mere hover): the command ring becomes the armed medallion
+## true while an order is previewed / committed (not a mere hover): the card of the province steps back
 func order_from() -> int: return int(_order["from"]) if not _order.is_empty() else -1
 func order_committed() -> bool: return not _order.is_empty() and not bool(_order.get("hover", false))
 
@@ -152,7 +152,7 @@ func _fade_unseen(cache: Dictionary, seen: Dictionary, grace: bool = true) -> vo
 
 ## alphas toward their targets; true while any is still moving (the layer keeps redrawing)
 func _step_names(delta: float) -> bool:
-	_refresh_keepout()                                          # a ring or a window that opened since the last layout is covered from this frame on
+	_refresh_keepout()                                          # a card or a window that opened since the last layout is covered from this frame on
 	var moving := false
 	var motion := TBKit.motion_ok()
 	for cache in [_nc, _pc]:
@@ -627,7 +627,7 @@ static var force_cost_ms := 0.0          # tests: pretend a layout costs this mu
 static var tracing := false
 static var trace: Array = []
 var phone := false
-var ring_c := Vector2(-999.0, -999.0)      # the command ring's centre (screen px) while a province is selected, else far away
+var ring_c := Vector2(-999.0, -999.0)      # the chosen province (screen px), else far away
 
 ## text widths are shaped once per (font, text, size): get_string_size is called dozens of times per name per layout
 var _wcache := {}
@@ -656,10 +656,15 @@ func _nation_px(n: int, cnt: int) -> float:
 	if ext > 0.001: return 2.0 * ext * sc
 	return sqrt(float(cnt)) * 0.02 * sc
 
-## the demo hides names that the open command ring would sit on (150 units round the ring centre)
+## roughly how far a nation's land reaches from its middle on the screen (logical px): a card beside it stands this far off
+func half_height_px(n: int) -> float:
+	var ext := _ax_ext[n] if n >= 0 and n < _ax_ext.size() else 0.0
+	return ext * 0.8 * (map.radius_px() if map.mode == 0 else map.flat_local())
+
+## a name does not stand on the mark of the chosen province (the card itself is kept clear of by map.keepout_fn)
 func pos_hidden_by_ring(core: Vector3) -> bool:
 	var pr := _proj_vec(core)
-	return Vector2(pr.x, pr.y).distance_to(ring_c) < (105.0 if phone else 150.0)
+	return Vector2(pr.x, pr.y).distance_to(ring_c) < 26.0
 
 func _label_fonts() -> void:
 	var rf := (1 if TBKit.readable_fonts else 0) + (2 if TBKit.serif else 0) + (4 if TBFrame.bezel else 0)
@@ -812,6 +817,8 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 						else:
 							var pr := _proj_vec(v); r = Rect2(pr.x - cw * 0.5, pr.y - fsz * 0.52, cw, fsz * 1.04)
 						chips.append(r)
+						for sq in _stem: if (sq as Rect2).intersects(r): clash = true
+						if clash: break
 						if r.position.x < -9000.0: hid += 1
 						elif r.end.x < 24.0 or r.position.x > vw or r.end.y < 40.0 or r.position.y > vh or _blocked(r): hid += 1
 						if hid * 10 > n * 4: clash = true; break                             # too much of it off the screen or under a window
@@ -1510,13 +1517,17 @@ func _draw_layout() -> void:
 ## screen areas covered by the interface (dock, seal, ribbon, command card): labels keep out of them. Callable -> Array[Rect2] in global coordinates
 var _ko: Array = []
 
+var _stem: Array = []
 func _refresh_keepout() -> void:
-	_ko.clear()
+	_ko.clear(); _stem.clear()
+	if map.stem_fn.is_valid(): for q in map.stem_fn.call(): _stem.append(Rect2((q as Rect2).position - get_global_rect().position, (q as Rect2).size))
 	if not map.keepout_fn.is_valid(): return
 	var o := get_global_rect().position
 	for r in map.keepout_fn.call(): _ko.append(Rect2((r as Rect2).position - o, (r as Rect2).size))
 
 func _blocked(r: Rect2) -> bool:
+	for q in _stem:
+		if (q as Rect2).intersects(r): return true
 	for k in _ko:
 		if (k as Rect2).intersects(r): return true
 	return false
@@ -1610,7 +1621,7 @@ func _draw_marker(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, 
 	var ease_in: float = float(st["a"])
 	var sc := (0.6 + 0.4 * (1.0 - pow(1.0 - ease_in, 3.0))) * amk()                      # out-cubic appear, no overshoot (amk: smaller once you are close in)
 	sc *= 1.0 + 0.26 * float(st["pop"]) * float(st["pop"])
-	if map.atlas_look() and own and hot and not order_committed() and ztier > 0: return        # the command ring shows the army instead
+	if map.atlas_look() and own and hot and not order_committed() and ztier > 0: return        # the province card shows the army instead
 	var ink := tk("ink_0")
 	var lift := -4.0 if (hot and ztier == 2) else 0.0
 	if ztier == 0: return                                                   # zoomed out: no army dots at all, the army appears by itself when you close in

@@ -25,13 +25,11 @@ class BuildTile extends Control:
 	var icon := ""
 	var enabled := true
 	var _hover := false
-	var tex: Texture2D                          # what it is, painted: the picture behind the emblem
 	func _init(ic: String, l: String, s: String, is_built: bool, is_building: bool, ok: bool) -> void:
 		icon = ic; label = l; sub = s; built = is_built; building = is_building; enabled = ok
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		custom_minimum_size = Vector2(0, 98.0)           # room for a second line of the name
 		focus_mode = Control.FOCUS_NONE
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok and not built else Control.CURSOR_ARROW
 		mouse_entered.connect(func(): _hover = true; queue_redraw()); mouse_exited.connect(func(): _hover = false; queue_redraw())
 	func _draw() -> void:
@@ -42,10 +40,6 @@ class BuildTile extends Control:
 		var col: Color = TBTokens.c("brass_lt") if built else TBTokens.BZ_DIM.lerp(TBTokens.BZ_IVORY, ht)
 		if TBTokens.on_paper(): col = TBTokens.c("brass_ink") if built else TBTokens.c("ink_1").lerp(TBTokens.c("ink_0"), ht)
 		if not enabled and not built: col = TBTokens.with_a(col, 0.6 if not TBTokens.is_hc() else 0.85)
-		if tex != null and w > 30.0:
-			TBScenes.cover_shape(self, Rect2(3, 3, w - 6.0, 46.0), TBBz.scoop(3, 3, w - 3.0, 49.0, 5.0), tex, Color.WHITE if built or enabled or building else TBTokens.with_a(TBTokens.P_OFF, 0.75))
-			TBScenes.veil(self, TBBz.scoop(3, 3, w - 3.0, 49.0, 5.0), Rect2(3, 8, w - 6.0, 41.0), TBTokens.P_NIGHT, 0.0, 0.66)
-			TBPic.rim(ci, Rect2(3, 3, w - 6.0, 46.0), 5.0, ht)
 		TBBz.icon_medal(self, icon, Vector2(w * 0.5, 27.0), 34.0 + 3.0 * ht, ht, not built and not building and not enabled)
 		var fc: Font = TBKit.cinzel(700); var fi: Font = TBKit.alegreya(400, true)
 		var up: String = label
@@ -114,8 +108,6 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	for i in D.BUILDINGS.size():
 		if order.size() >= 3: break
 		if not order.has(i): order.append(i)
-	var BP := {"fortress": "frontier", "armory": "industry", "port": "voyage", "market": "trade", "watchtower": "frontier", "supplycamp": "war", "library": "learn", "farm": "harvest", "workshop": "industry"}
-	var pics: Array = TBScenes.cards(order.slice(0, 3).map(func(i) -> String: return String(BP.get(String(D.BUILDINGS[i]["id"]), "trade"))), g, 71)
 	for i in order.slice(0, 3):
 		var bid: String = String(D.BUILDINGS[i]["id"])
 		var is_built: bool = g.bl(p, i + 1) > 0
@@ -125,7 +117,6 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		var tile := BuildTile.new(String(icons.get(bid, "build")), T.call("b_" + bid), sub, is_built, is_busy, bool(cn["ok"]))
 		var bi: int = i + 1
 		tile.pressed.connect(func(): h.close(); on_cmd.call({"cmd": "build", "p": p, "b": bi}))
-		if not pics.is_empty(): tile.tex = pics[grid.get_child_count()]
 		grid.add_child(tile)
 	# ledger
 	var lm := MarginContainer.new(); lm.add_theme_constant_override("margin_top", 14); lm.add_theme_constant_override("margin_bottom", 4); lm.add_child(_cap(T.call("dossier_ledger"), 13.2, K.GOLD)); body.add_child(lm)
@@ -137,10 +128,11 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		col.add_child(TBIns.Bar.new("recruit", T.call("levy"), "%d / %d" % [g.levy[p], g.levy_cap(p)], float(g.levy[p]) / maxf(1.0, float(g.levy_cap(p))), TBIns.red() if g.levy_drained(p) else Color.TRANSPARENT))
 		var ip: Dictionary = TBInvest.progress(g, p)
 		var pair := TBRealmScreen._grid(2); col.add_child(pair)
-		for it in [["econ", "invest_econ"], ["dev", "invest_dev"]]: pair.add_child(TBIns.Bar.new("", T.call(it[1]), T.call("invest_pct", {"n": int(roundf(float(ip[it[0]]) * 100.0))}), float(ip[it[0]])))
+		for it in [["econ", g.econ[p]], ["dev", g.dev[p]]]:                                    # the level, and how far the next one has come
+			var gb := TBIns.Bar.new("", T.call(String(it[0])), str(it[1]), float(ip[it[0]])); gb.tooltip_text = "%s: %s" % [T.call("invest_" + String(it[0])), T.call("invest_pct", {"n": int(roundf(float(ip[it[0]]) * 100.0))})]; pair.add_child(gb)
 	if g.occupier[p] != 0 and g.siege[p] == 0: col.add_child(TBIns.Bar.new("warn", T.call("resistance"), "%d / 100" % g.unrest[p], g.unrest[p] / 100.0, TBIns.red()))
-	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]]), 0, "terrain"],
-		[T.call("dev"), str(g.dev[p]), 0, "develop"], [T.call("econ"), str(g.econ[p]), 0, "coins"]]
+	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]]), 0, "terrain"]]
+	if g.owner[p] != me: facts.append_array([[T.call("dev"), str(g.dev[p]), 0, "develop"], [T.call("econ"), str(g.econ[p]), 0, "coins"]])          # your own stand in the bars above, with what they are growing to
 	if g.attrition(p) > 0: facts.append([T.call("attrition"), str(g.attrition(p)), -1, "skull"])
 	if g.gen[p] != 0: facts.append([T.call("general"), TBGenerals.display_name(g, p), 0, "general"])
 	col.add_child(TBIns.Facts.new(facts, 3))

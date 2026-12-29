@@ -93,6 +93,7 @@ var towns: TBMapTowns
 var fx: TBMapFx
 ## global rectangles the interface covers (dock, seal, ribbon, panel): labels keep out of them
 var keepout_fn: Callable
+var stem_fn: Callable = Callable()            # () -> Array of global Rect2: the pointer of a card on the map; not one letter of a name may stand in it
 var _mat: ShaderMaterial
 var _realm: TBRealmField             # distance to the next nation's land and to the front, for the painted look
 var _realm_area := Rect2i()          # what changed since it was drawn (its texels)

@@ -1,10 +1,12 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **The ring of orders on the map is gone.** A province you tap now has a solid card beside it, tied to it by a line: its name, army, stability and worth, and its orders as equal buttons with a sign and a name, the first one in brass. The card of a country looks the same. The names on the map make room for it.
+* **Calmer windows**: one painting at the head of a window and plain cards under it, in Decrees, the realm, estates, institutions, the council, goals and the province dossier. More fits without scrolling: the whole history tree is on the screen at once.
+* The key of an order stands as a key cap beside its name in the tip.
 * **Data you can read at a glance**: the budget is two bars on one scale, what comes in above what goes out, and what you keep fills the gap; armies, nations and reasons are weighed against each other from the middle; the estates sit in their chamber; the ledger shows where you stand among all nations.
 * **Buttons with weight**: larger, solid, lettered in the title face; brass for the main one, wine red for what cannot be undone.
-* **A real laurel** in gold relief round your flag on the victory screen, and an engraved ring of orders on the map.
+* **A real laurel** in gold relief round your flag on the victory screen.
 * **An interface with form**: windows of dark leather in moulded bronze frames with hollow corners and rivets; buttons are struck plaques that sink when pressed; figures lie in trays; every emblem is a struck coin. The calm palette stays: black, bone, one brass, one red.
-* **Pictures instead of lists of words**: forms of government, institutions, estates, doctrines, decrees, state works, goals, ministers, buildings and the steps of the history tree are picture cards painted for your age and land.
 * **The bars have a shape**: your realm, the calendar and the map modes step out of the top and bottom bars; every map mode has its emblem, and the chosen one is a raised plaque that slides along.
 * **Rulers in frames**: a country you tap, the nation you are about to choose and the two sides of a war are shown by a framed portrait with the flag on it.
 * **Real paintings**: 380 paintings, prints and photographs in the public domain hang in the game: David, Turner, Vereshchagin, Hokusai, Goya, Aivazovsky, Matejko, photographs from the world wars, NASA's from orbit. Every kind of event has one for each of the six ages and twelve parts of the world, 125 dated events show the very thing (Cannae, the taking of Jerusalem, Austerlitz, Dunkirk), and each picture is signed. Sources and licences: `docs/ART_CREDITS.md`.

@@ -23,7 +23,7 @@ func _init() -> void:
 	var fr: int = main.g.nat_code.find("france")
 	main._start_game(fr)
 	main.g.pending.clear(); main._clear_overlay(); main._select(-1)
-	main.hud.visible = false; main.map.labels.visible = false; main.map.routes.visible = false; main.ring.visible = false
+	main.hud.visible = false; main.map.labels.visible = false; main.map.routes.visible = false; main.card.visible = false
 	var m: TBMapView = main.map
 	var g: TBGame = main.g
 	var bad := 0; var total_px := 0

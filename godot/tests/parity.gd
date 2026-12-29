@@ -151,8 +151,8 @@ func _init() -> void:
 					if main.world.name[p] == "Bas-Rhin":
 						main._select(p)
 				for i in 10: await process_frame
-				main.ring._hover = 0
-				main.ring._tip_show(0)
+				main.card._hover = 0
+				main.card._tip_show(0)
 			"map", "select", "dossier":
 				for p in main.g.P:
 					if main.world.name[p] == "Bas-Rhin":

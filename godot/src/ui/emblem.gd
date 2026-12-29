@@ -124,7 +124,7 @@ static func tint(id: String, col: Color) -> Color:
 	var k: float = clampf((lum - 0.2) / 0.5, 0.3, 1.0)                         # a disabled icon (dim ink) stays dim
 	return Color(m.r * k, m.g * k, m.b * k, col.a)
 
-## draw the emblem for `name` centred at c, size px square; false = no emblem (draw the old one). mono: in the colour the caller passes, no meaning colour (the province ring is one brass instrument)
+## draw the emblem for `name` centred at c, size px square; false = no emblem (draw the old one). mono: in the colour the caller passes, no meaning colour (on a button the sign has the colour of its name)
 static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Color, mono: bool = false) -> bool:
 	if mode == "classic": return false
 	var id := id_of(name)

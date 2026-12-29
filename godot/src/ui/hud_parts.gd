@@ -359,7 +359,10 @@ static func tip_box(title: String, body: String, max_w: float = 320.0, rows: Arr
 	if title != "":
 		var t := Label.new(); t.text = (title); t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.add_theme_font_override("font", K.titling(700)); t.add_theme_font_size_override("font_size", fu(17.0)); t.add_theme_color_override("font_color", tk("brass_lt"))
-		v.add_child(t)
+		if hint != "" and hint.length() <= 3:                               # the key that does the same: a key cap at the end of the title's line, not a line of its own
+			var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 12); th.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			th.add_child(t); var kc := TBBz.KeyCap.new(hint); kc.on_paper = false; kc.size_flags_vertical = Control.SIZE_SHRINK_CENTER; th.add_child(kc); v.add_child(th); hint = ""
+		else: v.add_child(t)
 		if body != "" or not rows.is_empty() or not lead.is_empty(): v.add_child(TBBzParts.FadeRule.new(4.0))
 	if not lead.is_empty():
 		var lh := HBoxContainer.new(); lh.add_theme_constant_override("separation", 0); lh.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -53,7 +53,8 @@ func setup(lo_: int, hi_: int, start: int, name_: String = "", compact_: bool = 
 	_edit.add_theme_color_override("font_color", Color.TRANSPARENT)
 	_edit.focus_entered.connect(func(): _edit.add_theme_color_override("font_color", ink))
 	_edit.focus_exited.connect(func(): _edit.add_theme_color_override("font_color", Color.TRANSPARENT))
-	_edit.draw.connect(func(): if not _edit.has_focus(): _figure(ink))
+	var ed := _edit                                                                      # a card may be set up again: the old field, on its way out, must not draw into the new one
+	ed.draw.connect(func(): if not ed.has_focus(): _figure(ed, ink))
 	_edit.select_all_on_focus = true
 	_edit.max_length = 6
 	_edit.text_changed.connect(_on_text)
@@ -154,7 +155,7 @@ func _commit_text() -> void:
 	_edit.text = str(value)
 
 ## while nobody types in it the field shows its figure by its ink, in the very middle (or at the right edge): the engine's own line of type is cut down to whole units and stands beside it
-func _figure(ink: Color) -> void:
-	var f: Font = _edit.get_theme_font("font"); var z: int = _edit.get_theme_font_size("font_size"); var ib: Rect2 = TBKit.ink_box(f, z, _edit.text); var mid: Vector2 = _edit.size * 0.5
-	var x: float = mid.x - ib.get_center().x if _edit.alignment == HORIZONTAL_ALIGNMENT_CENTER else _edit.size.x - _edit.get_theme_stylebox("normal").get_margin(SIDE_RIGHT) - ib.end.x
-	_edit.draw_string(f, Vector2(x, mid.y - ib.get_center().y), _edit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, z, ink)
+static func _figure(ed: LineEdit, ink: Color) -> void:
+	var f: Font = ed.get_theme_font("font"); var z: int = ed.get_theme_font_size("font_size"); var ib: Rect2 = TBKit.ink_box(f, z, ed.text); var mid: Vector2 = ed.size * 0.5
+	var x: float = mid.x - ib.get_center().x if ed.alignment == HORIZONTAL_ALIGNMENT_CENTER else ed.size.x - ed.get_theme_stylebox("normal").get_margin(SIDE_RIGHT) - ib.end.x
+	ed.draw_string(f, Vector2(x, mid.y - ib.get_center().y), ed.text, HORIZONTAL_ALIGNMENT_LEFT, -1, z, ink)

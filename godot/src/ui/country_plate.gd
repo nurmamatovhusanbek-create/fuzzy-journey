@@ -14,33 +14,43 @@ var _g: TBGame
 var _n := 0
 var _env: Dictionary = {}
 
-## a bordered fact: one line of text centred in a box that is always as wide as the text plus its air
+## a fact: its figure, and what it counts under it ("208 provinces": 208 over provinces)
 class Fact extends Control:
 	var txt := ""
 	var dim := false
 	func _init(t: String, is_dim: bool = false) -> void:
 		txt = t; dim = is_dim
-		var f: Font = TBKit.body_i() if is_dim else TBKit.body()
-		custom_minimum_size = Vector2(ceilf(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(TBKit.fsf(14.0))).x) + 28.0, 30.0)
+		var sp := _split(); var w: float = maxf(TBKit.titling(700).get_string_size(sp[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(19.0)).x, TBKit.body().get_string_size(sp[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(14.0)).x)
+		custom_minimum_size = Vector2(ceilf(w) + 4.0, ceilf(_z(19.0) * 1.12 + _z(14.0) * 1.35))
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		TBKit.a11y(self, t, "img")
+	func _z(px: float) -> int: return int(TBKit.fsf(px))
+	## the figure is the word with a digit in it (or "?"), wherever the language puts it
+	func _split() -> PackedStringArray:
+		var words := txt.split(" ", false); var fig := ""; var rest := PackedStringArray()
+		for w in words:
+			if fig == "" and (w == "?" or RegEx.create_from_string("[0-9]").search(w) != null): fig = w
+			else: rest.append(w)
+		var cap := " ".join(rest).trim_suffix(":")
+		return PackedStringArray([fig, cap.left(1).to_upper() + cap.substr(1)])
 	func _draw() -> void:
-		TBBz.draw_well(get_canvas_item(), size.x, size.y, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE, 5.0)
-		var f: Font = TBKit.body_i() if dim else TBKit.body()
-		TBBuildPicker.ctext(self, txt, size * 0.5, f, int(TBKit.fsf(14.0)), TBTokens.BZ_DIM if dim else TBTokens.BZ_IVORY)
+		var sp := _split(); var hc: bool = TBTokens.is_hc(); var tf: Font = TBKit.titling(700)
+		draw_string(tf, Vector2(0, _z(19.0) * 0.92), sp[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(19.0), TBTokens.c("ink_0") if hc else (TBTokens.P_DIM if dim else TBTokens.P_BONE))
+		draw_string(TBKit.body(), Vector2(0, _z(19.0) * 1.12 + _z(14.0) * 0.98), sp[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(14.0), TBTokens.c("ink_1") if hc else TBTokens.P_DIM)
 
 func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	_g = g; _n = n; _env = env
 	top_level = true; z_index = 58
 	custom_minimum_size.x = minf(400.0 if not TBKit.is_phone(self) else 340.0, get_viewport_rect().size.x - 16.0)          # never wider than a portrait phone
-	add_theme_stylebox_override("panel", TBBz.plate_box(10.0, true))
+	add_theme_stylebox_override("panel", TBBz.plate_box(8.0, true))
 	var m := MarginContainer.new()
-	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 24)
-	m.add_theme_constant_override("margin_top", 22); m.add_theme_constant_override("margin_bottom", 24)
+	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 18)
+	m.add_theme_constant_override("margin_top", 16); m.add_theme_constant_override("margin_bottom", 18)
 	add_child(m)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 20)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14)
 	m.add_child(v)
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 18)
-	var medal := TBPic.Face.new(g, n, 92.0)
+	var medal := TBPic.Face.new(g, n, 76.0)
 	top.add_child(medal)
 	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var nl: Label = K.wrappable(K.title(g.dname(n), 19, TBTokens.c("ink_0"), 0.06, 19.0 * 1.15))
@@ -49,7 +59,8 @@ func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 		tv.add_child(K.para_bz("[i]%s %s[/i]" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n)], 15.0, 1.25))
 	top.add_child(tv)
 	v.add_child(top)
-	var facts := HBoxContainer.new(); facts.add_theme_constant_override("separation", 10)
+	var rule := ColorRect.new(); rule.color = TBTokens.c("rule") if TBTokens.is_hc() else TBTokens.P_LINE; rule.custom_minimum_size.y = 1.0; rule.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(rule)
+	var facts := HBoxContainer.new(); facts.add_theme_constant_override("separation", 14)
 	var prov := 0
 	for p in g.P: if g.owner[p] == n: prov += 1
 	facts.add_child(Fact.new(T.call("cp_provinces", {"n": prov})))
@@ -68,32 +79,30 @@ func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	var acts: Array = [["realm", "cp_realm"], ["budget", "cp_budget"], ["decrees", "cp_decrees"]] if own else [["nation", "cp_nation"], ["diplo", "cp_diplo"], ["trade", "cp_trade"]]
 	for a in acts:
 		var key: String = a[0]
-		var b: Button = K.button(T.call(String(a[1])), func(): act.emit(key, n); queue_free(); closed.emit(), false, true)
+		var b: Button = K.button(T.call(String(a[1])), func(): act.emit(key, n); queue_free(); closed.emit(), a == acts[0], false)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	v.add_child(row)
+	_line = Node2D.new(); _line.show_behind_parent = true; add_child(_line); _line.draw.connect(func(): TBProvinceCard.pointer(_line, _anchor - position, Rect2(Vector2.ZERO, size)))
 	_place(anchor)
 	_place.bind(anchor).call_deferred()
 
-## beside the capital (right of it, then left), inside the screen, clear of the HUD
+var _line: Node2D
+func stem() -> Rect2: return TBProvinceCard.stem_of(_anchor, get_global_rect())          # its pointer (global): no name runs through it
+var _anchor := Vector2.ZERO
+## beside the country (its half width away from the capital, `env.reach`), tied to the capital by the same pointer as a province card; inside the screen, clear of the HUD
 func _place(anchor: Vector2) -> void:
 	if not is_inside_tree(): return
 	reset_size(); size = get_combined_minimum_size()
-	var vp: Vector2 = get_viewport_rect().size
-	var bounds: Rect2 = _env.get("bounds", Rect2(Vector2.ZERO, vp))
-	var lo := bounds.position + Vector2(8, 8)
-	var hi := bounds.end - size - Vector2(8, 8)
-	var y: float = clampf(anchor.y - size.y * 0.5, lo.y, maxf(lo.y, hi.y))
-	var x: float = anchor.x + 34.0
-	if x + size.x > bounds.end.x - 8.0: x = anchor.x - 34.0 - size.x
-	var r := Rect2(Vector2(x, y), size)
+	var bounds: Rect2 = _env.get("bounds", Rect2(Vector2.ZERO, get_viewport_rect().size)); var top: float = bounds.position.y + 8.0; var rects: Array = []
 	for k in _env.get("keep", []):
-		if (k as Rect2).intersects(r):
-			var up: float = (k as Rect2).position.y - size.y - 6.0
-			var dn: float = (k as Rect2).end.y + 6.0
-			if up >= lo.y: r.position.y = up
-			elif dn <= hi.y: r.position.y = dn
-	position = Vector2(clampf(r.position.x, lo.x, maxf(lo.x, hi.x)), clampf(r.position.y, lo.y, maxf(lo.y, hi.y))).floor()
+		var r: Rect2 = k
+		if r.get_center().y < 150.0 and r.size.y < 140.0 and r.position.y < 60.0: top = maxf(top, r.end.y + 16.0)
+		else: rects.append(r)
+	var lo := Vector2(bounds.position.x + 8.0, top); var hi := bounds.end - size - Vector2(8.0, 66.0 if bounds.size.y >= 560.0 else 8.0); hi = Vector2(maxf(lo.x, hi.x), maxf(lo.y, hi.y))
+	if hi.y <= lo.y: lo.y = bounds.position.y + 8.0; hi.y = maxf(lo.y, bounds.end.y - size.y - 8.0)
+	_anchor = anchor; position = TBProvinceCard.place(anchor, size, clampf(float(_env.get("reach", 0.0)) + 14.0, 34.0, 170.0), lo, hi, rects)[0]
+	if _line != null: _line.queue_redraw()
 
 func _input(e: InputEvent) -> void:
 	if not visible: return

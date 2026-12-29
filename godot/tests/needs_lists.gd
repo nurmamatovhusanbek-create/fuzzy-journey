@@ -40,7 +40,7 @@ func _run() -> void:
 	if OS.get_environment("TB_SHOT") != "":
 		for i in main.panel._verbs.size():
 			if not bool(main.panel._verbs[i]["can"]["ok"]) and main.panel._verbs[i]["id"] == "recruit":
-				main.ring._hover = i; main.ring._tip_show(i); await _frames(8)
+				main.card._hover = i; main.card._tip_show(i); await _frames(8)
 				root.get_texture().get_image().save_png(OS.get_environment("TB_SHOT") + "_needs.png")
 	print("NEEDS_LISTS OK" if fails == 0 else "NEEDS_LISTS FAIL %d" % fails)
 	quit(fails)

@@ -13,7 +13,7 @@ func _init() -> void:
 	main._begin_pick("napoleonic", "normal")
 	main._start_game(main.g.nat_code.find("france"))
 	main.g.pending.clear(); main._clear_overlay(); main._select(-1)
-	main.hud.visible = false; main.map.labels.visible = false; main.map.routes.visible = false; main.ring.visible = false
+	main.hud.visible = false; main.map.labels.visible = false; main.map.routes.visible = false; main.card.visible = false
 	var m: TBMapView = main.map
 	m.quality = q; m.render_scale = 1.0; m.set_mode(0 if globe else 1)
 	m.fly_to(9.5, 46.0, zoom)

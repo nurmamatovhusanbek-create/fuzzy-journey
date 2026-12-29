@@ -4,7 +4,6 @@ extends RefCounted
 
 const K = preload("res://src/ui/ui_kit.gd")
 static var T: Callable = TBI18n.T
-static var PIC := {"banking": "trade", "printing": "learn", "navigation": "voyage", "standing_armies": "triumph", "joint_stock": "voyage", "enlightenment": "learn", "industry": "industry", "railways": "industry", "electricity": "industry", "welfare": "harvest", "computing": "learn"}
 static var ICON := {"banking": "treasury", "printing": "annals", "navigation": "port", "standing_armies": "host", "joint_stock": "trade", "enlightenment": "lamp", "industry": "workshop", "railways": "supply", "electricity": "research", "welfare": "people", "computing": "settings"}
 
 static func fx_text(i: int) -> String:
@@ -23,7 +22,6 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 	if behind > 0: col.add_child(K.para_bz(String(T.call("in_behind")), 14.0, 1.3))
 	var next := -1
 	var held: Array = []
-	var pics: Array = TBScenes.cards(TBInstitutions.LIST.map(func(d) -> String: return String(PIC.get(String(d["id"]), "learn"))), g, 23)
 	for i in TBInstitutions.count():
 		if g.inst_seen[i] == 0:
 			if next < 0 or int(TBInstitutions.LIST[i]["year"]) < int(TBInstitutions.LIST[next]["year"]): next = i
@@ -42,7 +40,7 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 		var tone := "ink_0" if sh >= TBInstitutions.EMBRACE_SHARE else "smoke"
 		var cap := "%s · %s" % [T.call("in_yours", {"a": int(round(sh * 100.0))}), T.call("in_world", {"w": int(round(ws * 100.0))})]
 		col.add_child(TBInfoRow.make(String(ICON.get(id, "info")), tone, String(T.call("inst_" + id)), String(T.call("inst_" + id + "_d")),
-			[{"frac": sh, "tone": "brass_lt", "thick": true, "mark": TBInstitutions.EMBRACE_SHARE}, {"frac": ws, "tone": "smoke", "alpha": 0.7}], cap, btn, pics[i] if not pics.is_empty() else null))
+			[{"frac": sh, "tone": "brass_lt", "thick": true, "mark": TBInstitutions.EMBRACE_SHARE}, {"frac": ws, "tone": "smoke", "alpha": 0.7}], cap, btn))
 	if not held.is_empty():
 		var names: Array = []
 		for i in held: names.append(String(T.call("inst_" + String(TBInstitutions.LIST[i]["id"]))))

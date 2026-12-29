@@ -33,6 +33,12 @@ var _perf_t := 0.0
 var _turn_ms := 0
 var _turn_t0 := 0
 
+## the parts of the screen that lie over the map (global): cards, lists and names keep clear of them
+func screen_parts() -> Array:
+	var r: Array = hud.keepouts()
+	if nav_pad != null and nav_pad.visible: r.append(nav_pad.get_global_rect().grow(4.0))
+	return r
+
 func _ready() -> void:
 	theme = K.theme()
 	TBTypo.install(get_tree()); TBLife.install(get_tree())
@@ -52,12 +58,16 @@ func _ready() -> void:
 	hud = TBHud.new(); hud.map_view = map; add_child(hud); hud.visible = false; TBBake.watch(hud)
 	panel = TBProvincePanel.new(); add_child(panel)
 	map.keepout_fn = func() -> Array:
-		var r: Array = hud.keepouts()
+		var r: Array = screen_parts()
 		if panel.visible: r.append(panel.get_global_rect())
-		if ring != null and ring.visible:
-			var lr: Rect2 = ring.label_rect()
+		if card != null and card.visible:
+			var lr: Rect2 = card.box()
 			if lr.size != Vector2.ZERO: r.append(lr)
+		if _country_plate != null and is_instance_valid(_country_plate): r.append(_country_plate.get_global_rect())
 		return r
+	map.stem_fn = func() -> Array:
+		if _country_plate != null and is_instance_valid(_country_plate): return [_country_plate.stem()]
+		return [card.stem()] if card != null and card.visible else []
 	flow = TBOrderFlow.new(); flow.map = map; flow.panel = panel; flow.host = self
 	flow.do_move = func(from: int, to: int): _do_move(from, to)
 	flow.is_busy = func() -> bool: return _busy
@@ -69,18 +79,17 @@ func _ready() -> void:
 	TBPanel.drawer_opened_fn = func() -> void:
 		if hud.exclusive_panels() and panel != null: panel.show_province(g, -1)
 	panel.select_requested.connect(func(q: int): _select(q))
-	ring = TBMapRing.new(); ring.map = map; add_child(ring)
-	ring.avoid_fn = func() -> Array:
-		var r: Array = hud.keepouts()
+	card = TBProvinceCard.new(); card.map = map; add_child(card)
+	card.avoid_fn = func() -> Array:
+		var r: Array = screen_parts()
 		if panel.visible: r.append(panel.get_global_rect())
 		return r
-	panel.verbs_ready.connect(func(sp: int, vs: Array): ring.g = g; ring.show_verbs(sp, vs))
-	panel.picker_env = func() -> Dictionary: return {"anchor": ring.ring_rect(), "bounds": get_global_rect(), "keep": hud.keepouts()}
-	panel.visibility_changed.connect(func(): if not panel.visible: ring.clear())
-	ring.pressed.connect(func(i: int): panel._press(i))
-	ring.dossier_requested.connect(func(q: int): _open_dossier(q))
-	ring.nation_requested.connect(func(n: int): _open_nations(n))
-	ring.hovered.connect(func(i: int): panel._set_focus_verb(i))
+	panel.verbs_ready.connect(func(sp: int, vs: Array): card.g = g; card.show_verbs(sp, vs))
+	panel.picker_env = func() -> Dictionary: return {"anchor": card.box(), "bounds": get_global_rect(), "keep": screen_parts()}
+	panel.visibility_changed.connect(func(): if not panel.visible: card.clear())
+	card.pressed.connect(func(i: int): panel._press(i))
+	card.dossier_requested.connect(func(q: int): _open_dossier(q))
+	card.hovered.connect(func(i: int): panel._set_focus_verb(i))
 	tip = TBMapTip.new(); add_child(tip)
 	TBMapCursor.install(self)                       # keyboard map cursor + on-screen nav pad (accessibility)
 	_overlay = Control.new(); _overlay.set_anchors_preset(Control.PRESET_FULL_RECT); _overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -311,7 +320,8 @@ func _dissolve_overlay() -> void:
 
 const MP_ = preload("res://src/ui/menu_parts.gd")
 var _bezel: Control
-var ring: TBMapRing
+var nav_pad: TBNavPad                     # the buttons that move the map (large text, touch)
+var card: TBProvinceCard
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
@@ -1211,7 +1221,7 @@ func _on_pick(p: int, secondary: bool) -> void:
 	_close_country_plate()
 	if not secondary: sfx.play("select"); _select(p)
 
-## zoomed out to country level (the province lines are not drawn yet): rules 4 gives the country a plate instead of a district ring
+## zoomed out to country level (the province lines are not drawn yet): rules 4 gives the country a plate instead of a district card
 func _country_grade() -> bool:
 	return g != null and map != null and not map.prov_lines_shown() and flow.mode == TBOrderFlow.Mode.IDLE
 
@@ -1229,7 +1239,7 @@ func _open_country_plate(n: int) -> void:
 	var anchor := Vector2(pt.x, pt.y) + map.get_global_rect().position
 	_country_plate = TBCountryPlate.new()
 	add_child(_country_plate)
-	_country_plate.setup(g, n, anchor, {"bounds": get_global_rect(), "keep": hud.keepouts()})
+	_country_plate.setup(g, n, anchor, {"bounds": get_global_rect(), "keep": screen_parts(), "reach": map.labels.half_height_px(n)})
 	map.outline_nation(n)
 	_country_plate.act.connect(_on_country_act)
 	_country_plate.closed.connect(func(): _country_plate = null; map.outline_nation(-1))
@@ -1352,11 +1362,11 @@ func _place_tip() -> void:
 	if tip == null or not tip.visible: return
 	tip.position = (get_local_mouse_position() + Vector2(18, 20)).clamp(Vector2.ZERO, size - tip.size)
 
-## one thing at a time: whatever a clicked district showed (selection, ring, card, inspector, tip, and the army armed by selecting it) goes when anything else is called.
+## one thing at a time: whatever a clicked district showed (selection, card, inspector, tip, and the army armed by selecting it) goes when anything else is called.
 func _dismiss_map_info() -> void:
 	if tip != null: tip.visible = false
 	if mode != "game" or g == null or flow == null: return
-	if selected >= 0 or (ring != null and ring.visible): _select(-1)
+	if selected >= 0 or (card != null and card.visible): _select(-1)
 
 func _select(p: int) -> void:
 	_close_country_plate()
@@ -1369,7 +1379,7 @@ func _select(p: int) -> void:
 	flow.on_select(p)
 	if p >= 0 and hud.exclusive_panels() and not hud.sheet_mode(): TBPanel.close_drawers(_overlay)       # 700-1099 px: the drawer and the inspector never share the width
 	panel.show_province(g, p) if p >= 0 else panel.show_province(g, -1)
-	ring.g = g; ring.set_selection(p)
+	card.g = g; card.set_selection(p)
 
 ## Recruit / Hire ask "how many?" first (docs/WAR_DESIGN.md section 2): a chip beside the province with the troop picker and the live price
 var _amount_card: TBRecruitCard

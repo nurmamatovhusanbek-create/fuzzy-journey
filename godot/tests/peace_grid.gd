@@ -200,7 +200,7 @@ func _init() -> void:
 	var other: int = ol[8]
 	main._on_pick(cand, false)
 	await process_frame
-	_check(main.selected == -1 and not main.ring.visible, "tapping a priced province selects nothing and opens no ring")
+	_check(main.selected == -1 and not main.card.visible, "tapping a priced province selects nothing and opens no ring")
 	var on_n := 0
 	for m in main.map.labels._marks: if bool(m["on"]): on_n += 1
 	_check(on_n == 1, "the tapped province is marked as chosen (%d)" % on_n)

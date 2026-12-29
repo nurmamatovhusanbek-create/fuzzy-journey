@@ -1,4 +1,4 @@
-## The Host panel (F8; rules 5): everything about the army as a whole, so the province ring keeps only what is about the province in front of you. Two realm orders (Spread: march the
+## The Host panel (F8; rules 5): everything about the army as a whole, so the province card keeps only what is about the province in front of you. Two realm orders (Spread: march the
 ## capital's army out to the front; Muster: raise levies in every front province), the armies with their generals (Appoint), and the levy pools. Orders go through `on_command`.
 class_name TBHostPanel
 extends RefCounted
@@ -39,11 +39,15 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 	h.body.add_child(TBPanel.section(T.call("host_orders")))
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sp: Dictionary = d["spread"]; var mu: Dictionary = d["muster"]
-	var b1 := K.button(T.call("cc_spread"), func(): again.call({"cmd": "spread", "p": int(d["src"])}), true, false, "spread", _detail("spread", sp))
-	var b2 := K.button(T.call("cc_muster"), func(): again.call({"cmd": "muster", "pct": TBMass.DEFAULT_PCT}), false, false, "muster", _detail("muster", mu))
+	var b1 := K.button(T.call("cc_spread"), func(): again.call({"cmd": "spread", "p": int(d["src"])}), true, false, "spread")
+	var b2 := K.button(T.call("cc_muster"), func(): again.call({"cmd": "muster", "pct": TBMass.DEFAULT_PCT}), false, false, "muster")
 	b1.disabled = not bool(sp["ok"]); b2.disabled = not bool(mu["ok"])
-	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(b1); row.add_child(b2); h.body.add_child(row)
+	for o in [[b1, _detail("spread", sp)], [b2, _detail("muster", mu)]]:                              # the order, and under it what it would do
+		var ov := K.vbox(4); ov.size_flags_horizontal = Control.SIZE_EXPAND_FILL; (o[0] as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL; ov.add_child(o[0])
+		if String(o[1]) != "":
+			var dl := K.label(String(o[1]), 14, K.DIM); dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dl.custom_minimum_size.x = 40; ov.add_child(dl)
+		row.add_child(ov)
+	h.body.add_child(row)
 	for cn in [sp, mu]:
 		if not bool(cn["ok"]): h.body.add_child(TBPanel.para(_why(cn), 13, K.DIM))
 	h.body.add_child(TBPanel.section(T.call("host_armies")))

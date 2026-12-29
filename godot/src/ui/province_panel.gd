@@ -6,7 +6,7 @@
 class_name TBProvincePanel
 extends PanelContainer
 
-## the idle verbs of the selected province (empty while an order is previewed): the command ring on the map mirrors them
+## the idle verbs of the selected province (empty while an order is previewed): the card on the map shows them as its buttons
 signal verbs_ready(subject: int, verbs: Array)
 signal command(cmd: Dictionary)
 signal move_requested(p: int)
@@ -68,7 +68,7 @@ var sheet_fn: Callable                    # () -> bool : phones show a bottom sh
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _footer_box: VBoxContainer
-var stealth := true                       # the demo has no inspector: the card keeps computing verbs / hotkeys / orders for the ring, but is kept off screen
+var stealth := true                       # the demo has no inspector: the card keeps computing verbs / hotkeys / orders for the card on the map, but is kept off screen
 var _act_node: Control                    # the idle verb row: AoC action buttons floating above the minimap (top level)
 
 func _init() -> void:
@@ -1006,7 +1006,7 @@ func _open_list(anchor: Control, rows: Array, _s: int, title_text: String = "") 
 	add_child(_popover)
 	var env: Dictionary = picker_env.call() if picker_env.is_valid() else {}
 	var ar: Rect2 = env.get("anchor", Rect2())
-	if ar.size.x <= 0.0: ar = anchor.get_global_rect()                  # no ring on the screen: beside the button that was pressed
+	if ar.size.x <= 0.0: ar = anchor.get_global_rect()                  # no card on the screen: beside the button that was pressed
 	_popover.setup(rows, ar, _vp, title_text, env)
 	_popover.picked.connect(func(i: int):
 		var r: Dictionary = rows[i]
@@ -1020,7 +1020,7 @@ func _open_list(anchor: Control, rows: Array, _s: int, title_text: String = "") 
 
 ## the Build verb: the Blueprint picker (a rail of the buildings, one page for the chosen), not a plain list
 var _bpicker: TBBuildPicker
-var picker_env: Callable = Callable()          # () -> {anchor: Rect2 (the ring), bounds: Rect2 (the safe screen), keep: Array[Rect2] (HUD parts)}: where a picker may open
+var picker_env: Callable = Callable()          # () -> {anchor: Rect2 (the card), bounds: Rect2 (the safe screen), keep: Array[Rect2] (HUD parts)}: where a picker may open
 func _open_build(anchor: Control, items: Array, s: int) -> void:
 	_close_popover()
 	if items.is_empty(): return
