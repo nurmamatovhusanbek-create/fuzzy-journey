@@ -34,6 +34,7 @@ static func why_text(g: TBGame, n: int, e: int) -> String:
 static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 	var col := K.vbox(4); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TBEstates.ensure()
+	var pics: Array = TBScenes.cards(["court", "faith", "trade", "war"], g, 31)
 	for e in TBEstates.COUNT:
 		var cf := TBEstates.can_court(g, me, e)
 		var btn := K.button(String(T.call("es_court")), func(): on_command.call({"cmd": "court", "e": e}), bool(cf["ok"]), true, "", K.fmt(float(cf["gold"])))
@@ -44,7 +45,7 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 		var angry := l < TBEstates.LOW
 		var cap := String(T.call("es_loy", {"l": int(round(l)), "w": int(round(TBEstates.share(g, me, e) * 100.0))}))
 		var row: Control = TBInfoRow.make(String(TBEstates.ICON[e]), "neg" if angry else "brass_lt", String(T.call("est_" + String(TBEstates.IDS[e]))), String(T.call("es_gives", {"f": fx_text(g, me, e)})),
-			[{"frac": l / 100.0, "tone": "neg" if angry else "brass_lt", "thick": true, "mark": TBEstates.LOW / 100.0}, {"frac": TBEstates.share(g, me, e), "tone": "smoke", "alpha": 0.7}], cap, btn)
+			[{"frac": l / 100.0, "tone": "neg" if angry else "brass_lt", "thick": true, "mark": TBEstates.LOW / 100.0}, {"frac": TBEstates.share(g, me, e), "tone": "smoke", "alpha": 0.7}], cap, btn, pics[e] if not pics.is_empty() else null)
 		row.tooltip_text = why_text(g, me, e); row.mouse_filter = Control.MOUSE_FILTER_PASS
 		col.add_child(row)
 	return col

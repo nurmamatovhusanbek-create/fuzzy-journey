@@ -6,10 +6,10 @@ extends HBoxContainer
 const K = preload("res://src/ui/ui_kit.gd")
 
 ## meters: [{frac: 0..1, tone: token name, thick: bool, mark: 0..1 or -1}] drawn in order; caption: the small line under them
-static func make(icon: String, icon_tone: String, title: String, desc: String, meters: Array, caption: String, action: Control) -> TBInfoRow:
+static func make(icon: String, icon_tone: String, title: String, desc: String, meters: Array, caption: String, action: Control, tex: Texture2D = null) -> TBInfoRow:
 	var r := TBInfoRow.new()
 	r.add_theme_constant_override("separation", 12); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ic := IconCell.new(icon, icon_tone); r.add_child(ic)
+	var ic: Control = IconCell.new(icon, icon_tone) if tex == null else TBPic.Cell.new(tex, icon, 74.0 if K.narrow() else 108.0, 56.0 if K.narrow() else 68.0); r.add_child(ic)          # the thing itself, painted, with its emblem on a coin
 	var pm := MarginContainer.new(); pm.add_theme_constant_override("margin_top", 9); pm.add_theme_constant_override("margin_bottom", 10); pm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(pm)
 	var v := K.vbox(2); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pm.add_child(v)
 	var t := K.label(title, 17, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.body_b()); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)

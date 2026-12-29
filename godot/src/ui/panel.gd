@@ -607,6 +607,7 @@ class HeadBand extends PanelContainer:
 	var glyph := ""
 	var at_x := 45.0                   # where the title starts
 	var centred := false                # an announcement: the title stands in the middle
+	var cut := 12.0                     # the hollow of the window's corners
 	var art: Texture2D                  # the window's picture (opts "art"): it fills the head, darkens towards the words and melts into the sheet
 	func _init(g: String) -> void:
 		glyph = g; clip_contents = true; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -617,9 +618,12 @@ class HeadBand extends PanelContainer:
 			draw_rect(Rect2(6, h - 2.0, w - 12.0, 2.0), TBTokens.c("rule")); return
 		if art != null:
 			var r := Rect2(0, 0, w, h)
-			TBScenes.cover(self, r, art, Color.WHITE)
-			if not centred: TBScenes.shade_x(self, Rect2(0, 0, w * 0.55, h), TBTokens.P_NIGHT, 0.52, 0.0)
-			else: draw_rect(r, TBTokens.with_a(TBTokens.P_NIGHT, 0.34))
+			var o := TBBz.scoop(3, 3, w - 3.0, h + 40.0, cut - 3.0, 0.0); for i in o.size(): o[i].y = minf(o[i].y, h)      # the picture lies inside the moulding: the same hollow corners above
+			TBScenes.cover_shape(self, r, o, art)
+			var sc := PackedColorArray()
+			for q in o: sc.append(TBTokens.with_a(TBTokens.P_NIGHT, 0.34 if centred else 0.52 * clampf(1.0 - q.x / (w * 0.55), 0.0, 1.0)))
+			if centred: draw_polygon(o, sc)
+			else: TBScenes.shade_x(self, Rect2(4, cut + 1.0, w * 0.55, h - cut - 1.0), TBTokens.P_NIGHT, 0.52, 0.0)
 			TBScenes.shade(self, Rect2(0, h * 0.42, w, h * 0.58), TBTokens.P_GROUND, 0.0, 1.0 if centred else 0.90)
 		var a: float = w * 0.5 - 28.0 if centred else at_x
 		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)

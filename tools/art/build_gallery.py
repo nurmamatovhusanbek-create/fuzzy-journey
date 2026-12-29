@@ -63,7 +63,14 @@ def make(job):
     a = l + (a - l) * 0.94; a *= 1 + (l - 0.45) * np.array([0.10, 0.03, -0.12], np.float32)
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)); w = min(big, im.width)
     im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); im.save(dst, 'WEBP', quality=76 if big > WIDE else 66, method=6)
+    small(k)
     return k, im.size
+
+
+def small(k):                                    # the same for the cards of a window, where a dozen stand side by side
+    from PIL import Image
+    im = Image.open(os.path.join(OUT, k + '.pic')).convert('RGB'); w = 384; os.makedirs(os.path.join(OUT, 's'), exist_ok=True)
+    im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(os.path.join(OUT, 's', k + '.pic'), 'WEBP', quality=64, method=6)
 
 
 def main():
@@ -71,7 +78,7 @@ def main():
     bad = [k for k, *_ in T if k not in S or not re.search(r'public domain|cc0|\bpd\b|no restrictions', S[k]['lic'], re.I)]
     assert not bad, 'no source or not free: %s' % bad
     if check:
-        miss = [k for k, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic'))]; print('missing', miss); sys.exit(bool(miss))
+        miss = [k for k, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic')) or not os.path.exists(os.path.join(OUT, 's', k + '.pic'))]; print('missing', miss); sys.exit(bool(miss))
     os.makedirs(OUT, exist_ok=True); os.makedirs(cache, exist_ok=True)
     for k, kinds, *_ in T:
         p = os.path.join(cache, k + '.img')

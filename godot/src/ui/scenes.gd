@@ -36,11 +36,11 @@ static func gallery() -> Dictionary:
 static func part(w: String) -> String: return PART.get(w, "west")
 
 ## the picture of a kind that fits an age and a land best; `salt` picks among those that fit equally well. "" when none really fits
-static func choose(kind: String, a: int, w: String, salt: int = 0) -> String:
+static func choose(kind: String, a: int, w: String, salt: int = 0, not_these: Dictionary = {}) -> String:
 	var best: Array = []; var top := 3.4
 	for k in gallery():
 		var d: Dictionary = _art[k]; var ks: Array = d.get("k", [])
-		if not ks.has(kind): continue
+		if not ks.has(kind) or not_these.has(k): continue
 		var ws: Array = d["w"]; var s := 0.0
 		if ws.has(w): s = 4.0
 		elif ws.has("*"): s = 2.6
@@ -59,6 +59,26 @@ static func art(key: String) -> Texture2D:
 	if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return null
 	var d: Dictionary = gallery().get(key, {})
 	return _keep(key, img, {"y": float(d.get("y", 0.55)), "art": key})
+
+## small pictures for the cards of a window: one for each kind asked for, no picture twice. An empty array when the skin shows none (high contrast)
+static var _small: Dictionary = {}                 # key -> texture, oldest first
+static func cards(kinds: Array, g: TBGame, salt: int = 0) -> Array:
+	if g == null or TBTokens.is_hc() or TBKit.text_scale >= 1.4: return []
+	var out: Array = []; var used := {}; var a := age(g.year); var w := way(g, g.human_id)
+	for kind in kinds:
+		var key := choose(String(kind), a, w, salt, used); used[key] = true
+		out.append(small(key))
+	return out
+static func small(key: String) -> Texture2D:
+	if _small.has(key):
+		var t: Texture2D = _small[key]; _small.erase(key); _small[key] = t; return t
+	var raw := FileAccess.get_file_as_bytes("res://data/art/s/%s.pic" % key); var img := Image.new()
+	if key == "" or raw.is_empty() or img.load_webp_from_buffer(raw) != OK: return null
+	img.generate_mipmaps(); var tex := ImageTexture.create_from_image(img)
+	tex.set_meta("y", float(gallery().get(key, {}).get("y", 0.55))); tex.set_meta("art", key)
+	_small[key] = tex
+	if _small.size() > 36: _small.erase(_small.keys()[0])
+	return tex
 
 static func _keep(key: String, img: Image, meta: Dictionary) -> Texture2D:
 	img.generate_mipmaps()
@@ -85,6 +105,15 @@ static func cover(ci: CanvasItem, r: Rect2, tex: Texture2D, tint: Color, zoom: f
 	if fy < 0.0: fy = float(tex.get_meta("y", 0.62))
 	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y) * zoom; var s := r.size / k
 	ci.draw_texture_rect_region(tex, r, Rect2(Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy), s), tint)
+
+## the same, cut to a shape that lies inside the rectangle
+static func cover_shape(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D, tint: Color = Color.WHITE, fy: float = -1.0) -> void:
+	if tex == null or r.size.x < 1.0 or r.size.y < 1.0: return
+	if fy < 0.0: fy = float(tex.get_meta("y", 0.62))
+	var ts := tex.get_size(); var k: float = maxf(r.size.x / ts.x, r.size.y / ts.y); var s := r.size / k; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * fy)
+	var uv := PackedVector2Array()
+	for q in shape: uv.append((o + (q - r.position) / k) / ts)
+	ci.draw_colored_polygon(shape, tint, uv, tex)
 
 ## the picture at the head of a window: its kind in the land and the age of the game. Each window asks with its own number, so that two windows of one kind show two pictures
 static func head(kind: String, g: TBGame, salt: int = 0) -> Texture2D:

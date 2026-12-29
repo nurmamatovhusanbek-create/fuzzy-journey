@@ -19,8 +19,65 @@ const SH_M := 36                           # nine-patch margin of the shadow tex
 static func notch(x0: float, y0: float, x1: float, y1: float, k: float) -> PackedVector2Array: return scoop(x0, y0, x1, y1, k)
 
 ## the same shape `inset` units inside itself: the edges move in and the scoops grow round the same centres, so the line between the two is even all the way round
-static func scoop(x0: float, y0: float, x1: float, y1: float, _k: float, inset: float = 0.0) -> PackedVector2Array:
-	return PackedVector2Array([Vector2(x0 + inset, y0 + inset), Vector2(x1 - inset, y0 + inset), Vector2(x1 - inset, y1 - inset), Vector2(x0 + inset, y1 - inset)])
+static func scoop(x0: float, y0: float, x1: float, y1: float, k: float, inset: float = 0.0) -> PackedVector2Array:
+	var out := PackedVector2Array(); var w: float = x1 - x0; var h: float = y1 - y0
+	var rad: float = minf(k + inset, minf(w, h) * 0.34)
+	if k < 1.0 or rad < 1.0 or TBTokens.is_hc(): return PackedVector2Array([Vector2(x0 + inset, y0 + inset), Vector2(x1 - inset, y0 + inset), Vector2(x1 - inset, y1 - inset), Vector2(x0 + inset, y1 - inset)])
+	var a: float = asin(clampf(inset / rad, -0.9, 0.9)); var n: int = clampi(int(rad * 0.8), 3, 12)      # the arc ends where it meets the edge that has moved in
+	for q in 4:                                                                                          # upper left, upper right, lower right, lower left: each a hollow round its own corner
+		var c := Vector2(x0 if q == 0 or q == 3 else x1, y0 if q < 2 else y1); var from: float = PI * 0.5 * (q + 1)
+		for i in n + 1:
+			var t: float = lerpf(from - a, from - PI * 0.5 + a, float(i) / n)
+			out.append(c + Vector2(cos(t), sin(t)) * rad)
+	return out
+
+## a line round a closed shape that catches the light from the upper left: `hi` where it faces the light, `lo` where it turns away. The relief of everything that is made of metal here
+static func bevel(ci: RID, pts: PackedVector2Array, hi: Color, lo: Color, w: float = 1.0) -> void:
+	var n: int = pts.size(); if n < 3: return
+	var seg := PackedVector2Array(); var cols := PackedColorArray(); seg.resize(n * 2); cols.resize(n)
+	for i in n:
+		var a: Vector2 = pts[i]; var b: Vector2 = pts[(i + 1) % n]; var d := (b - a).normalized()
+		seg[i * 2] = a; seg[i * 2 + 1] = b
+		cols[i] = lo.lerp(hi, clampf(0.5 + 0.62 * (d.x * 0.88 - d.y * 0.47), 0.0, 1.0))                     # the shape runs clockwise: its outward side is (d.y, -d.x)
+	RenderingServer.canvas_item_add_multiline(ci, seg, cols, w, true)
+
+## the grain of the surfaces (tools/art/build_grain.py): one tile, laid over a dark sheet
+static var _grain: ImageTexture
+static func grain(ci: RID, r: Rect2, k: float = 1.0) -> void:
+	if _grain == null:
+		var img := Image.new()
+		if img.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/grain.pic")) != OK: img = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		_grain = ImageTexture.create_from_image(img)
+	RenderingServer.canvas_item_add_texture_rect(ci, r, _grain.get_rid(), true, TBTokens.with_a(Color.WHITE, k))
+
+## a struck coin of dark bronze: what an emblem stands on. lit 0..1 = the pointer or the chosen one, whose rim is brass
+static func coin(ci: RID, c: Vector2, d: float, lit: float = 0.0, k: float = 1.0) -> void:
+	var r: float = d * 0.5
+	disc(ci, c + Vector2(0, 1.5), r + 1.0, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.6 * k), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), r + 2.0, 32)
+	disc(ci, c, r, c - Vector2(r, r) * 0.42, TBTokens.with_a(TBTokens.P_LINE.lerp(TBTokens.P_BRASS_LO, 0.30 + 0.45 * lit), k), TBTokens.with_a(TBTokens.P_GROUND, k), d * 0.92, 40)
+	var hi: Color = TBTokens.with_a(TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, 0.35 + 0.65 * lit), k); var lo: Color = TBTokens.with_a(TBTokens.P_LINE.lerp(TBTokens.P_BRASS_LO, lit), k)
+	var o := PackedVector2Array(); var i2 := PackedVector2Array()
+	for i in 40:
+		var v := Vector2(cos(TAU * i / 40.0), sin(TAU * i / 40.0)); o.append(c + v * (r - 0.6)); i2.append(c + v * (r - 3.4))
+	bevel(ci, o, hi, lo, 1.4)
+	if d >= 26.0: bevel(ci, i2, TBTokens.with_a(lo, 0.8 * k), TBTokens.with_a(hi, 0.42 * k), 0.8)             # the sunken field: lit from the other side
+
+## a rivet: the small boss in the hollow of a corner
+static func rivet(ci: RID, c: Vector2, r: float, col: Color) -> void:
+	disc(ci, c, r, c - Vector2(r, r) * 0.45, col.lerp(TBTokens.P_BONE, 0.35), mul_rgb(col, 0.34), r * 1.9, 14)
+
+## the moulding of a window: bevelled bronze round the sheet, a fine engraved line inside it, a rivet in every hollow
+static func moulding(ci: RID, w: float, h: float, k: float, rim: Color = Color.TRANSPARENT) -> void:
+	var m: Color = rim if rim.a > 0.0 else TBTokens.P_BRASS_LO.lerp(TBTokens.P_EDGE, 0.35)
+	var hi: Color = m.lerp(TBTokens.P_BONE, 0.34); var lo: Color = mul_rgb(m, 0.38)
+	outline(ci, scoop(0, 0, w, h, k, -0.5), TBTokens.with_a(TBTokens.P_NIGHT, 0.9), 1.6)
+	bevel(ci, scoop(0, 0, w, h, k, 1.0), hi, lo, 1.5)
+	outline(ci, scoop(0, 0, w, h, k, 2.5), mul_rgb(m, 0.62), 1.8)
+	bevel(ci, scoop(0, 0, w, h, k, 3.9), lo, mul_rgb(hi, 0.72), 1.1)
+	if k >= 10.0:
+		outline(ci, scoop(0, 0, w, h, k, 7.0), TBTokens.with_a(m, 0.34), 1.0)
+		var q: float = k * 0.30
+		for c in [Vector2(q, q), Vector2(w - q, q), Vector2(w - q, h - q), Vector2(q, h - q)]: rivet(ci, c, k * 0.27, m.lerp(TBTokens.P_BRASS, 0.4))
 
 static func _pc(col: Color) -> PackedColorArray:
 	return PackedColorArray([col])
@@ -120,8 +177,13 @@ static func draw_plate(ci: RID, rect: Rect2, c: float = 12.0, shadow: bool = tru
 		unshift(ci)
 		return
 	if shadow: draw_shadow(ci, w, h, 8.0, 0.8)
-	poly(ci, o, TBTokens.with_a(TBTokens.P_GROUND, 0.985))
-	frame(ci, w, h, TBTokens.P_LINE if rim.a <= 0.0 else rim)
+	poly_g(ci, o, vgrad(o, 0.0, h, TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_RAISED, 0.55), 0.985), TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_NIGHT, 0.35), 0.985)))
+	if c >= 10.0:
+		grain(ci, Rect2(c + 2.0, 2.0, w - 2.0 * c - 4.0, h - 4.0)); grain(ci, Rect2(2.0, c + 2.0, c, h - 2.0 * c - 4.0)); grain(ci, Rect2(w - c - 2.0, c + 2.0, c, h - 2.0 * c - 4.0))
+		moulding(ci, w, h, c, rim)
+	else:
+		var m: Color = rim if rim.a > 0.0 else TBTokens.P_EDGE
+		bevel(ci, scoop(0, 0, w, h, c, 0.7), m.lerp(TBTokens.P_BONE, 0.18), mul_rgb(m, 0.5), 1.3)
 	unshift(ci)
 
 ## one crisp hairline inside the edge of a w x h sheet
@@ -285,6 +347,7 @@ static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit
 	var ink: Color = TBTokens.P_BONE.lerp(TBTokens.P_BRASS_HI, lit) if night or not TBTokens.is_hc() else TBTokens.c("ink_0")
 	if off: ink = TBTokens.with_a(ink, 0.45)
 	var z: float = roundf(d * 0.66)
+	if d >= 30.0 and not TBTokens.is_hc(): coin(item.get_canvas_item(), c, d, lit, 0.5 if off else 1.0); z = roundf(d * 0.56)
 	if TBEmblem.active() and TBEmblem.id_of(name) != "" and TBEmblem.draw(item, name, c, z, ink, true): return
 	TBGlyph.draw_ic(item, name, c, z, ink)
 
@@ -332,16 +395,22 @@ static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, do
 		return hcol
 	var col: Dictionary = btn_colors(variant, hot)
 	var lo: Color = col["lo"]; var a: Color = col["a"]
+	var o := scoop(0, 0, w, h, k)
 	if off:
-		RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), TBTokens.with_a(TBTokens.P_RAISED, 0.45)); frame(ci, w, h, TBTokens.P_LINE)
+		poly(ci, o, TBTokens.with_a(TBTokens.P_RAISED, 0.40)); outline(ci, scoop(0, 0, w, h, k, 0.6), TBTokens.P_LINE, 1.0)
 		return col
 	if down > 0.0: a = a.lerp(mul_rgb(a, 0.8), down)
-	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), a)
+	# a struck plaque: a shade beneath it, the light on its shoulder, its foot in the dark; pressed, the light turns round
+	var up: float = 1.0 - down
+	if up > 0.0: poly(ci, scoop(0, 2.0, w, h + 2.0, k), TBTokens.with_a(TBTokens.P_NIGHT, 0.55 * up))
+	poly_g(ci, o, vgrad(o, 0.0, h, a.lerp(TBTokens.P_BONE, (0.16 if variant == V.PRI else 0.075) * up), mul_rgb(a, 0.80 if variant == V.PRI else 0.72)))
 	if sweep > 0.0 and sweep < 1.0:
 		var sx: float = lerpf(-h, w + h * 0.5, sweep); var bw: float = h * 0.8
 		var band := PackedVector2Array([Vector2(sx + h * 0.35, 0), Vector2(sx + h * 0.35 + bw, 0), Vector2(sx + bw, h), Vector2(sx, h)])
 		for pg in Geometry2D.intersect_polygons(scoop(0, 0, w, h, k), band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.14 * sin(PI * sweep)))
-	frame(ci, w, h, lo)
+	var hi: Color = lo.lerp(TBTokens.P_BONE, 0.42); var sh: Color = mul_rgb(lo, 0.45)
+	bevel(ci, scoop(0, 0, w, h, k, 0.7), hi if up > 0.5 else sh, sh if up > 0.5 else hi, 1.4)
+	if h >= 26.0 and variant != V.SEC: outline(ci, scoop(0, 0, w, h, k, 3.4), TBTokens.with_a(TBTokens.P_NIGHT if variant == V.PRI else TBTokens.P_RED_HI, 0.30), 0.9)      # the engraved line that marks the plaques that matter
 	return col
 
 ## keyboard focus ring of a notched control: 2 unit ring 3 units outside the plate (outline: 2px solid var(--hi); outline-offset: 3px)
@@ -733,8 +802,12 @@ static func draw_well(ci: RID, w: float, h: float, fill: Color, line: Color, k: 
 	if TBTokens.is_hc():
 		poly(ci, scoop(0, 0, w, h, k), TBTokens.c("paper_1")); outline(ci, scoop(0, 0, w, h, k, 1.0), line, 2.0)
 		return
-	RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, w, h), TBTokens.with_a(fill, fill.a * 0.62))
-	if line != TBTokens.BZ_WELL_LINE and line.a > 0.0: frame(ci, w, h, line)            # an edge only where it says something (chosen, armed, harmful): depth alone parts the rest
+	var o := scoop(0, 0, w, h, k)
+	poly(ci, o, TBTokens.with_a(fill, fill.a * 0.66))
+	var sd: float = minf(9.0, h * 0.4); var z0 := TBTokens.with_a(TBTokens.P_NIGHT, 0.55); var z1 := TBTokens.with_a(TBTokens.P_NIGHT, 0.0); var kk: float = minf(k, minf(w, h) * 0.34)      # a tray let into the sheet: the upper edge throws its shade inside
+	poly_g(ci, PackedVector2Array([Vector2(kk, 0), Vector2(w - kk, 0), Vector2(w - kk * 0.4, sd), Vector2(kk * 0.4, sd)]), PackedColorArray([z0, z0, z1, z1]))
+	bevel(ci, scoop(0, 0, w, h, k, 0.5), TBTokens.with_a(TBTokens.P_NIGHT, 0.85), TBTokens.with_a(TBTokens.P_EDGE, 0.75), 1.1)
+	if line != TBTokens.BZ_WELL_LINE and line.a > 0.0: outline(ci, scoop(0, 0, w, h, k, 0.6), line, 1.3)            # an edge only where it says something (chosen, armed, harmful): depth alone parts the rest
 
 static func well_box(line_col: Color, pad_x: float = 12.0, pad_y: float = 10.0) -> StyleBox:
 	return Well.new(line_col, pad_x, pad_y)
@@ -773,8 +846,9 @@ class Track extends RefCounted:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(roundf((a.end.x + b.position.x) * 0.5), a.position.y + a.size.y * 0.28, TBBz.hair_w, a.size.y * 0.44), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.55))
 		if on >= 0 and r.size.x > 4.0:
 			TBBz.shift(ci, r.position + Vector2(2, 2))
-			RenderingServer.canvas_item_add_rect(ci, Rect2(0, 0, r.size.x - 4.0, r.size.y - 4.0), TBTokens.P_HOVER)
-			RenderingServer.canvas_item_add_rect(ci, Rect2(0, r.size.y - 6.0, r.size.x - 4.0, 2.0), TBTokens.c("brass"))
+			var pw: float = r.size.x - 4.0; var ph: float = r.size.y - 4.0; var po := TBBz.scoop(0, 0, pw, ph, 5.0)
+			TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, ph, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.35), TBTokens.P_RAISED))
+			TBBz.bevel(ci, TBBz.scoop(0, 0, pw, ph, 5.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
 			TBBz.unshift(ci)
 
 class CellLight extends StyleBox:                  # the light on an option under the pointer
