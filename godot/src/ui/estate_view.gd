@@ -42,7 +42,7 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 	var pics: Array = TBScenes.cards(["court", "faith", "trade", "war"], g, 31)
 	for e in TBEstates.COUNT:
 		var cf := TBEstates.can_court(g, me, e)
-		var btn := K.button(String(T.call("es_court")), func(): on_command.call({"cmd": "court", "e": e}), bool(cf["ok"]), true, "", K.fmt(float(cf["gold"])))
+		var btn := K.button(String(T.call("es_court")), func(): on_command.call({"cmd": "court", "e": e}), false, true, "", K.fmt(float(cf["gold"])))
 		btn.disabled = not bool(cf["ok"])
 		btn.custom_minimum_size.x = 130
 		btn.tooltip_text = String(T.call("es_priv", {"n": TBEstates.privileges(g, me, e)})) + ("" if bool(cf["ok"]) else "\n" + (String(T.call("err_" + String(cf["reason"]))) if TBI18n.has_key("err_" + String(cf["reason"])) else String(cf["reason"])))

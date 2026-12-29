@@ -1704,21 +1704,15 @@ func figures() -> bool: return map != null and map.atlas_look() and TBKit.text_s
 func _figure(o: int) -> int:
 	if _fig_g != g: _fig_g = g; _fig_of.clear()
 	if _fig_of.has(o): return _fig_of[o]
-	var a: int = TBScenes.age(g.year); var w: String = TBScenes.way(g, o); var c := 0
-	match a:
-		0: c = 0 if w in ["med", "europe", "africa", "arab"] else 3
-		1, 2: c = 2 if w in ["arab", "turan", "india", "africa"] else (3 if w in ["china", "japan", "seasia", "steppe", "mesoam"] else (1 if g.start_year < 1600 else 4))
-		3: c = 5
-		4: c = 6
-		_: c = 7
+	var c: int = TBScenes.man_of(g, o)
 	_fig_of[o] = c
 	return c
 func _draw_figure(o: int, foot: Vector2, sc: float, al: float) -> void:
 	if _fig == null:
 		if _fig_none: return
-		var img := Image.new(); var raw := FileAccess.get_file_as_bytes("res://data/soldiers.pic")
-		if raw.is_empty() or img.load_png_from_buffer(raw) != OK: _fig_none = true; return
-		img.generate_mipmaps(); _fig = ImageTexture.create_from_image(img); texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_fig = TBScenes.men()
+		if _fig == null: _fig_none = true; return
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var h := FIG_H * sc; var at := Rect2(foot.x - h * 0.375, foot.y - h, h * 0.75, h); var src := Rect2(_figure(o) * 96.0, 0.0, 96.0, 128.0)
 	draw_texture_rect_region(_fig, at, src, _a(Color.WHITE, al)); src.position.y = 128.0
 	var rgb: int = int(map.lenses.nat_rgb[o]) if map.lenses != null and map.lenses.nat_rgb.size() > o else g.color[o]

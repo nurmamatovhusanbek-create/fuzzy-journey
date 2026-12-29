@@ -34,17 +34,10 @@ static func tube(ci: RID, r: Rect2, frac: float, col: Color, mark: float = -1.0,
 		if f > 0.0: TBBz.poly(ci, TBBzParts.rrect(x0, y0, maxf(x0 + r.size.x * f, x0 + r.size.y), y1, rad), col)
 		TBBz.outline(ci, TBBzParts.rrect(x0, y0, x1, y1, rad), TBTokens.c("ink_1"), 1.0)
 	else:
-		TBBz.poly(ci, TBBzParts.rrect(x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.6, rad + 1.0), TBTokens.with_a(TBTokens.P_EDGE, 0.55))
-		var ch := TBBzParts.rrect(x0, y0, x1, y1, rad)
-		TBBz.poly_g(ci, ch, TBBz.vgrad(ch, y0, r.size.y, TBTokens.P_NIGHT.darkened(0.5), TBTokens.P_GROUND))
+		TBForge.channel(ci, r)
 		if f > 0.0:
-			var xe: float = maxf(x0 + r.size.x * f, x0 + r.size.y)
-			var rod := TBBzParts.rrect(x0 + 0.8, y0 + 0.8, xe - 0.8, y1 - 0.8, rad)
-			TBBz.poly_g(ci, rod, TBBz.vgrad(rod, y0, r.size.y, col.lightened(0.24), col.darkened(0.44)))
-			if r.size.y >= 6.0 and xe - x0 > r.size.y * 1.4: TBBz.poly(ci, TBBzParts.rrect(x0 + rad, y0 + r.size.y * 0.2, xe - rad, y0 + r.size.y * 0.36, r.size.y * 0.08), TBTokens.with_a(TBTokens.BZ_WHITE, 0.34))
-			if lit > 0.0:
-				TBBzParts.soft_disc(ci, Vector2(xe - rad, (y0 + y1) * 0.5), rad * 0.6, rad * 1.1, TBTokens.with_a(col.lightened(0.35), 0.34 * lit))
-				TBBz.disc(ci, Vector2(xe - rad, (y0 + y1) * 0.5), rad * 0.62, Vector2(xe - rad - rad * 0.2, y0 + rad * 0.7), TBTokens.with_a(col.lightened(0.7), lit), TBTokens.with_a(col.lightened(0.2), lit), rad * 0.9, 20)
+			var xf: float = maxf(x0 + r.size.x * f, x0 + r.size.y)
+			TBForge.rod(ci, Rect2(x0, y0, xf - x0, r.size.y), col)
 	if mark >= 0.0: goal_mark(ci, x0 + r.size.x * clampf(mark, 0.0, 1.0), y0, r.size.y)
 
 ## where the bar has to reach: a small brass peg through the channel
@@ -161,7 +154,8 @@ class Standing extends Control:
 		TBIns.say(ci, TBIns.fb(), size.x, cy, "#%d" % rank, TBKit.fsf(18.0), TBIns.gold() if rank <= 3 and not hc else TBIns.ink(), 1.0)
 
 # =====================================================================================================================================================
-## The river of gold: what brings gold in at the left, what takes it at the right, each as wide as it is large; in the middle the treasury with what one turn leaves.
+## The turn's gold as two bars on one scale: what comes in above, what is spent below. Where the second ends short of the first, what is left fills the gap exactly; at a loss the gap
+## is in the first bar, and it is red.
 class River extends Control:
 	const LOSS := 1
 	const KEPT := 2
@@ -200,52 +194,63 @@ class River extends Control:
 			if TBFx.on(): _run = 0.0
 		else: _k = 0.0; TBFx.run(self, 0.35, func(k: float): _k = TBIns.ease3(k); queue_redraw())
 		queue_redraw()
-	func _pitch() -> float: return maxf(30.0 if low else 42.0, TBIns.grow(31.0 if low else 37.0) + 6.0)
-	func _high() -> float: return maxf(_pitch() * float(maxi(src.size(), dst.size())) + 8.0, 112.0 if low else 176.0)
+	func _zn() -> float: return TBKit.fsf(13.0 if low else 15.0)
+	func _zf() -> float: return TBKit.fsf(16.0 if low else 20.0)
+	func _words() -> float: return (_zn() + _zf()) * 1.16                                       # name over figure
+	func _th() -> float: return (24.0 if low else 34.0) * clampf(K.text_scale, 1.0, 1.5)
+	func _high() -> float: return ceilf(_words() * 2.0 + _th() * 2.0 + (20.0 if low else 28.0))
 	func _amt(side: String, a: Array) -> float: return lerpf(float(_from.get(side + String(a[0]), 0.0 if not _from.is_empty() else float(a[1]))), float(a[1]), _k)
 	func _draw() -> void:
-		var ci := get_canvas_item(); var w: float = size.x; var h: float = size.y; var cy: float = h * 0.5
-		var hc: bool = TBTokens.is_hc()
-		var lw := 52.0
-		for a in src + dst: lw = maxf(lw, maxf(TBBz.tw(TBIns.fr(), String(a[0]), TBKit.fsf(12.5 if low else 14.0)), TBBz.tw(TBIns.fb(), K.signed(float(a[1])), TBKit.fsf(15.0 if low else 18.0))))
-		lw = minf(ceilf(lw), w * 0.26); var rad: float = (34.0 if low else 48.0) * clampf(K.text_scale, 1.0, 1.5)
-		var cx: float = w * 0.5
-		var tot := 0.001
-		for a in src: tot += _amt("s", a)
-		var tot_d := 0.001
-		for a in dst: tot_d += _amt("d", a)
-		tot = maxf(tot, tot_d)
-		var trunk: float = minf(h * 0.50, 92.0)                                 # the whole turn's gold, as wide as this in the middle
+		var ci := get_canvas_item(); var w: float = size.x; var hc: bool = TBTokens.is_hc(); var th: float = _th()
+		var sums: Array = [0.001, 0.001]
 		for side in 2:
-			var arr: Array = src if side == 0 else dst
-			if arr.is_empty(): continue
-			var key: String = "s" if side == 0 else "d"
-			var cell: float = h / arr.size()
-			var y_in: float = cy - trunk * 0.5
-			for i in arr.size():
-				var a: Array = arr[i]; var th: float = trunk * _amt(key, a) / tot
-				var my: float = cell * (i + 0.5); var thin: float = maxf(th, 1.6)
-				var kind: int = int(a[2])
-				var base: Color = TBIns.gold() if kind == 0 else (TBIns.red() if kind == LOSS else TBIns.green())
-				if side == 0 and kind == 0 and not hc: base = TBTokens.P_BRASS_LO.lerp(TBTokens.P_BRASS, 1.0 - 0.28 * i)
-				var hub: Color = TBIns.gold() if side == 0 else (TBTokens.P_BRASS if not hc else base)
-				var xo: float = lw + 12.0 if side == 0 else w - lw - 12.0
-				var run: float = clampf(_run * 2.0 - side, 0.0, 1.0)
-				if side == 0: TBIns.stream(ci, xo, my - thin * 0.5, my + thin * 0.5, cx, y_in, y_in + thin, TBTokens.with_a(base, 0.95), TBTokens.with_a(hub, 0.95), run)
-				else: TBIns.stream(ci, cx, y_in, y_in + thin, xo, my - thin * 0.5, my + thin * 0.5, TBTokens.with_a(hub, 0.95), TBTokens.with_a(base, 0.95), run)
-				var gate: float = maxf(th * 0.5 + 3.0, 9.0)                       # the sluice at the end of each stream
-				if side == 0 or run >= 1.0: RenderingServer.canvas_item_add_rect(ci, Rect2(xo - (3.0 if side == 0 else 0.0), my - gate, 3.0, gate * 2.0), base.lightened(0.2) if not hc else base)
-				y_in += th
-				var tx: float = lw if side == 0 else w - lw; var al: float = 1.0 if side == 0 else 0.0
-				var dy: float = TBIns.grow(8.4 if low else 10.0)
-				TBIns.say(ci, TBIns.fr(), tx, my - dy, String(a[0]), TBKit.fsf(12.5 if low else 14.0), TBIns.dim(), al, lw)
-				var amt: float = _amt(key, a)
-				TBIns.say(ci, TBIns.fb(), tx, my + dy, K.signed(amt if side == 0 and kind == 0 or kind == KEPT else -amt), TBKit.fsf(15.0 if low else 18.0), TBTokens.c("pos") if kind != LOSS else TBTokens.c("neg"), al, lw)
-		TBIns.bezel(ci, Vector2(cx, cy), rad)
-		if not hc: TBIns.arc(ci, Vector2(cx, cy), rad - 8.0, 0.0, clampf(absf(net) / tot, 0.02, 1.0) * _run, 3.0, TBTokens.with_a(TBIns.green() if net >= 0.0 else TBIns.red(), 0.25), TBIns.green() if net >= 0.0 else TBIns.red(), -90.0, 360.0)
-		var gap2: float = TBIns.grow(7.5 if low else 10.0)
-		TBIns.say(ci, TBIns.fb(), cx, cy - gap2 * 0.7, K.signed(net), TBKit.fsf(17.0 if low else 22.0), TBIns.ink(), 0.5, rad * 1.3)
-		TBIns.say(ci, TBIns.fr(), cx, cy + gap2 * 1.35, caption, TBKit.fsf(11.0 if low else 12.0), TBIns.dim(), 0.5, rad * 1.36)
+			for a in (src if side == 0 else dst):
+				if int(a[2]) != KEPT and not (side == 0 and int(a[2]) == LOSS): sums[side] += _amt("s" if side == 0 else "d", a)
+		var tot: float = maxf(sums[0], sums[1]); var x0: float = 26.0 if low else 36.0; var L: float = w - x0
+		var ys: Array = [_words() + 7.0 + th * 0.5, 0.0]; ys[1] = ys[0] + th + (6.0 if low else 8.0)
+		for side in 2:
+			var y: float = ys[side]; var x: float = x0; var labels: Array = []; var i := 0; var run: float = TBIns.ease3(clampf(_run * 1.5 - 0.5 * side, 0.0, 1.0)); var key: String = "s" if side == 0 else "d"
+			for a in (src if side == 0 else dst):
+				if int(a[2]) == KEPT or (side == 0 and int(a[2]) == LOSS): continue
+				var len_: float = L * _amt(key, a) / tot * run; var tone: float = [1.0, 0.80, 0.94, 0.74, 0.88][i % 5]
+				if hc: RenderingServer.canvas_item_add_rect(ci, Rect2(x + 1.0, y - th * 0.5, maxf(len_ - 2.0, 1.0), th), TBTokens.c("ink_0") if side == 0 else TBTokens.c("neg"))
+				else: TBForge.rod(ci, Rect2(x, y - th * 0.5, maxf(len_ - 3.0, 1.5), th), (TBTokens.P_BRASS if side == 0 else TBTokens.P_RED.lerp(TBTokens.P_RED_LO, 0.35)).darkened(1.0 - tone))
+				labels.append([x + len_ * 0.5, String(a[0]), K.signed(_amt(key, a) if side == 0 else -_amt(key, a)), TBTokens.c("neg") if side == 1 else TBIns.ink(), len_])
+				x += len_; i += 1
+			_plates(ci, side, x0 + L * (sums[1 - side] as float) / tot, x, y, th, labels, run)
+			_name(ci, labels, w, float(ys[0]) - th * 0.5 - 7.0 - _words() * 0.5 if side == 0 else float(ys[1]) + th * 0.5 + 7.0 + _words() * 0.5)
+			TBEmblem.draw(self, "treasury" if side == 0 else "army", Vector2((x0 - 8.0) * 0.5, y), 20.0 if low else 26.0, TBIns.ink(), true)
+	## what is left (or missing) in the gap of the shorter roll
+	func _plates(ci: RID, side: int, to: float, x: float, y: float, th: float, labels: Array, run: float) -> void:
+		var kept := 0.0; var word := ""; var bad: bool = side == 0
+		for a in (dst if side == 1 else src):
+			if int(a[2]) == (KEPT if side == 1 else LOSS): kept = _amt("d" if side == 1 else "s", a); word = String(a[0])
+		if kept < 0.5: return
+		var x1: float = maxf(to, x + 8.0); var r := Rect2(x, y - th * 0.5, x1 - x, th); var on: float = clampf(run * 3.0 - 2.0, 0.0, 1.0)
+		var fig: String = K.signed(-kept if bad else kept); var z: float = TBKit.fsf(17.0 if low else 22.0); var f: Font = TBIns.fb()
+		var fw: float = TBBz.tw(f, fig, z); var ww: float = TBBz.tw(TBIns.fr(), word, _zn()); var tx: Color = TBTokens.P_BONE if bad else TBTokens.P_NIGHT
+		if TBTokens.is_hc(): RenderingServer.canvas_item_add_rect(ci, r, TBTokens.c("paper_2")); TBBz.outline(ci, TBBz.scoop(r.position.x, r.position.y, r.end.x, r.end.y, 0.0), TBTokens.c("ink_0"), 2.0); tx = TBTokens.c("ink_0")
+		else: TBForge.rod(ci, r, TBTokens.with_a(TBTokens.P_RED if bad else TBTokens.P_BONE.lerp(TBTokens.P_DIM, 0.45), on))
+		tx.a = on
+		if r.size.x > fw + ww + 40.0:                                                # name and figure on one line, in the middle of the plate
+			var tx0: float = r.get_center().x - (fw + ww + 12.0) * 0.5
+			TBIns.say(ci, TBKit.alegreya(700), tx0, y, word, _zn() + 1.0, tx); TBIns.say(ci, f, tx0 + ww + 12.0, y, fig, z, tx)
+		elif r.size.x > fw + 18.0:
+			TBIns.say(ci, f, r.get_center().x, y, fig, z, tx, 0.5); labels.append([r.get_center().x, word, "", TBIns.ink(), r.size.x])
+		else: labels.append([r.get_center().x, word, fig, TBTokens.c("neg") if bad else TBTokens.c("pos"), r.size.x])
+	## the names over or under a roll: each in the middle of its part, pushed aside only as far as its neighbours need
+	func _name(ci: RID, labels: Array, w: float, cy: float) -> void:
+		if labels.is_empty(): return
+		var room: float = w / labels.size() - 12.0; var ws: Array = []; var xs: Array = []
+		for l in labels: ws.append(minf(maxf(TBBz.tw(TBIns.fr(), l[1], _zn()), TBBz.tw(TBIns.fb(), l[2], _zf())), room))
+		var at := 0.0
+		for i in labels.size(): xs.append(maxf(float(labels[i][0]) - float(ws[i]) * 0.5, at)); at = float(xs[i]) + float(ws[i]) + 14.0
+		at = w
+		for i in range(labels.size() - 1, -1, -1): xs[i] = minf(float(xs[i]), at - float(ws[i])); at = float(xs[i]) - 14.0
+		for i in labels.size():
+			var cx: float = float(xs[i]) + float(ws[i]) * 0.5; var one: bool = String(labels[i][2]) == ""
+			TBIns.say(ci, TBIns.fr(), cx, cy - (0.0 if one else _zf() * 0.52), labels[i][1], _zn(), TBIns.dim(), 0.5, ws[i])
+			TBIns.say(ci, TBIns.fb(), cx, cy + _zn() * 0.62, labels[i][2], _zf(), labels[i][3], 0.5, ws[i])
 
 # =====================================================================================================================================================
 ## The estates in their chamber: a hundred seats in a half circle, shared out by weight; a loyal order sits in bright brass, a sullen one in the dark, an angry one in red.
@@ -314,25 +319,25 @@ class Duel extends Control:
 		var sp := PackedStringArray()
 		for r in rows: sp.append("%s: %s / %s" % [r[0], r[3], r[4]])
 		TBKit.a11y(self, ", ".join(sp), "img")
-	func _head() -> float: return 34.0
-	func _rh() -> float: return maxf(30.0, TBKit.fsf(17.0) + 13.0)
+	func _head() -> float: return TBIns.grow(46.0)
+	func _rh() -> float: return TBIns.grow(30.0)
 	func _ready() -> void: TBFx.run(self, 0.7, func(k: float): _k = TBIns.ease3(k); queue_redraw())
 	func _draw() -> void:
 		var ci := get_canvas_item(); var w: float = size.x; var hc: bool = TBTokens.is_hc()
-		var mid: float = clampf(w * 0.26, 84.0, 170.0); var fw: float = clampf(w * 0.15, 44.0, 80.0)
-		var L: float = (w - mid) * 0.5 - fw - 8.0
-		var hy := 15.0
-		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), Vector2(13.0, hy), 24.0); TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), Vector2(w - 13.0, hy), 24.0)
-		TBIns.say(ci, TBIns.fb(), 34.0, hy, g.dname(a), TBKit.fsf(15.0), TBIns.gold(), 0.0, w * 0.5 - 50.0); TBIns.say(ci, TBIns.fb(), w - 34.0, hy, g.dname(b), TBKit.fsf(15.0), TBIns.ink(), 1.0, w * 0.5 - 50.0)
+		var mid := 72.0; var fw := 44.0
+		for r in rows: mid = maxf(mid, TBBz.tw(TBIns.fr(), String(r[0]), TBKit.fsf(15.0)) + 26.0); fw = maxf(fw, maxf(TBBz.tw(TBKit.titling(700), String(r[3]), TBKit.fsf(20.0)), TBBz.tw(TBKit.titling(700), String(r[4]), TBKit.fsf(20.0))) + 4.0)
+		mid = minf(mid, w * 0.34); fw = minf(fw, w * 0.2)
+		var L: float = (w - mid) * 0.5 - fw - 14.0; var hy: float = _head() * 0.5 - 4.0; var fd: float = 34.0
+		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), Vector2(fd * 0.5, hy), fd); TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), Vector2(w - fd * 0.5, hy), fd)
+		TBIns.say(ci, TBKit.titling(700), fd + 11.0, hy, g.dname(a), TBKit.fsf(20.0), TBTokens.P_BRASS_HI if not hc else TBIns.ink(), 0.0, w * 0.5 - fd - 42.0); TBIns.say(ci, TBKit.titling(700), w - fd - 11.0, hy, g.dname(b), TBKit.fsf(20.0), TBIns.ink(), 1.0, w * 0.5 - fd - 42.0)
 		for i in rows.size():
 			var r: Array = rows[i]; var cy: float = _head() + _rh() * (i + 0.5)
-			var top: float = maxf(maxf(float(r[1]), float(r[2])), 0.001)
-			TBIns.say(ci, TBIns.fr(), w * 0.5, cy, String(r[0]), TBKit.fsf(14.0), TBIns.dim(), 0.5, mid - 12.0)
+			var top: float = maxf(maxf(float(r[1]), float(r[2])), 0.001); var win: bool = float(r[1]) >= float(r[2]); var tie: bool = is_equal_approx(float(r[1]), float(r[2]))
+			TBIns.say(ci, TBIns.fr(), w * 0.5, cy, String(r[0]), TBKit.fsf(15.0), TBIns.ink(), 0.5, mid - 20.0)
 			var th := 9.0; var xl: float = (w - mid) * 0.5; var xr: float = (w + mid) * 0.5
-			ci_flip(ci, xl, cy, L, th, float(r[1]) / top * _k, TBIns.gold())
-			TBIns.tube(ci, Rect2(xr, cy - th * 0.5, L, th), float(r[2]) / top * _k, TBTokens.P_DIM if not hc else TBTokens.c("ink_1"))
-			var win: bool = float(r[1]) >= float(r[2])
-			TBIns.say(ci, TBIns.fb(), xl - L - 8.0, cy, String(r[3]), TBKit.fsf(15.5), TBIns.ink() if win else TBIns.dim(), 1.0, fw); TBIns.say(ci, TBIns.fb(), xr + L + 8.0, cy, String(r[4]), TBKit.fsf(15.5), TBIns.ink() if not win or float(r[1]) == float(r[2]) else TBIns.dim(), 0.0, fw)
+			ci_flip(ci, xl, cy, L, th, float(r[1]) / top * _k, TBIns.gold() if win or hc else TBTokens.P_BRASS_LO.lerp(TBTokens.P_BRASS, 0.45))
+			TBIns.tube(ci, Rect2(xr, cy - th * 0.5, L, th), float(r[2]) / top * _k, (TBTokens.P_SLATE if not win or tie else TBTokens.P_OFF) if not hc else TBTokens.c("ink_1"))
+			TBIns.say(ci, TBKit.titling(700), xl - L - 14.0, cy, String(r[3]), TBKit.fsf(20.0), (TBTokens.P_BRASS_HI if not hc else TBIns.ink()) if win else TBIns.dim(), 1.0, fw); TBIns.say(ci, TBKit.titling(700), xr + L + 14.0, cy, String(r[4]), TBKit.fsf(20.0), TBIns.ink() if not win or tie else TBIns.dim(), 0.0, fw)
 	func ci_flip(ci: RID, x: float, cy: float, L: float, th: float, f: float, col: Color) -> void:          # the same channel, filled from its right end
 		RenderingServer.canvas_item_add_set_transform(ci, Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(x, cy - th * 0.5)))
 		TBIns.tube(ci, Rect2(0, 0, L, th), f, col)
@@ -447,7 +452,7 @@ class Gains extends Control:
 		resized.connect(_fit)
 	func _d() -> float: return 28.0 if low else 32.0
 	func _zf() -> float: return TBKit.fsf(16.0 if low else 18.0)
-	func _zc() -> float: return TBKit.fsf(13.0 if low else 13.5)
+	func _zc() -> float: return TBKit.fsf(13.0 if low else 14.0)
 	func _fit() -> void:
 		if size.x < 40.0 or absf(size.x - _wfor) < 0.5: return
 		_wfor = size.x

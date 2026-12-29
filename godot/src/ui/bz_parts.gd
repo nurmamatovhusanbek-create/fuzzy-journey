@@ -201,7 +201,11 @@ class RowBox extends PanelContainer:
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var hot: bool = (_hover or preview_state == "hover") and wash
-		if fill.a > 0.0 and not TBTokens.is_hc(): TBBz.draw_well(ci, size.x, size.y, fill, edge if edge.a > 0.0 else TBTokens.BZ_WELL_LINE)
+		if fill.a > 0.0 and not TBTokens.is_hc() and size.y >= 34.0:                      # a card of metal and leather; under the pointer its frame turns to gold
+			var over: float = TBLife.follow(self, "card", _hover or preview_state == "hover") if preview_state == "" else float(_hover or preview_state == "hover"); var r0 := Rect2(Vector2.ZERO, size)
+			TBForge.plate(ci, r0, "card"); var gild: float = maxf(over, 0.75 if edge == TBTokens.c("brass") else (1.0 if selected else 0.0))
+			if gild > 0.0: TBForge.plate(ci, r0, "card_on", TBTokens.with_a(Color.WHITE, gild))
+		elif fill.a > 0.0 and not TBTokens.is_hc(): TBBz.draw_well(ci, size.x, size.y, fill, edge if edge.a > 0.0 else TBTokens.BZ_WELL_LINE)
 		elif edge.a > 0.0: TBBz.outline(ci, TBBz.scoop(0, 0, size.x, size.y, 5.0, 0.5), edge, 1.0)
 		if TBTokens.is_hc():
 			if selected: draw_rect(Rect2(Vector2.ZERO, size), TBTokens.c("paper_2")); draw_rect(Rect2(0, 0, 4, size.y), TBTokens.c("ink_0"))
@@ -518,17 +522,13 @@ class BzSlider extends HSlider:
 				draw_rect(Rect2(tc.x + gx - 0.7, 13.2, 1.4, 7.6), TBTokens.with_a(TBTokens.P_NIGHT, 0.72)); draw_rect(Rect2(tc.x + gx + 0.7, 13.2, 0.7, 7.6), TBTokens.with_a(base.lightened(0.6), 0.55))
 		if has_focus() and TBFrame.kbd_nav: TBBz.ring_stroke(ci, tc, 18.0, 2.0, TBTokens.c("brass_lt") if not hc else TBTokens.c("ink_0"))
 
-## an On / Off switch: a square groove and a key that slides; brass when it is on. on / hot run 0..1
+## an On / Off switch: a round groove and a knob; brass when it is on. on / hot run 0..1
 static func draw_switch(c: Control, r: Rect2, on: float, hot: float) -> void:
-	var ci := c.get_canvas_item()
-	var x0 := r.position.x; var y0 := r.position.y; var x1 := r.end.x; var y1 := r.end.y
-	var rad := r.size.y * 0.5
-	TBIns.tube(ci, Rect2(x0 + 1.0, y0 + 2.0, x1 - x0 - 2.0, y1 - y0 - 4.0), on, TBTokens.P_BRASS, -1.0, 0.0)          # a short channel: the brass runs in behind the knob
-	var kc := Vector2(lerpf(x0 + rad, x1 - rad, on), (y0 + y1) * 0.5)
-	TBBz.disc(ci, kc + Vector2(0, 1.5), rad + 2.0, kc, TBTokens.with_a(TBTokens.P_NIGHT, 0.8), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), rad + 2.0, 28)
-	var top_: Color = TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, maxf(on, hot * 0.5)); var low_: Color = TBTokens.P_EDGE.lerp(TBTokens.P_BRASS_LO, on)
-	TBBz.disc(ci, kc, rad - 0.5, kc - Vector2(rad, rad) * 0.6, top_, low_, rad * 2.0, 36)
-	TBBz.disc(ci, kc, rad * 0.52, kc + Vector2(rad, rad) * 0.5, top_, low_.darkened(0.25), rad * 1.4, 28)
+	var ci := c.get_canvas_item(); var g := r.grow(-1.0); var rad: float = g.size.y * 0.5
+	TBBz.poly(ci, rrect(g.position.x, g.position.y, g.end.x, g.end.y, rad), TBTokens.P_NIGHT.lerp(TBTokens.P_BRASS.darkened(0.12), on))
+	TBBz.outline(ci, rrect(g.position.x, g.position.y, g.end.x, g.end.y, rad), TBTokens.P_EDGE.lerp(TBTokens.P_BRASS_HI, maxf(on, 0.7 * hot)), 1.2)
+	var kc := Vector2(lerpf(g.position.x + rad, g.end.x - rad, on), g.position.y + rad); var kf: Color = TBTokens.P_OFF.lerp(TBTokens.P_BONE, maxf(on, 0.6 * hot))
+	TBBz.disc(ci, kc, rad - 3.0, kc, kf, kf, rad)
 
 ## `.stp`: a 34 unit round stepper with a figure (− / +) in Alegreya 700 19; ring lo 1.5 outside, hi on hover; scale .94 while pressed
 class Stp extends Button:

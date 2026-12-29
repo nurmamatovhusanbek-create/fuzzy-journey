@@ -545,3 +545,9 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Doctrine**: choosing and then adopting is now one press on the card's own button.
 * **Folded away** in high contrast and from 140 % text: pictures; the cards keep emblem and words.
 * **End Turn dial**: untouched.
+
+## V10: data and balance
+- [x] Bars, dials, duel, chamber, budget and ledger as instruments (`instruments.gd`); texts centred on their rows, fonts corrected at the source; the audit checks for text off the middle of its row.
+- [x] Crafted pieces rendered from height maps (`tools/forge/forge.py`): laurel, frame, map dial.
+- [x] First version put metal on every part (coins, rods, plates, ranks of soldiers); the owner found it overdone. Now one crafted piece to a window, the rest solid and matt (`docs/DESIGN_SYSTEM.md` section 6).
+- [x] Budget, battle report, relations, diplomacy buttons, event choices, victory screen and map ring rebuilt on that rule. Pictures: `docs/screens/v10/`.

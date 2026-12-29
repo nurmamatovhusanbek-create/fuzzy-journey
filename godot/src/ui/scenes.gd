@@ -132,6 +132,22 @@ static func of_province(g: TBGame, p: int) -> Texture2D:
 	return art(key) if key != "" else null
 
 ## a shade over the picture from one alpha to another, top to bottom
+## the sheet of soldiers (data/soldiers.pic): eight columns by age and arms, above what keeps its colour, below the coat in grey
+static var _men: Texture2D; static var _men_none := false
+static func men() -> Texture2D:
+	if _men == null and not _men_none:
+		var img := Image.new(); var raw := FileAccess.get_file_as_bytes("res://data/soldiers.pic")
+		if raw.is_empty() or img.load_png_from_buffer(raw) != OK: _men_none = true; return null
+		img.generate_mipmaps(); _men = ImageTexture.create_from_image(img)
+	return _men
+static func man_of(g: TBGame, o: int) -> int:
+	var w: String = way(g, o)
+	match age(g.year):
+		0: return 0 if w in ["med", "europe", "africa", "arab"] else 3
+		1, 2: return 2 if w in ["arab", "turan", "india", "africa"] else (3 if w in ["china", "japan", "seasia", "steppe", "mesoam"] else (1 if g.start_year < 1600 else 4))
+		3: return 5
+		4: return 6
+	return 7
 static func shade(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) -> void:
 	var c0 := TBTokens.with_a(col, a0); var c1 := TBTokens.with_a(col, a1)
 	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([c0, c0, c1, c1]))

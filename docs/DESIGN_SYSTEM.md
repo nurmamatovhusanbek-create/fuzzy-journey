@@ -78,7 +78,19 @@ Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and 
 * **Trays are not nested.** An edge in brass, green or red only when it says something (chosen, in force, harmful).
 * Without pictures (high contrast, text from 140 %) every card folds to its emblem and its words.
 
-## 6. Type
+## 6. Weight, and where ornament stops
+The balance the owner asked for: not thin lines on black, and not metal on everything.
+* **One crafted piece to a window, at most.** The crafted pieces are pictures made by `tools/forge/forge.py` (`godot/assets/forge/`): the laurel and its frame on the last screen, the dial of the map ring. Nothing else gets relief, gloss, beads or a moulded frame of its own.
+* **Everything else is solid and matt** (`TBForge`): one fill, one thin edge. It weighs by size, contrast and room, never by shine.
+* **Buttons** (`TBForge.plate`): brass for the one thing to press, warm grey for the rest, wine for what cannot be taken back. 40 units high, 50 on a screen that ends in two buttons, lettered in the title face. The sign on a button stands bare, without a seat.
+* **Bars** (`TBIns.tube`): a dark groove, a solid colour, corners of 3 units. No round glass, no glowing end.
+* **The budget** (`TBIns.River`): two bars on one scale, in brass and out red; the pale part that fills the gap is what is kept. At a loss the gap is in the upper bar and is red.
+* **You against them** (`TBIns.Duel`, `TBBattleParts.Bars`): flags at the outer ends, bars from the middle, the stronger figure bright and the weaker one dim.
+* **Figures** stand larger than their captions; a sign never stands larger than its figure.
+* High contrast has its own flat drawing for all of these and never asks for a picture.
+* A font whose capitals do not stand in the middle of its line is corrected by `tools/fonts/centre.py`, run after `tools/fonts/build.py`.
+
+## 7. Type
 
 Alegreya for names and titles, Alegreya Sans for everything that is read or compared. Three levels in a window:
 
@@ -91,7 +103,7 @@ Alegreya for names and titles, Alegreya Sans for everything that is read or comp
 Italic is a voice (a ruler, a minister, a line of flavour), never emphasis. Nothing is smaller than 12.
 A section heading is dim, small, and followed by a hairline: place and air make it a heading, not colour.
 
-## 7. Controls
+## 8. Controls
 
 | control | at rest | under the pointer | chosen or on | off |
 |---|---|---|---|---|
@@ -105,7 +117,7 @@ A section heading is dim, small, and followed by a hairline: place and air make 
 
 Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; a screen at rest draws no frames.
 
-## 8. The map
+## 9. The map
 
 * Nations take one of seven printer's inks (`TBLenses.PAL`): sage, ochre, slate, madder, plum, olive, sand. One lightness, little chroma. Your own land is a deeper blue nobody else has.
 * The sea is ink, a little lighter where it is shallow. No glow at the coast.
@@ -117,7 +129,7 @@ Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; 
 * Pictures are real: paintings, prints and photographs in the public domain, graded by one hand when they are built (`tools/art/`). Never a drawn stand-in, never a picture without its maker's name.
 * A picture stands in one of four places: behind the globe on the title and the ages, as the head of a window, as the scene of an event or a battle, as the portrait of a ruler. Never behind text one has to read; it ends in the ground colour before the text begins.
 
-## 9. Before it ships
+## 10. Before it ships
 
 1. Can anything be deleted without losing an order, a number or a boundary? Delete it.
 2. Is there more than one brass button? Is brass anywhere that is neither a pointer nor that button?

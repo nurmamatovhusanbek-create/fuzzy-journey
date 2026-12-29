@@ -14,36 +14,17 @@ class Medal extends Control:
 	var u := 1.0
 	func _init(game: TBGame, is_won: bool, scale_u: float) -> void:
 		g = game; won = is_won; u = scale_u
-		custom_minimum_size = Vector2(190, 190) * u; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(264, 250) * u; mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	func _leaf(p: Vector2, d: Vector2, l: float, col: Color) -> void:
-		var n := Vector2(-d.y, d.x) * l * 0.20
-		draw_colored_polygon(PackedVector2Array([p, p + d * l * 0.32 + n, p + d * l * 0.68 + n * 0.8, p + d * l, p + d * l * 0.68 - n * 0.8, p + d * l * 0.32 - n]), col)
-		draw_line(p, p + d * l * 0.9, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.35), 0.8, true)
 	func _draw() -> void:
-		var c := size * 0.5
-		draw_set_transform(c, 0.0, Vector2(u, u)); c = Vector2.ZERO
-		var tone: Color = TBTokens.c("brass_lt") if won else TBTokens.BZ_DIM2
-		if not won: draw_arc(c, 88.0, 0.0, TAU, 96, TBTokens.with_a(tone, 0.9), 1.6, true)
-		if won:
-			for side in [-1.0, 1.0]:                                           # two laurel branches
-				for i in 13:
-					var t: float = float(i) / 12.0
-					var a: float = lerpf(1.42, -0.95, t)                                  # from the knot at the foot up to beside the head
-					var p := c + Vector2(side * cos(a) * 78.0, sin(a) * 78.0)
-					var d := Vector2(side * sin(a), -cos(a))                                  # along the branch, upward
-					for o in [0.62, -0.62]: _leaf(p, d.rotated(side * o), lerpf(19.0, 12.0, t), TBTokens.with_a(tone if o > 0.0 else tone.darkened(0.28), 0.95))
-				draw_arc(c, 78.0, -0.95 if side > 0.0 else PI - 1.42, 1.42 if side > 0.0 else PI + 0.95, 40, TBTokens.with_a(tone.darkened(0.2), 0.9), 1.6, true)
-		else:
-			for i in 24:                                                       # a ring of dashes with a gap at the top: the broken seal
-				var a0: float = -PI * 0.5 + 0.25 + float(i) * (TAU - 0.5) / 24.0
-				draw_arc(c, 80.0, a0, a0 + 0.1, 4, TBTokens.with_a(tone, 0.6), 1.2, true)
-		var tex: Texture2D = TBFlags.medal_of(g, g.human_id)
-		if tex != null:
-			TBFlags.draw_medal(self, tex, c, 56.0)
-			if not won: draw_circle(c, 56.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.55))
-			draw_arc(c, 56.0, 0.0, TAU, 64, TBTokens.with_a(tone, 0.95), 2.0, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var c := size * 0.5; var ci := get_canvas_item(); var tex: Texture2D = TBFlags.medal_of(g, g.human_id); var r: float = 60.0 * u
+		if TBTokens.is_hc():
+			if tex != null: TBFlags.draw_medal(self, tex, c, r)
+			draw_arc(c, r + 2.0, 0.0, TAU, 64, TBTokens.c("ink_0"), 4.0, true); return
+		TBBz.disc(ci, c, r * 2.5, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.92), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), r * 2.5, 72)
+		TBForge.put(ci, "laurel" if won else "laurel_iron", c + Vector2(0, 2.0 * u), size.x)
+		if tex != null: TBFlags.draw_medal(self, tex, c, r); if not won: draw_circle(c, r, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.5))
+		TBForge.frame(ci, c, r * 0.985, not won)
 
 ## a number that counts up
 class Stat extends VBoxContainer:
@@ -56,12 +37,15 @@ class Stat extends VBoxContainer:
 			if label != null: label.text = prefix + K.fmt(roundf(shown))
 	func _init(value: float, caption: String, col: Color, pre: String, u: float) -> void:
 		target = value; prefix = pre
-		add_theme_constant_override("separation", int(6.0 * u))
+		add_theme_constant_override("separation", int(2.0 * u))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		alignment = BoxContainer.ALIGNMENT_CENTER
-		label = K.num(prefix + K.fmt(value), int(40.0 * u), col)
+		label = K.num(prefix + K.fmt(value), int(46.0 * u), col)
+		label.add_theme_font_override("font", K.titling(800)); label.add_theme_font_size_override("font_size", int(40.0 * u))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(label)
-		var cap := K.caps(caption, int(11.0 * u), TBTokens.c("smoke")); cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var cap := K.caps(caption.left(1).to_upper() + caption.substr(1), int(16.0 * u), TBTokens.P_DIM if not TBTokens.is_hc() else TBTokens.c("smoke")); cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.add_theme_font_size_override("font_size", int(15.0 * u))
 		add_child(cap)
 
 ## a soft coloured glow behind everything
@@ -71,7 +55,8 @@ class Glow extends Control:
 		col = c; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.32)
-		for k in 10: draw_circle(c, maxf(size.x, size.y) * (0.62 - k * 0.055), TBTokens.with_a(col, 0.045))
+		var r: float = maxf(size.x, size.y) * 0.62
+		TBBz.disc(get_canvas_item(), c, r, c, TBTokens.with_a(col, 0.28), TBTokens.with_a(col, 0.0), r, 72)
 
 ## the painting over the upper half: the army come home, or what is left of the field; it fades into the sheet below the headline
 class Painting extends Control:
@@ -157,7 +142,7 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	for s in [[float(g.own_count(me)), T.call("lands")], [float(peak), T.call("go_peak")], [float(rank), T.call("go_rank")], [float(g.turn), T.call("turn")]]:
 		var st := Stat.new(float(s[0]), String(s[1]), ink, "#" if String(s[1]) == T.call("go_rank") else "", u)
 		stats.add_child(st); stat_nodes.append(st)
-	v.add_child(stats); sections.append([stats, 0.40])
+	stats.add_theme_constant_override("separation", 0); v.add_child(stats); sections.append([stats, 0.40])
 	var chron := K.vbox(0); chron.custom_minimum_size.x = 600.0 * u; chron.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var ms: Array = _milestones(g)
 	var lines: Array = []
@@ -187,6 +172,8 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 	btns.add_child(view); btns.add_child(menu)
 	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 8); v.add_child(gap)
 	v.add_child(btns); sections.append([btns, 0.84])
+	for b2 in btns.get_children():
+		if b2 is TBBz.Btn: (b2 as TBBz.Btn).big = true
 	parent.add_child(root)
 	h.focus_target = menu
 	if TBPanel.wants_focus(): menu.grab_focus.call_deferred()

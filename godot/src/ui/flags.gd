@@ -91,6 +91,9 @@ static func draw_medal(ci: CanvasItem, tex: Texture2D, c: Vector2, r: float) -> 
 ## flagMedal(code, size): a brass disc, the flag in a circle 4 units inside it and a thin dark ring at the flag's edge
 static func draw_flag_medal(ci: CanvasItem, tex: Texture2D, c: Vector2, size: float) -> void:
 	var r: float = size * 0.5
+	if size >= 19.0 and TBForge.on():
+		TBBz.disc(ci.get_canvas_item(), c, r * 0.9, c, TBTokens.P_NIGHT, TBTokens.P_NIGHT, r)
+		draw_medal(ci, tex, c, r - maxf(1.5, size * 0.035)); TBBz.ring_stroke(ci.get_canvas_item(), c, r - 0.8, clampf(size * 0.03, 1.2, 2.0), TBTokens.P_BRASS_LO.lerp(TBTokens.P_DIM, 0.35)); return
 	TBBz.brass_disc(ci.get_canvas_item(), c, r - 0.5)
 	draw_medal(ci, tex, c, r - 4.0)
 	ci.draw_arc(c, r - 4.0, 0.0, TAU, 48, Color(0, 0, 0, 0.55), 1.5, true)

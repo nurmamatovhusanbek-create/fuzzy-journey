@@ -531,7 +531,7 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 	# relations bar and the three cells
 	if not pick and n != me and me > 0:
 		v.add_child(_cap(T.call("cap_relations"), 14.0, 2.0))
-		v.add_child(TBNationParts.RelBar.new(float(op), rel_color(op)))
+		v.add_child(TBNationParts.RelBar.new(float(op), rel_color(op), TBFlags.medal_of(g, n)))
 	if not pick and n != me and me > 0:                                                                       # you and them, weighed against each other
 		var ia: float = float(g.income(me)["gold"]); var ib: float = float(g.income(n)["gold"])
 		v.add_child(_pad(TBIns.Duel.new(g, me, n, [[T.call("lands"), st["prov"][me], st["prov"][n], str(int(st["prov"][me])), str(int(st["prov"][n]))],

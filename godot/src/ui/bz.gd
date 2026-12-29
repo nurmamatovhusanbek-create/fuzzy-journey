@@ -53,6 +53,9 @@ static func grain(ci: RID, r: Rect2, k: float = 1.0) -> void:
 ## a struck coin of dark bronze: what an emblem stands on. Its rim is the same width all the way round (only its light turns), so whatever stands on it stands in the middle.
 ## lit 0..1 = the pointer or the chosen one, whose rim is brass
 static func coin(ci: RID, c: Vector2, d: float, lit: float = 0.0, k: float = 1.0) -> void:
+	if TBForge.coin(ci, c, d, "", TBTokens.with_a(Color.WHITE, k)):
+		if lit > 0.01: TBForge.coin(ci, c, d, "on", TBTokens.with_a(Color.WHITE, k * minf(lit, 1.0)))
+		return
 	var r: float = d * 0.5; var rim: float = clampf(d * 0.062, 1.6, 3.2)
 	disc(ci, c + Vector2(0, 1.5), r + 1.0, c, TBTokens.with_a(TBTokens.P_NIGHT, 0.6 * k), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), r + 2.5, 32)
 	var hi: Color = TBTokens.P_DIM.lerp(TBTokens.P_BRASS_HI, 0.45 + 0.55 * lit); var lo: Color = TBTokens.P_EDGE.lerp(TBTokens.P_BRASS, 0.12 + 0.55 * lit)
@@ -331,6 +334,11 @@ static func medallion(ci: RID, c: Vector2, d: float, en: Array, lit: float = 0.0
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
+	if d >= 18.0:                                                             # a coin: dark, red for war, gold for what is yours to press
+		var red: bool = (en[1] as Color).s > 0.4 and ((en[1] as Color).h < 0.06 or (en[1] as Color).h > 0.95); var gold: bool = not red and (en[1] as Color).get_luminance() > 0.35
+		if TBForge.coin(ci, c, d, "red" if red else ("gold" if gold else "")):
+			if lit > 0.0 and not red and not gold: TBForge.coin(ci, c, d, "on", TBTokens.with_a(Color.WHITE, minf(lit, 1.0)))
+			return
 	var body: Color = (en[1] as Color).lerp(TBTokens.P_HOVER if en[1] == TBTokens.P_RAISED else en[2], 0.8 * lit)
 	disc(ci, c, r, c, body, body, r)
 	ring_stroke(ci, c, r + 0.5, 1.2, (TBTokens.P_EDGE if en[1] == TBTokens.P_RAISED else (en[2] as Color)).lerp(TBTokens.P_BRASS_HI, lit))
@@ -365,6 +373,7 @@ static func round_btn(ci: RID, c: Vector2, d: float, ring_col: Color, hot: float
 		disc(ci, c, r, c, TBTokens.c("paper_1"), TBTokens.c("paper_1"), r)
 		ring_stroke(ci, c, r + 2.0, 2.0, TBTokens.c("ink_0"))
 		return
+	if d >= 18.0: coin(ci, c, d, hot, ring_col.a); return
 	var f: Color = TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_HOVER, hot), 0.94)
 	disc(ci, c, r, c, f, f, r)
 	ring_stroke(ci, c, r + 0.5, 1.2, TBTokens.P_EDGE.lerp(ring_col, hot))
@@ -377,7 +386,7 @@ static func btn_colors(variant: int, hot: float) -> Dictionary:
 	var h: float = clampf(float(hot), 0.0, 1.0); var a: Color; var lo: Color; var tx: Color = TBTokens.P_BONE
 	match variant:
 		V.PRI: a = TBTokens.P_BRASS.lerp(TBTokens.P_BRASS_HI, h); lo = a; tx = TBTokens.P_NIGHT
-		V.DNG: a = TBTokens.with_a(TBTokens.P_RED_LO, 0.55).lerp(TBTokens.c("wax"), h); lo = TBTokens.P_RED; tx = TBTokens.P_RED_HI.lerp(TBTokens.c("on_wax"), h)
+		V.DNG: a = TBTokens.with_a(TBTokens.P_RED_LO, 0.55).lerp(TBTokens.c("wax"), h); lo = TBTokens.P_RED; tx = TBTokens.P_BONE
 		_: a = TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, h); lo = TBTokens.P_EDGE.lerp(TBTokens.P_DIM, h)
 	return {"tx": tx, "lo": lo, "a": a, "b": a}
 
@@ -398,23 +407,15 @@ static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, do
 		poly(ci, scoop(0, 0, w, h, k, 1.0), ha); outline(ci, scoop(0, 0, w, h, k, 1.0), hl, 2.0)
 		return hcol
 	var col: Dictionary = btn_colors(variant, hot)
-	var lo: Color = col["lo"]; var a: Color = col["a"]
-	var o := scoop(0, 0, w, h, k)
-	if off:
-		poly(ci, o, TBTokens.with_a(TBTokens.P_RAISED, 0.40)); outline(ci, scoop(0, 0, w, h, k, 0.6), TBTokens.P_LINE, 1.0)
-		return col
-	if down > 0.0: a = a.lerp(mul_rgb(a, 0.8), down)
-	# a struck plaque: a shade beneath it, the light on its shoulder, its foot in the dark; pressed, the light turns round
-	var up: float = 1.0 - down
-	if up > 0.0: poly(ci, scoop(0, 2.0, w, h + 2.0, k), TBTokens.with_a(TBTokens.P_NIGHT, 0.55 * up))
-	poly_g(ci, o, vgrad(o, 0.0, h, a.lerp(TBTokens.P_BONE, (0.16 if variant == V.PRI else 0.075) * up), mul_rgb(a, 0.80 if variant == V.PRI else 0.72)))
+	if off: TBForge.plate(ci, Rect2(0, 0, w, h), "btn_off"); return col
+	var kind: String = ["btn_sec", "btn_pri", "btn_dng"][clampi(variant, 0, 2)]
+	var lum: float = (1.0 + 0.16 * hot) * (1.0 - 0.22 * down)                       # the pointer brings light on to the plate, the press takes it off
+	TBForge.plate(ci, Rect2(0, 0, w, h), kind, Color(lum, lum, lum * (1.0 - 0.03 * hot)))
+	if variant == V.SEC and hot > 0.0: TBForge.plate(ci, Rect2(0, 0, w, h), "card_on", TBTokens.with_a(Color.WHITE, 0.9 * hot * (1.0 - 0.4 * down)))          # its frame turns to gold
 	if sweep > 0.0 and sweep < 1.0:
 		var sx: float = lerpf(-h, w + h * 0.5, sweep); var bw: float = h * 0.8
 		var band := PackedVector2Array([Vector2(sx + h * 0.35, 0), Vector2(sx + h * 0.35 + bw, 0), Vector2(sx + bw, h), Vector2(sx, h)])
-		for pg in Geometry2D.intersect_polygons(scoop(0, 0, w, h, k), band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.14 * sin(PI * sweep)))
-	var hi: Color = lo.lerp(TBTokens.P_BONE, 0.42); var sh: Color = mul_rgb(lo, 0.45)
-	bevel(ci, scoop(0, 0, w, h, k, 0.7), hi if up > 0.5 else sh, sh if up > 0.5 else hi, 1.4)
-	if h >= 26.0 and variant != V.SEC: outline(ci, scoop(0, 0, w, h, k, 3.4), TBTokens.with_a(TBTokens.P_NIGHT if variant == V.PRI else TBTokens.P_RED_HI, 0.30), 0.9)      # the engraved line that marks the plaques that matter
+		for pg in Geometry2D.intersect_polygons(scoop(0, 0, w, h, k + 1.0), band): poly(ci, pg, TBTokens.with_a(Color.WHITE, 0.16 * sin(PI * sweep)))
 	return col
 
 ## keyboard focus ring of a notched control: 2 unit ring 3 units outside the plate (outline: 2px solid var(--hi); outline-offset: 3px)
@@ -497,18 +498,18 @@ class Btn extends Button:
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
 			add_theme_color_override(fc, Color.TRANSPARENT)
 	## the least width of a button whose words may wrap: its own words up to 140 units (with no width of its own it shrank to a tall empty strip)
-	func _wrap_w() -> float: return 0.0 if text == "" else minf(140.0, TBKit.cinzel(700).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fsz())).x + 36.0)
+	func _wrap_w() -> float: return 0.0 if text == "" else minf(140.0, face().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fsz())).x + 36.0)
 	## a word wider than the button is set smaller, never broken in the middle ("Reform / a")
 	func _fit_word() -> void:
 		if not _native or size.x < 40.0: return
-		var f: Font = TBKit.cinzel(700); var z: int = roundi(fsz()); var room: float = size.x - 28.0
+		var f: Font = face(); var z: int = roundi(fsz()); var room: float = size.x - 28.0
 		for wd in text.split(" ", false): z = mini(z, TBTitleParts.fit(f, wd, z, room))
 		if z != get_theme_font_size("font_size"): add_theme_font_size_override("font_size", maxi(z, 9))
 	func _go_native() -> void:
 		_native = true
 		if not resized.is_connected(_fit_word): resized.connect(_fit_word); _fit_word.call_deferred()
 		custom_minimum_size = Vector2(_wrap_w(), _h())
-		var f: Font = TBKit.cinzel(700)
+		var f: Font = face()
 		add_theme_font_override("font", f); add_theme_font_size_override("font_size", roundi(fsz()))
 		var tx: Color = _col(false)["tx"]
 		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: add_theme_color_override(fc, tx)
@@ -523,18 +524,24 @@ class Btn extends Button:
 	func _col(hot: bool) -> Dictionary:
 		return TBBz.btn_colors_hc(variant, hot) if TBTokens.is_hc() else TBBz.btn_colors(variant, 1.0 if hot else 0.0)
 	func _ph() -> bool: return TBKit.is_phone(self)
-	func fsz() -> float: return TBKit.fsf((14.0 if not small else 13.0) if _ph() else (15.0 if not small else 13.5))
+	var big := false:                # the one or two buttons a whole screen ends in
+		set(v):
+			big = v
+			if is_node_ready() or text != "": _refit()
+	func face() -> Font: return TBKit.titling(700) if not small else TBKit.cinzel(700)          # a button that matters is lettered like a title
+	func fsz() -> float: return TBKit.fsf(20.0 if big else ((15.0 if not small else 13.0) if _ph() else (17.0 if not small else 14.0)))
 	func _h() -> float:
-		var base: float = (30.0 if small else 34.0) if _ph() else (29.0 if small else 36.0)
-		var want: float = maxf(base, ceilf(fsz() + (14.0 if small else 18.0)))
+		var base: float = (30.0 if small else 36.0) if _ph() else (31.0 if small else 40.0)
+		if big: base = 42.0 if _ph() else 50.0
+		var want: float = maxf(base, ceilf(fsz() + (14.0 if small else 20.0)))
 		return maxf(want, float(TBKit.touch()) if TBKit.touch_large else 0.0)
 	func _items() -> Dictionary:
-		var f: Font = TBKit.cinzel(700)
+		var f: Font = face()
 		var s: float = fsz()
-		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.01), "gap": 6.0 if small else 8.0, "padx": 13.0 if _ph() else (12.0 if small else 18.0)}
+		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.01), "gap": 6.0 if small else 8.0, "padx": 13.0 if _ph() else (13.0 if small else (34.0 if big else 20.0))}
 		d["tw"] = maxf(0.0, TBBz.tw(f, text, s, d["sp"]) - (float(d["sp"]) if text != "" else 0.0))          # the letter-space after the last letter is not ink: leave it out so the writing is centred by what you see
 		d["icon"] = (glyph_px * (0.75 if small and glyph_px >= 16.0 else 1.0)) if glyph != "" else 0.0
-		var sf: float = TBKit.fsf(12.0)
+		var sf: float = TBKit.fsf(12.0 if small else 14.0)
 		d["sub_w"] = TBBz.tw(TBKit.alegreya(700), sub, sf, 0.0) if sub != "" else 0.0
 		var kf: float = TBKit.fsf(10.5)
 		d["kbd_w"] = (TBBz.tw(TBKit.jbm(), kbd, kf, 0.0) + 10.0) if kbd != "" else 0.0
@@ -604,9 +611,9 @@ class Btn extends Button:
 		TBBz.text(ci, f, Vector2(x, bl), text, d["size"], tx, d["sp"])
 		x += float(d["tw"]) + float(d["gap"])
 		if sub != "":
-			var sf: float = TBKit.fsf(12.0)
+			var sf: float = TBKit.fsf(12.0 if small else 14.0)
 			var af: Font = TBKit.alegreya(700)
-			TBBz.text(ci, af, Vector2(x, roundf(TBBz.baseline(af, sf, 0, h))), sub, sf, TBTokens.with_a(tx, tx.a * 0.6))
+			TBBz.text(ci, af, Vector2(x, roundf(TBBz.baseline(af, sf, 0, h))), sub, sf, TBTokens.with_a(tx, tx.a * 0.72))
 			x += float(d["sub_w"]) + float(d["gap"])
 		if kbd != "":
 			var kf: float = TBKit.fsf(10.5)

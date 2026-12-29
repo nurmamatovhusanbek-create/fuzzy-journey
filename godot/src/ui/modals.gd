@@ -697,12 +697,12 @@ static func effects_icon(rows: Array) -> String:
 
 ## one choice row (`.row` with an inline #100d0a fill and a 1 unit inset edge, padding 9 12): ring 36, Cinzel 13 title, effect leader rows beneath
 static func event_choice(icon: String, title_text: String, chips: Array, cb: Callable, advised: bool = false) -> Control:
-	var rb := K.row_box(12.0, 9.0, cb)
+	var rb := K.row_box(14.0, 11.0, cb)
 	rb.fill = TBTokens.BZ_WELL; rb.edge = TBTokens.c("brass") if advised else TBTokens.BZ_WELL_LINE; rb.wash = false
-	var hb := K.hbox(14); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(hb)
-	var ri: Control = K.ring_icon(icon, 36); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)
+	var hb := K.hbox(16); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(hb)
+	var ri: Control = K.ring_icon(icon, 44); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; col.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(col)
-	var tl := TBBz.TLabel.new(K.cinzel(700), 13.0, 0.1, 0.0, true)
+	var tl := TBBz.TLabel.new(K.titling(700), 18.0, 0.0, 0.0, true)
 	tl.text = title_text; tl.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_IVORY))
 	tl.wrap_ok = true; tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.refit(); tl.custom_minimum_size.x = 40             # after refit (which sets the one-line width): the title may wrap on a narrow screen

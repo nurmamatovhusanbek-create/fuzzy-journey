@@ -1,5 +1,8 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Data you can read at a glance**: the budget is two bars on one scale, what comes in above what goes out, and what you keep fills the gap; armies, nations and reasons are weighed against each other from the middle; the estates sit in their chamber; the ledger shows where you stand among all nations.
+* **Buttons with weight**: larger, solid, lettered in the title face; brass for the main one, wine red for what cannot be undone.
+* **A real laurel** in gold relief round your flag on the victory screen, and an engraved ring of orders on the map.
 * **An interface with form**: windows of dark leather in moulded bronze frames with hollow corners and rivets; buttons are struck plaques that sink when pressed; figures lie in trays; every emblem is a struck coin. The calm palette stays: black, bone, one brass, one red.
 * **Pictures instead of lists of words**: forms of government, institutions, estates, doctrines, decrees, state works, goals, ministers, buildings and the steps of the history tree are picture cards painted for your age and land.
 * **The bars have a shape**: your realm, the calendar and the map modes step out of the top and bottom bars; every map mode has its emblem, and the chosen one is a raised plaque that slides along.
