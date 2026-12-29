@@ -88,7 +88,7 @@ func _pan(dir: Vector2) -> void:
 func recentre() -> void:
 	var g: TBGame = main.g
 	var p: int = main.selected if main.selected >= 0 else g.capital_of[g.human_id]
-	if p >= 0: map.fly_to(g.world.lon[p], g.world.lat[p])
+	if p >= 0: map.fly_to(g.world.vlon[p], g.world.vlat[p])
 
 func open_list() -> void:
 	TBMapList.open(main._overlay, main.g, map, Callable(main, "_goto_province"))

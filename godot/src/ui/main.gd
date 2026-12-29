@@ -718,7 +718,7 @@ func _title_continue() -> void:
 	_dive_block.gui_input.connect(func(e: InputEvent): if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed): _dive_skip())
 	_overlay.add_child(_dive_block); _dive_block.grab_focus()
 	var full: bool = TBFx.on(TBFx.FULL)
-	var lon_t: float = deg_to_rad(world.lon[cap]); var lat_t: float = clampf(deg_to_rad(world.lat[cap]), -1.45, 1.45)
+	var lon_t: float = deg_to_rad(world.vlon[cap]); var lat_t: float = clampf(deg_to_rad(world.vlat[cap]), -1.45, 1.45)
 	var lon_0: float = map.lon0; var lat_0: float = map.lat0; var z_0: float = map.zoom; var gk_0: float = map.grid_k
 	# the globe zoom whose scale at the capital equals the flat game's (Mercator stretches by 1/cos(lat))
 	var flat_z := 2.2
@@ -758,7 +758,7 @@ func _title_continue() -> void:
 				still.modulate.a = 1.0 - TBFx.smooth((t - T_SWAP) / (1.0 - T_SWAP))
 			if full:
 				if cfg["view"] == "globe": map.zoom = z; map._push_view()
-				else: map.jump_to(world.lon[cap], world.lat[cap], flat_z * z / z_end)
+				else: map.jump_to(world.vlon[cap], world.vlat[cap], flat_z * z / z_end)
 			if hud != null: hud.modulate.a = TBFx.smooth((t - T_SWAP - 0.08) / (1.0 - T_SWAP - 0.08)),
 		_dive_end.bind(st), TBFx.LIGHT)
 
@@ -805,7 +805,7 @@ func _dive_end(st: Dictionary) -> void:
 
 func _fly_to_capital(ng: TBGame) -> void:
 	var cap: int = ng.capital_of[ng.human_id]
-	if cap >= 0: map.fly_to(world.lon[cap], world.lat[cap], 2.2)
+	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2)
 
 func _sync_title_holder(sc: Control, holder: Control) -> void:
 	if is_instance_valid(holder) and is_instance_valid(sc): holder.custom_minimum_size = Vector2(0, sc.size.y)
@@ -860,7 +860,7 @@ func _fly_to_nation(n: int) -> void:
 	var cp: int = g.capital_of[n]
 	if cp < 0: return
 	_pin_outline(n)
-	map.fly_to(world.lon[cp], world.lat[cp])
+	map.fly_to(world.vlon[cp], world.vlat[cp])
 
 func _open_council(tab: String = "") -> void:
 	if g != null: TBModals.council(_overlay, g, _goto_province, tab, _open_screen)
@@ -1161,7 +1161,7 @@ func _start_game(n: int) -> void:
 	map.set_mode(0 if cfg["view"] == "globe" else 1)
 	map.lenses.refresh_nations(); map.repaint_all()
 	var cap := g.capital_of[n]
-	if cap >= 0: map.fly_to(world.lon[cap], world.lat[cap], 2.2 if map.mode == 0 else maxf(map.zoom, 3.0), 1.3 if TBFx.on(TBFx.FULL) else 0.0)
+	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2 if map.mode == 0 else maxf(map.zoom, 3.0), 1.3 if TBFx.on(TBFx.FULL) else 0.0)
 	hud.g = g; hud.visible = true; hud.build(); hud.refresh()
 	hud.set_seal_pulse(not cfg.get("seal_seen", false))
 	_select(-1)
@@ -1218,7 +1218,7 @@ func _open_country_plate(n: int) -> void:
 	_select(-1)
 	var cp: int = g.capital_of[n]
 	if cp < 0: return
-	var pt: Vector3 = map.project(g.world.lon[cp], g.world.lat[cp])
+	var pt: Vector3 = map.project(g.world.vlon[cp], g.world.vlat[cp])
 	var anchor := Vector2(pt.x, pt.y) + map.get_global_rect().position
 	_country_plate = TBCountryPlate.new()
 	add_child(_country_plate)
@@ -1285,14 +1285,14 @@ func _frame_provinces(h: TBPanel.Handle, ps: Array, pills: bool = false) -> void
 	free = free.grow_individual(-30.0, -150.0, -30.0, -110.0)               # clear of the HUD at the top and the lens bar at the bottom
 	var lon := 0.0; var lat := 0.0
 	for p in ps:
-		lon += g.world.lon[p]; lat += g.world.lat[p]
+		lon += g.world.vlon[p]; lat += g.world.vlat[p]
 	lon /= ps.size(); lat /= ps.size()
 	map.jump_to(lon, lat, maxf(map.zoom, 4.0))
 	for i in 5:
 		var bb := Rect2()
 		var first := true
 		for p in ps:
-			var pt := map.project(g.world.lon[p], g.world.lat[p])
+			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
 			if first: bb = Rect2(Vector2(pt.x, pt.y), Vector2.ZERO); first = false
 			else: bb = bb.expand(Vector2(pt.x, pt.y))
 		var k: float = minf(free.size.x / maxf(1.0, bb.size.x + 60.0), free.size.y / maxf(1.0, bb.size.y + 60.0))
@@ -1301,7 +1301,7 @@ func _frame_provinces(h: TBPanel.Handle, ps: Array, pills: bool = false) -> void
 	var bb2 := Rect2()
 	var first2 := true
 	for p in ps:
-		var pt2 := map.project(g.world.lon[p], g.world.lat[p])
+		var pt2 := map.project(g.world.vlon[p], g.world.vlat[p])
 		if first2: bb2 = Rect2(Vector2(pt2.x, pt2.y), Vector2.ZERO); first2 = false
 		else: bb2 = bb2.expand(Vector2(pt2.x, pt2.y))
 	var guard := 0
@@ -1309,7 +1309,7 @@ func _frame_provinces(h: TBPanel.Handle, ps: Array, pills: bool = false) -> void
 		map.zoom_by(1.25); guard += 1
 	bb2 = Rect2(); first2 = true
 	for p in ps:
-		var pt3 := map.project(g.world.lon[p], g.world.lat[p])
+		var pt3 := map.project(g.world.vlon[p], g.world.vlat[p])
 		if first2: bb2 = Rect2(Vector2(pt3.x, pt3.y), Vector2.ZERO); first2 = false
 		else: bb2 = bb2.expand(Vector2(pt3.x, pt3.y))
 	map.drag_by(free.get_center() - bb2.get_center())
@@ -1397,13 +1397,13 @@ func _set_move_from(p: int) -> void:
 		hud.hide_preview(); _pv_to = -1
 
 func _goto_province(p: int) -> void:
-	map.fly_to(world.lon[p], world.lat[p])
+	map.fly_to(world.vlon[p], world.vlat[p])
 	_select(p)
 
 func _goto_nation(n: int) -> void:
 	var cp := g.capital_of[n]
 	if cp >= 0:
-		map.fly_to(world.lon[cp], world.lat[cp])
+		map.fly_to(world.vlon[cp], world.vlat[cp])
 		_select(cp)
 
 # ---------------------------------------------------------------- commands
@@ -1461,7 +1461,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		sfx.play("recruit")
 		var rp: int = int(cmd.get("p", -1))
 		if rp >= 0 and rp < g.P:
-			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}), false, "recruit")
+			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place_short(g.pname(rp))}), false, "recruit")
 			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar")); map.fx.play("recruit", rp, -1, g.human_id)
 	elif String(cmd.get("cmd", "")) == "spread":
 		sfx.play("march")
@@ -1471,7 +1471,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}), false, "muster")
 	elif String(cmd.get("cmd", "")) == "settle":
 		sfx.play("build")
-		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
+		hud.toast(T.call("settle_done", {"p": TBI18n.place_short(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
 	elif String(cmd.get("cmd", "")) == "release":
 		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}), false, "release")
 	elif String(cmd.get("cmd", "")) == "embassy":
@@ -1546,18 +1546,32 @@ func _do_move(from: int, to: int) -> void:
 			map.labels.add_glide(from, to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
 		else:
 			var win: bool = rs == "win"
+			if win and d0 <= 0:                                                               # nobody stood there: a march and a flag, not a battle
+				map.labels.add_fx("march", from, to, TBTokens.c("brass_lt"))
+				map.labels.add_glide(from, to, g.human_id, maxi(1, g.army[to]))
+				sfx.play("march"); map.fx.play("march", to, from); map.fx.play("banner", to, -1, g.human_id, 0.7)
+				hud.toast(T.call("walked_in", {"p": TBI18n.place_short(g.pname(to))}), false, "flag")
+				_select(to); _after_change(false)
+				return
 			map.labels.add_fx("atk", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"))
 			map.labels.add_fx("cap", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"), 450)
 			_battle_fx(from, to, win, g.human_id, foe_n)
 			var send: int = maxi(1, mini(tr if tr != 0 else a0 - 1, a0 - 1))
-			var rep := {"win": win, "name": TBI18n.place(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
-				"my_loss": (send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
+			var rep := {"win": win, "name": TBI18n.place_short(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
+				"my_loss": maxi(0, send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
 				"my0": send, "foe0": d0, "me_n": g.human_id, "foe_n": foe_n, "g": g}
 			TBAudio.cue(TBAudio.clash_of(g.year))
 			map.labels.add_clash(to, win, "−%s" % K.fmt(float(rep["my_loss"] + rep["foe_loss"])))             # C3: the clash is seen on the map first (0.7 s on Full), then the report
-			if TBFx.on(TBFx.FULL):
-				get_tree().create_timer(0.7).timeout.connect(func(): if mode == "game" and g != null: TBModals.battle_report(_overlay, rep))
-			else: TBModals.battle_report(_overlay, rep)
+			if TBFx.on(TBFx.FULL):                                                            # nothing stands over the fight: the ring of the taken place opens with the report
+				_select(-1)
+				var gg := g
+				get_tree().create_timer(1.1).timeout.connect(func():
+					if mode != "game" or g != gg or _busy: return
+					if selected < 0: _select(to)
+					TBModals.battle_report(_overlay, rep))
+				_after_change(false)
+				return
+			TBModals.battle_report(_overlay, rep)
 		_select(to)
 	_after_change(false)
 
@@ -1661,7 +1675,7 @@ func _hot_switch(n: int, new_round: bool) -> void:
 	_select(-1); _set_move_from(-1)
 	map.lenses.refresh_nations(); map.repaint_all()
 	var cap := g.capital_of[n]
-	if cap >= 0: map.fly_to(world.lon[cap], world.lat[cap], 2.2 if map.mode == 0 else maxf(map.zoom, 3.0))
+	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2 if map.mode == 0 else maxf(map.zoom, 3.0))
 	hud.refresh()
 	TBModals.pass_device(_overlay, g, n, func(): show_events())
 
@@ -1718,11 +1732,11 @@ func _replay_battles() -> void:
 	if focus >= 0 and g.world != null:
 		if not _wars_seen.has(focus_war):                              # the first battle of a war: the camera draws out to show it
 			_wars_seen[focus_war] = true
-			map.fly_to(g.world.lon[focus], g.world.lat[focus], 2.4 if map.mode == 0 else maxf(map.zoom, 3.0), 1.0 if TBFx.on(TBFx.FULL) else 0.0)
+			map.fly_to(g.world.vlon[focus], g.world.vlat[focus], 2.4 if map.mode == 0 else maxf(map.zoom, 3.0), 1.0 if TBFx.on(TBFx.FULL) else 0.0)
 		else:                                                          # later battles: the zoom stays; the camera only pans when the fight is out of view
-			var fp: Vector3 = map.project(g.world.lon[focus], g.world.lat[focus])
+			var fp: Vector3 = map.project(g.world.vlon[focus], g.world.vlat[focus])
 			var inside: bool = fp.z > 0.25 and fp.x > 60.0 and fp.y > 60.0 and fp.x < map.size.x - 60.0 and fp.y < map.size.y - 60.0
-			if not inside: map.fly_to(g.world.lon[focus], g.world.lat[focus], -1.0, 0.6 if TBFx.on(TBFx.FULL) else 0.0)
+			if not inside: map.fly_to(g.world.vlon[focus], g.world.vlat[focus], -1.0, 0.6 if TBFx.on(TBFx.FULL) else 0.0)
 	g.battle_fx.clear()
 	# the strides of your own standing march orders: a march arrow for each, and the fight where one reached an enemy
 	var si := 0
@@ -1760,6 +1774,7 @@ func _flush_log() -> void:
 		earned.append_array(TBHonours.on_log(g, e))
 		if news < 6 and mode == "game" and map.fx.news(e, 0.3 + 0.35 * news): news += 1            # wars, pacts, risings and finished works are seen where they happen
 		if not TBChron.toast_worthy(g, e, me): continue
+		if String(e["kind"]) == "war" and int(e.get("a", 0)) == me: heard = "war"; continue          # you gave the order yourself: no notice tells you so
 		var tx := TBChron.text(g, e)
 		if tx != "":
 			hud.report_line(tx, TBChron.is_bad(e, me), TBChron.category(e))
@@ -1920,7 +1935,7 @@ func enter_mp_game(game: TBGame, nation: int) -> void:
 	TBLenses.dark_land = true
 	map.setup(g); map.repaint_all()
 	var cap := g.capital_of[nation]
-	if cap >= 0: map.fly_to(world.lon[cap], world.lat[cap], 2.2)
+	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2)
 	hud.g = g; hud.visible = true; hud.build(); hud.refresh(); _select(-1)
 
 func leave_mp() -> void:

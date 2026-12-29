@@ -33,14 +33,14 @@ static func date(g: TBGame, turn: int) -> String:
 static func ans_text(g: TBGame, what: String, op: String, ok: bool, court: int) -> String:
 	var key: String = op if what == "peace" and op in ["cede", "vassal"] else what
 	var cp: int = g.capital_of[court]
-	return T.call("ans_%s_%s" % [key, "y" if ok else "n"], {"a": g.dname(court), "c": TBI18n.place(g.pname(cp)) if cp >= 0 else g.dname(court)})
+	return T.call("ans_%s_%s" % [key, "y" if ok else "n"], {"a": g.dname(court), "c": TBI18n.place_short(g.pname(cp)) if cp >= 0 else g.dname(court)})
 
 ## one-line description; empty string = not worth showing
 static func text(g: TBGame, e: Dictionary) -> String:
 	var a := String(g.dname(e["a"])) if int(e.get("a", 0)) > 0 else ""
 	var b := String(g.dname(e["b"])) if e.has("b") and int(e["b"]) > 0 else ""
 	var pn := ""
-	if e.has("p") and int(e["p"]) >= 0: pn = TBI18n.place(String(g.pname(e["p"])))
+	if e.has("p") and int(e["p"]) >= 0: pn = TBI18n.place_short(String(g.pname(e["p"])))
 	match String(e["kind"]):
 		"war":
 			var cbk := String(e.get("cb", ""))
@@ -60,7 +60,7 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"resent": return T.call("e_resent" if int(e.get("k", 0)) == 0 else "e_resent_more", {"a": a, "b": b, "c": g.dname(int(e.get("c", 0))), "n": int(e.get("n", 0)), "k": int(e.get("k", 0))}) if e.get("a", -1) == g.human_id else ""
 		"trade_end": return T.call("e_trade_end_" + String(e.get("why", "poor")), {"a": a, "b": b}) if involves(e, g.human_id) else ""
 		"vassal": return T.call("e_vassal", {"a": a, "b": b})
-		"inst_born": return T.call("e_inst_born", {"i": T.call("inst_" + String(TBInstitutions.LIST[int(e["i"])]["id"])), "p": TBI18n.place(g.pname(int(e["p"])))})
+		"inst_born": return T.call("e_inst_born", {"i": T.call("inst_" + String(TBInstitutions.LIST[int(e["i"])]["id"])), "p": TBI18n.place_short(g.pname(int(e["p"])))})
 		"inst_embraced": return T.call("e_inst_embraced", {"a": a, "i": T.call("inst_" + String(TBInstitutions.LIST[int(e["i"])]["id"]))}) if involves(e, g.human_id) else ""
 		"estate_courted": return T.call("e_estate_courted", {"a": a, "e": T.call("est_" + String(TBEstates.IDS[int(e["e"])]))}) if involves(e, g.human_id) else ""
 		"path":
@@ -77,8 +77,8 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"access": return T.call("e_access", {"a": a, "b": b, "k": int(e["k"])}) if involves(e, g.human_id) else ""
 		"withdrew":
 			if not involves(e, g.human_id): return ""
-			return T.call("e_withdrew", {"a": a, "b": b, "men": TBKit.fmt(float(e["men"])), "p": TBI18n.place(g.pname(int(e["p"]))) if int(e.get("p", -1)) >= 0 else ""})
-		"occupied": return T.call("e_occupied", {"a": a, "b": b, "p": pn})
+			return T.call("e_withdrew", {"a": a, "b": b, "men": TBKit.fmt(float(e["men"])), "p": TBI18n.place_short(g.pname(int(e["p"]))) if int(e.get("p", -1)) >= 0 else ""})
+		"occupied": return T.call("e_occupied_you" if int(e.get("b", 0)) == g.human_id else "e_occupied", {"a": a, "b": b, "p": pn})
 		"annexed": return T.call("e_annexed", {"a": a, "b": b, "p": pn})
 		"liberated": return T.call("e_liberated", {"a": a, "b": b, "p": pn})
 		"call_refused": return T.call("e_call_refused", {"a": a, "b": b}) if involves(e, g.human_id) else ""

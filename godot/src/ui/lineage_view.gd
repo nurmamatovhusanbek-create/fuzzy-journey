@@ -174,7 +174,7 @@ static func _group(g: TBGame, me: int, row: Dictionary, ctx: Dictionary, missing
 	var more_links: Array = []
 	for i in ps.size():
 		var pi: int = int(ps[i])
-		var nm: String = TBI18n.place(g.pname(pi)) + ((" (" + String(T.call("lg_prov_occ")) + ")") if occ.has(pi) else "")
+		var nm: String = TBI18n.place_short(g.pname(pi)) + ((" (" + String(T.call("lg_prov_occ")) + ")") if occ.has(pi) else "")
 		var lk := NameLink.new(nm + ("," if i < ps.size() - 1 else ""))
 		lk.pressed.connect(func(): _light(ctx, [pi]); _frame(ctx, [pi]))
 		lk.mouse_entered.connect(func(): _light(ctx, [pi]))

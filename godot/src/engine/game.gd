@@ -489,7 +489,7 @@ var _pn_year := -999999
 func pname(p: int) -> String:
 	var yr: int = start_year if start_year != 0 else year
 	if _pn_year != yr or _pn.size() != P:
-		_pn = TBHistNames.names_for(world, yr); _pn_year = yr
+		_pn = TBHistNames.names_for(world, yr); _pn_year = yr; TBI18n.place_year = yr
 	return _pn[p] if p >= 0 and p < P else ""
 
 func own_count(n: int) -> int:

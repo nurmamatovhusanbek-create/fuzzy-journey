@@ -199,7 +199,7 @@ func set_game(game: TBGame) -> void:
 	var w := g.world
 	_unit.resize(g.P)
 	for p in g.P:
-		var lon := deg_to_rad(w.lon[p]); var lat := deg_to_rad(w.lat[p])
+		var lon := deg_to_rad(w.vlon[p]); var lat := deg_to_rad(w.vlat[p])
 		var cl := cos(lat)
 		_unit[p] = Vector3(cl * sin(lon), sin(lat), cl * cos(lon))   # x east, y north, z toward lon=0
 	_order = {}
@@ -233,8 +233,8 @@ func _draw_alerts() -> void:
 	var red: Color = Color("E0513A")
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for al in _alerts:
-		var pt := map.project(g.world.lon[al[1]], g.world.lat[al[1]])
-		var pf := map.project(g.world.lon[al[0]], g.world.lat[al[0]])
+		var pt := map.project(g.world.vlon[al[1]], g.world.vlat[al[1]])
+		var pf := map.project(g.world.vlon[al[0]], g.world.vlat[al[0]])
 		if pt.z <= 0.0: continue
 		var to2 := Vector2(pt.x, pt.y)
 		var pulse: float = 0.5 + 0.5 * sin(t * 4.0) if TBKit.motion_ok() else 0.6
@@ -474,7 +474,7 @@ func _bend(body: PackedInt32Array, n1: int) -> void:
 		var ax := e * cos(th) + no * sin(th); var up := no * cos(th) - e * sin(th)
 		var pts: Array = []; var sw := 0.0
 		for p in mem[n]:
-			var w: float = maxf(4.0, float(g.world.area[p])) * maxf(0.15, cos(deg_to_rad(g.world.lat[p])))            # id texels -> ground
+			var w: float = maxf(4.0, float(g.world.area[p])) * maxf(0.15, cos(deg_to_rad(g.world.vlat[p])))            # id texels -> ground
 			pts.append(Vector3(_unit[p].dot(ax), _unit[p].dot(up), w)); sw += w
 		pts.sort_custom(func(u, v): return u.x < v.x)
 		var acc := 0.0; var x0: float = pts[0].x; var x1: float = pts[pts.size() - 1].x; var lo := false
@@ -941,7 +941,7 @@ func _place_nation_names() -> void:
 	phone = map.size.y < 560.0
 	ring_c = Vector2(-999.0, -999.0)
 	if map.selected >= 0 and g.human_id != 0:
-		var rp := map.project(g.world.lon[map.selected], g.world.lat[map.selected])
+		var rp := map.project(g.world.vlon[map.selected], g.world.vlat[map.selected])
 		if rp.z > 0.0: ring_c = Vector2(rp.x, rp.y)
 	var seen := {}
 	if map.zoom > name_switch(): _fade_unseen(_nc, seen, false); return
@@ -1127,10 +1127,10 @@ func _place_province_names() -> void:
 			if u.y * s0 + z0 * c0 < 0.3: continue
 			pos = Vector2(cx + R * (u.x * cl - u.z * sl), cy - R * (u.y * c0 - z0 * s0))
 		else:
-			var pt := map.project(g.world.lon[p], g.world.lat[p])
+			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
 			pos = Vector2(pt.x, pt.y)
 		if pos.x < 20 or pos.y < 70 or pos.x > map.size.x - 20 or pos.y > map.size.y - 20: continue
-		var txt: String = TBI18n.place(g.pname(p))
+		var txt: String = TBI18n.place_short(g.pname(p))
 		var cap := g.capital[p] != 0
 		var ff: Font = fb if cap else f
 		var tw := Vector2(_sw(ff, txt, fs), ff.get_height(fs))
@@ -1212,7 +1212,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 			if u.y * s0 + z0 * c0 < 0.25: continue
 			pos = Vector2(cx + R * (u.x * cl - u.z * sl), cy - R * (u.y * c0 - z0 * s0))
 		else:
-			var pt := map.project(g.world.lon[p], g.world.lat[p])
+			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
 			pos = Vector2(pt.x, pt.y)
 		if pos.x < 12 or pos.y < 62 or pos.x > map.size.x - 12 or pos.y > map.size.y - 12: continue
 		var ff: Font = e["ff"]; var fs: int = e["fs"]; var tw: Vector2 = e["tw"]
@@ -1304,7 +1304,7 @@ func _process(delta: float) -> void:
 func _screen(p: int, c0: float, s0: float, sl: float, cl: float, R: float, cx: float, cy: float) -> Vector3:
 	if map.mode == 0:
 		return _project(p, c0, s0, sl, cl, R, cx, cy)
-	var pt := map.project(g.world.lon[p], g.world.lat[p])
+	var pt := map.project(g.world.vlon[p], g.world.vlat[p])
 	return Vector3(pt.x, pt.y, 1.0)
 
 ## average province size on screen (px): picks the marker tier. Far < 14 (dot), mid 14-40 (pennant), near > 40 (gonfalon)
@@ -1785,7 +1785,7 @@ func _floater(p: int, pos: Vector2, st: Dictionary, o: int, me: int, nfont: Font
 func _draw_focus() -> void:
 	var f := map.focus_province
 	if f < 0 or f >= g.P: return
-	var pt := map.project(g.world.lon[f], g.world.lat[f])
+	var pt := map.project(g.world.vlon[f], g.world.vlat[f])
 	if pt.z <= 0.0: return
 	var c := Vector2(pt.x, pt.y)
 	var r := 22.0 * mk()
@@ -1841,7 +1841,7 @@ func _order_path(from: int, to: int) -> int:
 			if pr.z < 0.05: ok = false
 			_path[i] = Vector2(pr.x, pr.y)
 	else:
-		var pa := map.project(g.world.lon[from], g.world.lat[from]); var pb := map.project(g.world.lon[to], g.world.lat[to])
+		var pa := map.project(g.world.vlon[from], g.world.vlat[from]); var pb := map.project(g.world.vlon[to], g.world.vlat[to])
 		var qa := Vector2(pa.x, pa.y); var qb := Vector2(pb.x, pb.y)
 		var qc := (qa + qb) * 0.5 + (Vector2(0.0, -40.0) if map.atlas_look() else Vector2.ZERO)      # the demo's order arrow bows 40 units up (a quadratic)
 		for i in n:
@@ -2080,7 +2080,7 @@ func _draw_fx() -> void:
 		if k >= 1.0: continue
 		keep.append(f)
 		if k < 0.0: continue
-		var pt_to := map.project(g.world.lon[f["to"]], g.world.lat[f["to"]])
+		var pt_to := map.project(g.world.vlon[f["to"]], g.world.vlat[f["to"]])
 		if pt_to.z <= 0.0: continue
 		var col: Color = f["col"]
 		var to2 := Vector2(pt_to.x, pt_to.y)
@@ -2088,11 +2088,11 @@ func _draw_fx() -> void:
 			_draw_clash(to2, k, col, String(f["text"]), motion)
 			continue
 		if f["kind"] == "glide":
-			var pf := map.project(g.world.lon[f["from"]], g.world.lat[f["from"]])
+			var pf := map.project(g.world.vlon[f["from"]], g.world.vlat[f["from"]])
 			if pf.z > 0.0 and map.prov_lines_shown(): _draw_glide(Vector2(pf.x, pf.y), to2, k, int(f["nation"]), int(f["count"]))
 			continue
 		if f["kind"] == "atk" or f["kind"] == "march":
-			var pt_from := map.project(g.world.lon[f["from"]], g.world.lat[f["from"]])
+			var pt_from := map.project(g.world.vlon[f["from"]], g.world.vlat[f["from"]])
 			if pt_from.z <= 0.0: continue
 			var from2 := Vector2(pt_from.x, pt_from.y)
 			var e := minf(1.0, k * 1.8) if motion else 1.0

@@ -1,6 +1,12 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
 * **A painted world**: land with real mountains, rivers, lakes, forests, deserts and snow; a sea with depth; frontiers with the realm's colour gathered inside them; country names that bend along their land; the lights of the cities at night in modern times.
+* **Mountains up close**: come near and the ground sharpens into real valleys and ridges (NOAA's public-domain ETOPO 2022 elevation, about 2.4 km a point) instead of a blur, with snow only on what is truly high. Only the part in view is loaded. The glow of a war front keeps one width at every distance.
+* **Names of their time**: in the early ages the Americas, Germany, Greenland, South Africa and others carry the names of the peoples who lived there; the French provinces before 1789 have their old names; in Russian a "область" is a губерния under the tsars and a земля before them. Map and notices use the short name, without the explanation in brackets.
+* **A battle you can watch**: nothing stands over the fight any more, the report follows it and says who holds the place now. Marching into empty land is a march and a flag, not a "battle" of 0 men.
+* **Plainer notices**: "Badakhshan stands undefended" instead of "1860x your force"; your own declaration of war is not reported back to you; two notices no longer show through each other; a change of gold or men drops out under its own figure instead of across its neighbour.
+* **The reach of an army** is one dashed line round all the land it can go to, not a line round every province. The tutorial frames a group of controls with four corners.
+* 36 provinces whose name and army stood outside their own land (Andijan, Ferghana, ...) have them in the middle of it.
 * **Towns on the map**: come close and every province shows its town, built for its age and its part of the world, with its forts, harbours, workshops and farms. A finished building rises before your eyes.
 * **What happens is seen on the map**: arrows, musket smoke or shell fire where armies meet, a banner on conquered land, fire in a fallen capital or a rising, a red wave when war is declared, a line of light when peace or an alliance is signed, dust and wakes behind marches. Settings > Effects: Full, Light or Off.
 * **Paintings in the windows**: every event, the battle report, the declaration of war, victory, defeat and each age of the New Game screen has a painted scene of its own time and place.

@@ -10,6 +10,8 @@ var id: PackedStringArray
 var name: PackedStringArray
 var lat: PackedFloat64Array
 var lon: PackedFloat64Array
+var vlat: PackedFloat64Array      # where the map draws a province: lat / lon, except for the few whose point lies outside their land (data/anchors.json, tools/bake_anchors.py). The rules never read these
+var vlon: PackedFloat64Array
 var area: PackedInt32Array
 var nb_off: PackedInt32Array
 var nb: PackedInt32Array
@@ -30,6 +32,10 @@ static func load_from(dir: String) -> TBWorld:
 	w.W = int(d["W"]); w.H = int(d["H"]); w.P = int(d["P"])
 	w.id = PackedStringArray(d["id"]); w.name = PackedStringArray(d["name"])
 	w.lat = PackedFloat64Array(d["lat"]); w.lon = PackedFloat64Array(d["lon"])
+	w.vlat = w.lat.duplicate(); w.vlon = w.lon.duplicate()
+	if FileAccess.file_exists(dir + "/anchors.json"):
+		var a: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/anchors.json"))
+		for k in a: w.vlon[int(k)] = float(a[k][0]); w.vlat[int(k)] = float(a[k][1])
 	w.area = _ints(d["area"]); w.nb_off = _ints(d["nbOff"]); w.nb = _ints(d["nb"])
 	w.nat_code = PackedStringArray(d["natCode"]); w.nat_name = PackedStringArray(d["natName"]); w.prov_nat = _ints(d["provNat"])
 	if d.has("nbOffX"):

@@ -40,7 +40,7 @@ func set_game(game: TBGame) -> void:
 	var w := g.world
 	_unit.resize(g.P); _span.resize(g.P); _row.resize(g.P)
 	for p in g.P:
-		var la := deg_to_rad(w.lat[p]); var lo := deg_to_rad(w.lon[p])
+		var la := deg_to_rad(w.vlat[p]); var lo := deg_to_rad(w.vlon[p])
 		_unit[p] = Vector3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo))
 		_span[p] = sqrt(maxf(4.0, float(w.area[p])) * maxf(0.12, cos(la)) / PI) * TAU / float(w.W)
 	queue_redraw()
@@ -118,8 +118,8 @@ func _sizes() -> void:
 func _coast(p: int) -> Variant:
 	if _shore.has(p): return _shore[p]
 	var w := g.world; var best: Variant = null; var bd := 1e9
-	var cx := int((w.lon[p] / 360.0 + 0.5) * w.W); var cy := int((0.5 - w.lat[p] / 180.0) * w.H)
-	var kx := maxf(0.12, cos(deg_to_rad(w.lat[p])))
+	var cx := int((w.vlon[p] / 360.0 + 0.5) * w.W); var cy := int((0.5 - w.vlat[p] / 180.0) * w.H)
+	var kx := maxf(0.12, cos(deg_to_rad(w.vlat[p])))
 	for a in 28:
 		var dx := cos(float(a) * TAU / 28.0) / kx; var dy := sin(float(a) * TAU / 28.0)
 		var mine := Vector2i(-1, -1)
@@ -152,7 +152,7 @@ func _draw() -> void:
 	var tex := _atlas; var me: int = g.human_id
 	if _row_age != _atlas_age:
 		_row_age = _atlas_age
-		for p in g.P: _row[p] = style(g.world.lon[p], g.world.lat[p], _row_age)
+		for p in g.P: _row[p] = style(g.world.vlon[p], g.world.vlat[p], _row_age)
 	TBVision.sync(g)
 	var R := map.radius_px(); var c := map.view_centre(); var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var flat: bool = map.mode != 0; var fl: float = map.flat_local() if flat else 0.0
@@ -160,7 +160,7 @@ func _draw() -> void:
 	for p in g.P:
 		var pos: Vector2; var lim := 1.0; var px: float
 		if flat:
-			var pt := map.project(g.world.lon[p], g.world.lat[p]); pos = Vector2(pt.x, pt.y); px = _span[p] * fl
+			var pt := map.project(g.world.vlon[p], g.world.vlat[p]); pos = Vector2(pt.x, pt.y); px = _span[p] * fl
 		else:
 			var u := _unit[p]; var z0 := u.x * sl + u.z * cl; var z := u.y * s0 + z0 * c0
 			if z < 0.3: continue

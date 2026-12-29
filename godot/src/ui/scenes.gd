@@ -16,7 +16,7 @@ static func way(g: TBGame, n: int) -> String:
 	if g == null or n <= 0 or n >= g.N1: return "europe"
 	var p: int = g.capital_of[n]
 	if p <= 0 or p >= g.world.lon.size(): return "europe"
-	return TBMapTowns.STYLES[TBMapTowns.style(g.world.lon[p], g.world.lat[p], age(g.year))]
+	return TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], age(g.year))]
 
 static func pic(kind: String, g: TBGame, n: int = -1) -> Texture2D:
 	return named(kind, age(g.year) if g != null else 2, way(g, n if n > 0 else (g.human_id if g != null else 0)))

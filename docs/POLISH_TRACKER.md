@@ -507,3 +507,16 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Windows** (`panel.gd` `EdgeFade`): drawn only when the page moves; off in high contrast.
 * **Uzbek names**: `names_uz.json` holds every nation of every era; `tools/uz_normalize.py` now covers all four Uzbek files.
 * **Known, not ours**: a test script that stands in for the main loop can abort while the engine shuts down (the engine frees the loop, then a late cleanup still uses its lock). The game itself closes cleanly.
+
+## V7: played like a player: the ground up close, names, battles, notices
+
+* **How it was found**: campaigns played with real taps (1400 Timurids, 1804 Prussia and Russia, 1914 Ottomans; EN, RU, UZ), every step looked at. Picture: `docs/screens/design/close_up_before_after.webp`.
+* **Relief tiles** (`src/render/relief_tiles.gd`, `data/relief_hi.bin`, `globe.gdshader` `hi_ground()`): light and snow of the ETOPO 2022 elevation (NOAA, public domain) as 32 x 16 tiles, WebP, 3.6 MB. Decoded on a worker thread into 24 layers when the view is close (`DPP` 0.066) on Medium and High with the painted map. Low, Plain, Parchment and High contrast do not use them. A still screen still draws nothing. Rebuild: `python3 tools/gen_relief_tiles.py <ETOPO_2022_v1_60s_surface GeoTIFF>` (about 1 minute).
+* **Cost**: one full redraw on this container's software renderer, 1280 x 720: Medium 61 to 68 ms at zoom 9, High 88 to 96 ms; at country view the same as before within noise.
+* **War front** (`globe.gdshader`): the glow is measured in screen pixels. **Targets**: `tgt_edge()` draws the dashes round the reachable land and round foreign land in it only.
+* **Names** (`tools/hist/part8_early.py`; `TBI18n.place_short`, `_old_div`, `place_year`): `build_hist_names.py` now runs `build_cities.py` itself, since run alone it dropped the capitals' translations.
+* **Anchors** (`tools/bake_anchors.py`, `data/anchors.json`, `world.vlon/vlat`): for drawing and tapping only. The rules keep `lon/lat`, so games play out the same (`TBSave.digest` after 30 turns is unchanged for 1804, medieval, WW2, cold war).
+* **Battle** (`main.gd`, `modals.battle_report`): the ring closes, the clash plays 1.1 s, then the report. No defenders: march, banner, toast `walked_in`.
+* **Notices** (`alert_ticker.gd`, `hud.gd`): `tk_threat_bare` above 10 to 1; the leaving toast is gone in 0.1 s; the change figure is one sum under its cell (`hud_parts.gd` `_floats`).
+* **English after 1** (`TBI18n.ONE`): "1 loose end", "1 province".
+* **Tutorial** (`spotlight.gd`): `groups()` joins neighbours, four corners instead of boxes. **Pick screen**: the nation strip is as wide as the window until a card is open.

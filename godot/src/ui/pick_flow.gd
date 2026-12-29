@@ -175,7 +175,7 @@ func select_nation(n: int, fly: bool) -> void:
 		cap = own[0] if own.size() > 0 else -1
 	if map.has_method("highlight_nation"): map.call("highlight_nation", n)        # whole nation lit, the rest dimmed (map agent API)
 	elif cap >= 0: map.select(cap)
-	if cap >= 0 and fly: map.fly_to(g.world.lon[cap], g.world.lat[cap], 2.4 if map.mode == 0 else maxf(map.zoom, 3.0))
+	if cap >= 0 and fly: map.fly_to(g.world.vlon[cap], g.world.vlat[cap], 2.4 if map.mode == 0 else maxf(map.zoom, 3.0))
 	_build_card(n)
 	_card.visible = true
 	_shown_at = Time.get_ticks_msec()
@@ -424,7 +424,7 @@ func _layout() -> void:
 	if portrait: _slip.position = Vector2(roundf((vs.x - _slip.size.x) * 0.5), 10.0 + row_h + 8.0)
 	else: _slip.position = Vector2(roundf((vs.x - _slip.size.x) * 0.5), 10.0)
 	_rail.reset_size()
-	var rail_w: float = vs.x - 24.0 if portrait else vs.x - 24.0 - 356.0
+	var rail_w: float = vs.x - 24.0 - (0.0 if portrait or not _card.visible else 356.0)          # the whole width until a country is chosen and its card stands on the right
 	_tier_seg.custom_minimum_size.x = minf(480.0, rail_w - 40.0)
 	_rail.custom_minimum_size = Vector2(rail_w, 0); _rail.reset_size()
 	_rail.position = Vector2(12.0, vs.y - _rail.size.y - 12.0)

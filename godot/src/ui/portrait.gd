@@ -24,7 +24,7 @@ func setup(g: TBGame, n: int, px: float = 48.0) -> TBPortrait:
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(String(g.r_name[n]) + str(g.r_num[n]) + str(n))
 	_beard = rng.randi() % 3
 	var cap: int = maxi(0, g.capital_of[n])
-	var land: String = TBMapTowns.STYLES[TBMapTowns.style(g.world.lon[cap], g.world.lat[cap], TBMapTowns.age_of(g.year))]
+	var land: String = TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[cap], g.world.vlat[cap], TBMapTowns.age_of(g.year))]
 	dress(land, g.year, g.regime[n])
 	return self
 

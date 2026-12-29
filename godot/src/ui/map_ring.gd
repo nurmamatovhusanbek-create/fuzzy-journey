@@ -164,7 +164,7 @@ func _subj() -> int:
 func _anchor() -> Vector2:
 	var sj: int = _subj()
 	if g == null or map == null or sj < 0 or sj >= g.P: return Vector2.INF
-	var pr: Vector3 = map.project(g.world.lon[sj], g.world.lat[sj])
+	var pr: Vector3 = map.project(g.world.vlon[sj], g.world.vlat[sj])
 	if pr.z <= 0.05: return Vector2.INF
 	return Vector2(pr.x, pr.y) + map.global_position - global_position
 
@@ -392,7 +392,7 @@ func _draw() -> void:
 	if grow > 0.5:                                                           # the centre says which province this is, and what stands in it
 		var nf: Font = K.tracked(K.display(), 1)
 		var nz: int = maxi(9, P.fs(15.0 * rs))
-		var nm: String = TBI18n.place(g.pname(_subj())) if (_subj() >= 0 and _subj() < g.P) else ""
+		var nm: String = TBI18n.place_short(g.pname(_subj())) if (_subj() >= 0 and _subj() < g.P) else ""
 		var lines: PackedStringArray = _split_name(nf, nm, nz, 84.0 * rs)
 		while nz > 7 and (lines[0].ends_with("…") or (lines.size() > 1 and lines[1].ends_with("…"))):           # a long name is set smaller before it is cut
 			nz -= 1; lines = _split_name(nf, nm, nz, 84.0 * rs)

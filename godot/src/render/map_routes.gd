@@ -55,7 +55,7 @@ func _process(d: float) -> void:
 func _cap(n: int) -> Array:
 	var p: int = g.capital_of[n]
 	if p < 0 or p >= g.P: return []
-	return [g.world.lon[p], g.world.lat[p]]
+	return [g.world.vlon[p], g.world.vlat[p]]
 
 ## points of the great circle between two lon/lat (degrees), projected; each [Vector2, visible]
 func _arc(a: Array, b: Array, bend: float) -> Array:
@@ -145,7 +145,7 @@ func _draw_marches() -> void:
 		var runs: Array = []
 		for i in way.size() - 1:
 			var a: int = way[i]; var b: int = way[i + 1]
-			var u := _unit([g.world.lon[a], g.world.lat[a]]); var v := _unit([g.world.lon[b], g.world.lat[b]])
+			var u := _unit([g.world.vlon[a], g.world.vlat[a]]); var v := _unit([g.world.vlon[b], g.world.vlat[b]])
 			var steps := 6
 			for k in steps + 1:
 				if k == 0 and i > 0: continue
@@ -162,10 +162,10 @@ func _draw_marches() -> void:
 					run = PackedVector2Array()
 		if run.size() > 1: runs.append(run)
 		for r in runs: _dashed(r, halo, col, 1.8 if atlas else 2.0, 3.0 if atlas else 8.0, 6.0 if atlas else 7.0)
-		var td: Vector3 = map.project(g.world.lon[int(m["to"])], g.world.lat[int(m["to"])])
+		var td: Vector3 = map.project(g.world.vlon[int(m["to"])], g.world.vlat[int(m["to"])])
 		if td.z > 0.02:                                                                                # the end of the way: an arrowhead along the last stride, and the strides still to walk
 			var c := Vector2(td.x, td.y)
-			var pv: Vector3 = map.project(g.world.lon[way[maxi(0, way.size() - 2)]], g.world.lat[way[maxi(0, way.size() - 2)]])
+			var pv: Vector3 = map.project(g.world.vlon[way[maxi(0, way.size() - 2)]], g.world.vlat[way[maxi(0, way.size() - 2)]])
 			var dir: Vector2 = (c - Vector2(pv.x, pv.y)).normalized() if pv.z > 0.02 and Vector2(pv.x, pv.y).distance_to(c) > 2.0 else Vector2.ZERO
 			if dir == Vector2.ZERO:
 				var sz := 4.5

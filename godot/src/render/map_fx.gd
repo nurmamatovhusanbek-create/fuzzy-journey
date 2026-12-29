@@ -87,7 +87,7 @@ func news(e: Dictionary, wait: float) -> bool:
 
 func _cap(n: int) -> int: return g.capital_of[n] if n > 0 and n < g.N1 else -1
 func _seen(p: int) -> bool:
-	var v := map.project(g.world.lon[p], g.world.lat[p])
+	var v := map.project(g.world.vlon[p], g.world.vlat[p])
 	return v.z > 0.1 and Rect2(Vector2.ZERO, map.size).grow(-10.0).has_point(Vector2(v.x, v.y))
 
 func _process(_d: float) -> void:
@@ -108,8 +108,8 @@ func _paint(c: CanvasItem, light: bool, fire: bool = false) -> void:
 	for f in _live:
 		var t: float = float(now - int(f["t0"])) / 1000.0
 		if t < 0.0 or (light and fire != FIRE.has(f["k"])): continue
-		var pr := map.project(g.world.lon[f["p"]], g.world.lat[f["p"]])
-		var pq := map.project(g.world.lon[f["q"]], g.world.lat[f["q"]])
+		var pr := map.project(g.world.vlon[f["p"]], g.world.vlat[f["p"]])
+		var pq := map.project(g.world.vlon[f["q"]], g.world.vlat[f["q"]])
 		if pr.z <= 0.05 and pq.z <= 0.05: continue
 		var at := Vector2(pr.x, pr.y); var from := Vector2(pq.x, pq.y)
 		var k: float = clampf(t / float(f["dur"]), 0.0, 1.0)

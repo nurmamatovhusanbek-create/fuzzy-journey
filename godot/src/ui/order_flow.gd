@@ -107,8 +107,8 @@ func _by_distance(list: PackedInt32Array, from: int) -> Array:
 	var arr: Array = []
 	for q in list: arr.append(q)
 	arr.sort_custom(func(a: int, b: int) -> bool:
-		var da := TBGame.gc_dist(w.lon[from], w.lat[from], w.lon[a], w.lat[a])
-		var db := TBGame.gc_dist(w.lon[from], w.lat[from], w.lon[b], w.lat[b])
+		var da := TBGame.gc_dist(w.vlon[from], w.vlat[from], w.vlon[a], w.vlat[a])
+		var db := TBGame.gc_dist(w.vlon[from], w.vlat[from], w.vlon[b], w.vlat[b])
 		return a < b if da == db else da < db)
 	return arr
 
@@ -260,7 +260,7 @@ func cycle(dir: int) -> void:
 	j = (j + dir + armies.size()) % armies.size() if j >= 0 else (0 if dir > 0 else armies.size() - 1)
 	focus_p = armies[j]
 	map.focus_province = focus_p
-	map.fly_to(g.world.lon[focus_p], g.world.lat[focus_p])
+	map.fly_to(g.world.vlon[focus_p], g.world.vlat[focus_p])
 	map.labels.queue_redraw()
 
 # ---------------------------------------------------------------- hover (mouse): dashed arrow + result line, no commitment
@@ -325,7 +325,7 @@ func _show_preview() -> void:
 	var info := {}
 	if c["kind"] == "attack": info = _pv(tgt)
 	var cost := g.can({"cmd": "move", "from": src, "to": tgt, "troops": troops_for(src)})
-	_chip.setup(TBI18n.place(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src))
+	_chip.setup(TBI18n.place_short(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src))
 	_chip.sync_picker(g.army[src] - g.keep(), troops_for(src))
 	_chip.visible = true
 	_place_chip()

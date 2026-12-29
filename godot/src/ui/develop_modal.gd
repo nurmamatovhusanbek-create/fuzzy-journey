@@ -74,7 +74,7 @@ func setup(g: TBGame, p: int, anchor: Rect2, vp: Vector2, env: Dictionary = {}) 
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8 if _compact else 14)
 	m.add_child(v)
 	var hd := HBoxContainer.new()
-	var cap := TBKit.caps(T.call("pj_title", {"p": TBI18n.place(g.pname(p))}), 14 if not _compact else 12); cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cap := TBKit.caps(T.call("pj_title", {"p": TBI18n.place_short(g.pname(p))}), 14 if not _compact else 12); cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TBKit.wrappable(cap); hd.add_child(cap)
 	var running: int = g.proj_kind[p]
 	var st_txt: String = T.call("pj_none") if running == 0 else T.call("pj_running", {"k": T.call("pj_" + TBInvest.project_id(running)), "t": g.proj_left[p]})
@@ -97,7 +97,7 @@ func setup(g: TBGame, p: int, anchor: Rect2, vp: Vector2, env: Dictionary = {}) 
 		v.add_child(hd)
 	_rule = TBKit.header_rule(0)
 	v.add_child(_rule)
-	var stl: Label = K.label(T.call("pj_state", {"p": TBI18n.place(g.pname(p)), "pop": g.pop[p], "e": g.econ[p], "d": g.dev[p], "s": g.stab[p]}), 14 if _compact else 15, TBTokens.ink_for(TBTokens.BZ_DIM))
+	var stl: Label = K.label(T.call("pj_state", {"p": TBI18n.place_short(g.pname(p)), "pop": g.pop[p], "e": g.econ[p], "d": g.dev[p], "s": g.stab[p]}), 14 if _compact else 15, TBTokens.ink_for(TBTokens.BZ_DIM))
 	stl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; stl.custom_minimum_size.x = 40; stl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(stl)
 	var split := BoxContainer.new(); split.vertical = _narrow; split.add_theme_constant_override("separation", 14 if _narrow else (22 if _compact else 34))

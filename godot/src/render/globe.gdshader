@@ -54,6 +54,9 @@ uniform int river_on = 0;
 uniform sampler2D realm_tex : filter_linear, repeat_enable;             // TBRealmField: r = how far another nation's land is, g = how far the front of the player's war is (1 = REALM_R texels or more)
 uniform sampler2D lights_tex : filter_linear_mipmap, repeat_enable;     // city lights at night
 uniform int realm_on = 0;
+uniform sampler2DArray hi_tex : filter_linear_mipmap, repeat_disable;     // TBReliefTiles: hill shading (upper half of a layer) and snow (lower half), 16384 texels round the world
+uniform sampler2D hi_index : filter_nearest, repeat_disable;               // tile -> r = layer, g = how far it has faded in
+uniform int tiles_on = 0;
 uniform int relief = 0;           // 1 = the painted look
 uniform float relief_wash = 1.0;  // how much of the ground's colour shows through (1 political and routes lens, 0 where the colour is the information)
 uniform float lights = 0.0;       // strength of the city lights on the night side (0 before 1880)
@@ -318,6 +321,8 @@ struct Edge { int id; float nat; float coast; float prov; float war; float own; 
 bool lit_tgt(int id) { return id != 0 && texelFetch(pal, ivec2(id, 3), 0).r > 0.5; }
 bool hi_nation(int o) { return o != 0 && (o == hi_owner || o == outline_owner); }
 
+// the dashes run round the land an army can reach, not round every district in it; an enemy district among them keeps its own line
+bool tgt_edge(int a, int b) { bool la = lit_tgt(a), lb = lit_tgt(b); return la != lb || (la && lb && owner_of(a) != owner_of(b)); }
 // one candidate neighbour: which strokes run between `id` and `c`, at distance d
 void stroke_to(inout Edge e, int own, float fl, int c, float d, vec2 nrm) {
 	int co = owner_of(c);
@@ -330,7 +335,7 @@ void stroke_to(inout Edge e, int own, float fl, int c, float d, vec2 nrm) {
 	if (signal_owner > 0 && ((c != 0 && co == signal_owner) != (e.id != 0 && own == signal_owner))) e.own = min(e.own, d);
 	if ((hi_owner >= 0 || outline_owner >= 0) && hi_nation(co) != hi_nation(own)) e.hi = min(e.hi, d);
 	if (sel_id > 0 && (c == sel_id || e.id == sel_id)) e.sel = min(e.sel, d);
-	if (tgt_any == 1 && (lit_tgt(e.id) || lit_tgt(c)) && d < e.tgt) { e.tgt = d; e.tg = vec2(-nrm.y, nrm.x); }
+	if (tgt_any == 1 && d < e.tgt && tgt_edge(e.id, c)) { e.tgt = d; e.tg = vec2(-nrm.y, nrm.x); }
 }
 
 Edge edges_near(vec2 t, vec2 dtx, vec2 dty) {
@@ -383,7 +388,7 @@ Edge edges_far(vec2 t, vec2 dtx, vec2 dty, float r) {
 		if (signal_owner > 0 && ((c != 0 && co == signal_owner) != (e.id != 0 && own == signal_owner))) c_own += 1.0;
 		if ((hi_owner >= 0 || outline_owner >= 0) && hi_nation(co) != hi_nation(own)) c_hi += 1.0;
 		if (sel_id > 0 && (c == sel_id || e.id == sel_id)) c_sel += 1.0;
-		if (tgt_any == 1 && (mt || lit_tgt(c))) { c_tgt += 1.0; nrm += D8[i]; }
+		if (tgt_any == 1 && (mt || lit_tgt(c)) && tgt_edge(e.id, c)) { c_tgt += 1.0; nrm += D8[i]; }
 	}
 	// a straight edge at distance x leaves acos(x / r) / pi of the circle across it: x = r cos(pi share)
 	float q = PI / 8.0;
@@ -434,6 +439,15 @@ vec2 ground_detail(vec2 t, vec3 cov, float tpp, float hs) {
 		o.x += (smoothstep(0.0, 0.72, s) - smoothstep(0.72, 1.0, s) - 0.42) * 0.17 * (cov.b - 0.12) * (1.0 - cov.r) * a * smoothstep(0.42, 0.18, tpp);
 	}
 	return o;
+}
+
+// the tile under a place: x = light (-0.5 .. 0.5), y = snow, z = how much of it is there
+vec3 hi_ground(vec2 uv, float lod) {
+	vec2 q = vec2(fract(uv.x), uv.y) * vec2(32.0, 16.0); vec2 c = min(floor(q), vec2(31.0, 15.0));
+	vec2 ix = texelFetch(hi_index, ivec2(c), 0).rg;
+	if (ix.g <= 0.0) return vec3(0.0);
+	vec2 f = (q - c) * (512.0 / 520.0) + 4.0 / 520.0; float layer = floor(ix.r * 255.0 + 0.5); float l = clamp(lod, 0.0, 2.0);
+	return vec3(textureLod(hi_tex, vec3(f.x, f.y * 0.5, layer), l).r - 128.0 / 255.0, textureLod(hi_tex, vec3(f.x, 0.5 + f.y * 0.5, layer), l).r, ix.g);
 }
 
 // the sea: colour by depth, the floor's shape, surf along the coast, the engraver's water lines, ice toward the poles. dpx = logical px to the nearest land
@@ -560,10 +574,27 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 		if (realm_on == 1) { vec2 rf = texture(realm_tex, uv).rg; dn = rf.r; df = rf.g; }
 		vec3 cov = quality >= 1 ? textureLod(cover_tex, uv, max(lod - 2.0, 0.0)).rgb : vec3(0.0);
 		vec2 det = quality >= 2 ? ground_detail(t, cov, tpp, hs) : vec2(0.0);
-		vec3 gr = textureLod(ground_tex, uv, max(lod - 2.0, 0.0)).rgb; gr *= gr;
+		vec2 uvg = uv; float grain = 0.0;
+		if (quality >= 1 && tpp < 0.5) {                                         // the ground's colour is a small picture: near, its soft squares are broken up and get a grain
+			vec2 tr = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * t;
+			float na = vnoise(tr * 0.47), nb = vnoise(tr * 0.47 + 31.0), nk = smoothstep(0.5, 0.28, tpp);
+			uvg += (vec2(na, nb) - 0.5) * nk * 2.6 / vec2(2048.0, 1024.0);
+			grain = (vnoise(tr * 1.7 + vec2(na, nb) * 2.6) - 0.5 + (nb - 0.5) * 0.9) * nk;
+		}
+		vec3 gr = textureLod(ground_tex, uvg, max(lod - 2.0, 0.0)).rgb; gr *= gr;
+		gr *= 1.0 + grain * 0.22;
 		float white = smoothstep(0.42, 0.66, gr.b);                              // snow
+		if (quality >= 1 && tiles_on == 1) {                                        // the fine tiles: every ridge, and snow only where the ground is high enough
+			vec3 hg = hi_ground(uv, lod + 0.75);
+			hg.z *= smoothstep(0.066, 0.052, dpp);
+			hs = mix(hs, hg.x, hg.z);
+			gr = mix(gr, vec3(0.300, 0.262, 0.226), white * hg.z);
+			white = mix(white, hg.y, hg.z);
+			gr = mix(gr, vec3(0.560, 0.600, 0.635), hg.y * hg.z * 0.86);
+		}
 		gr = mix(gr, gr * vec3(0.52, 0.62, 0.50), det.y);
 		float light = 1.0 + (hs * mix(1.35, 1.75, close) + det.x) * mix(1.0, 0.65, white);
+		light += grain * 0.035 * (1.0 - white);
 		if (data) {
 			col = ink * clamp(1.0 + hs * 0.95, 0.55, 1.4);
 		} else {
@@ -573,17 +604,18 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 			vec3 tint = full * (0.66 + 1.10 * min(gl, 0.62));                                 // ... laid over the ground: woods stay dark, sand stays light under it
 			float dpxn = dn * 16.0 * (id_size.x / 2048.0) / max(tpl, 1e-4);                     // logical px to the frontier
 			float band = max(1.0 - smoothstep(0.0, 0.85, dn), 1.0 - smoothstep(0.0, 26.0 * ms, dpxn));      // colour gathers along the frontier, on the ground and on the screen
-			float w = mix(0.68, 0.54, close);
+			float w = mix(0.68, 0.76, close);
 			w = mix(w, 0.90, band * band);
 			if (own == 0) w = 0.12;
-			w *= 1.0 - 0.45 * white;
+			w *= 1.0 - mix(0.45, 0.24, close) * white;
 			col = mix(gr * 1.05, tint, w);
 			if (own == 0) col *= 0.80;
 			float rim = realm_on == 1 && own != 0 ? exp(-dpxn / (5.0 * ms)) : 0.0;
 			col += full * 0.16 * rim;                                                       // and lights up just inside the line
 			if (df < 1.0) {                                                                // the front: heat that dies away from the line, uneven like fire
 				float q = 1.0 - df; float fn = quality >= 2 ? 0.72 + 0.56 * fbm2(t * 0.30) : 1.0;
-				float hot = q * q * q * fn;
+				float dpxf = df * 16.0 * (id_size.x / 2048.0) / max(tpl, 1e-4);              // ... and never wider than a finger on the screen
+				float hot = min(q * q * q, 1.15 * exp(-dpxf / (15.0 * ms))) * fn;
 				col = mix(col, vec3(0.80, 0.24, 0.085), clamp(hot * 0.78, 0.0, 0.74));
 				col += vec3(0.42, 0.19, 0.045) * hot * hot * 0.55;
 			}
@@ -617,7 +649,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 		}
 		col *= 1.0 + 0.26 * hv; col += 0.014 * hv;
 		if (id == sel_id) {
-			col = mix(col, vec3(0.788, 0.635, 0.294) * (0.55 + dot(col, vec3(1.1))), 0.42 * sel_t);
+			col = mix(col, vec3(0.788, 0.635, 0.294) * (0.42 + 1.05 * min(dot(col, vec3(0.30, 0.55, 0.15)), 0.62)), 0.40 * sel_t);
 			col = mix(col, vec3(0.937, 0.902, 0.812), 0.45 * sel_pulse * sel_pulse);
 		}
 		if (hi_owner >= 0) col = own == hi_owner ? min(col * 1.16 + 0.03, vec3(1.0)) : mix(vec3(dot(col, vec3(0.33))), col, 0.5) * 0.34;

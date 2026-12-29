@@ -597,8 +597,9 @@ class Chip extends Hit:
 	func set_num(v: float, fmt: Callable) -> void:
 		_fmt = fmt; final_text = fmt.call(v)
 		if not is_nan(_shown) and not TBHudParts.reduced_motion() and absf(v - _target) >= 1.0 and v != _target:
-			_floats.append({"t": 0.0, "txt": ("+" if v > _target else "−") + K.fmt(absf(v - _target)), "pos": v > _target})
-			if _floats.size() > 3: _floats.pop_front()
+			var by_: float = v - _target                                                  # two changes close together are one figure, not two on top of each other
+			for fl in _floats: by_ += float(fl["v"])
+			_floats = [] if absf(by_) < 1.0 else [{"t": 0.0, "v": by_, "txt": ("+" if by_ > 0.0 else "−") + K.fmt(absf(by_)), "pos": by_ > 0.0}]
 			_pulse = 0.0
 			set_process(true)
 		if is_nan(_shown) or TBHudParts.reduced_motion():
@@ -662,13 +663,13 @@ class Chip extends Hit:
 					var col: Color = TBTokens.BZ_IVORY if not TBTokens.is_hc() else TBHudParts.tk("smoke")
 					if delta_tone == 1 and sub_text == "": col = TBTokens.BZ_GOOD if delta >= 0 else TBTokens.BZ_NOTICE_BAD
 					TBHudParts.txtl(self, TBHudParts.fal(700), x + cw + 7.0, by, dtext(), cz, col)
-		for fl in _floats:                                                       # the change rises over the figure and fades
+		for fl in _floats:                                                       # the change drops out under the figure it belongs to and fades
 			var kk: float = float(fl["t"]) / 1.3
 			var fa: float = clampf(kk / 0.15, 0.0, 1.0) * (1.0 - clampf((kk - 0.15) / 0.85, 0.0, 1.0))
-			var fz: int = TBHudParts.fu(16.0 if sm else 22.0)
-			var fy: float = size.y * 0.5 + lerpf(6.0, -26.0, kk)
+			var fz: int = TBHudParts.fu(14.0 if sm else 17.0)
+			var fy: float = size.y + float(fz) * lerpf(0.55, 1.05, 1.0 - pow(1.0 - kk, 3.0))
 			var fcol: Color = TBTokens.BZ_GOOD if bool(fl["pos"]) else TBTokens.BZ_BAD_TXT
-			TBHudParts.txtl(self, TBHudParts.fal(800), size.x - 4.0, fy, String(fl["txt"]), fz, TBHudParts.al(fcol, fa), 0.0, 2, 2.0, TBTokens.with_a(TBTokens.HALO, fa))
+			TBHudParts.txtl(self, TBHudParts.fal(800), _tx(), fy, String(fl["txt"]), fz, TBHudParts.al(fcol, fa), 0.0, 0, 2.0, TBTokens.with_a(TBTokens.HALO, fa))
 		if has_focus(): TBHudParts.focus_box(self, Rect2(Vector2.ZERO, size).grow(1.0))
 
 # ---------------------------------------------------------------- crest

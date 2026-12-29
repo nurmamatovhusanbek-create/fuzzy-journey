@@ -229,14 +229,14 @@ func _cq_add(p: int, old: Color, was: int, delay: float) -> void:
 	for c in _cq:
 		if int(c[0]) == p: return
 	var k := Vector2(float(world.W) / 360.0, float(world.H) / 180.0)
-	var at := func(q: int) -> Vector2: return Vector2((world.lon[q] + 180.0) * k.x, (90.0 - world.lat[q]) * k.y)
+	var at := func(q: int) -> Vector2: return Vector2((world.vlon[q] + 180.0) * k.x, (90.0 - world.vlat[q]) * k.y)
 	var here: Vector2 = at.call(p); var from: Vector2 = here; var best := 1e9
 	for j in range(world.nb_off[p], world.nb_off[p + 1]):                          # from the side of the nearest province the new owner already had
 		var q: int = world.nb[j]
 		if g.owner[q] != g.owner[p]: continue
 		var v: Vector2 = at.call(q)
 		if absf(v.x - here.x) < world.W * 0.25 and v.distance_to(here) < best: best = v.distance_to(here); from = here.lerp(v, 0.55)
-	var far := 4.0; var b: int = p * 4; var cl: float = cos(deg_to_rad(world.lat[p]))
+	var far := 4.0; var b: int = p * 4; var cl: float = cos(deg_to_rad(world.vlat[p]))
 	if b + 3 < _pbb.size():
 		for cx in [_pbb[b], _pbb[b + 2]]:
 			for cy in [_pbb[b + 1], _pbb[b + 3]]: far = maxf(far, Vector2((float(cx) - from.x) * cl, float(cy) - from.y).length())
@@ -274,6 +274,23 @@ func _draw_rivers(vs: Vector2i, rs: float) -> void:
 	_river_sig = sig
 	_rivers.draw_view(vs, {"ctr": view_centre() * rs, "lon0": lon0, "slat0": sin(lat0), "clat0": cos(lat0), "merc0": merc(lat0), "radius": radius_px() * rs, "flat_scale": flat_scale() * rs,
 		"mode": mode, "unit": size.y / 1000.0 * rs, "dpp": prov_dpp()})
+
+## close to the ground the hill shading comes from finer tiles (TBReliefTiles); the world picture stays under them until they are there
+var _hi_on := false
+var _hi_list := PackedInt32Array()
+var _hi_sig: Array = []
+var _hi_gen := -1
+func _ask_tiles() -> void:
+	_hi_on = quality >= 1 and not calm and relief_look() and prov_dpp() < TBReliefTiles.DPP and TBReliefTiles.open()
+	_mat.set_shader_parameter("tiles_on", 1 if _hi_on else 0)
+	if not _hi_on: return
+	var sig: Array = [size, lon0, lat0, zoom, mode, centre_off]
+	if sig == _hi_sig: return
+	_hi_sig = sig
+	TBReliefTiles.bind(_mat)
+	_hi_list = TBReliefTiles.wanted(size, func(q: Vector2) -> Array:
+		var u := unproject(q)
+		return [] if u == Vector2.INF else [wrapf(rad_to_deg(u.x), -180.0, 180.0), rad_to_deg(u.y)])
 
 ## the light of the age: the lamps of the cities on the night side (none before 1880), and a slight cast on the whole picture
 func _lights() -> float: return 0.0 if g == null else clampf((float(g.year) - 1880.0) / 80.0, 0.0, 1.0) * lerpf(0.55, 1.0, clampf((float(g.year) - 1940.0) / 80.0, 0.0, 1.0))
@@ -475,6 +492,7 @@ func _push_view() -> void:
 	_mat.set_shader_parameter("realm_on", 1 if quality >= 1 and _realm != null and _realm.updates > 0 else 0)
 	_mat.set_shader_parameter("tgt_any", 1 if not _targets.is_empty() else 0)
 	_draw_rivers(vs, rs)
+	_ask_tiles()
 	if _vig != null: _vig.visible = atlas_look()
 	_select_ids_texture()
 	_request_render()
@@ -509,7 +527,7 @@ func _on_drawn() -> void:
 func _request_render() -> void:
 	if _vp == null or _mat == null: return
 	var sig: Array = [_vp.size, lon0, lat0, radius_px(), flat_scale(), mode, quality, map_theme, TBTokens.is_hc(), TBLenses.cvd, atlas_look(), g.human_id if g != null else -1, TBTokens.accent,
-		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0)]
+		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0), TBReliefTiles.gen if _hi_on else -1]
 	var hl: Array = [hover, _hover_t, _hover_prev, _hover_prev_t, selected, _sel_t, _sel_pulse]
 	if _pend_full or _rend_hl.is_empty() or sig != _rend_sig or not partial_ok:
 		_full_redraw(sig, hl); return
@@ -760,6 +778,9 @@ func _process(delta: float) -> void:
 		_pal_img.set_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex.update(_pal_img)
 		busy = true
+	if _hi_on and is_visible_in_tree():
+		TBReliefTiles.want(_hi_list, delta, motion)
+		if TBReliefTiles.gen != _hi_gen: _hi_gen = TBReliefTiles.gen; _request_render()
 	if not _cq.is_empty(): _cq_step(delta)
 	if _lbl_pending and float(Time.get_ticks_msec() - _lbl_t) >= minf(140.0, labels.last_cost_ms * 3.0):
 		_lbl_pending = false; _lbl_t = Time.get_ticks_msec(); labels.queue_redraw()
@@ -932,7 +953,7 @@ func clear_highlight() -> void:
 func focus_on(p: int) -> void:
 	if g == null or p < 0 or p >= g.P: return
 	focus_province = p
-	fly_to(world.lon[p], world.lat[p])
+	fly_to(world.vlon[p], world.vlat[p])
 	if labels != null: labels.queue_redraw()
 
 ## tap magnet for the nation-pick screen: a tap within 20 dp of a much smaller nation (or of land when the tap hit the sea) snaps to it,

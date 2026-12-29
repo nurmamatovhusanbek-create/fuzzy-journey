@@ -19,6 +19,6 @@ for l, m in loc.items():
     places = json.load(open(os.path.join(data, "i18n", "places_%s.json" % l), encoding="utf8"))
     f = os.path.join(data, "i18n", "hist_%s.json" % l); raw = open(f, encoding="utf8").read(); h = json.loads(raw)
     for en, t in m.items():
-        if en not in places: h[en] = t
+        h.setdefault(en, places.get(en, t))          # every capital stands in this table too; where the place table names it, both say the same
     open(f, "w", encoding="utf8").write(json.dumps(h, ensure_ascii=False, separators=(",", ":")) + ("\n" if raw.endswith("\n") else ""))
 print(len(out), "provinces")

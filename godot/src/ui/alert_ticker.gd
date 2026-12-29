@@ -418,7 +418,7 @@ func show_info(text: String, kind: String, seconds: float, detail: String = "", 
 		var row: InfoRow = info
 		var tw := row.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_parallel(true)
 		tw.tween_method(func(v: float): row.ap = v; _layout(), 0.0, 1.0, 0.3)
-		tw.tween_property(row, "modulate:a", 1.0, 0.2)
+		tw.tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.08)
 	elif not P.reduced_motion():
 		info.modulate.a = 0.0
 		create_tween().tween_property(info, "modulate:a", 1.0, 0.3)
@@ -440,14 +440,14 @@ func hide_info() -> void:
 	info = null
 	_layout()
 
-## the toast row stops belonging to the stack and fades out where it stands (12 px to the right, 0.22 s)
+## the toast row stops belonging to the stack and fades out where it stands (6 px to the right, 0.1 s: gone before the next one is readable, so two never stand on each other)
 func _ghost_info() -> void:
 	var row: InfoRow = info
 	info = null
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.focus_mode = Control.FOCUS_NONE
 	var tw := row.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN).set_parallel(true)
-	tw.tween_property(row, "modulate:a", 0.0, 0.22)
-	tw.tween_property(row, "position:x", row.position.x + 12.0, 0.22)
+	tw.tween_property(row, "modulate:a", 0.0, 0.1)
+	tw.tween_property(row, "position:x", row.position.x + 6.0, 0.1)
 	tw.chain().tween_callback(row.queue_free)
 
 # ---------------------------------------------------------------- layout

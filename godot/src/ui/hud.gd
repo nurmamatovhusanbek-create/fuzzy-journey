@@ -755,7 +755,7 @@ func _apply_dates() -> void:
 ## fill e["text"] (one line) and the tooltip pair
 func _describe(e: Dictionary) -> void:
 	var id: String = String(e["id"])
-	var pn: String = TBI18n.place(g.pname(int(e["p"]))) if int(e["p"]) >= 0 else ""
+	var pn: String = TBI18n.place_short(g.pname(int(e["p"]))) if int(e["p"]) >= 0 else ""
 	var on: String = g.dname(int(e["n"])) if int(e["n"]) > 0 else ""
 	var ratio: float = int(e["k"]) / 10.0
 	var vars := {"k": int(e["k"]), "kf": K.fmt(float(e["k"])), "r": ("%.1f" % ratio) if ratio < 10.0 else "%d" % int(round(ratio)), "p": pn, "a": on, "e": g.dname(int(e["e"])) if int(e.get("e", -1)) > 0 else ""}
@@ -784,8 +784,9 @@ func _describe(e: Dictionary) -> void:
 			if id == "unrest": key = "tk_unrest_1" if int(e["k"]) <= 1 else "tk_unrest_n"
 			elif int(e["k"]) == 1 and TBI18n.has_key("tk_%s_1" % id): key = "tk_%s_1" % id
 			elif id == "attrition": key = "tk_attrition_1" if int(e["k"]) <= 1 else "tk_attrition_n"
+			elif id == "threat" and ratio > 10.0: key = "tk_threat_bare"                       # "1860× your force" says less than the plain truth
 			text = T.call(key, vars)
-			long = T.call("al_" + id, vars)
+			long = T.call("al_threat_bare" if key == "tk_threat_bare" else "al_" + id, vars)
 	e["text"] = text
 	var dk: String = "tkd_" + ("ult" if bool(e.get("ult", false)) else ("soft" if bool(e.get("soft", false)) else (String(e["cls"]) if String(e["cls"]) in ["offer", "event"] else id)))
 	e["detail"] = T.call(dk) if String(e["cls"]) != "answer" and TBI18n.has_key(dk) else ""

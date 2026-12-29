@@ -868,10 +868,12 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
 		box.add_child(rib); _gap(box, 10)
-		var cf := TBPanel.flow(8)
-		cf.add_child(K.chip("%s %s" % [T.call("br_left"), str(int(r["left"]))], "flag", "neutral"))
-		if r["claimed"]: cf.add_child(K.chip(T.call("br_claimed") + " +1", "check", "pos"))
-		box.add_child(cf)
+		var facts: Array = [[T.call("br_hold_you" if win else "br_hold_foe", {"p": r["name"]}), K.fmt(float(r["left"])), 1 if win else -1]]          # what the day left behind, as facts: who stands there, what it did to the war
+		var ws: int = gg.war_score[int(r["me_n"]) * gg.N1 + int(r["foe_n"])]
+		if ws != 0: facts.append([T.call("war_score"), ("+%d %%" % ws) if ws > 0 else "%d %%" % ws, signi(ws)])
+		if r["claimed"]: facts.append([T.call("br_claimed"), "+1", 1])
+		box.add_child(K.fxl(facts))
+		if win and not r["claimed"]: _gap(box, 6); box.add_child(TBPanel.para(T.call("br_held"), 14, K.DIM))
 		bars.t = 0.0; rib.t = 0.0
 		TBFx.run(bars, 1.0, func(v: float): bars.t = v; bars.queue_redraw(), Callable(), TBFx.FULL, 0.4)
 		TBFx.run(rib, 0.5, func(v: float): rib.t = v; rib.queue_redraw(), Callable(), TBFx.FULL, 1.2)
@@ -890,7 +892,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	box.add_child(top); _gap(box, 7)
 	var rows: Array = [[T.call("br_my"), "−%d" % int(r["my_loss"])], [T.call("br_foe"), "−%d" % int(r["foe_loss"])]]
 	rows.append([T.call("br_claimed"), "+1" if r["claimed"] else "0"])
-	rows.append([T.call("br_left"), str(int(r["left"]))])
+	rows.append([T.call("br_hold_you" if win else "br_hold_foe", {"p": r["name"]}), str(int(r["left"]))])
 	box.add_child(K.tbl(rows, true))
 	var onward := K.button(T.call("br_onward"), func(): h.close(), true)
 	h.actions(null, onward)
@@ -925,7 +927,7 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		var from_name: String = g.dname(from_n) if g != null else ""
 		kicker = "%s · %s" % [T.call("ev_ultimatum") if ult else T.call("ev_proposal"), from_name]
 		title = T.call("prop_ult_title" if ult else "prop_title", {"a": from_name})
-		var place: String = TBI18n.place(g.pname(int(e["p"]))) if ult and g != null else ""
+		var place: String = TBI18n.place_short(g.pname(int(e["p"]))) if ult and g != null else ""
 		flavor = T.call("prop_" + String(e["id"]), {"a": from_name, "p": place})
 		icon = "warn" if ult else ("pact" if e["id"] != "peace" else "flag")
 		bad = ult

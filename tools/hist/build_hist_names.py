@@ -36,4 +36,8 @@ json.dump(out, open(os.path.join(root, "data", "hist_names.json"), "w", encoding
 json.dump(ru, open(os.path.join(root, "data", "i18n", "hist_ru.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 json.dump(uz, open(os.path.join(root, "data", "i18n", "hist_uz.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 print("provinces with historical names:", len(out), "rules:", len(common.RULES), "names:", len(ru), "problems:", bad)
+# the capitals live in the same translation tables, so they are always written together: running this alone used to leave "Moscow" untranslated
+if not bad: exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_cities.py"), encoding="utf-8").read(), "build_cities.py", "exec"), {"__name__": "__main__", "__file__": os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_cities.py")})
+import subprocess          # the Uzbek letters are written one way everywhere
+if not bad: subprocess.run([sys.executable, os.path.join("tools", "uz_normalize.py")], cwd=os.path.join(root, ".."), check=True)
 sys.exit(1 if bad else 0)

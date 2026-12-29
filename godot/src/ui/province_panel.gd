@@ -240,7 +240,7 @@ func rebuild() -> void:
 	var hdr := TBInspector.Header.new()
 	var o: int = int(cs["o"])
 	hdr.tex = TBFlags.texture(g.nat_code[o], g.color[o]) if o != 0 else null
-	hdr.title = TBI18n.place(g.pname(subj))
+	hdr.title = TBI18n.place_short(g.pname(subj))
 	var tg := _tag_for(cs)
 	var oname: String = g.dname(o) if o != 0 else T.call("cc_tag_unclaimed")
 	hdr.subtitle = oname if int(cs["kind"]) == 5 else ("%s · %s" % [oname, String(tg[1])])
@@ -449,7 +449,7 @@ func _build_chips(s: int, cs: Dictionary) -> HBoxContainer:
 				if ex > 0: list.append(CC.InfoChip.new("hourglass", "", T.call("cc_pact_left", {"n": ex}), "", T.call("cc_pact_left", {"n": ex})))
 		4:
 			var src := _source_for(cs)
-			if src >= 0: list.append(CC.InfoChip.new("men", "", T.call("cc_from", {"p": TBI18n.place(g.pname(src)), "n": TBKit.fmt(g.army[src])}), "", T.call("cc_from_tip")))
+			if src >= 0: list.append(CC.InfoChip.new("men", "", T.call("cc_from", {"p": TBI18n.place_short(g.pname(src)), "n": TBKit.fmt(g.army[src])}), "", T.call("cc_from_tip")))
 			var en: int = cs["enemy"]
 			list.append(CC.InfoChip.new("swords", T.call("war_score"), "%d" % g.war_score[me * g.N1 + en]))
 			if cs["retake"] and g.occupier[s] != 0:
@@ -1255,7 +1255,7 @@ func _keep_province_visible() -> void:
 	await get_tree().process_frame
 	if not visible or flow == null or flow.map == null: return
 	var m := flow.map
-	var pt := m.project(g.world.lon[p], g.world.lat[p])
+	var pt := m.project(g.world.vlon[p], g.world.vlat[p])
 	var r := get_global_rect()
 	var origin := m.get_global_rect().position
 	var gp := Vector2(pt.x, pt.y) + origin

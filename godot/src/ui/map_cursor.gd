@@ -42,12 +42,12 @@ func drop() -> void:
 ## the neighbour of `from` nearest in screen direction `dir` (unit), or -1
 func neighbour_toward(from: int, dir: Vector2) -> int:
 	var g: TBGame = main.g
-	var a := map.project(g.world.lon[from], g.world.lat[from])
+	var a := map.project(g.world.vlon[from], g.world.vlat[from])
 	var best := -1; var best_s := INF
 	for lim in [deg_to_rad(65.0), deg_to_rad(95.0)]:                # a tight cone first, then a wider one
 		for e in range(g.nb_off[from], g.nb_off[from + 1]):
 			var q: int = g.nb[e]
-			var b := map.project(g.world.lon[q], g.world.lat[q])
+			var b := map.project(g.world.vlon[q], g.world.vlat[q])
 			if b.z <= 0.05: continue
 			var v := Vector2(b.x - a.x, b.y - a.y)
 			var d := v.length()
@@ -76,17 +76,17 @@ func move(dir: Vector2) -> void:
 	flow.g = main.g
 	map.focus_province = to
 	flow.focus_p = to
-	var pt := map.project(main.g.world.lon[to], main.g.world.lat[to])
+	var pt := map.project(main.g.world.vlon[to], main.g.world.vlat[to])
 	var vs := map.size
 	var inner := Rect2(vs * 0.18, vs * 0.64)
-	if pt.z <= 0.2 or not inner.has_point(Vector2(pt.x, pt.y)): map.fly_to(main.g.world.lon[to], main.g.world.lat[to])
+	if pt.z <= 0.2 or not inner.has_point(Vector2(pt.x, pt.y)): map.fly_to(main.g.world.vlon[to], main.g.world.vlat[to])
 	map.labels.queue_redraw()
 	_show_tip(to)
 
 func _show_tip(p: int) -> void:
 	if p < 0: _tip.visible = false; return
 	_tip.show_for(main.g, p, flow)
-	var pt := map.project(main.g.world.lon[p], main.g.world.lat[p])
+	var pt := map.project(main.g.world.vlon[p], main.g.world.vlat[p])
 	_tip.position = (Vector2(pt.x, pt.y) + Vector2(30, 24)).clamp(Vector2.ZERO, main.size - _tip.size)
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -104,7 +104,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_HOME:
 			var g: TBGame = main.g
 			var p: int = main.selected if main.selected >= 0 else g.capital_of[g.human_id]
-			if p >= 0: map.fly_to(g.world.lon[p], g.world.lat[p])
+			if p >= 0: map.fly_to(g.world.vlon[p], g.world.vlat[p])
 		KEY_PERIOD: if not k.echo: main.hud.cycle_alert(1)
 		KEY_COMMA: if not k.echo: main.hud.cycle_alert(-1)
 		KEY_V: if not k.echo: TBMapList.open(main._overlay, main.g, map, Callable(main, "_goto_province"))
