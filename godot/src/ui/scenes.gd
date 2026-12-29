@@ -171,6 +171,18 @@ static func melt(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Textu
 			for q in pg: uv.append((o + (q - r.position) / k) / ts); cols.append(TBTokens.with_a(Color.WHITE, lerpf(al[i], al[i + 1], clampf((q.y - ys[i]) / maxf(0.01, ys[i + 1] - ys[i]), 0.0, 1.0))))
 			ci.draw_polygon(pg, cols, uv, tex)
 
+## a picture whose light changes from left to right: `xs` are places along r (0..1), `al` how much of it is seen there. What is behind it shows through where it is dim
+static func fade_x(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex: Texture2D, xs: Array, al: Array, k: float = 1.0) -> void:
+	if tex == null or r.size.x < 1.0 or r.size.y < 1.0 or k <= 0.0: return
+	var ts := tex.get_size(); var z: float = maxf(r.size.x / ts.x, r.size.y / ts.y); var s := r.size / z; var o := Vector2((ts.x - s.x) * 0.5, (ts.y - s.y) * float(tex.get_meta("y", 0.62)))
+	for i in xs.size() - 1:
+		var a: float = r.position.x + r.size.x * float(xs[i]); var b: float = r.position.x + r.size.x * float(xs[i + 1])
+		if b - a < 0.5: continue
+		for pg in Geometry2D.intersect_polygons(shape, PackedVector2Array([Vector2(a, r.position.y), Vector2(b, r.position.y), Vector2(b, r.end.y), Vector2(a, r.end.y)])):
+			var uv := PackedVector2Array(); var cols := PackedColorArray()
+			for q in pg: uv.append((o + (q - r.position) / z) / ts); cols.append(TBTokens.with_a(TBTokens.P_BONE, k * lerpf(float(al[i]), float(al[i + 1]), clampf((q.x - a) / (b - a), 0.0, 1.0))))
+			ci.draw_polygon(pg, cols, uv, tex)
+
 ## the maker's name in the lower right corner of a picture, on a shade of its own
 static func signed(ci: CanvasItem, r: Rect2, tex: Texture2D, shape: PackedVector2Array = PackedVector2Array()) -> void:
 	var s := caption(tex)

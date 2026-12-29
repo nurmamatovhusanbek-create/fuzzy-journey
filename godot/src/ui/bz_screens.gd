@@ -61,9 +61,11 @@ class TimelineHolder extends MarginContainer:
 
 ## the council, one minister at a time: the sign of the office, the name and the role, and under them one row per matter: a bar that says how grave it is (red a crisis, amber a warning), the words, and the
 ## way there at the right edge, every one in the same column. No pictures: the window has one in its head. items: [{sev: 0..2, quote, btn, cb}]
-static func minister_group(icon: String, name_text: String, role: String, items: Array) -> Control:
+static func minister_group(icon: String, name_text: String, role: String, items: Array, tex: Texture2D = null) -> Control:
 	var card := PanelContainer.new(); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 16.0, 14.0))
 	card.set_meta("minister", name_text)
+	if tex != null:                                                        # the field of the office, painted in the right half of the card behind its name
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; card.draw.connect(func(): TBPic.side(card, tex, 0.6))
 	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 12); card.add_child(box)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); box.add_child(hb)
 	var face: Control = K.ring_icon(icon, 44); face.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(face)

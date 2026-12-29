@@ -9,6 +9,7 @@ static var T: Callable = TBI18n.T
 static var ICON: Dictionary = {"tribal": "spread", "feudal": "fortress", "monarchy": "crown", "republic": "scales", "empire": "general", "democracy": "people", "communism": "build", "fascism": "armory", "horde": "attack", "citystate": "council"}
 
 ## what is painted on the card of a form of government
+static var PIC: Dictionary = {"tribal": "frontier", "feudal": "war", "monarchy": "court", "republic": "trade", "empire": "triumph", "democracy": "pact", "communism": "industry", "fascism": "triumph", "horde": "war", "citystate": "voyage"}
 
 static func summary(r: int) -> String:
 	var reg: Dictionary = TBData.REGIMES[r]
@@ -20,6 +21,7 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 	var col := GridContainer.new(); col.columns = 1 if K.narrow() or K.text_scale >= 1.4 else 2; col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("h_separation", 10); col.add_theme_constant_override("v_separation", 10)
 	var open: Array = Array(TBRegimes.TARGETS).filter(func(r) -> bool: return g.regime[me] == r or String(TBRegimes.can_reform(g, me, r)["reason"]) != "reg_era")
+	var pics: Array = TBScenes.cards(open.map(func(r) -> String: return String(PIC.get(String(TBData.REGIME_ID[r]), "court"))), g, 11)
 	for r in open:
 		var have: bool = g.regime[me] == r
 		var cf := TBRegimes.can_reform(g, me, r)
@@ -33,5 +35,5 @@ static func build(g: TBGame, me: int, on_command: Callable) -> Control:
 			var names := PackedStringArray()
 			for si in op: names.append(TBI18n.nation(String(TBLineage.STAGES[si]["name"])))
 			desc += "\n" + String(T.call("rg_opens", {"n": ", ".join(names)}))
-		col.add_child(TBPic.Card.new(String(ICON.get(String(TBData.REGIME_ID[r]), "scales")), String(T.call("g_" + String(TBData.REGIME_ID[r]))), desc, btn, have))
+		col.add_child(TBPic.Card.new(String(ICON.get(String(TBData.REGIME_ID[r]), "scales")), String(T.call("g_" + String(TBData.REGIME_ID[r]))), desc, btn, have, pics[open.find(r)] if not pics.is_empty() else null))
 	return col

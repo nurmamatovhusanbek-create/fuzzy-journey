@@ -70,10 +70,11 @@ Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and 
 | plaque | `TBBz.draw_notch`, `Track`, the chosen tab, the chosen map mode | what can be pressed, and what is chosen: raised, lit at the top, and it sinks when pressed |
 | tray | `TBBz.draw_well` | a place where things lie: a figure, a card, a group. Sunk, in the shade at the top |
 | coin | `TBBz.coin`, `icon_medal` from 30 | what an emblem stands on. One bronze for all, never a colour for each |
-| card | `TBPic.Card`, `TBInfoRow`, `TBProvinceCard` | a choice, a goal, a place: its sign, its name, one line, its button. No picture |
-| picture | the head of a window, `TBPic.Head`, `Face` | one to a window: the painting at its head, or the chosen step of the history tree, or whose land it is |
+| card | `TBPic.Card`, `TBInfoRow`, `TBProvinceCard` | a choice, a goal, a place: its sign, its name, one line, its button |
+| picture | the head of a window, `TBPic.Head`, `Face`; `TBPic.side` on a card; a branch of the history tree | what the thing is about, or whose land it is. A painting always comes out of the dark (`TBScenes.fade_x`); nothing has a picture pasted on it |
 
-* **One picture to a window.** A window opens with a painting; the choices in it are plain cards, told apart by their sign and their name. Ten small paintings in a grid are noise.
+* **A painting marks what shapes the realm, and only that.** A window without one is flat; ten small ones in a grid are noise. A window opens with a painting; the few great choices in it (forms of government, doctrines, ministers, the branches of history) have one that fades into the card, with the words on the dark; everything that is only a line in a list (decrees, works, estates, goals) is a plain card.
+* **A painting may tell something**: in the history tree it comes to light from left to right as the branch is walked, and a finished branch shows it whole.
 * Small pictures come from `TBScenes.cards`: the light copies (`data/art/s`, 384 wide).
 * Relief is for things that are things. No gloss, no glow, no rays, no ornament that carries nothing, and no second metal.
 * **Trays are not nested.** An edge in brass, green or red only when it says something (chosen, in force, harmful).

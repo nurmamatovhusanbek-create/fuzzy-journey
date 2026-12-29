@@ -552,10 +552,12 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] First version put metal on every part (coins, rods, plates, ranks of soldiers); the owner found it overdone. Now one crafted piece to a window, the rest solid and matt (`docs/DESIGN_SYSTEM.md` section 6).
 - [x] Budget, battle report, relations, diplomacy buttons, event choices, victory screen and map ring rebuilt on that rule. Pictures: `docs/screens/v10/`.
 
-## V11: the ring becomes a card, one picture to a window
+## V11: the ring becomes a card, paintings where a choice shapes the realm
 - [x] The ring of orders round a province (`TBMapRing`) is removed: signs on a circle, words outside it, a dial under them and the country hidden below. In its place `TBProvinceCard` (`src/ui/province_card.gd`): a slab beside the province with a line to its mark, name, army, stability, worth, and the orders as equal buttons. While an order is aimed the card is away.
 - [x] The card of a country (`country_plate.gd`) belongs to the same family and is placed by the same function (`TBProvinceCard.place`): clear of the bars, the dial, the minimap and the rail.
 - [x] Names on the map step aside for a card, and none runs under its pointer (`map.stem_fn`, `map_labels.gd`).
-- [x] Decrees, realm, estates, institutions, council, goals, dossier: plain cards under one painting; the history tree has its picture on the chosen step only, and the whole tree fits at 1600 x 900.
+- [x] First every small picture was taken out of the windows; the owner found that flat. Now: the great choices have a painting that fades into the card (`TBPic.side`: government, doctrine, council; `TBPic.Head`: How to play), lists are plain cards.
+- [x] History tree: a painting behind each branch (`Tree_._lane`), its first step is the painting itself, light as far as the branch is walked; the last chapter is a tall painting. Loaded one to a frame. High contrast has none.
+- [x] The card keeps clear of the map buttons too (`main.screen_parts()`).
 - [x] A one-letter shortcut in a tip is a key cap in its title line.
-- Removed: `tag_card.gd`, `TBPic.Cell`, `TBPic.side`, `TBScenes.emerge`, `assets/forge/dial.png`. Pictures: `docs/screens/v11/`.
+- Removed: `tag_card.gd`, `TBPic.Cell`, `TBScenes.emerge` (now `fade_x`), `assets/forge/dial.png`. Pictures: `docs/screens/v11/`.

@@ -1,7 +1,8 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
 * **The ring of orders on the map is gone.** A province you tap now has a solid card beside it, tied to it by a line: its name, army, stability and worth, and its orders as equal buttons with a sign and a name, the first one in brass. The card of a country looks the same. The names on the map make room for it.
-* **Calmer windows**: one painting at the head of a window and plain cards under it, in Decrees, the realm, estates, institutions, the council, goals and the province dossier. More fits without scrolling: the whole history tree is on the screen at once.
+* **The history tree is painted**: every branch opens with a painting of your own age and land, which comes to light as you walk the branch; the last chapter is a tall painting at the end of the road. The whole tree fits on the screen at once.
+* **Paintings where a choice shapes the realm**: forms of government, doctrines, ministers and the pages of How to play. They come out of the dark at the side of the card. Decrees, works, estates, institutions and goals are plain, solid cards, so a window is neither flat nor crowded.
 * The key of an order stands as a key cap beside its name in the tip.
 * **Data you can read at a glance**: the budget is two bars on one scale, what comes in above what goes out, and what you keep fills the gap; armies, nations and reasons are weighed against each other from the middle; the estates sit in their chamber; the ledger shows where you stand among all nations.
 * **Buttons with weight**: larger, solid, lettered in the title face; brass for the main one, wine red for what cannot be undone.

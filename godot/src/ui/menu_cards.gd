@@ -134,8 +134,17 @@ class Point extends Control:                   # the lozenge before a point
 		var c := Vector2(5.0, size.y * 0.52); var r := 3.6
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), TBTokens.ink_for(TBTokens.c("brass_lt")))
 
+const TOPIC_PIC := {"scale": "harvest", "mass": "war", "works": "industry", "undo": "learn", "aims": "war", "infamy": "burn", "cb": "court", "ultimatum": "pact", "generals": "triumph", "battle": "war", "supply": "frontier",
+	"rulers": "court", "doctrine": "court", "trade": "trade", "realms": "triumph", "history": "learn", "victory": "triumph", "projects": "industry", "colonies": "voyage", "standing": "pact", "agents": "unrest"}
 static func topic(v: Control, id: String) -> void:
-	v.add_child(head(String(TOPIC_ICON.get(id, "info")), T.call("codex_" + id + "_t")))
+	var tex: Texture2D = null                                                 # the page opens with a painting of what it is about; the running age does not matter here
+	if not TBTokens.is_hc() and K.text_scale < 1.4 and not K.narrow(): tex = TBScenes.named(String(TOPIC_PIC.get(id, "court")), 3 + TOPIC_PIC.keys().find(id) % 2, "europe", 5 + TOPIC_PIC.keys().find(id))
+	if tex == null: v.add_child(head(String(TOPIC_ICON.get(id, "info")), T.call("codex_" + id + "_t")))
+	else:
+		var ph := TBPic.Head.new(tex, 210.0); var row0 := K.hbox(14); row0.size_flags_vertical = Control.SIZE_SHRINK_END; row0.mouse_filter = Control.MOUSE_FILTER_IGNORE; ph.add_child(row0)
+		row0.add_child(K.ring_icon(String(TOPIC_ICON.get(id, "info")), 48))
+		var tt := K.title(T.call("codex_" + id + "_t"), 24, TBTokens.P_BONE); tt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tt.custom_minimum_size.x = 40
+		row0.add_child(tt); v.add_child(ph)
 	var parts := sentences(T.call("codex_" + id + "_b"))
 	var gap := Control.new(); gap.custom_minimum_size.y = 2.0; v.add_child(gap)
 	for i in parts.size():

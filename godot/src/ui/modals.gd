@@ -304,6 +304,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	dgrid.add_theme_constant_override("h_separation", 10); dgrid.add_theme_constant_override("v_separation", 10); body.add_child(dgrid)
 	var docs: Array = Array(TBDoctrine.IDS).slice(1)
 	var DOC := {"martial": "swords", "mercantile": "coins", "administrative": "scroll"}
+	var opics: Array = TBScenes.cards(["war", "voyage", "court"], g, 37)
 	for di in docs.size():
 		var sid: String = String(docs[di]); var same: bool = TBDoctrine.IDS[g.doctrine[me]] == sid and g.doctrine[me] != 0
 		var ab := K.button(T.call("doc_in_force") if same else T.call("doc_adopt"), func():
@@ -312,7 +313,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 			h.close(), false, true, "", "" if same else "%d ✉" % cost)
 		if same: K.disable(ab, "")
 		elif g.dp[me] < cost: K.disable(ab, T.call("err_dp"))
-		dgrid.add_child(TBPic.Card.new(String(DOC.get(sid, "scroll")), T.call("doc_" + sid), T.call("doc_%s_d" % sid), ab, same))
+		dgrid.add_child(TBPic.Card.new(String(DOC.get(sid, "scroll")), T.call("doc_" + sid), T.call("doc_%s_d" % sid), ab, same, opics[di] if di < opics.size() else null))
 	body.add_child(K.head(T.call("dk_decisions")))
 	# ---- the decrees, in the game's order (the card carries the state: teal rule = in force, rust mark = why not)
 	var grid := GridContainer.new(); grid.columns = 3                                  # three columns on desktop too (a 900 wide panel): the whole list fits without scrolling
@@ -450,8 +451,10 @@ static func council(parent: Control, g: TBGame, on_goto: Callable, tab: String =
 		var key := String(m[1])
 		if not by_min.has(key): by_min[key] = {"icon": String(m[0]), "items": []}; order.append(key)
 		(by_min[key]["items"] as Array).append({"sev": int(a["sev"]), "quote": quote, "btn": btn, "cb": cb})
+	var mp := {"treasury": "trade", "gold": "trade", "coins": "trade", "army": "war", "host": "war", "war": "war", "envoys": "pact", "diplomacy": "pact", "council": "court", "spy": "unrest", "pact": "pact", "research": "learn", "people": "harvest"}
+	var pics: Array = TBScenes.cards(order.map(func(key) -> String: return String(mp.get(String(by_min[key]["icon"]), "court"))), g, 83)
 	for key in order:
-		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"]))
+		h.body.add_child(TBBzScreens.minister_group(String(by_min[key]["icon"]), T.call(key), T.call(key + "_r"), by_min[key]["items"], pics[order.find(key)] if not pics.is_empty() else null))
 	return h
 
 ## the nation's own next steps, as goal cards: [{t, s, f, tip}] (a stage of its line it could form, institutions it could embrace)

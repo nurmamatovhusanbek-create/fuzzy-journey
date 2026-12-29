@@ -67,6 +67,9 @@ class Node_ extends Button:
 	var stacked := false                     # the medallion above its name (a narrow tree)
 	var part := 0.0                          # of the work, 0..1
 	var big := false
+	var pic: Texture2D                       # the last chapter: its card is a painting
+	var on_pic := false                      # the card lies on the painting of its branch: its ground is closed
+	var root := false                        # the first step of a branch: the painting is its card, its name stands at the foot
 	func _init(k: int) -> void:
 		i = k; flat = true; focus_mode = Control.FOCUS_ALL; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		for s in ["normal", "hover", "pressed", "focus", "disabled"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -74,7 +77,8 @@ class Node_ extends Button:
 	func med_d() -> float: return (66.0 if big else 42.0) if not stacked else (64.0 if big else 42.0)
 	## the height at which a line meets this card: the middle of a lying card, the middle of the medallion of a standing one
 	func port_y() -> float: return position.y + (med_c().y if stacked else size.y * 0.5)
-	func med_c() -> Vector2: return Vector2(size.x * 0.5, 8.0 + med_d() * 0.5) if stacked else Vector2(8.0 + med_d() * 0.5, size.y * 0.5)
+	func med_c() -> Vector2: return Vector2(size.x * 0.5, size.y * 0.5 if tall() else 8.0 + med_d() * 0.5) if stacked else Vector2(8.0 + med_d() * 0.5, size.y * 0.5 if not root else size.y - 8.0 - med_d() * 0.5)
+	func tall() -> bool: return big and size.y > 200.0 * clampf(K.text_scale, 1.0, 2.0)
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var ht: float = TBLife.follow(self, "hot", is_hovered()); var on: float = TBLife.follow(self, "on", sel, 0.14, 0.2)
@@ -85,7 +89,19 @@ class Node_ extends Button:
 		else:
 			var fill: Color = TBTokens.with_a(TBTokens.BZ_BTN_A, clampf((0.60 if st == St.OPEN or st == St.NOW else (0.42 if st == St.DONE else (0.26 if st == St.FAR else 0.14))) + 0.25 * ht + 0.35 * on, 0.0, 1.0))
 			var edge: Color = TBTokens.P_EDGE.lerp(TBTokens.c("brass"), clampf((1.0 if st == St.NOW else 0.0) + 0.3 * ht + on, 0.0, 1.0)) if live else TBTokens.with_a(TBTokens.BZ_WELL_LINE, 0.9 if st == St.FAR else 0.45).lerp(TBTokens.c("brass_lt"), clampf(0.45 * ht + 0.85 * on, 0.0, 1.0))
-			TBBz.draw_well(ci, w, h, fill, edge)
+			if root and on_pic:
+				var fo := TBBz.scoop(0, 0, w, h, 7.0)
+				TBScenes.veil(self, fo, Rect2(0, h * 0.36, w, h * 0.34), TBTokens.P_NIGHT, 0.0, 0.80); TBScenes.veil(self, fo, Rect2(0, h * 0.70, w, h * 0.30), TBTokens.P_NIGHT, 0.80, 0.92)
+				TBPic.rim(ci, Rect2(0, 0, w, h), 7.0, clampf((1.0 if st == St.NOW else 0.0) + 0.4 * ht + on, 0.0, 1.0))
+			elif on_pic:
+				fill = TBTokens.with_a(TBTokens.P_NIGHT.lerp(TBTokens.P_HOVER, clampf((0.55 if live else 0.12) + 0.3 * ht + 0.35 * on, 0.0, 1.0)), 1.0)
+				TBBz.poly_g(ci, TBBz.scoop(1, 1, w - 1.0, h - 1.0, 6.0), Tree_._flat(TBBz.scoop(1, 1, w - 1.0, h - 1.0, 6.0).size(), TBTokens.P_NIGHT))
+			if not (root and on_pic): TBBz.draw_well(ci, w, h, fill, edge)
+			if pic != null and w > 40.0 and h > 40.0:                                                    # the last chapter is a painting, brighter the nearer it is
+				var o := TBBz.scoop(2.0, 2.0, w - 2.0, h - 2.0, 6.0); var b: float = 1.0 if live else 0.72 + 0.2 * ht
+				TBScenes.cover_shape(self, Rect2(2, 2, w - 4.0, h - 4.0), o, pic, TBTokens.P_NIGHT.lerp(Color.WHITE, b))
+				TBScenes.veil(self, o, Rect2(2, h * 0.30, w - 4.0, h * 0.32), TBTokens.P_NIGHT, 0.0, 0.80); TBScenes.veil(self, o, Rect2(2, h * 0.62, w - 4.0, h * 0.38 - 2.0), TBTokens.P_NIGHT, 0.80, 0.94)
+				TBPic.rim(ci, Rect2(0, 0, w, h), 7.0, maxf(on, 0.4 * ht))
 		var c := med_c(); var d: float = med_d() * (1.0 + 0.05 * maxf(ht, on))
 		var ic: String = TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star")
 		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.62 if st == St.SHUT else 0.95)
@@ -109,12 +125,12 @@ class Node_ extends Button:
 		var maxw: float = w - x0 - (4.0 if stacked else 8.0)
 		var ls: Array = TBPathView.wrap2(f, nm, tz, maxw)
 		var lh: float = tz * 1.05
-		var room: float = h - 10.0
+		var room: float = h - 10.0 if not root else maxf(med_d() + 8.0, h * 0.58)
 		if not stacked and lh * float(ls.size()) + (sz * 1.12 if sub != "" else 0.0) > room:          # three lines never touch the card's edges
 			var q1: float = room / (lh * float(ls.size()) + sz * 1.12); lh *= q1; sz *= maxf(q1, 0.9)
 			tz *= maxf(q1, 0.9)
 		var tot: float = lh * float(ls.size()) + (sz * 1.12 if sub != "" else 0.0)
-		var y: float = (c.y + med_d() * 0.5 + 7.0) if stacked else (h - tot) * 0.5
+		var y: float = (c.y + med_d() * 0.5 + 7.0) if stacked else (c.y - tot * 0.5 if not root else minf(c.y - tot * 0.5, h - 7.0 - tot))          # on a painting the name stands at the foot, however large the type
 		var z: float = tz                                                 # both lines at one size
 		for l0 in ls: z = minf(z, tz * maxw / maxf(1.0, TBBz.tw(f, l0, tz)))
 		for l in ls:
@@ -150,6 +166,7 @@ class Tree_ extends Control:
 	var heads: Array = []
 	var narrow := false
 	var _k := 1.0                             # how far the lines have been drawn (the opening)
+	var pics: Array = [null, null, null, null, null]        # a painting behind every branch; it comes to light from left to right as the branch is walked
 	const HEAD := 20.0                        # a narrow tree gives the branch its name on a line of its own; a wide one has room over the first step
 	const IN := 10.0
 	const LAST_W := 156.0                     # the last chapter's card (a wide tree)
@@ -164,11 +181,23 @@ class Tree_ extends Control:
 			b.pressed.connect(func(): chosen.emit(i))
 			nodes.append(b); add_child(b)
 		for r in TBPathView.ROWS:
-			var l := K.caps(String(TBPathView.T.call("path_b_" + r, {"n": g.dname(n)})), 12, TBTokens.c("ink_1")); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; heads.append(l); add_child(l)
+			var l := K.caps(String(TBPathView.T.call("path_b_" + r, {"n": g.dname(n)})), 14, TBTokens.c("ink_0")); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; heads.append(l); add_child(l)
 		resized.connect(_place)
 		refresh()
 	func _ready() -> void:
 		if TBFx.on(TBFx.LIGHT): _k = 0.0; TBFx.run(self, 0.7, func(v: float): _k = v; queue_redraw())
+		_load.call_deferred()
+	## the paintings come one to a frame, so the window opens at once
+	func _load() -> void:
+		var keys: Array = TBPathView.lanes(g, n)
+		for r in keys.size():
+			if String(keys[r]) == "": continue
+			var t: Texture2D = TBScenes.small(keys[r]) if K.narrow() else TBScenes.art(keys[r])
+			if r < 5: pics[r] = t
+			else: nodes[TBPath.LEGACY].pic = t; nodes[TBPath.LEGACY].queue_redraw()
+			for b in nodes: b.on_pic = b.i != TBPath.LEGACY and pics[TBPathView.ROWS.find(String(TBPath.NODES[b.i]["b"]))] != null; b.queue_redraw()
+			queue_redraw(); await get_tree().process_frame
+			if not is_inside_tree(): return
 	func refresh() -> void:
 		for b in nodes:
 			var i: int = b.i
@@ -203,16 +232,25 @@ class Tree_ extends Control:
 			if b.i == TBPath.LEGACY:
 				b.stacked = true
 				if narrow: b.size = Vector2(minf(w, 260.0), 128.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2((w - b.size.x) * 0.5, band * 5.0 + 18.0)
-				else: b.size = Vector2(last_w, 132.0 * clampf(K.text_scale, 1.0, 2.0)); b.position = Vector2(w - last_w, (band * 2.0 + _top() + rh + 2.0 - 2.5) - b.med_c().y)        # its medallion stands level with the middle branch
+				else: b.size = Vector2(last_w, (132.0 if TBTokens.is_hc() else 336.0) * clampf(K.text_scale, 1.0, 1.35 if not TBTokens.is_hc() else 2.0)); b.position = Vector2(w - last_w, (band * 2.0 + _top() + rh + 2.0 - 2.5) - b.med_c().y)        # its medallion stands level with the middle branch
 				b.queue_redraw(); continue
 			var r: int = TBPathView.ROWS.find(String(nd["b"])); var s: int = int(nd["s"])
+			b.root = not narrow and int(nd["t"]) == 0 and not TBTokens.is_hc()
+			if b.root: b.position = Vector2(0, roundf(band * float(r)) - 3.0); b.size = Vector2(cw + IN, roundf(band) - 5.0); b.queue_redraw(); continue
 			b.size = Vector2(cw, rh - 5.0)
 			b.position = Vector2(IN + float(nd["t"]) * (cw + gap), band * float(r) + _top() + (rh * 0.5 if s < 0 else rh * float(s)) + 2.0)
 			b.queue_redraw()
-		for r in heads.size(): heads[r].position = Vector2(14.0, band * float(r) + 6.0); heads[r].size = heads[r].get_combined_minimum_size()
+		for r in heads.size(): heads[r].position = Vector2(14.0, band * float(r) + 6.0); _fit_head(heads[r], (cw + IN - 22.0) if not narrow else w - 40.0); heads[r].size = heads[r].get_combined_minimum_size()
 		var hh: float = band * 5.0 + ((154.0 * clampf(K.text_scale, 1.0, 2.0)) if narrow else 0.0)
 		if absf(custom_minimum_size.y - hh) > 0.5: custom_minimum_size.y = hh
 		queue_redraw()
+	## the name of a branch stays on its first card: a long one ("The road of the Timurid Empire") is set smaller, never under 12
+	func _fit_head(l: Label, room: float) -> void:
+		if not (l is TBBz.TLabel): return
+		var t: TBBz.TLabel = l; t.px = 14.0
+		var have := t.exact_w()
+		if have > room: t.px = maxf(12.0, 14.0 * room / have)
+		t._key = ""; t.refit()
 	# ---- the lines: laid on a grid, never freehand. Straight runs on the centres of the cards, right angles with one radius, one line for what is shared.
 	## p0 -> along to x -> up or down -> along to p1, the two corners rounded
 	static func elbow(p0: Vector2, x: float, p1: Vector2, rad: float = 7.0) -> PackedVector2Array:
@@ -277,9 +315,30 @@ class Tree_ extends Control:
 		if a.st == St.SHUT or b.st == St.SHUT: return Ln.SHUT
 		if a.st == St.DONE and (b.st == St.DONE or b.st == St.NOW): return Ln.LIT
 		return Ln.NEXT if a.st == St.DONE else Ln.FAR
+	## the painting of a branch: whole at its first step, dim at its end, and light as far as the branch has been walked
+	func _lane(r: int, q: Rect2) -> void:
+		if pics[r] == null or TBTokens.is_hc() or q.size.x < 60.0 or q.size.y < 30.0: return
+		var got := 0; var near := 0.0
+		for b in nodes:
+			if String(TBPath.NODES[b.i]["b"]) != TBPathView.ROWS[r]: continue
+			if b.st == St.DONE: got = maxi(got, int(TBPath.NODES[b.i]["t"]) + 1)
+			if b.sel or b.st == St.NOW: near = 0.12
+		var al: Array = [1.0, 1.0, 0.24, 0.07, 0.0]
+		var part: float = 1.0 if got >= 3 else 0.72                                 # a finished branch shows its painting whole
+		for k in 5: if got >= 3 or (got > 0 and k <= mini(got + 1, 3)): al[k] = 1.0                      # one step done: light to the fork; two: past it; three: the whole
+		for k in 4: al[k] = minf(1.0, float(al[k]) + near)
+		var ed0: float = 0.44 if narrow else clampf((nodes[0] as Node_).size.x / maxf(1.0, q.size.x * part), 0.2, 0.7)          # where the first card ends
+		var o := TBBz.scoop(q.position.x, q.position.y, q.end.x, q.end.y, 7.0)
+		TBBz.poly_g(get_canvas_item(), o, _flat(o.size(), TBTokens.P_NIGHT))
+		TBScenes.fade_x(self, Rect2(q.position, Vector2(q.size.x * part, q.size.y)), o, pics[r], [0.0, ed0, ed0 + 0.03, 0.75, 1.0], al)
+		TBScenes.veil(self, o, Rect2(q.position, Vector2(q.size.x * part, 40.0)), TBTokens.P_NIGHT, 0.86, 0.0)
+		TBPic.rim(get_canvas_item(), q, 7.0)
+	static func _flat(k: int, c: Color) -> PackedColorArray:
+		var a := PackedColorArray(); a.resize(k); a.fill(c); return a
 	func _draw() -> void:
 		var band := _band()
 		var right: float = size.x if narrow else size.x - LAST_W - BUS
+		for r in 5: _lane(r, Rect2(0, roundf(band * float(r)) - 3.0, right - 14.0, roundf(band) - 5.0))
 		for r in range(1, 5):                                             # a hairline between the branches
 			draw_rect(Rect2(0, roundf(band * float(r)) - 5.0, right - 14.0, 1.0), TBTokens.P_LINE if not TBTokens.is_hc() else TBTokens.c("rule"))
 		# gather first, then draw from the quietest to the brightest, so where lines share a run the brighter one is the one seen
@@ -337,6 +396,14 @@ static func _rows(box: VBoxContainer, rows: Array) -> void:
 
 static var PIC: Dictionary = {"crown": "court", "war": "war", "gold": "trade", "mind": "learn", "own": "pact", "legacy": "triumph"}
 
+## the paintings of the five branches and the last chapter: one of its kind for each, in the land and age of the player, none twice
+static func lanes(g: TBGame, n: int) -> Array:
+	if g == null or TBTokens.is_hc(): return []
+	var out: Array = []; var used := {}
+	for r in ROWS + ["legacy"]:
+		var key := TBScenes.choose(PIC[r], TBScenes.age(g.year), TBScenes.way(g, n), 3, used); used[key] = true; out.append(key)
+	return out
+
 static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer:
 	var v := K.vbox(8); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nd: Dictionary = TBPath.NODES[i]; var st := state_of(g, n, i)
@@ -347,7 +414,11 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var kind := "triumph"
 	for k in PIC: if String(nd["id"]).begins_with(String(k)): kind = PIC[k]
-	var pics: Array = TBScenes.cards([kind], g, i * 13 + 5) if not K.narrow() else []          # the step, painted: its emblem and its name stand on the picture
+	var pics: Array = []                                                                      # the step, painted: its emblem and its name stand on the picture; never one that hangs in the tree
+	if not K.narrow() and not TBTokens.is_hc() and K.text_scale < 1.4:
+		var used := {}
+		for k in lanes(g, n): used[k] = true
+		pics = [TBScenes.small(TBScenes.choose(kind, TBScenes.age(g.year), TBScenes.way(g, n), i * 13 + 5, used))]
 	if pics.is_empty() or pics[0] == null: top.add_child(md); top.add_child(t); v.add_child(top)
 	else:
 		var hd := TBPic.Head.new(pics[0], 128.0); hd.name = "path_pic"; top.size_flags_vertical = Control.SIZE_SHRINK_END; hd.add_child(top); top.add_child(md); top.add_child(t); v.add_child(hd)
