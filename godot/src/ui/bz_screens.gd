@@ -64,6 +64,7 @@ class TimelineHolder extends MarginContainer:
 ## items: [{sev: 0..2, quote, btn, cb}]
 static func minister_group(icon: String, name_text: String, role: String, items: Array, tex: Texture2D = null) -> Control:
 	var card := PanelContainer.new(); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; card.add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_WELL_LINE, 9.0, 9.0))
+	card.set_meta("minister", name_text)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); card.add_child(hb)
 	var face: Control = TBPic.Cell.new(tex, icon, 84.0 if K.narrow() else 124.0, 78.0 if K.narrow() else 92.0) if tex != null else K.ring_icon(icon, 44)          # the office, painted, with its emblem
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hb.add_child(face)
@@ -73,7 +74,7 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 	for it in items:
 		var sev: int = int(it["sev"])
 		var row := HBoxContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_theme_constant_override("separation", 10)
-		var mark := Control.new(); mark.custom_minimum_size = Vector2(9, 0); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(mark)          # how grave it is: a stud, red, amber or plain
+		var mark := Control.new(); mark.custom_minimum_size = Vector2(9, 0); mark.mouse_filter = Control.MOUSE_FILTER_IGNORE; mark.set_meta("severity", sev); row.add_child(mark)          # how grave it is: a stud, red, amber or plain
 		var tone: Color = TBTokens.c("neg") if sev >= 2 else (TBTokens.c("warn") if sev == 1 else TBTokens.P_DIM)
 		mark.draw.connect(func(): TBBz.rivet(mark.get_canvas_item(), Vector2(4.0, 14.0), 4.0, tone))
 		var rv := VBoxContainer.new(); rv.add_theme_constant_override("separation", 0); rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(rv)

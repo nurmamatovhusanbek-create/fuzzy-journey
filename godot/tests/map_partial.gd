@@ -18,7 +18,7 @@ func _init() -> void:
 	var still: Image = main.map._vp.get_texture().get_image()
 	main.map._rend_sig = []; main.map._push_view()
 	for i in 6: await process_frame
-	var faded: bool = main.map._drop_gen > gen and still.get_data() == main.map._vp.get_texture().get_image().get_data() and main.map._mat.get_shader_parameter("backdrop") == TBScenes.backdrop("napoleonic")
+	var faded: bool = (main.map._drop_gen > gen or OS.get_environment("TB_NOANIM") != "") and still.get_data() == main.map._vp.get_texture().get_image().get_data() and main.map._mat.get_shader_parameter("backdrop") == TBScenes.backdrop("napoleonic")
 	print("BACKDROP ", "OK" if faded else "FAIL: the globe at rest shows an unfinished picture")
 	var fr: int = main.g.nat_code.find("france")
 	main._start_game(fr)

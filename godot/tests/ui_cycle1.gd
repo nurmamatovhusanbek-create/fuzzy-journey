@@ -54,10 +54,10 @@ func _init() -> void:
 	var al := TBAlertPrefs.filter(TBAdvisor.alerts(g, g.human_id))
 	var mins := {}
 	for a in al: mins[String((TBModals.MINISTERS.get(String(a["id"]), ["info", "min_police", "", ""]) as Array)[1])] = true
-	var groups := _find(main._overlay, func(x): return x is VBoxContainer and (x as VBoxContainer).get_child_count() >= 2 and (x.get_child(0) is MarginContainer) and x.get_parent() is VBoxContainer and (x.get_parent() as VBoxContainer).get_child_count() == mins.size() or false)
-	var bars := _find(main._overlay, func(x): return x is PanelContainer and (x as PanelContainer).get_theme_stylebox("panel") is StyleBoxFlat and ((x as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat).border_width_left == 3)
+	var groups := _find(main._overlay, func(x): return x.has_meta("minister"))
+	var bars := _find(main._overlay, func(x): return x.has_meta("severity"))
 	_check(bars.size() == al.size(), "every matter has its severity bar (%d bars, %d matters)" % [bars.size(), al.size()])
-	_check(not groups.is_empty() or mins.size() <= 1, "the matters are grouped under %d ministers" % mins.size())
+	_check(groups.size() == mins.size(), "the matters are grouped under %d ministers (%d cards)" % [mins.size(), groups.size()])
 	main._clear_overlay()
 	# ---- raise bar: the text column is wide enough for two lines
 	var cp: int = g.capital_of[g.human_id]
