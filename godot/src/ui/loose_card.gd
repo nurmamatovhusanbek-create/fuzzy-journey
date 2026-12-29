@@ -27,6 +27,6 @@ static func open(parent: Control, items: Array, on_handle: Callable, on_end: Cal
 class TBLooseIcon extends Control:
 	var glyph := ""
 	func _init(g: String) -> void:
-		glyph = g; custom_minimum_size = Vector2(30, 30); mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glyph = g; custom_minimum_size = Vector2(38, 38); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		TBBzIcons.draw(self, glyph, size * 0.5, 26.0, TBTokens.c("brass_lt"))
+		TBBz.icon_medal(self, glyph, size * 0.5, 36.0, 0.0)

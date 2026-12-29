@@ -91,6 +91,7 @@ class Node_ extends Button:
 		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.45 if st == St.SHUT else 0.8)
 		var bl: Color = TBTokens.ink_for(TBTokens.c("brass_lt"))
 		if (st == St.NOW or st == St.DONE) and not TBTokens.is_hc(): gc = bl                          # brass: where you are and where you have been
+		if not TBTokens.is_hc() and live: TBBz.coin(ci, c, d, maxf(ht, on)); d *= 0.9                    # a step that can be taken, or has been, is a struck coin
 		if not TBEmblem.draw(self, ic, c, d * 0.62, gc, true): TBBzIcons.draw(self, ic, c, d * 0.56, gc)
 		if st == St.DONE:
 			var k := c + Vector2(d * 0.36, d * 0.36)
@@ -334,6 +335,8 @@ static func _rows(box: VBoxContainer, rows: Array) -> void:
 		var v := K.num(String(r[1]), 16, TBTokens.c("pos") if int(r[2]) > 0 else TBTokens.c("ink_0")); line.add_child(v)
 		box.add_child(line)
 
+static var PIC: Dictionary = {"crown": "court", "war": "war", "gold": "trade", "mind": "learn", "own": "pact", "legacy": "triumph"}
+
 static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer:
 	var v := K.vbox(8); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nd: Dictionary = TBPath.NODES[i]; var st := state_of(g, n, i)
@@ -341,7 +344,13 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14)
 	var live: bool = st != St.FAR and st != St.SHUT
 	var md := Medal_.new(String(ICON.get(String(nd["id"]), "star")))
-	top.add_child(md); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(t); v.add_child(top)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var kind := "triumph"
+	for k in PIC: if String(nd["id"]).begins_with(String(k)): kind = PIC[k]
+	var pics: Array = TBScenes.cards([kind], g, i * 13 + 5) if not K.narrow() else []          # the step, painted: its emblem and its name stand on the picture
+	if pics.is_empty() or pics[0] == null: top.add_child(md); top.add_child(t); v.add_child(top)
+	else:
+		var hd := TBPic.Head.new(pics[0], 128.0); hd.name = "path_pic"; top.size_flags_vertical = Control.SIZE_SHRINK_END; hd.add_child(top); top.add_child(md); top.add_child(t); v.add_child(hd)
 	v.add_child(K.para_bz("[i]%s[/i]" % line_of(g, n, i), 16.0, 1.32, TBTokens.ink_for(TBTokens.BZ_DIM)))
 	v.add_child(_air(4)); v.add_child(K.caps(T.call("path_gives"), 12, TBTokens.c("ink_1")))
 	_rows(v, gains(g, n, nd["fx"]))
@@ -392,6 +401,7 @@ class Medal_ extends Control:
 	var icon := ""
 	func _init(ic: String) -> void: icon = ic; custom_minimum_size = Vector2(48, 48); size_flags_vertical = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
+		if not TBTokens.is_hc(): TBBz.icon_medal(self, icon, size * 0.5, 48.0, 0.0); return
 		if not TBEmblem.draw(self, icon, size * 0.5, 44.0, TBTokens.ink_for(TBTokens.BZ_IVORY), true): TBBzIcons.draw(self, icon, size * 0.5, 40.0, TBTokens.ink_for(TBTokens.BZ_IVORY))
 
 class ProgressLine extends Control:

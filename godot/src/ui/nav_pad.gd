@@ -37,8 +37,11 @@ class NavBtn extends Button:
 		var down := button_pressed
 		var fill := TBTokens.c("bar_2" if (down or is_hovered()) else "bar_0")
 		fill.a = 0.92
-		draw_style_box(TBKit.flat_plate(fill, 4), r)
-		draw_rect(r, TBTokens.c("rule_dark"), false, 1.0)
+		if TBTokens.is_hc(): draw_style_box(TBKit.flat_plate(fill, 4), r); draw_rect(r, TBTokens.c("rule_dark"), false, 1.0)
+		else:
+			TBBz.shift(get_canvas_item(), r.position)
+			TBBz.draw_notch(get_canvas_item(), r.size.x, r.size.y, TBBz.V.SEC, 1.0 if is_hovered() else 0.0, 1.0 if down else 0.0, false, 6.0)
+			TBBz.unshift(get_canvas_item())
 		var c := r.get_center()
 		var col := TBTokens.c("cream")
 		var k := float(vis) * 0.22

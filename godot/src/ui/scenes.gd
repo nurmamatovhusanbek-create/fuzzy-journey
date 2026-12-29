@@ -216,6 +216,7 @@ class Frame extends Control:
 			if TBFx.on(TBFx.LIGHT): modulate.a = 0.0; TBFx.tween(self, {"modulate:a": 1.0}, 0.35, TBFx.LIGHT))
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		TBScenes.cover(self, r, tex, Color.WHITE)
-		TBScenes.signed(self, r, tex)
-		draw_rect(Rect2(0, size.y - 2.0, size.x, 2.0), TBTokens.P_EDGE)
+		TBScenes.cover_shape(self, r, TBBz.scoop(0, 0, size.x, size.y, 10.0), tex)
+		TBScenes.signed(self, Rect2(0, 0, size.x, size.y - 10.0), tex)
+		if size.x >= 300.0 and size.y >= 110.0 and TBScenes.caption(tex) != "": TBScenes.shade(self, Rect2(10.0, size.y - 10.0, size.x - 20.0, 10.0), TBTokens.P_NIGHT, 0.62, 0.7)
+		TBPic.rim(get_canvas_item(), r, 10.0)

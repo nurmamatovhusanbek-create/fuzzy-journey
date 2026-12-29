@@ -69,7 +69,7 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hb.add_child(face)
 	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 0); hb.add_child(box)
 	var t := K.label(name_text, 18, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); box.add_child(t)
-	var c := K.label(role, 13, TBTokens.c("smoke")); box.add_child(c)
+	var c := K.label(role, 13, TBTokens.c("smoke") if not TBTokens.is_hc() else TBTokens.c("ink_1")); box.add_child(c)
 	for it in items:
 		var sev: int = int(it["sev"])
 		var row := HBoxContainer.new(); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_theme_constant_override("separation", 10)

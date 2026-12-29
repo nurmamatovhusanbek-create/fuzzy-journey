@@ -70,7 +70,7 @@ class Card extends PanelContainer:
 		var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", int(11.0 - pad + 2.0)); m.add_theme_constant_override("margin_right", int(11.0 - pad)); m.add_theme_constant_override("margin_top", 7); m.add_theme_constant_override("margin_bottom", 4)
 		m.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(m)
 		var v := TBKit.vbox(6); m.add_child(v)
-		var d := TBKit.label(desc, 14, TBTokens.c("smoke")); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(d)
+		var d := TBKit.label(desc, 14, TBTokens.c("smoke") if not TBTokens.is_hc() else TBTokens.c("ink_0")); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(d)
 		if action != null: action.size_flags_horizontal = Control.SIZE_SHRINK_END; v.add_child(action)
 
 ## whose land it is: the ruler's portrait in a frame with the flag on a coin at its corner; the flag alone, large, when nobody painted them

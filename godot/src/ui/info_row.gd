@@ -40,7 +40,8 @@ class IconCell extends Control:
 	func _draw() -> void:
 		if TBTokens.is_hc() or not TBFrame.bezel: TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, TBTokens.c(tone)); return
 		var col: Color = TBTokens.BZ_BAD_TXT if tone.begins_with("neg") else TBTokens.BZ_IVORY                  # the sign alone; an angry or lagging one is red
-		if not TBEmblem.draw(self, icon, Vector2(22, 22), 30.0, col, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 28.0, col)
+		TBBz.coin(get_canvas_item(), Vector2(22, 22), 42.0)
+		if not TBEmblem.draw(self, icon, Vector2(22, 22), 24.0, col, true): TBBzIcons.draw(self, icon, Vector2(22, 22), 22.0, col)
 
 class Meters extends Control:
 	var items: Array
