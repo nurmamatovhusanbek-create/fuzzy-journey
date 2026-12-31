@@ -514,6 +514,9 @@ class BzSlider extends HSlider:
 			var base: Color = _c(en[1]); var in_zone: bool = zone_from >= 0.0 and value > zone_from
 			if in_zone: base = _c(TBTokens.P_RED)
 			var kr: float = 11.0 + 0.8 * ht - 0.8 * dn
+			var kl: float = (1.0 + 0.18 * ht) * (1.0 if editable else 0.55); var knob_done: bool = TBForge.piece(ci, "knob", tc, kr / 12.5, Color(kl, kl * (0.80 if in_zone else 1.0), kl * (0.72 if in_zone else 1.0)))
+			if knob_done and has_focus() and TBFrame.kbd_nav: TBBz.ring_stroke(ci, tc, 18.0, 2.0, TBTokens.c("brass_lt"))
+			if knob_done: return
 			if ht > 0.01: TBBzParts.soft_disc(ci, tc, kr, 7.0, TBTokens.with_a(base.lightened(0.2), 0.42 * ht))
 			TBBz.disc(ci, tc + Vector2(0, 2.4 - dn), kr + 3.0, tc, TBTokens.with_a(TBTokens.P_NIGHT, 0.85), TBTokens.with_a(TBTokens.P_NIGHT, 0.0), kr + 3.5)
 			TBBz.disc(ci, tc, kr, tc - Vector2(kr, kr) * 0.62, base.lightened(0.5), base.darkened(0.62), kr * 1.75)

@@ -131,6 +131,8 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 	if id == "":
 		unknown[name] = true
 		return false
+	if size >= 19.0 and col.get_luminance() > 0.28 and ci is CanvasItem and TBForge.thing_on(id):          # large enough to be the thing itself; small ones beside a word stay signs
+		var kk: float = clampf(col.get_luminance() / 0.72, 0.45, 1.1); if TBForge.thing((ci as CanvasItem).get_canvas_item(), id, c, size * 1.14, Color(kk, kk, kk, col.a)): return true
 	if _texture(id, size) == null: return false
 	c += seat(id) * size
 	var xf: Transform2D = ci.get_global_transform_with_canvas()

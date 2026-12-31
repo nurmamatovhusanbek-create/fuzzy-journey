@@ -50,7 +50,8 @@ static func open(parent: Control, g: TBGame, enemy: int, on_cmd: Callable) -> TB
 		(ok as TBBz.Btn).text = T.call("call_btn", {"n": n}); (ok as TBBz.Btn)._refit()
 		ok.disabled = n == 0 or not afford
 	(ui["refresh"] as Callable).call()
-	if h.phone or K.text_scale >= 1.4:                         # no room beside the buttons: the count goes under the rows
+	var tight: bool = ok.get_combined_minimum_size().x + later.get_combined_minimum_size().x > h.card.size.x - 190.0
+	if h.phone or tight or K.text_scale >= 1.4:                         # no room beside the buttons: the count goes under the rows
 		col.add_child(info)
 		h.actions(later, ok)
 	else:                                                      # `.row3`: the count on the left, Not now and Call on the right

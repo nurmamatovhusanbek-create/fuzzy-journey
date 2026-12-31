@@ -173,7 +173,7 @@ static func budget(parent: Control, g: TBGame, on_change: Callable) -> TBPanel.H
 	var pm := MarginContainer.new(); pm.add_theme_constant_override("margin_top", 12); pm.add_child(pre); h.body.add_child(pm)
 	var pl := K.caps(T.call("preset")); pl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pre.add_child(pl)
 	var preset_seg := K.segmented([["balanced", T.call("pre_balanced")], ["war", T.call("pre_war")], ["growth", T.call("pre_growth")]], "", func(id: String): _budget_set(g, n, PRESETS[id]); sync.call(), true)
-	preset_seg.custom_minimum_size.x = 360.0; preset_seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preset_seg.custom_minimum_size.x = 180.0 if K.narrow() else 360.0; preset_seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pre.add_child(preset_seg)
 	var revert := K.button(T.call("revert"), func(): _budget_set(g, n, start); sync.call())
 	var done := K.button(T.call("done"), func(): h.close(), true)
@@ -273,7 +273,9 @@ class WorkCard extends PanelContainer:
 		var why: String = TBWorks.why_not(g, me, wi)
 		add_theme_stylebox_override("panel", TBBz.well_box(TBTokens.BZ_GOOD if lvl >= top else TBTokens.BZ_WELL_LINE, 11.0, 11.0))
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var row := TBKit.hbox(12); add_child(row)
+		var row := TBKit.hbox(12); var foot: Container = row
+		if TBKit.narrow(): foot = TBKit.vbox(6); add_child(foot); foot.add_child(row)                 # a screen held upright: the button stands under the text
+		else: add_child(row)
 		row.add_child(TBKit.ring_icon(String(TBModals.WORK_IC.get(id, "build")), 40, why != "" and lvl == 0))
 		var col := TBKit.vbox(2); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(col)
 		var nm := TBPanel.para(TBI18n.T("works_" + id + "_t"), 15, TBTokens.c("ink_0")); nm.add_theme_font_override("font", TBKit.body_b()); col.add_child(nm)
@@ -286,11 +288,11 @@ class WorkCard extends PanelContainer:
 		TBKit.a11y(self, "%s, %s" % [TBI18n.T("works_" + id + "_t"), TBI18n.T("works_lvl", {"l": lvl, "m": top})], "group")
 		tooltip_text = TBI18n.T("works_lvl", {"l": lvl, "m": top})
 		if lvl >= top:
-			row.add_child(TBKit.chip_icon(TBI18n.T("works_full"), "check", "pos")); return
+			foot.add_child(TBKit.chip_icon(TBI18n.T("works_full"), "check", "pos")); return
 		var b := TBKit.button(TBI18n.T("works_build"), on_build, false, true, "gold", TBKit.fmt(float(TBWorks.cost(g, me, wi))))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if why != "": TBKit.disable(b, TBI18n.T("err_" + why) if TBI18n.has_key("err_" + why) else "")
-		row.add_child(b)
+		foot.add_child(b)
 
 static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle:
 	var me := g.human_id
@@ -300,7 +302,7 @@ static func decisions(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.H
 	body.add_child(K.head(T.call("doctrine")))
 	body.add_child(K.para_bz(T.call("doctrine_hint", {"c": TBDoctrine.cost(g, me)}), 16.0, 1.3))
 	var cost: int = TBDoctrine.cost(g, me)
-	var dgrid := GridContainer.new(); dgrid.columns = 3 if K.text_scale < 1.4 else 1; dgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL          # the three stances as picture cards, each with its own Adopt
+	var dgrid := GridContainer.new(); dgrid.columns = 1 if K.narrow() else (3 if K.text_scale < 1.4 else 1); dgrid.size_flags_horizontal = Control.SIZE_EXPAND_FILL          # the three stances as picture cards, each with its own Adopt
 	dgrid.add_theme_constant_override("h_separation", 10); dgrid.add_theme_constant_override("v_separation", 10); body.add_child(dgrid)
 	var docs: Array = Array(TBDoctrine.IDS).slice(1)
 	var DOC := {"martial": "swords", "mercantile": "coins", "administrative": "scroll"}

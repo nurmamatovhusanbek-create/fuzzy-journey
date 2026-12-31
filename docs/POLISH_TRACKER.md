@@ -561,3 +561,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] The card keeps clear of the map buttons too (`main.screen_parts()`).
 - [x] A one-letter shortcut in a tip is a key cap in its title line.
 - Removed: `tag_card.gd`, `TBPic.Cell`, `TBScenes.emerge` (now `fade_x`), `assets/forge/dial.png`. Pictures: `docs/screens/v11/`.
+
+## V12: modelled things, a built command screen (owner: "all the interface still in an amateur level, you are not meeting AAA requirements")
+- [x] Cause found: flat signs in thin rings, frames and buttons drawn as thin lines, and a layout that read as a web page (floating menu, text bar, picture + left title + cards).
+- [x] `tools/forge3d`: 57 things and 18 pieces of metalwork modelled and rendered under one light. `TBForge.nine / piece / rail / thing`.
+- [x] Main screen: crest with laurel, cast rails, date board, figures beside things (no gauge arcs), the command board on the left edge, larger map modes, bezel round the globe.
+- [x] Windows: name in the middle in engraved capitals over a cast spray; cast frame; bars as ingots in a groove; turned knobs; title screen and menu in the same metal. A window of war has the frame in red.
+- [x] Title face `caps-latin-700` / `caps-cyrillic-700` (`tools/fonts/caps.py`): lining figures (the drawn face forced old ones), a tight line.
+- [x] A phone held upright, in Russian: doctrines, public works, budget and the head of a nation page no longer run off the screen or break into letters.
+- [ ] Still open there: long names in a nation's list of friends and enemies, the peace table (too wide by a third) and a few cards 5 to 10 % too wide (council, dossier, settings).
+- High contrast, 19 units and less, and the older icon styles keep the flat signs. End Turn dial: untouched. Pictures: `docs/screens/v12/`.

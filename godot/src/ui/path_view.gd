@@ -411,7 +411,7 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14)
 	var live: bool = st != St.FAR and st != St.SHUT
 	var md := Medal_.new(String(ICON.get(String(nd["id"]), "star")))
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var kind := "triumph"
 	for k in PIC: if String(nd["id"]).begins_with(String(k)): kind = PIC[k]
 	var pics: Array = []                                                                      # the step, painted: its emblem and its name stand on the picture; never one that hangs in the tree

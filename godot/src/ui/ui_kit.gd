@@ -259,6 +259,7 @@ static func _ui(w: int) -> Font:
 static func cinzel(w: int = 700) -> Font: return _ui(500 if w < 600 else 700)
 ## window titles, names of states, headlines
 static func titling(w: int = 800) -> Font:
+	if not readable_fonts and TBFrame.bezel: return _font("caps-latin-700-normal", ["caps-cyrillic-700-normal", "title-latin-ext-800-normal"])                  # the engraver's small capitals of the map: one voice for every title, name and button
 	var ww: int = 700 if w < 750 else 800
 	return _font("title-latin-%d-normal" % ww, ["title-latin-ext-%d-normal" % ww, "title-cyrillic-%d-normal" % ww])
 static func alegreya(w: int = 400, italic: bool = false) -> Font:
@@ -327,7 +328,7 @@ static func fit_label_words(l: Label) -> void:
 static func title(text: String, size: int = 20, color: Color = Color.TRANSPARENT, em: float = -1.0, line_h: float = -1.0) -> Label:
 	if TBFrame.bezel:                                   # a title: Alegreya 800 in sentence case; a small one is a label in the sans
 		var big: bool = size >= 17
-		var px: float = float(size) * (1.24 if big else 1.18)
+		var px: float = float(size) * (1.12 if big else 1.06)
 		var tl := TBBz.TLabel.new(titling(800) if big else cinzel(700), px, 0.0, (px if line_h < 0.0 else maxf(line_h, px)), false)
 		tl.text = text
 		tl.add_theme_color_override("font_color", color if color.a > 0.0 else TEXT)

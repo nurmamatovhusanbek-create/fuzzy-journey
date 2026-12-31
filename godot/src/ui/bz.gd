@@ -185,9 +185,10 @@ static func draw_plate(ci: RID, rect: Rect2, c: float = 12.0, shadow: bool = tru
 	poly_g(ci, o, vgrad(o, 0.0, h, TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_RAISED, 0.55), 0.985), TBTokens.with_a(TBTokens.P_GROUND.lerp(TBTokens.P_NIGHT, 0.35), 0.985)))
 	if c >= 10.0:
 		grain(ci, Rect2(c + 2.0, 2.0, w - 2.0 * c - 4.0, h - 4.0)); grain(ci, Rect2(2.0, c + 2.0, c, h - 2.0 * c - 4.0)); grain(ci, Rect2(w - c - 2.0, c + 2.0, c, h - 2.0 * c - 4.0))
-		moulding(ci, w, h, c, rim)
+		if not TBForge.nine(ci, "frame", Rect2(-5, -5, w + 10, h + 10), 14.0, 58.0, clampf(minf(w, h) / 420.0, 0.62, 0.92), Color.WHITE if rim.a <= 0.0 else TBTokens.WAR_CAST, true): moulding(ci, w, h, c, rim)
 	else:
 		var m: Color = rim if rim.a > 0.0 else TBTokens.P_EDGE
+		if rim.a <= 0.0 and TBForge.nine(ci, "frame_s", Rect2(-1.5, -1.5, w + 3, h + 3), 8.0, 14.0, 0.8, Color.WHITE, true): unshift(ci); return
 		bevel(ci, scoop(0, 0, w, h, c, 0.7), m.lerp(TBTokens.P_BONE, 0.18), mul_rgb(m, 0.5), 1.3)
 	unshift(ci)
 
@@ -354,6 +355,10 @@ static func collar(ci: RID, c: Vector2, r: float, _w: float, lit: float = 0.0) -
 ## an icon: engraved in bone, on no coin and in no colour of its own; it turns brass when it is the one chosen. d = the room it is given
 ## `night`: the icon stands on a surface that is black in every skin (the margins of the HUD, the title screen), so high contrast light must not print it in black
 static func icon_medal(item: CanvasItem, name: String, c: Vector2, d: float, lit: float = 0.0, off: bool = false, night: bool = false) -> void:
+	var oid := TBEmblem.id_of(name)
+	if d >= 18.0 and TBForge.thing_on(oid):                                  # the thing itself, modelled and lit; it stands on nothing. Under the pointer it comes nearer and brighter
+		var b: float = 1.0 + 0.22 * lit; var kc := Color(b, b, b) if not off else TBTokens.CAST_OFF
+		TBForge.thing(item.get_canvas_item(), oid, c, d * (1.12 + 0.05 * lit), kc); return
 	var ink: Color = TBTokens.P_BONE.lerp(TBTokens.P_BRASS_HI, lit) if night or not TBTokens.is_hc() else TBTokens.c("ink_0")
 	if off: ink = TBTokens.with_a(ink, 0.45)
 	var z: float = roundf(d * 0.66)
@@ -411,7 +416,7 @@ static func draw_notch(ci: RID, w: float, h: float, variant: int, hot: float, do
 	var kind: String = ["btn_sec", "btn_pri", "btn_dng"][clampi(variant, 0, 2)]
 	var lum: float = (1.0 + 0.16 * hot) * (1.0 - 0.22 * down)                       # the pointer brings light on to the plate, the press takes it off
 	TBForge.plate(ci, Rect2(0, 0, w, h), kind, Color(lum, lum, lum * (1.0 - 0.03 * hot)))
-	if variant == V.SEC and hot > 0.0: TBForge.plate(ci, Rect2(0, 0, w, h), "card_on", TBTokens.with_a(Color.WHITE, 0.9 * hot * (1.0 - 0.4 * down)))          # its frame turns to gold
+	if variant == V.SEC and hot > 0.0: TBForge.plate(ci, Rect2(0, 0, w, h), "btn_hot", TBTokens.with_a(Color.WHITE, 0.9 * hot * (1.0 - 0.4 * down)))          # its frame turns to gold
 	if sweep > 0.0 and sweep < 1.0:
 		var sx: float = lerpf(-h, w + h * 0.5, sweep); var bw: float = h * 0.8
 		var band := PackedVector2Array([Vector2(sx + h * 0.35, 0), Vector2(sx + h * 0.35 + bw, 0), Vector2(sx + bw, h), Vector2(sx, h)])
@@ -528,8 +533,8 @@ class Btn extends Button:
 		set(v):
 			big = v
 			if is_node_ready() or text != "": _refit()
-	func face() -> Font: return TBKit.titling(700) if not small else TBKit.cinzel(700)          # a button that matters is lettered like a title
-	func fsz() -> float: return TBKit.fsf(20.0 if big else ((15.0 if not small else 13.0) if _ph() else (17.0 if not small else 14.0)))
+	func face() -> Font: return TBKit.titling(700) if not small and not TBKit.narrow() else TBKit.cinzel(700)          # a button that matters is lettered like a title
+	func fsz() -> float: return TBKit.fsf(20.0 if big else ((15.0 if not small else 13.0) if _ph() else (15.5 if not small else 14.0)))
 	func _h() -> float:
 		var base: float = (30.0 if small else 36.0) if _ph() else (31.0 if small else 40.0)
 		if big: base = 42.0 if _ph() else 50.0
@@ -538,7 +543,7 @@ class Btn extends Button:
 	func _items() -> Dictionary:
 		var f: Font = face()
 		var s: float = fsz()
-		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.01), "gap": 6.0 if small else 8.0, "padx": 13.0 if _ph() else (13.0 if small else (34.0 if big else 20.0))}
+		var d := {"font": f, "size": s, "sp": TBKit.trk(s, 0.01), "gap": 6.0 if small else 8.0, "padx": 13.0 if _ph() else (13.0 if small else (34.0 if big else 17.0))}
 		d["tw"] = maxf(0.0, TBBz.tw(f, text, s, d["sp"]) - (float(d["sp"]) if text != "" else 0.0))          # the letter-space after the last letter is not ink: leave it out so the writing is centred by what you see
 		d["icon"] = (glyph_px * (0.75 if small and glyph_px >= 16.0 else 1.0)) if glyph != "" else 0.0
 		var sf: float = TBKit.fsf(12.0 if small else 14.0)
@@ -856,6 +861,7 @@ class Track extends RefCounted:
 			if i == on or i + 1 == on or absf(a.position.y - b.position.y) > 1.0: continue
 			RenderingServer.canvas_item_add_rect(ci, Rect2(roundf((a.end.x + b.position.x) * 0.5), a.position.y + a.size.y * 0.28, TBBz.hair_w, a.size.y * 0.44), TBTokens.with_a(TBTokens.BZ_SCROLL, 0.55))
 		if on >= 0 and r.size.x > 4.0:
+			if TBForge.nine(ci, "btn_hot", r.grow(-2.0), 2.0, 9.0, 0.7): return
 			TBBz.shift(ci, r.position + Vector2(2, 2))
 			var pw: float = r.size.x - 4.0; var ph: float = r.size.y - 4.0; var po := TBBz.scoop(0, 0, pw, ph, 5.0)
 			TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, ph, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.35), TBTokens.P_RAISED))

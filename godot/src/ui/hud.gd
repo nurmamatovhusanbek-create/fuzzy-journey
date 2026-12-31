@@ -230,9 +230,9 @@ static func profile_for(vp: Vector2) -> int:
 static func demo_layout(vp: Vector2, phone: bool) -> Dictionary:
 	var d := {"phone": phone, "W": vp.x, "H": vp.y, "m": 8.0 if phone else 28.0}
 	if phone: d.merge({"med": 25.0, "gr": 15.0, "gsz": 56.0, "railD": 40.0, "railStep": 49.0, "railX": 12.0, "chr": 38.0, "mmR": 0.0, "tunW": 380.0, "panelX": 60.0, "panelY": 8.0, "panelH": vp.y - 16.0, "alertW": 330.0, "ar": 360.0})
-	else: d.merge({"med": 30.0, "gr": 30.0, "gsz": 84.0, "railD": 52.0, "railStep": 78.0, "railX": 28.0, "chr": 60.0, "mmR": 74.0, "tunW": 560.0, "panelX": 300.0, "panelY": 112.0, "panelH": vp.y - 112.0 - 84.0, "alertW": 400.0, "ar": 560.0})
+	else: d.merge({"med": 30.0, "gr": 30.0, "gsz": 84.0, "railD": 52.0, "railStep": 78.0, "railX": 28.0, "chr": 60.0, "mmR": 74.0, "tunW": 560.0, "panelX": 300.0 if TBTokens.is_hc() else 248.0, "panelY": 112.0, "panelH": vp.y - 112.0 - 84.0, "alertW": 400.0, "ar": 560.0})
 	d["axis"] = float(d["m"]) + maxf(float(d["med"]), maxf(float(d["mmR"]), float(d["railD"]) * 0.5))
-	d["top"] = 0.0 if phone else 80.0; d["bot"] = 0.0 if phone else 52.0            # the two margins of the sheet (HeroPlate)
+	d["top"] = 0.0 if phone else 76.0; d["bot"] = 0.0 if phone else 58.0            # the two margins of the sheet (HeroPlate)
 	return d
 
 var _L: Dictionary = {}
@@ -325,7 +325,8 @@ func _layout_demo(vp: Vector2) -> void:
 	var band: float = L["top"] if ph else maxf(float(L["top"]), ceilf(strip_h) + 12.0); var foot: float = L["bot"]        # large text: the margin grows with its figures
 	if not ph: L["panelY"] = band + 32.0; L["panelH"] = vp.y - float(L["panelY"]) - foot - 32.0
 	var cy: float = m + med if ph else roundf((band - 6.0) * 0.5)                       # the middle of the top row: its limb takes the lowest units of the band
-	_nat.size = Vector2(_nat.desired_w(), 2.0 * med + 8.0); _nat.position = Vector2((axis - med - 4.0) if ph else m - 4.0, cy - med - 4.0); _nat.visible = true
+	var nm_: float = _nat.med()
+	_nat.size = Vector2(_nat.desired_w(), 2.0 * nm_ + 8.0); _nat.position = Vector2((axis - med - 4.0) if ph else m - 4.0, cy - nm_ - 4.0 + _nat.drop()); _nat.visible = true
 	var gear: float = 40.0 if ph else 46.0
 	_menu_btn.framed = true; _menu_btn.bare = not ph; _menu_btn.ticks_n = 0; _menu_btn.icon_px = 20.0 if ph else 26.0
 	_menu_btn.size = Vector2(gear, gear); _menu_btn.visible = true; _menu_btn.sq = gear
@@ -337,9 +338,10 @@ func _layout_demo(vp: Vector2) -> void:
 		_menu_btn.position = Vector2(vp.x - m - gear + 8.0, cy - gear * 0.5)
 		_date.size = Vector2(_date.desired_w(), strip_h); _date.position = Vector2(_menu_btn.position.x - 14.0 - _date.size.x, cy - strip_h * 0.5)
 	_hero.visible = not ph; _hero_r.visible = not ph; _hero_r.bottom = true
-	_shade.left = not ph; _shade.position = Vector2(0, band); _shade.size = Vector2(vp.x, minf(176.0 * TBKit.text_scale, vp.y * 0.3)) if ph else Vector2(400.0 * maxf(1.0, TBKit.text_scale * 0.85), vp.y - foot - band); _shade.queue_redraw()
+	_shade.visible = ph or TBTokens.is_hc(); _shade.left = not ph; _shade.position = Vector2(0, band); _shade.size = Vector2(vp.x, minf(176.0 * TBKit.text_scale, vp.y * 0.3)) if ph else Vector2(400.0 * maxf(1.0, TBKit.text_scale * 0.85), vp.y - foot - band); _shade.queue_redraw()
 	_hero.position = Vector2.ZERO; _hero.size = Vector2(vp.x, band); _hero_r.position = Vector2(0, vp.y - foot); _hero_r.size = Vector2(vp.x, foot)
-	_hero.set_steps([Vector2(0.0, roundf(_nat.position.x + _nat.size.x + 26.0)), Vector2(roundf(_date.position.x - 26.0), vp.x)])
+	if TBTokens.is_hc(): _hero.set_steps([Vector2(0.0, roundf(_nat.position.x + _nat.size.x + 26.0)), Vector2(roundf(_date.position.x - 26.0), vp.x)])
+	else: _hero.set_steps([])
 	_apply_year()
 	var gap_c: float = 8.0 if ph else 26.0
 	var x0: float = axis + med + 14.0
@@ -365,17 +367,22 @@ func _layout_demo(vp: Vector2) -> void:
 	st = step
 	var overflow: bool = cnt < PRIMARY
 	_rail_n = cnt - 1 if overflow else cnt
+	var board: bool = not ph and not TBTokens.is_hc()
+	if board: _layout_board(vp, band, foot, float(L["mmR"]))
 	var tot_h: float = float(cnt - 1) * st + D
 	var y0: float = maxf(top_b, roundf((top_b + bot_b - tot_h) * 0.5))
 	var half: float = tot_h * 0.5
-	_rail.visible = not ph; _bottom.visible = false
+	_bottom.visible = false
+	if not board: _rail.kind = "card"
+	_rail.visible = not ph
 	_rail.ruler_r = L["ar"]
-	_rail.position = Vector2(bx - 14.0, y0); _rail.size = Vector2(10.0 + ceilf(P.Surface.arc_dx(half, tot_h, L["ar"]) + 0.0) + 14.0, tot_h)
+	if not board: _rail.position = Vector2(bx - 14.0, y0); _rail.size = Vector2(10.0 + ceilf(P.Surface.arc_dx(half, tot_h, L["ar"]) + 0.0) + 14.0, tot_h)
 	var all: Array = _dock + [_dock_more]
-	for b in all: (b as Control).visible = false
-	for i in cnt:
+	if not board:
+		for b in all: (b as Control).visible = false
+	for i in (0 if board else cnt):
 		var b3: P.IconBtn = _dock[i] if i < _rail_n else _dock_more
-		b3.visible = true; b3.edge = 0; b3.framed = false; b3.compact = ph; b3.dia = D
+		b3.tile = false; b3.visible = true; b3.edge = 0; b3.framed = false; b3.compact = ph; b3.dia = D
 		b3.icon_px = 20.0 if ph else 26.0; b3.show_label = not ph
 		b3.size = Vector2(b3.row_w(), D)
 		b3.position = Vector2(bx + (0.0 if ph else P.Surface.arc_dx(float(i) * st + D * 0.5, tot_h, L["ar"])), y0 + float(i) * st)
@@ -409,7 +416,8 @@ func _layout_demo(vp: Vector2) -> void:
 	var tw_: float = L["tunW"] if ph else clampf(float(_mode.items.size()) * 104.0 + 28.0, 380.0, maxf(380.0, vp.x - 330.0))
 	_mode.compact = ph
 	_mode.size = Vector2(tw_, th_); _mode.position = Vector2(roundf((vp.x - tw_) * 0.5), vp.y - m - th_) if ph else Vector2(roundf(minf((vp.x - tw_) * 0.5, vp.x - 190.0 - tw_)), vp.y - th_); _mode.visible = true
-	if not ph: _hero_r.set_steps([Vector2(_mode.position.x - 20.0, _mode.position.x + tw_ + 20.0)])
+	if not ph and TBTokens.is_hc(): _hero_r.set_steps([Vector2(_mode.position.x - 20.0, _mode.position.x + tw_ + 20.0)])
+	elif not ph: _hero_r.set_steps([])
 	_lens_btn.framed = true; _lens_btn.ticks_n = 0; _lens_btn.size = Vector2(34.0, 34.0); _lens_btn.icon_px = 34.0 * 0.46
 	_lens_btn.position = Vector2(_mode.position.x + tw_ + 12.0, _mode.position.y + (th_ - 34.0) * 0.5); _lens_btn.visible = ph
 	_lens_btn.glyph = "dots"
@@ -443,6 +451,23 @@ func _layout_demo(vp: Vector2) -> void:
 	_insp = Rect2(vp.x - m - iw, tk_bottom, iw, maxf(130.0, ibottom - tk_bottom))
 	var dw: float = minf(660.0 if not ph else vp.x - float(L["panelX"]) - m, vp.x - float(L["panelX"]) - m)
 	_drawer = Rect2(float(L["panelX"]), float(L["panelY"]), dw, maxf(200.0, float(L["panelH"])))
+
+## the command board on the left edge: one cell to a screen, all the same, from under the crest to over the globe. What does not fit folds into "More"
+func _layout_board(vp: Vector2, band: float, foot: float, mm_r: float) -> void:
+	var all: Array = _dock + [_dock_more]
+	for b in all: (b as Control).visible = false
+	var y0: float = maxf(band + 14.0, _nat.position.y + _nat.size.y + 22.0); var y1: float = vp.y - foot - mm_r * 2.0 - 46.0
+	var need: float = P.IconBtn.tile_h(); var cnt: int = PRIMARY
+	while cnt > 2 and need * float(cnt) + 14.0 > y1 - y0: cnt -= 1
+	_rail_n = cnt - 1 if cnt < PRIMARY else cnt
+	var st: float = floorf(minf((y1 - y0 - 14.0) / float(cnt), need + 14.0)); var w: float = 84.0; var f: Font = P.fcz(true)
+	for b in _dock: w = maxf(w, P.tw(f, (b as P.IconBtn).label, P.fu(14.0)) + 18.0)
+	w = minf(w, 220.0)
+	_rail.kind = "board"; _rail.cells = cnt; _rail.position = Vector2(0.0, y0); _rail.size = Vector2(w + 16.0, st * float(cnt) + 14.0); _rail.queue_redraw()
+	for i in cnt:
+		var b3: P.IconBtn = _dock[i] if i < _rail_n else _dock_more
+		b3.tile = true; b3.visible = true; b3.edge = 0; b3.framed = false; b3.compact = false; b3.show_label = true; b3.dia = 46.0
+		b3.size = Vector2(w, st); b3.position = Vector2(4.0, y0 + 7.0 + float(i) * st)
 
 ## F2: the Advisor's note above the lens bar (bottom centre), only where a lens bar exists
 func _show_advice() -> void:

@@ -606,6 +606,7 @@ static func _ignore_mouse(n: Node) -> void:
 class HeadBand extends PanelContainer:
 	var glyph := ""
 	var at_x := 45.0                   # where the title starts
+	var spray := false                  # the title stands in the middle over a cast spray
 	var centred := false                # an announcement: the title stands in the middle
 	var cut := 12.0                     # the hollow of the window's corners
 	var art: Texture2D                  # the window's picture (opts "art"): it fills the head, darkens towards the words and melts into the sheet
@@ -621,11 +622,12 @@ class HeadBand extends PanelContainer:
 			var o := TBBz.scoop(m, m, w - m, h + 60.0, cut - 3.0); for i in o.size(): o[i].y = minf(o[i].y, h)
 			var r := Rect2(m, m, w - 2.0 * m, h - m)
 			TBScenes.melt(self, r, o, art, 0.46)                                             # the picture melts into the leather of the page: no edge where it ends
-			if centred: TBScenes.veil(self, o, r, TBTokens.P_NIGHT, 0.30, 0.42)
+			if centred or spray: TBScenes.veil(self, o, r, TBTokens.P_NIGHT, (0.10 if h > 130.0 else 0.52) if spray else 0.30, 0.42 if h > 130.0 else 0.62)
 			else: TBScenes.veil(self, o, Rect2(m, m, w * 0.55, h - m), TBTokens.P_NIGHT, 0.55, 0.0, true)
 			TBScenes.veil(self, o, Rect2(m, h * 0.36, w - 2.0 * m, h * 0.40), TBTokens.P_NIGHT, 0.0, 0.62)      # the dark under the title ...
 			TBScenes.veil(self, o, Rect2(m, h * 0.76, w - 2.0 * m, h * 0.24), TBTokens.P_NIGHT, 0.62, 0.0)      # ... thins out where the page begins
 		var a: float = w * 0.5 - 28.0 if centred else at_x
+		if (centred or spray) and w > 220.0 and TBForge.piece(get_canvas_item(), "flourish", Vector2(roundf(w * 0.5), h - 13.0), clampf((w - 60.0) / 520.0, 0.62, 1.15)): return
 		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)
 
 ## the head: medallion, title over an italic line, close key, all on the enamel band
@@ -642,10 +644,15 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	if h.form == "page":
 		var bb := K.IconBtn.new("back", func(): pop_handle(h), 36)
 		K.a11y(bb, T.call("back"), "button"); hb.add_child(bb); h.back_btn = bb
+	var mid: bool = not phone and not TBTokens.is_hc() and h.form != "page"            # the head of a window on a desktop: its name in the middle, over a cast spray
+	if mid:
+		hm.add_theme_constant_override("margin_bottom", 30)
+		if h.dismissable and not bool(opts.get("no_close", false)): var ls := Control.new(); ls.custom_minimum_size = Vector2(36, 1); ls.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ls)
 	var tb := K.vbox(0)
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var tl := K.title(title_text, 18 if phone else 25, TBTokens.BZ_WHITE if not TBTokens.is_hc() else TBTokens.c("ink_0"))
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if mid: tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tl.add_theme_color_override("font_color", TBTokens.P_BRASS_HI.lerp(TBTokens.P_BONE, 0.35))
 	tl.custom_minimum_size.x = 40; tl.tooltip_text = title_text
 	if h.form == "dialog": (tl as TBBz.TLabel).wrap_ok = true                           # a dialog title wraps when it does not fit (a confirm names the act), page titles ellipsize
 	else: tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -654,6 +661,7 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	var sub := TBBz.TLabel.new(K.alegreya(400, true), 15.0 if phone else 18.0, 0.0)
 	sub.add_theme_color_override("font_color", K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if mid: sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tb.add_child(sub); h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
 	hb.add_child(tb)
@@ -662,12 +670,12 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	if h.dismissable and h.form != "page" and not bool(opts.get("no_close", false)):
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
-	var band := HeadBand.new(glyph_id); band.at_x = 14.0 if phone else 22.0
+	var band := HeadBand.new(glyph_id); band.spray = mid; band.at_x = 14.0 if phone else 22.0
 	var pic: Texture2D = opts.get("art")
 	var side: bool = opts.get("dock", "") == "right"                              # a window at the side is lower: its picture is a strip, and only where the page still fits beneath it
 	if pic != null and not phone and not h.short and vp0.y >= (880.0 if side else 760.0) and K.text_scale < 1.3 and not TBTokens.is_hc():
 		h.head_art = true; band.art = pic; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; band.custom_minimum_size.y = 106.0 if side else ART_H
-		tb.size_flags_vertical = Control.SIZE_SHRINK_END; hm.add_theme_constant_override("margin_bottom", 14)
+		tb.size_flags_vertical = Control.SIZE_SHRINK_END; hm.add_theme_constant_override("margin_bottom", 26)
 		for c in hb.get_children(): if c is K.IconBtn: (c as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	band.add_child(hm); box.add_child(band)
 	h.head = box
@@ -683,7 +691,7 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	var hm := MarginContainer.new()
 	var side_m: int = 14 if phone else 28
 	hm.add_theme_constant_override("margin_left", side_m); hm.add_theme_constant_override("margin_right", side_m)
-	hm.add_theme_constant_override("margin_top", 10 if phone else 22); hm.add_theme_constant_override("margin_bottom", 6 if phone else 12)
+	hm.add_theme_constant_override("margin_top", 10 if phone else 22); hm.add_theme_constant_override("margin_bottom", 6 if phone else (12 if TBTokens.is_hc() else 32))
 	var col := K.vbox(0)
 	hm.add_child(col)
 	var med_px: int = 52 if phone else 76

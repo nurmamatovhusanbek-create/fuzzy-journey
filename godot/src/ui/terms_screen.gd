@@ -94,7 +94,7 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	var body: VBoxContainer = h.body
 	body.add_theme_constant_override("separation", 10)
 	# ---- the war score, both sides
-	var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cells: BoxContainer = K.vbox(8) if K.narrow() else K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cells.add_child(TBNationParts.StatCell.new("war", "%d%%" % ws_me, T.call("terms_you")))
 	cells.add_child(TBNationParts.StatCell.new("war", "%d%%" % ws_them, T.call("terms_them")))
 	body.add_child(cells)

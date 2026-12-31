@@ -91,7 +91,9 @@ static func save_card(o: Dictionary) -> TBBzParts.RowBox:
 	var t := K.title(name_, 17, TBTokens.c("ink_0") if full else K.DIM); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 40
 	top.add_child(t)
 	if full:
-		var sl := K.label(String(o["slot"]), 13, K.DIM); sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; top.add_child(sl)
+		var sl := K.label(String(o["slot"]), 13, K.DIM); sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if K.text_scale >= 1.6: col.add_child(sl)                                        # the largest text: under the name, or a long realm breaks
+		else: top.add_child(sl)
 		var era: String = String(meta.get("era", ""))
 		var bits: Array = ["%s %d" % [T.call("turn"), int(meta.get("turn", 0))]]
 		if year_text(meta) != "": bits.append(year_text(meta))

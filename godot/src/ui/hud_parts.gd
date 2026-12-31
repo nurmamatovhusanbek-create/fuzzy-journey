@@ -562,6 +562,7 @@ class HeroPlate extends Control:
 		TBBz.grain(ci, Rect2(0, 0, w, h), 0.8)
 		for st in steps: TBBz.grain(ci, Rect2(st.x + (LIP if st.x > 0.0 else 0.0), -LIP if bottom else h, st.y - st.x - LIP * ((1.0 if st.x > 0.0 else 0.0) + (1.0 if st.y < w else 0.0)), LIP), 0.8)
 		# the moulding: a dark line, the lit shoulder, the bronze, its shaded foot, and a fine line inside
+		if steps.is_empty() and TBForge.rail(ci, 0.0, w, (h - 3.0) if not bottom else 3.0, s): return
 		var m: Color = TBTokens.P_BRASS_LO.lerp(TBTokens.P_EDGE, 0.35); var hi: Color = m.lerp(TBTokens.P_BONE, 0.34); var lo: Color = TBBz.mul_rgb(m, 0.38)
 		draw_polyline(_moved(e, s * 0.6), TBTokens.with_a(TBTokens.P_NIGHT, 0.9), 1.6, true)
 		draw_polyline(_moved(e, -s * 1.0), hi if bottom else lo, 1.5, true); draw_polyline(_moved(e, -s * 2.6), TBBz.mul_rgb(m, 0.62), 1.8, true); draw_polyline(_moved(e, -s * 4.1), lo if bottom else hi, 1.1, true)
@@ -603,7 +604,7 @@ class Chip extends Hit:
 	func forget() -> void:
 		_shown = NAN; _floats.clear()
 	func _small() -> bool: return compact or tight
-	func gr() -> float: return 12.0 if _small() else 21.0              # radius of the medallion
+	func gr() -> float: return 12.0 if _small() else 22.0              # radius of the medallion
 	func gbox() -> float: return 2.0 * (gr() + 5.0) if _small() else 2.0 * gr()
 	func medal() -> float: return gbox()
 	func fval() -> int: return TBHudParts.fu(15.0 if _small() else 23.0)
@@ -667,7 +668,7 @@ class Chip extends Hit:
 		if k != 1.0: draw_set_transform(c, 0.0, Vector2(k, k)); c = Vector2.ZERO
 		var d: float = gr() * 2.0
 		TBBz.icon_medal(self, glyph, c, d * (1.0 if sm else 1.12), ht, false, true)
-		if frac >= 0.0:                                                                 # how full the store is runs around the coin's edge
+		if frac >= 0.0 and not TBForge.thing_on(TBEmblem.id_of(glyph)):                                                                 # how full the store is runs around the coin's edge
 			var ar: float = gr() + 3.6 if sm else d * 0.56 + 2.2; var aw_: float = 2.0 if sm else 2.6
 			TBBezel.arc_deg(self, c, ar, -150.0, 150.0, TBTokens.with_a(TBTokens.BZ_SHADOW, 0.8), aw_ + 1.4)
 			TBBezel.arc_deg(self, c, ar, -150.0, -150.0 + 300.0 * maxf(0.004, clampf(frac, 0.0, 1.0)), edge if state >= 1 or TBTokens.is_hc() else TBTokens.P_BRASS, aw_, true)
@@ -717,7 +718,8 @@ class NationChip extends Hit:
 	var rank_text: String = ""
 	var compact: bool = false           # phone landscape: medallion 25, no name
 	var max_name_w: float = 100000.0    # a name wider than this breaks into two lines (the bar sets it from the window width)
-	func med() -> float: return 25.0 if compact else 30.0
+	func med() -> float: return 25.0 if compact else (30.0 if TBTokens.is_hc() else 40.0)
+	func drop() -> float: return 0.0 if compact or TBTokens.is_hc() else 9.0                       # the crest hangs a little out of the bar; the name stays on the bar's own middle
 	func medal() -> float: return 2.0 * med()
 	func name_font() -> Font: return K.titling(800)
 	func fname() -> int: return TBHudParts.fu(24.0)
@@ -744,7 +746,7 @@ class NationChip extends Hit:
 		if not show_name: return ceilf(w)
 		var tn: float = name_w()
 		var ts: float = TBHudParts.tw(TBHudParts.fal(400, true), subtitle, fsub()) if subtitle != "" else 0.0
-		w = 2.0 * med() + 20.0 + maxf(tn, ts) + 6.0
+		w = 2.0 * med() + (20.0 if TBTokens.is_hc() else 34.0) + maxf(tn, ts) + 6.0
 		if seat >= 0: w += 34.0
 		return ceilf(w)
 	func _draw() -> void:
@@ -753,6 +755,7 @@ class NationChip extends Hit:
 		var ht: float = heat()
 		var pr: float = m - 4.0
 		if TBTokens.is_hc(): TBBz.medallion(get_canvas_item(), c, 2.0 * pr, TBTokens.enamel("ink"))
+		elif not compact: pr = 35.0; TBBz.disc(get_canvas_item(), c, pr + 2.0, c, TBTokens.P_NIGHT, TBTokens.P_NIGHT, pr)
 		else: TBBz.collar(get_canvas_item(), c, pr, 3.0 if compact else 5.0, ht)
 		if flag != null:                                                    # the flag fills its circle (an era flag is pre-cropped on its main element: tools/flags/focus.json)
 			var pts := PackedVector2Array(); var uvs := PackedVector2Array()
@@ -765,14 +768,15 @@ class NationChip extends Hit:
 				uvs.append((fs_ * 0.5 + d * side * 0.5 * (1.0 - 0.05 * ht)) / fs_)
 			draw_colored_polygon(pts, Color.WHITE, uvs, flag)
 			if not TBTokens.is_hc(): TBBz.glass(get_canvas_item(), c, pr, 0.30 + 0.16 * ht)
+		if not compact and not TBTokens.is_hc(): var cl: float = 1.0 + 0.14 * ht; TBForge.piece(get_canvas_item(), "crest", c, 35.0 / 41.5, Color(cl, cl, cl))
 		if show_name:
-			var x: float = 2.0 * m + 20.0
+			var x: float = 2.0 * m + (20.0 if TBTokens.is_hc() else 34.0)
 			var fb: Font = name_font()
 			var fn: int = fname()
 			var lines: PackedStringArray = name_lines()
 			var lh: float = roundf(float(fn) * 1.04)
 			var sh: float = roundf(float(fsub()) * 1.2) if subtitle != "" else 0.0
-			var top: float = roundf(m + 4.0 - (lh * float(lines.size()) + sh) * 0.5)        # the block is centred on the medallion, one line or two
+			var top: float = roundf(m + 4.0 - drop() - (lh * float(lines.size()) + sh) * 0.5)        # the block is centred on the medallion, one line or two
 			for li in lines.size():
 				TBHudParts.txtl(self, fb, x, top + float(li) * lh + roundf(lh * 0.82), lines[li], fn, TBTokens.c("cream").lerp(Color.WHITE, ht), 0.0, 0, 1.0, TBTokens.with_a(TBTokens.BZ_HALO, 0.55))
 			if subtitle != "":
@@ -812,6 +816,9 @@ class DateText extends Control:
 			TBHudParts.txtl(self, fb, cx, TBHudParts.base(fb, z, size.y * 0.5), str(turn_no) if turn_no > 0 else "", z, TBTokens.c("cream"), 0.0, 1)
 			return
 		var z1: int = TBHudParts.fu(24.0); var z2: int = TBHudParts.fu(14.0)
+		if not TBTokens.is_hc():                                                      # a small board of its own; along its foot the year runs by
+			var fr_ := Rect2(-14.0, 2.0, size.x + 28.0, size.y - 6.0); TBForge.plate(get_canvas_item(), fr_, "card"); TBForge.nine(get_canvas_item(), "frame_s", fr_, 8.0, 14.0, 0.75, Color.WHITE, true)
+			draw_rect(Rect2(-6.0, size.y - 11.0, (size.x + 12.0) * clampf(phase, 0.02, 1.0), 2.0), TBTokens.P_BRASS)
 		var h1: float = roundf(float(z1) * 0.98); var h2: float = roundf(float(z2) * 1.2)
 		var y: float = roundf((size.y - h1 - h2) * 0.5)
 		TBHudParts.txtl(self, _fy(), cx, y + roundf(h1 * 0.84), year, z1, TBTokens.c("cream"), 0.0, 1)
@@ -903,11 +910,13 @@ class ModeSwitch extends Hit:
 			var px0: float = lerpf(a.position.x, b.position.x, fr); var cw: float = lerpf(a.size.x, b.size.x, fr); var cx0: float = px0 + cw * 0.5
 			if hc: draw_rect(Rect2(px0 + 2.0, h - 6.0, cw - 4.0, 3.0), TBTokens.c("brass_lt"))
 			else:
-				var pr := Rect2(roundf(px0 + 1.0), 3.0 if compact else 8.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)); var po := TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0)          # a struck plaque that slides from map to map
-				TBBz.shift(ci, pr.position)
-				TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, pr.size.y, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.42), TBTokens.P_RAISED))
-				TBBz.bevel(ci, TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
-				TBBz.unshift(ci)
+				if TBForge.nine(ci, "btn_hot", Rect2(roundf(px0 + 1.0), 3.0 if compact else 9.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)), 2.0, 9.0, 0.8): pass
+				else:
+					var pr := Rect2(roundf(px0 + 1.0), 3.0 if compact else 8.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)); var po := TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0)          # a struck plaque that slides from map to map
+					TBBz.shift(ci, pr.position)
+					TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, pr.size.y, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.42), TBTokens.P_RAISED))
+					TBBz.bevel(ci, TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
+					TBBz.unshift(ci)
 		var zz: int = _zz
 		for i in n:
 			var cx: float = (_rects[i] as Rect2).get_center().x
@@ -919,7 +928,8 @@ class ModeSwitch extends Hit:
 				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc)
 				TBHudParts.txtl(self, _font(on), cx, h - 7.0, _lab(i), zz, gc, 0.0, 1)
 			else:                                                                    # the emblem of the map over its name, one tone for all: quiet until it is the chosen one
-				var ig: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.55 * ht).lerp(TBTokens.c("brass_lt"), lit); var iy: float = h * 0.5 - 8.0; var ip: float = 21.0 + 1.5 * ht
+				var ig: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.55 * ht).lerp(TBTokens.c("brass_lt"), lit); var iy: float = h * 0.5 - 7.0; var ip: float = 32.0 + 2.0 * maxf(ht, lit)
+				if TBForge.thing_on(TBEmblem.id_of(TBHudParts.lens_glyph(String(items[i][0])))): ig = TBTokens.P_BONE.darkened(0.16 * (1.0 - maxf(ht, lit)))
 				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig)
 				TBHudParts.txtl(self, _font(on), cx, h - 12.0, _lab(i), zz, gc, 0.0, 1)
 		if has_focus(): TBHudParts.focus_box(self, Rect2(0, 0, w, h).grow(3.0))
@@ -955,6 +965,20 @@ class IconBtn extends Hit:
 			"gear", "menu": return "settings"
 		return g
 	func _lab() -> String: return label
+	var tile: bool = false              # a cell of the command board: the thing, and its name under it
+	static func tile_h() -> float: return 46.0 + roundf(float(TBHudParts.fu(14.0)) * 1.3)
+	func _draw_tile(ic: String) -> void:
+		var ci := get_canvas_item(); var ht: float = heat(); var lit: float = TBLife.follow(self, "on", active, 0.16, 0.24); var f: Font = TBHudParts.fcz(true); var z: int = TBHudParts.fu(14.0)
+		if lit > 0.0: TBForge.nine(ci, "btn_hot", Rect2(1, 1, size.x - 2.0, size.y - 2.0), 2.0, 9.0, 0.9, TBTokens.with_a(Color.WHITE, lit))
+		elif ht > 0.0: TBForge.nine(ci, "btn_sec", Rect2(1, 1, size.x - 2.0, size.y - 2.0), 2.0, 9.0, 0.9, TBTokens.with_a(Color.WHITE, ht))
+		var lh: float = roundf(float(z) * 1.25); var room: float = size.y - lh - 5.0; var d: float = minf(46.0, room - 3.0); var c := Vector2(size.x * 0.5, 3.0 + room * 0.5 + (1.0 if down else 0.0))
+		TBBz.icon_medal(self, ic, c, d, maxf(ht, lit), false, true)
+		TBHudParts.txtl(self, f, size.x * 0.5, size.y - 5.0 - lh * 0.24, TBHudParts.fit(f, _lab(), z, size.x - 6.0), z, TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.45 + 0.55 * maxf(ht, lit)), 0.0, 1)
+		if badge > 0:                                                                  # what waits there, on a wax seal
+			var bc := c + Vector2(d * 0.50, -d * 0.34); var fbm: Font = K.mono_b(); var s4: String = str(mini(badge, 99))
+			TBBz.disc(ci, bc, 9.5, bc - Vector2(3, 4), TBTokens.P_RED, TBTokens.P_RED_LO, 13.0); TBBz.ring_stroke(ci, bc, 10.0, 1.2, TBTokens.P_BRASS_HI)
+			draw_string(fbm, Vector2(bc.x - TBHudParts.tw(fbm, s4, 12) * 0.5, TBHudParts.base(fbm, 12, bc.y)), s4, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TBTokens.P_BONE)
+		if has_focus(): TBHudParts.focus_box(self, Rect2(Vector2.ZERO, size).grow(-1.0))
 	## width of a rail row: the medallion, 14 gap, the label, 16 padding
 	func row_w() -> float:
 		var lw: float = TBHudParts.tw(TBHudParts.fcz(true), _lab(), TBHudParts.fu(17.0)) if (show_label and label != "") else 0.0
@@ -962,6 +986,7 @@ class IconBtn extends Hit:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var ic: String = demo_icon(glyph)
+		if tile and edge == 0 and not framed: _draw_tile(ic); return
 		if edge > 0:
 			_draw_tab(r, ic)
 			return
@@ -985,7 +1010,7 @@ class IconBtn extends Hit:
 					draw_circle(o + Vector2(6, 1) * u, 0.9 * u, col); draw_circle(o + Vector2(6, 11) * u, 0.9 * u, col)
 			else:
 				if spin != 0.0: draw_set_transform(c, spin, Vector2.ONE); c = Vector2.ZERO
-				if not TBEmblem.draw(self, ic, c, icon_px, col, true): TBBzIcons.draw(self, ic, c, icon_px, col)
+				if not TBEmblem.draw(self, ic, c, icon_px * (1.35 if ic == "settings" and bare else 1.0), col, true): TBBzIcons.draw(self, ic, c, icon_px, col)
 				if spin != 0.0: draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if has_focus(): TBHudParts.focus_circle(self, r.get_center(), minf(r.size.x, r.size.y) * 0.5 + 3.0)
 			return
@@ -1057,6 +1082,14 @@ class Surface extends Control:
 				draw_rect(Rect2(Vector2.ZERO, size), TBHudParts.al(TBHudParts.tk("bar_0"), 0.98))
 				draw_rect(Rect2(0, 0, size.x, 1.0), TBHudParts.tk("rule"))
 				TBBezel.ruler_h(self, 8.0, size.x - 8.0, 1.0, 8.0, 5, TBHudParts.al(TBHudParts.tk("rule"), 0.8), 3.0)
+			"board":                                                                     # the command board: leather in a bronze rail, let into the left edge of the screen
+				var ci := get_canvas_item(); var b := Rect2(-14.0, 0.0, size.x + 14.0, size.y)
+				TBBz.shift(ci, b.position); TBBz.draw_shadow(ci, b.size.x, b.size.y, 6.0, 0.8); TBBz.unshift(ci)
+				draw_polygon(PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]), PackedColorArray([TBTokens.P_RAISED, TBTokens.P_RAISED.lerp(TBTokens.P_HOVER, 0.3), TBTokens.P_GROUND, TBTokens.P_NIGHT]))
+				TBBz.grain(ci, Rect2(0, 0, size.x, size.y), 0.9)
+				if cells > 1:
+					for q in range(1, cells): var y0: float = 7.0 + (size.y - 14.0) * q / cells; draw_rect(Rect2(6.0, y0, size.x - 18.0, 1.0), TBTokens.with_a(TBTokens.P_NIGHT, 0.8)); draw_rect(Rect2(6.0, y0 + 1.0, size.x - 18.0, 1.0), TBTokens.with_a(TBTokens.P_EDGE, 0.35))
+				TBForge.nine(ci, "frame_s", b.grow(1.0), 8.0, 14.0, 1.15, Color.WHITE, true)
 			_:
 				var tot: float = size.y
 				var ar: float = ruler_r
@@ -1076,6 +1109,7 @@ class Surface extends Control:
 				for i3 in range(0, maj.size() - 1, 2): draw_line(maj[i3], maj[i3 + 1], TBTokens.P_DIM, 1.0, false)
 
 	var ruler_r: float = 560.0
+	var cells: int = 0                  # how many cells the command board has
 	## how far right a rail point `y` (in a rail `h` tall) sits: a shallow circle bulging toward the map, zero at both ends
 	static func arc_dx(y: float, h: float, ar: float = 560.0) -> float:
 		var half: float = h * 0.5

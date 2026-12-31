@@ -187,7 +187,7 @@ class River extends Control:
 		for a in src: _from["s" + String(a[0])] = float(a[1])
 		for a in dst: _from["d" + String(a[0])] = float(a[1])
 		src = s; dst = d; net = n; caption = c
-		custom_minimum_size = Vector2(300, _high())
+		custom_minimum_size = Vector2(240 if TBKit.narrow() else 300, _high())
 		TBKit.a11y(self, "%s %s" % [K.signed(n), c], "img")
 		if first:
 			TBFx.run.call_deferred(self, 0.9, func(k: float): _run = k; queue_redraw())
@@ -329,7 +329,8 @@ class Duel extends Control:
 		mid = minf(mid, w * 0.34); fw = minf(fw, w * 0.2)
 		var L: float = (w - mid) * 0.5 - fw - 14.0; var hy: float = _head() * 0.5 - 4.0; var fd: float = 34.0
 		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, a), Vector2(fd * 0.5, hy), fd); TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, b), Vector2(w - fd * 0.5, hy), fd)
-		TBIns.say(ci, TBKit.titling(700), fd + 11.0, hy, g.dname(a), TBKit.fsf(20.0), TBTokens.P_BRASS_HI if not hc else TBIns.ink(), 0.0, w * 0.5 - fd - 42.0); TBIns.say(ci, TBKit.titling(700), w - fd - 11.0, hy, g.dname(b), TBKit.fsf(20.0), TBIns.ink(), 1.0, w * 0.5 - fd - 42.0)
+		if w >= 420.0:                                                                  # on a screen held upright the two flags speak for themselves
+			TBIns.say(ci, TBKit.titling(700), fd + 11.0, hy, g.dname(a), TBKit.fsf(20.0), TBTokens.P_BRASS_HI if not hc else TBIns.ink(), 0.0, w * 0.5 - fd - 42.0); TBIns.say(ci, TBKit.titling(700), w - fd - 11.0, hy, g.dname(b), TBKit.fsf(20.0), TBIns.ink(), 1.0, w * 0.5 - fd - 42.0)
 		for i in rows.size():
 			var r: Array = rows[i]; var cy: float = _head() + _rh() * (i + 0.5)
 			var top: float = maxf(maxf(float(r[1]), float(r[2])), 0.001); var win: bool = float(r[1]) >= float(r[2]); var tie: bool = is_equal_approx(float(r[1]), float(r[2]))

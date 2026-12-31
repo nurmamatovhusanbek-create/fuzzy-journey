@@ -114,10 +114,10 @@ func _init() -> void:
 	for i in 6: await process_frame
 	var img: Image = root.get_viewport().get_texture().get_image()
 	var rs: float = float(img.get_width()) / hr.size.x
-	var worst := 0.0
+	var worst := 0.0                                                                       # looked at inside the cast rim of the key, which is 8 to 9 units thick at the corners of the square
 	for pair in [[minus, "minus sign"], [plus, "plus sign"]]:
 		var bb := pair[0] as Button
-		var e := _content_error(img, bb.get_global_rect(), rs, Vector2(8.0, 8.0), 0.12)
+		var e := _content_error(img, bb.get_global_rect(), rs, Vector2(10.0, 10.0), 0.12)
 		print("  %s in its ring: off the middle by %s" % [pair[1], str(e)])
 		if e != Vector2.INF: worst = maxf(worst, maxf(absf(e.x), absf(e.y)))
 	_check(worst <= 0.9, "the stepper signs are in the middle of their rings (worst %.2f)" % worst)

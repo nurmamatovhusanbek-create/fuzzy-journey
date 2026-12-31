@@ -2,7 +2,14 @@
 
 Every icon of the game is one of 74 emblems: solid silhouettes of period objects (a standard for the host, a sealed letter for envoys, an armillary sphere for nations, a scroll with a wax seal for decrees, an olive branch for peace, an anchor for the port) with the engraving cut into them. Direction A of the mocks, calmer: flat matte, softer cuts, rounded edges, one margin.
 
-## Colour
+**Since V12 an icon of 19 units and more is a thing, not a sign**: a small model (coins, a scroll with its seal, a banner, an anvil) rendered from `tools/forge3d/objects.py`. The flat signs below remain for small sizes, for dark ink on brass, for controls (close, back, plus, menu ...), for high contrast and for the older icon styles.
+
+## The things (`tools/forge3d`)
+* `kit3d.py` is the bench: materials, solids, one studio light from the upper left. `objects.py` has one function per emblem name. `icons.py` renders 256 px pictures to `godot/assets/objects/<id>.png`; `chrome.py` renders the metalwork to `godot/assets/objects/ui/`.
+* Needs Blender as a Python package: `uv venv -p 3.13 bl && uv pip install -p bl/bin/python bpy numpy pillow`, then `bl/bin/python tools/forge3d/icons.py host flag` (no names: all of them). About 4 s a picture on a processor.
+* `TBForge.thing(ci, id, centre, size, tint)` draws one; `TBEmblem.draw` and `TBBz.icon_medal` choose it by themselves when it exists. A new emblem without a model simply stays flat.
+
+## Colour (the flat signs)
 An icon is bone, and brass where you are (the open screen, the step you are on). A dim one is switched off. Red is for harm only. No icon has a coin, a ring or a colour of its own: its shape and the word beside it carry the meaning (`DESIGN_SYSTEM.md`). Settings > Display > Icons chooses between solid and line drawings.
 
 ## How it is built

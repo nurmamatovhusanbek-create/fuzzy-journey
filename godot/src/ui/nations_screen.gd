@@ -505,7 +505,7 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 	v.add_theme_constant_override("separation", 0)
 	# header: the flag medal, the name (Cinzel 21 / 1.05, tracked .06), the ruler in italic, the standing chip
 	var top := K.hbox(14); v.add_child(top)
-	var medal := TBNationParts.FlagMedal.new(TBFlags.medal_of(g, n), 64.0 if ph else 80.0)
+	var medal := TBNationParts.FlagMedal.new(TBFlags.medal_of(g, n), 64.0 if ph or K.narrow() else 80.0)
 	if not pick and (ctx["on_goto"] as Callable).is_valid():      # tapping the flag shows the nation on the map (the demo has no button for it)
 		medal.mouse_filter = Control.MOUSE_FILTER_STOP; medal.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		medal.gui_input.connect(func(e: InputEvent):
@@ -518,7 +518,7 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 	if g.r_name[n] != "":
 		tv.add_child(_pad(K.para_bz("[i]%s %s[/i]" % [T.call(TBRulers.title_key(g, n)), TBRulers.display_name(g, n)], 15.0, 1.25), 3.0))
 	var chips := TBPanel.flow(6); tv.add_child(_pad(chips, 7.0))
-	if g.r_name[n] != "" and not ph and K.text_scale < 1.3: top.add_child(TBPortrait.new().setup(g, n, 72))        # who you are dealing with, across from the flag
+	if g.r_name[n] != "" and not ph and not K.narrow() and K.text_scale < 1.3: top.add_child(TBPortrait.new().setup(g, n, 72))        # who you are dealing with, across from the flag
 	if pick:
 		var rt := start_rating(g, n, st)
 		chips.add_child(rating_chip(rt))
@@ -709,7 +709,7 @@ static func _actions(v: VBoxContainer, g: TBGame, n: int, ctx: Dictionary, rel: 
 		if asking:
 			sub += " · %d%%" % TBAsks.chance(g, me, "spy", n, o)
 			if pend_spy: reason = T.call("ask_spy_wait")
-		var sb: Button = K.button(T.call("spy_" + op), func(): done.call({"cmd": "ask", "kind": "spy", "t": n, "op": o} if asking else {"cmd": "spy", "t": n, "op": o}), false, false, "spy", sub)
+		var sb: Button = K.button(T.call("spy_" + op), func(): done.call({"cmd": "ask", "kind": "spy", "t": n, "op": o} if asking else {"cmd": "spy", "t": n, "op": o}), false, true, "spy", sub)            # the second rank: plain letters, so the window can still be made narrow
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if reason != "": K.disable(sb, reason)
 		sp.add_child(sb)

@@ -79,7 +79,7 @@ static func _saves(h: TBPanel.Handle, ctx: Dictionary, parent: Control, in_game:
 			mem["mode"] = id
 			for c in v.get_children(): c.queue_free()
 			_saves(h, ctx, parent, in_game))
-		mode_seg.custom_minimum_size.x = SLOT_W; mode_seg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN         # the same control column width as everywhere
+		mode_seg.custom_minimum_size.x = _slot_w(); mode_seg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN         # the same control column width as everywhere
 		v.add_child(mode_seg)
 	var slots: Array = ["auto"] + SAVE_SLOTS
 	var any := false
@@ -163,7 +163,8 @@ const SET_CATS := [["display", "set_display", "display"], ["map", "set_cat_map",
 
 ## the grammar of every settings row: the name (and a hint) on the left, ONE control on the right in a column of one fixed width and one height, a hairline under the row.
 ## Controls are only ever a segmented choice (two or three options, a switch is On / Off), a drop-down (four or more) or a slider: never a mix of shapes.
-const SLOT_W := 300.0
+const SLOT_W := 300.0                   # the column of controls; a screen held upright is not that wide
+static func _slot_w() -> float: return 216.0 if K.narrow() else SLOT_W
 
 ## height of every control in a row: the segmented cell's own height (a drop-down and a slider row are made the same)
 static func _ctl_h() -> float:
@@ -182,7 +183,7 @@ static func _srow(title: String, ctl: Control, stacked: bool, hint: String = "")
 	if hint != "":
 		var hl := K.label(hint, 13, K.DIM); hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hl.custom_minimum_size.x = 60
 		lb.add_child(hl)
-	ctl.custom_minimum_size.x = maxf(ctl.custom_minimum_size.x, SLOT_W)
+	ctl.custom_minimum_size.x = maxf(ctl.custom_minimum_size.x, _slot_w())
 	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL if stacked else Control.SIZE_SHRINK_END
 	ctl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(lb); box.add_child(ctl)
@@ -195,7 +196,7 @@ static func _choice(items: Array, cur: String, cb: Callable) -> Control:
 	if items.size() <= 6: return K.segmented(items, cur, cb, true)          # every choice is the same shape: equal cells in the one control column (four become a 2 x 2 block when they do not fit one row)
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_ALL; ob.fit_to_longest_item = false
-	ob.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
+	ob.custom_minimum_size = Vector2(_slot_w(), _ctl_h())
 	var sel := 0
 	for i in items.size():
 		ob.add_item(String(items[i][1]), i)
@@ -251,7 +252,7 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 			var tb := K.button(T.call("tts_test"), func():
 				K.tts_test()
 				warn.text = K.tts_warning; warn.visible = K.tts_warning != "")
-			tb.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
+			tb.custom_minimum_size = Vector2(_slot_w(), _ctl_h())
 			page.add_child(_srow("", tb, stacked)); page.add_child(warn)
 			page.add_child(_switch(T.call("set_mirror"), bool(cfg.get("mirror", false)), func(v): set.call("mirror", v), stacked))
 		"sound":
@@ -271,7 +272,7 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 				var id_a: String = aid
 				page.add_child(_switch(T.call("alk_" + id_a), not TBAlertPrefs.is_muted(id_a), func(v): TBAlertPrefs.set_muted(cfg, id_a, not v); keep_scroll.call(); on_change.call("alert_mute"), stacked))
 			var rst := K.button(T.call("alerts_restore"), func(): cfg["alert_mute"] = []; TBAlertPrefs.sync(cfg); on_change.call("alert_mute"); rebuild.call())
-			rst.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
+			rst.custom_minimum_size = Vector2(_slot_w(), _ctl_h())
 			page.add_child(_srow("", rst, stacked))
 		"language":
 			page.add_child(_srow(T.call("language"), _choice([["en", "English"], ["ru", "Русский"], ["uz", "Oʻzbekcha"]], String(cfg["lang"]), func(v): set.call("lang", v, true)), stacked))
@@ -280,14 +281,14 @@ static func _settings(h: TBPanel.Handle, ctx: Dictionary, parent: Control, rebui
 			if ctx.has("on_diag") and (ctx["on_diag"] as Callable).is_valid():
 				var db := K.button(T.call("copy_diag"), Callable())
 				db.pressed.connect(func(): (ctx["on_diag"] as Callable).call(); db.text = T.call("diag_copied"))
-				db.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
+				db.custom_minimum_size = Vector2(_slot_w(), _ctl_h())
 				page.add_child(_srow("", db, stacked))
 			var reset := K.button(T.call("reset_access"), func():
 				TBPanel.confirm(parent, T.call("reset_confirm_t"), T.call("reset_confirm_b"), T.call("reset_do"), func():
 					for k in ACCESS_DEFAULTS: cfg[k] = ACCESS_DEFAULTS[k]
 					cfg.erase("contrast")
 					on_change.call("reset_access"); rebuild.call(), false, "info"))
-			reset.custom_minimum_size = Vector2(SLOT_W, _ctl_h())
+			reset.custom_minimum_size = Vector2(_slot_w(), _ctl_h())
 			page.add_child(_srow("", reset, stacked))
 	# ---- the rail (wide window) or a row of chips (narrow): one tap to another category
 	var pick := func(id: String) -> void:
@@ -425,7 +426,7 @@ static func _honours(h: TBPanel.Handle, ctx: Dictionary, portrait: bool) -> void
 	var top := K.hbox(12); v.add_child(top)
 	top.add_child(K.ring_icon("trophy", 44))
 	var tl := K.title("%d / %d" % [got_n, total], 21); top.add_child(tl)
-	top.add_child(TBMenuCards.Stones.new(TBHonours.LIST.map(func(it): return d.has(it[0]))))
+	if not K.narrow(): top.add_child(TBMenuCards.Stones.new(TBHonours.LIST.map(func(it): return d.has(it[0]))))
 	var S := {"f": "all"}
 	var wide: bool = not portrait and h.card.size.x >= 720.0 and K.text_scale < 1.4
 	var grid := GridContainer.new(); grid.columns = 2 if wide else 1
@@ -446,8 +447,9 @@ static func _honours(h: TBPanel.Handle, ctx: Dictionary, portrait: bool) -> void
 	var chips := K.segmented([["all", T.call("f_all")], ["earned", T.call("f_earned")], ["locked", T.call("f_locked")]], "all", func(fid: String):
 		S["f"] = fid
 		draw.call(), true)
-	chips.custom_minimum_size.x = SLOT_W
+	chips.custom_minimum_size.x = _slot_w()
 	chips.size_flags_horizontal = Control.SIZE_SHRINK_END; chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(chips)
+	if K.narrow(): v.add_child(chips)
+	else: top.add_child(chips)
 	v.add_child(grid); v.add_child(empty)
 	draw.call()

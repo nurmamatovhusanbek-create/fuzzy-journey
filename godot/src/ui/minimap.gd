@@ -110,7 +110,7 @@ func _draw() -> void:
 	if TBTokens.is_hc(): TBBezel.ring(self, c, round_r, 0, TBTokens.c("bar_0"))
 	else:
 		draw_circle(c, round_r + 1.0, TBTokens.with_a(TBTokens.P_NIGHT, 0.9))
-		TBBz.ring_stroke(get_canvas_item(), c, round_r + 1.0, 1.2, TBTokens.P_EDGE); TBBz.ticks(get_canvas_item(), c, round_r - 1.0, 72, 3.0, 6, TBTokens.P_EDGE)
+		if not TBForge.piece(get_canvas_item(), "bezel", c, round_r / 87.0): TBBz.ring_stroke(get_canvas_item(), c, round_r + 1.0, 1.2, TBTokens.P_EDGE); TBBz.ticks(get_canvas_item(), c, round_r - 1.0, 72, 3.0, 6, TBTokens.P_EDGE)
 	draw_circle(c, R, TBTokens.BZ_SEA)
 	if g == null or map == null:
 		_gl.visible = false; return

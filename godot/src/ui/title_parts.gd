@@ -204,6 +204,8 @@ class CardBtn extends Button:
 		var ci := get_canvas_item()
 		if TBTokens.is_hc(): TBBz.bar_plate(ci, Rect2(0, 0, w, h), 0.0)
 		else:
+			var lum: float = (1.0 + 0.18 * ht) * (1.0 - 0.18 * dn); TBForge.nine(ci, "btn_hot", Rect2(0, 0, w, h), 2.0, 9.0, 1.0, Color(lum, lum, lum)); TBForge.nine(ci, "frame", Rect2(-5, -5, w + 10, h + 10), 14.0, 58.0, 0.72, Color(lum, lum, lum), true)
+		if not TBTokens.is_hc() and TBForge._ui("btn_hot").is_empty():
 			var o := TBBz.scoop(0, 0, w, h, 11.0)                                      # the one thing to press here: a large plaque with a brass rim
 			TBBz.poly(ci, TBBz.scoop(0, 4.0, w, h + 4.0, 11.0), TBTokens.with_a(TBTokens.P_NIGHT, 0.55 * (1.0 - dn)))
 			TBBz.poly_g(ci, o, TBBz.vgrad(o, 0.0, h, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.38 + 0.22 * ht), TBTokens.P_RAISED.darkened(0.22 * dn)))
@@ -264,7 +266,7 @@ class RowBtn extends Button:
 		draw_rect(Rect2(0, h - 1.0, w, 1.0), TBTokens.with_a(TBTokens.P_LINE, dim))
 		var cy: float = h * 0.5 + (1.0 if down else 0.0)
 		var dx: float = 26.0 * u
-		if emblem != "": TBBz.icon_medal(self, emblem, Vector2(24.0 * u, cy), (30.0 + 3.0 * ht) * u, ht, disabled, true)
+		if emblem != "": TBBz.icon_medal(self, emblem, Vector2(24.0 * u, cy), (36.0 + 3.0 * ht) * u, ht, disabled, true)
 		else:
 			dx = 14.0 * u
 			var s: float = (3.6 + 2.2 * ht) * u
@@ -375,4 +377,5 @@ class Flourish extends Control:
 	func _draw() -> void:
 		var w: float = size.x
 		if TBTokens.is_hc(): draw_rect(Rect2(0, 6, w, 2), TBTokens.c("rule")); return
+		if not TBTokens.is_hc() and TBForge.piece(get_canvas_item(), "flourish", Vector2(minf(w, 300.0) * 0.5 if left else w * 0.5, size.y * 0.5 - 2.0), minf(w, 300.0) / 260.0): return
 		TBBz.limb(get_canvas_item(), 0.0, w, 9.0, -1.0, 0.0 if left else w * 0.5 - 28.0, 56.0 if left else w * 0.5 + 28.0)

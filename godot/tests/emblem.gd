@@ -66,16 +66,19 @@ func _init() -> void:
 			if px.r > px.b: warm += 1
 			else: violet += 1
 	_check(warm > 200 and violet < warm / 10, "mono: envoys stays brass, not purple (%d warm, %d violet)" % [warm, violet])
-	pad.mono = false; pad.queue_redraw()
-	for i in 4: await process_frame
-	var img3 := vp.get_texture().get_image()
-	var plain := 0; var tinted := 0
-	for y in range(20, 100): for x in range(20, 100):
-		var px3 := _px(img3, x, y)
-		if px3.get_luminance() > 0.5:
-			if px3.s < 0.25: plain += 1
-			else: tinted += 1
-	_check(plain > 200 and tinted < plain / 10, "without mono: the same emblem is bone (%d bone, %d tinted)" % [plain, tinted])
+	# without mono: a control is a flat sign in bone, everything else is the modelled thing in its own colours (docs/ICONS.md)
+	for pair in [["close", true], ["envoys", false]]:
+		pad.name_ = pair[0]; pad.mono = false; pad.queue_redraw()
+		for i in 4: await process_frame
+		var img3 := vp.get_texture().get_image()
+		var plain := 0; var tinted := 0
+		for y in range(20, 100): for x in range(20, 100):
+			var px3 := _px(img3, x, y)
+			if px3.get_luminance() > 0.35:
+				if px3.s < 0.25: plain += 1
+				else: tinted += 1
+		if pair[1]: _check(plain > 200 and tinted < plain / 10, "%s is a flat sign in bone (%d bone, %d tinted)" % [pair[0], plain, tinted])
+		else: _check(tinted > 400 and TBForge.thing_on(pair[0]), "%s is a modelled thing (%d bone, %d tinted)" % [pair[0], plain, tinted])
 	TBEmblem.mode = "classic"
 	_check(not TBEmblem.draw(pad, "treasury", Vector2(10, 10), 24.0, brass), "classic mode: the old drawing")
 	TBEmblem.mode = "colour"

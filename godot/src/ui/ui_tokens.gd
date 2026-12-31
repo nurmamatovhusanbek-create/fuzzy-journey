@@ -40,6 +40,8 @@ const P_OFF := Color("8B8372")         # what cannot be used now
 const P_DIM := Color("B3AB9A")         # second-rank text
 const P_BONE := Color("EDE6D6")        # text, icons, figures
 const P_BRASS := Color("C9A24B")       # WHERE YOU ARE and THE ONE THING TO PRESS: pointers, the chosen item, the main button. Never decoration
+const CAST_OFF := Color("807D78B8"); const CAST_DIM := Color("9E9E9E")   # a modelled thing or plate that cannot be used
+const WAR_CAST := Color("C9705C")     # the cast frame of a window of war: the same bronze, gone red
 const P_BRASS_HI := Color("E5C77A"); const P_BRASS_LO := Color("7A6534")
 const P_RED := Color("D2603F")         # war, loss, danger. Never decoration
 const P_RED_HI := Color("EE8E6E"); const P_RED_LO := Color("5E2618")

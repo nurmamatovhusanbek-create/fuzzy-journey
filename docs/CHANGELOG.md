@@ -1,5 +1,10 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Things instead of signs**: every icon is a small modelled object: a pile of coins, a sealed scroll, a banner, an anvil, a globe on its stand.
+* **Cast metal**: window frames, buttons, rails, sliders and bars are modelled bronze under one light instead of drawn lines. A declaration of war comes in a frame gone red.
+* **A new main screen**: your flag hangs from the top bar in a laurel crest, the date stands on its own board, and all screens open from one command board on the left edge.
+* **Windows with a head**: the name in engraved capitals in the middle over a cast spray, in the lettering of the map.
+* **A phone held upright** shows doctrines, public works and the budget whole.
 * **The ring of orders on the map is gone.** A province you tap now has a solid card beside it, tied to it by a line: its name, army, stability and worth, and its orders as equal buttons with a sign and a name, the first one in brass. The card of a country looks the same. The names on the map make room for it.
 * **The history tree is painted**: every branch opens with a painting of your own age and land, which comes to light as you walk the branch; the last chapter is a tall painting at the end of the road. The whole tree fits on the screen at once.
 * **Paintings where a choice shapes the realm**: forms of government, doctrines, ministers and the pages of How to play. They come out of the dark at the side of the card. Decrees, works, estates, institutions and goals are plain, solid cards, so a window is neither flat nor crowded.

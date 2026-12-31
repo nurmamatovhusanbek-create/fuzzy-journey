@@ -45,16 +45,18 @@ High contrast (light and dark) swaps the theme names and draws outlines; it is a
 
 * the lower edge of the top margin (the pointer under the date is the part of the year that has passed),
 * the upper edge of the bottom margin (the pointer hangs over the map mode that is on),
-* the arc the screens' names stand on (the pointer marks the open screen),
-* under the title of every window, on the title screen's ring, round the minimap, under a slider.
+* on the title screen's ring, round the minimap in high contrast, under a slider.
+
+Under the title of a window stands the cast spray (`flourish`), not the limb: see section 6. A phone page and high contrast keep the limb or a plain rule.
 
 One limb per surface. It is never used as an ornament between paragraphs; there a hairline is enough.
 
 ## 4. Hierarchy
 
 1. **The world.** It fills the screen between two margins and is the brightest and only coloured thing.
-2. **The margins** (`HeroPlate`): realm and figures above, map modes below. The realm, the calendar and the map modes stand out of the band by a step of 9. An emblem, a figure, its name.
-3. **A window**: a leather sheet in a bronze frame, its painting at the head. Title large in bone, one dim line under it, the limb, then the content. One brass button at most.
+2. **The command bars** (`HeroPlate`): leather closed by a cast rail. The realm's crest hangs out of the upper one, the date has a small board, a figure stands beside the thing it counts. The map modes are on the lower one.
+   **The command board** (`HUD._layout_board`, `IconBtn.tile`): one panel on the left edge, a cell to a screen, all the same size. What does not fit folds into "More".
+3. **A window**: a leather sheet in a bronze frame, its painting at the head. Its name in the middle in engraved capitals, one dim line, the spray, then the content. One brass button at most.
 4. **A decision**: the painting leads, the window is named after what happened ("Battle of Vienna", not "Battle report"), then what it means, then the choices.
 
 Squint test: in any screenshot three things may stand out, in this order: the world, the title, the brass button.
@@ -81,11 +83,12 @@ Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and 
 * Without pictures (high contrast, text from 140 %) every card folds to its emblem and its words.
 
 ## 6. Weight, and where ornament stops
-The balance the owner asked for: not thin lines on black, and not metal on everything.
-* **One crafted piece to a window, at most.** The crafted pieces are pictures made by `tools/forge/forge.py` (`godot/assets/forge/`): the laurel and its frame on the last screen. Nothing else gets relief, gloss, beads or a moulded frame of its own.
-* **Everything else is solid and matt** (`TBForge`): one fill, one thin edge. It weighs by size, contrast and room, never by shine.
-* **Buttons** (`TBForge.plate`): brass for the one thing to press, warm grey for the rest, wine for what cannot be taken back. 40 units high, 50 on a screen that ends in two buttons, lettered in the title face. The sign on a button stands bare, without a seat.
-* **Bars** (`TBIns.tube`): a dark groove, a solid colour, corners of 3 units. No round glass, no glowing end.
+The owner's three verdicts mark the road: metal on everything was "overvisualized", flat fills were "flat", thin code-drawn lines were "amateur". What holds: **real modelled material in a quiet layout.**
+* **The metalwork is modelled, not drawn**: `tools/forge3d/chrome.py` builds each piece in Blender under one light and `TBForge.nine` / `piece` / `rail` put it on the screen: `frame` (a window), `frame_s` (a card), `tray`, the button plates, `rail`, `crest`, `bezel`, `key`, `knob`, `flourish`, `ingot` and `groove` (a bar). Files: `godot/assets/objects/ui/`.
+* **Where a corner boss, a spray or a laurel may stand**: the boss on a window's frame, the spray under its title, the laurel on the player's crest and the last screen. Nowhere else. Inside a window there are only plain plates, trays and things.
+* **A window of war** has the same frame gone red (`WAR_CAST`).
+* **Buttons** (`TBForge.plate`): brass for the one thing to press, warm grey for the rest, wine for what cannot be taken back. 40 units high, 50 on a screen that ends in two buttons, lettered in the title face. The sign on a button stands bare, without a seat; dark on brass it is the flat sign.
+* **Bars** (`TBIns.tube`): an ingot of its colour in a cast groove. Nothing is engraved where words stand on it.
 * **The budget** (`TBIns.River`): two bars on one scale, in brass and out red; the pale part that fills the gap is what is kept. At a loss the gap is in the upper bar and is red.
 * **You against them** (`TBIns.Duel`, `TBBattleParts.Bars`): flags at the outer ends, bars from the middle, the stronger figure bright and the weaker one dim.
 * **Figures** stand larger than their captions; a sign never stands larger than its figure.
@@ -94,11 +97,11 @@ The balance the owner asked for: not thin lines on black, and not metal on every
 
 ## 7. Type
 
-Alegreya for names and titles, Alegreya Sans for everything that is read or compared. Three levels in a window:
+The engraved capitals of the map (`K.titling`) for names, titles and large buttons, always with lining figures; on a screen held upright buttons are set in the sans. Alegreya Sans for everything that is read or compared. Three levels in a window:
 
 | level | set in | for |
 |---|---|---|
-| title | Alegreya 800, 25, bone | the window, the thing |
+| title | engraved capitals (`caps-latin-700`, from Spectral SC, `tools/fonts/caps.py`), 25, soft gold in a window head, bone elsewhere | the window, the thing |
 | text | Alegreya Sans 15 to 17, bone | names, figures, choices |
 | caption | Alegreya Sans 12 to 14, dim | headings of sections, units, second lines |
 
