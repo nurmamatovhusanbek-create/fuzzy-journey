@@ -56,6 +56,9 @@ class Handle extends RefCounted:
 	var user_size := Vector2(-1, -1)     # the size the player gave it (-1 = as tall / wide as its content)
 	var resizers: Array = []
 	var on_forced: Callable = Callable()  # (forced: bool): a screen that sizes a part to its whole content lets go of it while the player sets the height
+	var give: Control                    # the picture of the window: it takes what the words and the buttons leave, between `give_min` and `give_max`
+	var give_min := 96.0
+	var give_max := 290.0
 	var dock := "left"                   # bezel: left (next to the rail) | right | center
 	var bz := false                      # drawn as the demo's plate
 	var phone := false                   # the demo's phone metrics (a landscape viewport shorter than 560 units)
@@ -650,7 +653,8 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 		if h.dismissable and not bool(opts.get("no_close", false)): var ls := Control.new(); ls.custom_minimum_size = Vector2(36, 1); ls.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ls)
 	var tb := K.vbox(0)
 	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tl := K.title(title_text, 18 if phone else 25, TBTokens.BZ_WHITE if not TBTokens.is_hc() else TBTokens.c("ink_0"))
+	var slim: bool = TBKit.narrow() and mid
+	var tl := K.title(title_text, 18 if phone else (21 if slim else 25), TBTokens.BZ_WHITE if not TBTokens.is_hc() else TBTokens.c("ink_0"))
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if mid: tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tl.add_theme_color_override("font_color", TBTokens.P_BRASS_HI.lerp(TBTokens.P_BONE, 0.35))
 	tl.custom_minimum_size.x = 40; tl.tooltip_text = title_text
@@ -662,14 +666,21 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 	sub.add_theme_color_override("font_color", K.DIM); sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; sub.custom_minimum_size.x = 40
 	sub.visible = false; sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if mid: sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tb.add_child(sub); h.sub_label = sub
+	if slim: sub.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING; sub.wrap_ok = true; sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sub.px = 16.0          # an upright phone: the small line takes two lines rather than being cut
+	if slim:                                                                     # and it has the whole width of the window, under the row with the name and the button
+		var rows := K.vbox(0); hm.remove_child(hb); hm.add_child(rows); rows.add_child(hb); rows.add_child(sub)
+	else: tb.add_child(sub)
+	h.sub_label = sub
 	if opts.has("sub"): h.set_sub(String(opts["sub"]))
 	hb.add_child(tb)
 	var chips := K.hbox(6); chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(chips); h.chip_slot = chips
 	var acts := K.hbox(4); acts.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(acts); h.action_slot = acts
+	if mid:                                                                     # an empty slot still takes the gap of the row: the title would stand beside the middle
+		for sl: HBoxContainer in [chips, acts]: sl.visible = false; sl.child_entered_tree.connect(func(_n: Node): sl.visible = true)
 	if h.dismissable and h.form != "page" and not bool(opts.get("no_close", false)):
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
+		if slim: xb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var band := HeadBand.new(glyph_id); band.spray = mid; band.at_x = 14.0 if phone else 22.0
 	var pic: Texture2D = opts.get("art")
 	var side: bool = opts.get("dock", "") == "right"                              # a window at the side is lower: its picture is a strip, and only where the page still fits beneath it
@@ -780,7 +791,7 @@ static func _fit_bz(h: Handle) -> void:
 	if h.announce: w = maxf(w, clampf(vs.x * 0.46, 480.0 if phone else 600.0, 820.0))                  # an announcement has room to say its message
 	w = minf(w, vs.x - (12.0 if phone else 32.0))
 	var panel_h: float = avail_h(h)                                                            # as tall as the room under the window's top edge (a card that is taller scrolls inside)
-	if h.announce: panel_h = vs.y - (16.0 if phone else 48.0)                                    # an announcement is centred: it may use the screen's height
+	if h.announce or (h.give != null and h.form == "dialog"): panel_h = vs.y - (16.0 if phone else 48.0)                                    # an announcement is centred: it may use the screen's height
 	if h.announce: _fit_announce_title(h, w)
 	var hmax: float = minf(h.bz_h if h.bz_h > 0.0 else panel_h, panel_h) if (phone or h.form == "dialog") else panel_h      # a desktop panel is as tall as its content, up to the whole room
 	var forced_h: bool = false
@@ -795,6 +806,10 @@ static func _fit_bz(h: Handle) -> void:
 		if h.tabs_slot.visible: chrome += h.tabs_slot.get_combined_minimum_size().y
 		if h.footer_wrap.visible: chrome += h.footer_wrap.get_combined_minimum_size().y
 		var body_min: float = h.body_wrap.get_combined_minimum_size().y
+		if h.give != null and not forced_h:
+			var rest: float = body_min - h.give.custom_minimum_size.y; var gh: float = floorf(clampf((hmax - 2.0) - chrome - rest, h.give_min, h.give_max))
+			if absf(gh - h.give.custom_minimum_size.y) > 1.0: h.give.custom_minimum_size.y = gh
+			body_min = rest + h.give.custom_minimum_size.y
 		if forced_h: body_min = 100000.0                                      # a window of a set height is exactly that tall: the body scrolls or leaves room
 		var avail: float = (hmax - 2.0) - chrome
 		if h.pinned != null:
@@ -815,7 +830,7 @@ static func _fit_bz(h: Handle) -> void:
 	var y: float
 	if h.form == "dialog":
 		x = floorf((vs.x - w) * 0.5); y = maxf(8.0 if phone else 100.0, (vs.y - hmax) * 0.5 - 20.0)
-		if h.announce: y = maxf(8.0, floorf((vs.y - minf(c.size.y, hmax)) * 0.5))                       # centred on the screen, whatever its height
+		if h.announce or h.give != null: y = maxf(8.0, floorf((vs.y - minf(c.size.y, hmax)) * 0.5))                       # centred on the screen, whatever its height
 		if h.dock == "left":
 			x = 60.0 if phone else 340.0; y = 8.0 if phone else 150.0
 	else:

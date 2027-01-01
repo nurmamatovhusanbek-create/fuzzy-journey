@@ -67,10 +67,10 @@ static func minister_group(icon: String, name_text: String, role: String, items:
 	if tex != null:                                                        # the field of the office, painted in the right half of the card behind its name
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; card.draw.connect(func(): TBPic.side(card, tex, 0.6))
 	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 12); card.add_child(box)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); box.add_child(hb)
-	var face: Control = K.ring_icon(icon, 44); face.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(face)
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 9 if K.narrow() else 14); box.add_child(hb)
+	var face: Control = K.ring_icon(icon, 36 if K.narrow() else 44); face.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(face)
 	var nv := VBoxContainer.new(); nv.add_theme_constant_override("separation", 0); nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(nv)
-	var t := K.label(name_text, 19, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); nv.add_child(t)
+	var t := K.label(name_text, 17 if K.narrow() else 19, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); nv.add_child(t)
 	nv.add_child(K.label(role, 14, TBTokens.c("smoke") if not TBTokens.is_hc() else TBTokens.c("ink_1")))
 	for it in items:
 		var sev: int = int(it["sev"])
@@ -107,14 +107,15 @@ class GoalCard extends PanelContainer:
 		var sb := StyleBoxEmpty.new(); sb.content_margin_left = 14.0; sb.content_margin_right = 16.0; sb.content_margin_top = 10.0; sb.content_margin_bottom = 9.0
 		add_theme_stylebox_override("panel", sb)
 		var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 6); all.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(all)
-		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; all.add_child(hb)
-		var ri: Control = K.ring_icon(icon, 38); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ri.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ri)
+		var slim: bool = K.narrow()                                  # an upright phone: a long Russian word of the name has to fit between the sign and the figure
+		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 9 if slim else 14); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; all.add_child(hb)
+		var ri: Control = K.ring_icon(icon, 32 if slim else 38); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ri.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ri)
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(v)
-		var t := TBBz.TLabel.new(K.titling(700), 17.0, 0.0, 0.0, true); t.text = title; t.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_IVORY)); t.wrap_ok = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := TBBz.TLabel.new(K.titling(700), 15.0 if slim else 17.0, 0.0, 0.0, true); t.text = title; t.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_IVORY)); t.wrap_ok = true; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.refit(); t.custom_minimum_size.x = 40; v.add_child(t)
 		v.add_child(K.para_bz(sub, 15.0, 1.25))
 		var done: bool = frac >= 1.0; var tone: Color = TBIns.green() if done else TBTokens.ink_for(TBTokens.BZ_IVORY)
-		var n := TBBz.TLabel.new(K.titling(700), 22.0, 0.0, 0.0, true); n.text = "%d%%" % int(roundf(frac * 100.0)); n.add_theme_color_override("font_color", tone); n.refit()
+		var n := TBBz.TLabel.new(K.titling(700), 18.0 if slim else 22.0, 0.0, 0.0, true); n.text = "%d%%" % int(roundf(frac * 100.0)); n.add_theme_color_override("font_color", tone); n.refit()
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; n.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(n)
 		all.add_child(TBIns.Thin.new(frac, TBIns.green() if done else TBIns.gold(), 6.0))
 	func _draw() -> void:

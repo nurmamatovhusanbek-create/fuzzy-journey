@@ -129,14 +129,15 @@ class Mark extends Control:
 		_lines = PackedStringArray()
 		var av: float = _avail()
 		if TBBz.tw(_f(), txt, _sz()) <= av: _lines.append(txt); return
-		var rows: Array = [[]]
-		for wd in txt.split(" ", false):
-			var cand: Array = (rows[rows.size() - 1] as Array).duplicate(); cand.append(wd)
-			if not (rows[rows.size() - 1] as Array).is_empty() and TBBz.tw(_f(), " ".join(PackedStringArray(cand)), _sz()) > av: rows.append([wd])
-			else: rows[rows.size() - 1] = cand
-		rows = TBTypo.pull_tail(rows, func(ws: Array) -> float: return TBBz.tw(_f(), " ".join(PackedStringArray(ws)), _sz()), av)
-		for r in rows:
-			if not (r as Array).is_empty(): _lines.append(" ".join(PackedStringArray(r)))
+		var ws: PackedStringArray = txt.split(" ", false); var wl := PackedFloat32Array()
+		for wd in ws: wl.append(TBBz.tw(_f(), wd, _sz()))
+		var sp: float = TBBz.tw(_f(), " ", _sz()); var at: PackedInt32Array = TBTypo.breaks(ws, wl, sp, av)
+		if at.size() < 2:                                                            # a word wider than the room: plain wrapping
+			at = PackedInt32Array([0]); var x := 0.0
+			for i in ws.size():
+				if i > 0 and x + sp + wl[i] > av: at.append(i); x = wl[i]
+				else: x += wl[i] + (sp if i > 0 else 0.0)
+		for i in at.size(): _lines.append(" ".join(ws.slice(at[i], at[i + 1] if i + 1 < at.size() else ws.size())))
 	func _msize() -> Vector2:
 		_wrap()
 		var w := 0.0
@@ -382,9 +383,9 @@ class Gauge extends Control:
 			TBBz.disc(ci, tip, w * 0.62, tip - Vector2(1, 1), col.lightened(0.75), col.lightened(0.25), w, 20)
 		var room: float = 2.0 * (r - w) - 6.0
 		var vs: float = TBKit.fsf(maxf(12.0, r * 0.56)); var ds: float = TBKit.fsf(maxf(10.0, r * 0.27))
-		if d == "": TBIns.say(ci, TBIns.fb(), c.x, c.y, v, vs, TBTokens.c("ink_0"), 0.5, room)                    # the figure stands in the exact middle of its dial
+		if d == "": TBIns.say(ci, TBIns.fb(), c.x, c.y, TBIns.roll(v, _k), vs, TBTokens.c("ink_0"), 0.5, room)                    # the figure stands in the exact middle of its dial
 		else:
-			TBIns.say(ci, TBIns.fb(), c.x, c.y - ds * 0.45, v, vs, TBTokens.c("ink_0"), 0.5, room)
+			TBIns.say(ci, TBIns.fb(), c.x, c.y - ds * 0.45, TBIns.roll(v, _k), vs, TBTokens.c("ink_0"), 0.5, room)
 			TBIns.say(ci, TBIns.fr(), c.x, c.y + vs * 0.62, d, ds, col, 0.5, room * 0.84)
 
 # =====================================================================================================================================
@@ -738,33 +739,31 @@ class Para extends Control:
 		if is_equal_approx(width, _lay_w): return
 		_lay_w = width
 		_lines = []
-		var line: Array = []
-		var x := 0.0
-		var sp: float = TBBz.tw(face_n, " ", _sz())
+		var sp: float = TBBz.tw(face_n, " ", _sz()); var par: Array = []
 		for w in _words():
-			if bool(w["nl"]):
-				_lines.append({"w": line, "x1": x}); _tail(sp, width); line = []; x = 0.0; continue
-			var ww: float = _wlen(w)
-			var need: float = ww + (sp if not line.is_empty() else 0.0)
-			if not line.is_empty() and x + need > width + 0.01:
-				_lines.append({"w": line, "x1": x, "soft": true}); line = []; x = 0.0; need = ww
-			var px0: float = x + (sp if not line.is_empty() else 0.0)
-			line.append({"w": w, "x": px0})
-			x = px0 + ww
-		if not line.is_empty(): _lines.append({"w": line, "x1": x}); _tail(sp, width)
-	## no widow: the last line of a paragraph holds three words at the least (it takes them from the soft-wrapped line above)
-	func _tail(sp: float, width: float) -> void:
-		var n: int = _lines.size()
-		if n < 2 or not bool((_lines[n - 2] as Dictionary).get("soft", false)): return
-		var last: Array = []; var prev: Array = []
-		for e in (_lines[n - 1]["w"] as Array): last.append(e["w"])
-		for e in (_lines[n - 2]["w"] as Array): prev.append(e["w"])
-		var wide := func(ws: Array) -> float:
-			var t := 0.0
-			for q in ws: t += _wlen(q)
-			return t + sp * float(maxi(ws.size() - 1, 0))
-		var res: Array = TBTypo.pull_tail([prev, last], wide, width)
-		_lines[n - 2] = _pack(res[0], sp, true); _lines[n - 1] = _pack(res[1], sp, false)
+			if bool(w["nl"]): _para(par, sp, width, true); par = []
+			else: par.append(w)
+		_para(par, sp, width, false)
+	## one paragraph into lines (TBTypo.breaks); an empty one is an empty line
+	func _para(par: Array, sp: float, width: float, hard: bool) -> void:
+		if par.is_empty():
+			if hard: _lines.append({"w": [], "x1": 0.0})
+			return
+		var wl := PackedFloat32Array(); var ws := PackedStringArray()
+		for w in par:
+			var t := ""
+			for p in w["p"]: t += String(p["t"])
+			ws.append(t); wl.append(_wlen(w))
+		var at: PackedInt32Array = TBTypo.breaks(ws, wl, sp, width + 0.01, align_c)
+		if at.size() < 2:
+			at = PackedInt32Array([0]); var x := 0.0
+			for i in par.size():
+				if i > 0 and x + sp + wl[i] > width + 0.01: at.append(i); x = wl[i]
+				else: x += wl[i] + (sp if i > 0 else 0.0)
+		for i in at.size():
+			var e: int = at[i + 1] if i + 1 < at.size() else par.size()
+			if i + 1 < at.size() and ws[e - 1] == "·" and e - at[i] > 1: e -= 1                          # no dot left hanging at the end of a line
+			_lines.append(_pack(par.slice(at[i], e), sp, i < at.size() - 1))
 	func _pack(ws: Array, sp: float, soft: bool) -> Dictionary:
 		var out: Array = []
 		var x := 0.0

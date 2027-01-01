@@ -1,5 +1,6 @@
 ## The province card: what is chosen on the map, and what can be done there. One slab beside the province, tied to it by a short pointer, so the land itself is never covered:
-## the name (a press opens the dossier), three facts, and the verbs as buttons of one size, the first of them brass.
+## the land as a picture with its name carved over it (a press opens the dossier), three facts as instruments (the army against what the land can feed, the calm of its people, its worth against
+## your best province), and the verbs as buttons of one size, the first of them brass. Everything arrives in one movement: the channels fill, the figures run up, the buttons rise in turn.
 ## It mirrors the inspector's verb list (same ids, same costs, same hotkeys): a press runs the panel's own verb. Pure view over TBProvincePanel.
 class_name TBProvinceCard
 extends Control
@@ -12,6 +13,7 @@ const K = preload("res://src/ui/ui_kit.gd")
 const P = preload("res://src/ui/hud_parts.gd")
 const HEAD := -2                                 # _hover: the pointer is on the name
 const PER_ROW := 4
+const LAND := 0.75                               # seconds until everything on the card has arrived
 
 var map: TBMapView
 var g: TBGame
@@ -26,6 +28,8 @@ var _t := 0.0
 var _draw_key: Array = []
 var _side := -1                                  # which side of the province the card stands on: 0 below, 1 above, 2 right, 3 left. Kept while it fits, so the card does not jump about under a moving map
 var _at := Vector2.INF                           # the province, local
+var _pic: Texture2D                              # the picture of the land (none on a low screen and in high contrast)
+var _best := 1.0                                 # the worth of your best province
 var _r := Rect2()                                # the card, local
 var _head := Rect2()
 var _cells: Array = []                           # Rect2 per verb, local
@@ -49,12 +53,26 @@ static func stem_of(at: Vector2, r: Rect2) -> Rect2: return Rect2(at, Vector2.ZE
 
 func show_verbs(p: int, list: Array) -> void:
 	var same: bool = p == subject and visible and _same_ids(list)         # a rebuild of the same card (a hover, a refresh) must not replay its entrance
+	if p != subject or not same:
+		_best = 1.0
+		if g != null and p >= 0 and p < g.P:
+			_pic = TBScenes.small(TBScenes.province_key(g, p)) if not TBTokens.is_hc() else null; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			if _pic != null and is_inside_tree(): _sharpen(p)
+			for q in g.owned(g.controller(p)): _best = maxf(_best, g.province_value(q))
 	if p != subject: _side = -1
 	subject = p; verbs = list
 	if not same: _t = 0.0
 	visible = _want()
 	_hover = -1
 	set_process(p >= 0); queue_redraw()
+
+## on a sharp screen the small picture is spread over more pixels than it has: once the card has come to rest the large one takes its place (it is not loaded while a finger runs over the map)
+func _sharpen(p: int) -> void:
+	await get_tree().create_timer(0.35).timeout
+	if p != subject or not visible or _pic == null or g == null: return
+	if box().size.x * get_viewport().get_final_transform().get_scale().x < _pic.get_width() * 1.15: return
+	var full: Texture2D = TBScenes.of_province(g, p)
+	if full != null: _pic = full; queue_redraw()
 
 func _same_ids(list: Array) -> bool:
 	if list.size() != verbs.size(): return false
@@ -90,7 +108,7 @@ func _process(d: float) -> void:
 	if _hover < 0 or not visible: _tip_hide()
 	# redrawn only when it can look different: the entrance, a hover, the camera moving it, a changed order
 	var key: Array = [_anchor(), _hover, visible, size, subject, sel, verbs.size(), has_focus(), TBKit.text_scale]
-	if key != _draw_key or _t <= 0.5: _draw_key = key; queue_redraw()
+	if key != _draw_key or _t <= LAND + 0.1: _draw_key = key; queue_redraw()
 
 # ---- layout ----------------------------------------------------------------------------------------------------------------------
 func _small() -> bool: return size.y < 560.0
@@ -103,9 +121,17 @@ func _anchor() -> Vector2:
 	var a := Vector2(pr.x, pr.y) + map.global_position - global_position
 	return a if Rect2(Vector2.ZERO, size).grow(40.0).has_point(a) else Vector2.INF
 
-func _facts() -> Array:                          # [figure, what it is, trend]
-	var w := K.fmt(float(int(roundf(g.province_value(subject)))))
-	return [[K.fmt(float(g.army[subject])), TBI18n.T("army"), 0.0], ["%d%%" % g.stab[subject], TBI18n.T("stability"), 0.0], [w, TBI18n.T("card_worth"), g.worth_trend(subject)]]
+func _facts() -> Array:                          # [figure, what it is, trend, sign, how full, colour]
+	var w := K.fmt(float(int(roundf(g.province_value(subject))))); var men: float = float(g.army[subject]); var sup: float = float(g.supply_limit(subject)); var st: float = g.stab[subject] / 100.0
+	return [[K.fmt(men), TBI18n.T("army"), 0.0, "army", men / maxf(maxf(men, sup), 1.0), TBIns.red() if men > sup else TBIns.gold()],
+		["%d%%" % g.stab[subject], TBI18n.T("stability"), 0.0, "scales", st, TBIns.green() if st >= 0.5 else TBIns.red()],
+		[w, TBI18n.T("card_worth"), g.worth_trend(subject), "coins", g.province_value(subject) / _best, TBIns.gold()]]
+## the line under the name: the land, and that it is a capital
+func _about() -> String:
+	var s: String = TBI18n.T("t_" + String(TBData.TERRAIN_ID[g.terrain[subject]]))
+	return "%s · %s" % [TBI18n.T("capital"), s.to_lower()] if g.owner[subject] != 0 and g.capital_of[g.owner[subject]] == subject else s
+func _painted() -> bool: return _pic != null and not _small() and size.y >= 700.0 and not TBTokens.is_hc()
+func _fig_x() -> float: return 0.0 if _small() else 38.0          # the sign stands before figure and name
 
 func _z(px: float) -> int: return P.fs(px * (0.84 if _small() else 1.0))
 func _pad() -> float: return 11.0 if _small() else 16.0
@@ -121,12 +147,14 @@ func _measure() -> Dictionary:
 	var w: float = per * cw + (per - 1) * gap
 	w = maxf(w, minf(P.tw(K.titling(700), _name(), _z(21.0)) + 34.0, 420.0))
 	var fw := 0.0
-	for f in _facts(): fw = maxf(fw, maxf(P.tw(K.titling(700), f[0], _z(19.0)) + 14.0, P.tw(K.body(), f[1], _z(14.0))) + 14.0)
+	for f in _facts(): fw = maxf(fw, maxf(P.tw(K.titling(700), f[0], _z(19.0)) + 14.0, P.tw(K.body(), f[1], _z(14.0))) + 16.0 + _fig_x())
 	w = minf(maxf(w, fw * 3.0), room - pad * 2.0)
 	cw = (w - (per - 1) * gap) / per
-	var hh: float = _z(21.0) * 1.35; var fh: float = _z(19.0) * 1.12 + _z(14.0) * 1.3; var ch: float = maxf((26.0 if sm else 32.0) + lz * 1.35 + (12.0 if sm else 18.0), P.touch() if sm else 0.0)
+	var hh: float = _z(21.0) * 1.35; var fh: float = _z(19.0) * 1.12 + _z(14.0) * 1.3 + (9.0 if sm else 15.0); var ch: float = maxf((26.0 if sm else 32.0) + lz * 1.35 + (12.0 if sm else 18.0), P.touch() if sm else 0.0)
 	var y: float = pad - 3.0
-	var head := Rect2(pad, y, w, hh); y += hh + (5.0 if sm else 9.0)
+	var head := Rect2(pad, y, w, hh)
+	if _painted(): head = Rect2(pad, 56.0, w, 46.0); y = head.end.y + 12.0
+	else: y += hh + (5.0 if sm else 9.0)
 	var fy: float = y; y += fh + (7.0 if sm else 12.0)
 	var cells: Array = []
 	for i in n: cells.append(Rect2(pad + (i % per) * (cw + gap), y + (i / per) * (ch + gap), cw, ch))
@@ -256,24 +284,43 @@ func _draw() -> void:
 	TBBz.draw_plate(ci, _r, 8.0, true)
 	# the name: a press on it opens the dossier
 	var tf: Font = K.titling(700); var ht: float = TBLife.follow(self, "head", _hover == HEAD); var ivory: Color = TBTokens.c("ink_0") if hc else TBTokens.P_BONE; var dim: Color = TBTokens.c("ink_1") if hc else TBTokens.P_DIM
-	var nz := _z(21.0); var nm: String = P.fit(tf, _name(), nz, _head.size.x - 26.0)
-	draw_string(tf, Vector2(_head.position.x, P.base(tf, nz, _head.get_center().y)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz, ivory)
-	var ch := Vector2(_head.end.x - 7.0 + 3.0 * ht, _head.get_center().y); var cc: Color = dim.lerp(TBTokens.c("brass"), ht); var cs: float = 4.5
-	draw_polyline(PackedVector2Array([ch + Vector2(-cs * 0.6, -cs), ch + Vector2(cs * 0.4, 0), ch + Vector2(-cs * 0.6, cs)]), cc, 1.8, true)
-	var ly: float = roundf((_head.end.y + _facts_y) * 0.5) - 0.5
-	draw_line(Vector2(_head.position.x, ly), Vector2(_head.end.x, ly), TBTokens.c("rule") if hc else TBTokens.P_LINE, 1.0)
-	if ht > 0.0: draw_line(Vector2(_head.position.x, ly), Vector2(_head.position.x + _head.size.x * ht, ly), TBTokens.c("brass"), 1.0)
-	# three facts on one grid
-	var fs := _facts(); var fw: float = _head.size.x / 3.0; var vz := _z(19.0); var cz := _z(14.0); var bf: Font = K.body()
+	var go: float = 1.0 if not K.motion_ok() else clampf(_t / LAND, 0.0, 1.0); var on: float = TBIns.ease3(go)
+	if _painted():
+		var pr := Rect2(_r.position + Vector2(6.5, 6.5), Vector2(_r.size.x - 13.0, _head.end.y - _r.position.y)); var o := TBBz.scoop(pr.position.x, pr.position.y, pr.end.x, pr.end.y, 5.0)
+		TBScenes.cover_shape(self, pr, o, _pic, TBTokens.CAST_LIT.lerp(Color.WHITE, 1.0 - ht), -1.0, 1.10 - 0.06 * on + 0.03 * ht)
+		TBScenes.veil(self, o, Rect2(pr.position + Vector2(0, pr.size.y * 0.25), Vector2(pr.size.x, pr.size.y * 0.75 + 1.0)), TBTokens.P_GROUND, 0.0, 1.0)
+		var nz2: float = float(_z(26.0)); var fd := 40.0; var nx: float = _head.position.x + fd + 13.0; var cy: float = _head.position.y + 15.0
+		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, g.controller(subject)), Vector2(_head.position.x + fd * 0.5, _head.get_center().y), fd)
+		for off in [Vector2(0, 1.6), Vector2.ZERO]: TBIns.say(ci, tf, nx + off.x, cy + off.y, _name(), nz2, TBTokens.P_NIGHT if off.y > 0.0 else TBTokens.P_BRASS_HI.lerp(ivory, 0.45), 0.0, _head.size.x - fd - 46.0)
+		TBIns.say(ci, K.alegreya(400, true), nx, cy + nz2 * 0.5 + _z(15.0) * 0.72, _about(), float(_z(15.0)), ivory.lerp(dim, 0.4))
+		TBBz.round_btn(ci, Vector2(_head.end.x - 13.0, _head.get_center().y), 27.0, dim, ht); _chevron(Vector2(_head.end.x - 12.5, _head.get_center().y), dim.lerp(TBTokens.P_BRASS_HI, 0.3 + 0.7 * ht))
+	else:
+		var nz := _z(21.0); var nm: String = P.fit(tf, _name(), nz, _head.size.x - 26.0)
+		draw_string(tf, Vector2(_head.position.x, P.base(tf, nz, _head.get_center().y)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nz, ivory)
+		_chevron(Vector2(_head.end.x - 7.0 + 3.0 * ht, _head.get_center().y), dim.lerp(TBTokens.c("brass"), ht))
+		var ly: float = roundf((_head.end.y + _facts_y) * 0.5) - 0.5
+		draw_line(Vector2(_head.position.x, ly), Vector2(_head.end.x, ly), TBTokens.c("rule") if hc else TBTokens.P_LINE, 1.0)
+		if ht > 0.0: draw_line(Vector2(_head.position.x, ly), Vector2(_head.position.x + _head.size.x * ht, ly), TBTokens.c("brass"), 1.0)
+	# three facts on one grid, each with its channel
+	var fs := _facts(); var fw: float = _head.size.x / 3.0; var vz: float = float(_z(19.0)); var cz: float = float(_z(14.0)); var bf: Font = K.body(); var fx: float = _fig_x()
 	for i in 3:
-		var x: float = _head.position.x + fw * i
-		draw_string(tf, Vector2(x, _facts_y + vz * 0.92), fs[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, vz, ivory)
+		var x: float = _head.position.x + (fw + 5.0) * i; var cw: float = fw - 10.0; var y1: float = _facts_y + vz * 0.56; var y2: float = _facts_y + vz * 1.12 + cz * 0.62; var k2: float = TBIns.ease3(clampf(go * 1.5 - 0.2 * i, 0.0, 1.0))
+		if fx > 0.0: TBBz.icon_medal(self, String(fs[i][3]), Vector2(x + 15.0, (y1 + y2) * 0.5), 30.0)
+		var vw: float = TBIns.say(ci, TBIns.fb(), x + fx, y1, TBIns.roll(fs[i][0], k2), vz, ivory, 0.0, cw - fx)
 		var tr: float = fs[i][2]
 		if absf(tr) >= 0.05:                                                     # the worth moved since last turn
-			var ax: float = x + P.tw(tf, fs[i][0], vz) + 9.0; var ay: float = _facts_y + vz * 0.58; var aw: float = 4.0 * (1.0 if tr > 0.0 else -1.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(ax, ay - aw), Vector2(ax + 4.0, ay + aw * 0.8), Vector2(ax - 4.0, ay + aw * 0.8)]), TBTokens.BZ_GOOD if tr > 0.0 else TBTokens.BZ_BAD_TXT)
-		draw_string(bf, Vector2(x, _facts_y + vz * 1.12 + cz * 0.98), P.fit(bf, fs[i][1], cz, fw - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, cz, dim)
-	for i in verbs.size(): _verb(ci, i, hc, sm)
+			var ax: float = x + fx + vw + 9.0; var aw: float = 4.0 * (1.0 if tr > 0.0 else -1.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(ax, y1 - aw), Vector2(ax + 4.0, y1 + aw * 0.8), Vector2(ax - 4.0, y1 + aw * 0.8)]), TBTokens.BZ_GOOD if tr > 0.0 else TBTokens.BZ_BAD_TXT)
+		TBIns.say(ci, bf, x + fx, y2, fs[i][1], cz, dim, 0.0, cw - fx)
+		TBIns.tube(ci, Rect2(x, y2 + cz * 0.62 + (3.0 if sm else 5.0), cw, 5.0 if sm else 6.0), float(fs[i][4]) * k2, fs[i][5])
+	for i in verbs.size():
+		var k3: float = TBIns.ease3(clampf(go * 2.2 - 0.25 * i, 0.0, 1.0)); var base: Vector2 = ((_r.get_center() - _at).normalized() * -8.0 * (1.0 - k)).round()
+		if k3 < 1.0: draw_set_transform(base + Vector2(0, 10.0 * (1.0 - k3)))
+		_verb(ci, i, hc, sm)
+		if k3 < 1.0: draw_set_transform(base)
+
+func _chevron(c: Vector2, col: Color) -> void:
+	draw_polyline(PackedVector2Array([c + Vector2(-2.7, -4.5), c + Vector2(1.8, 0), c + Vector2(-2.7, 4.5)]), col, 1.8, true)
 
 ## one verb: its sign over its name on a slab, every one the same size
 func _verb(ci: RID, i: int, hc: bool, sm: bool) -> void:
@@ -293,9 +340,11 @@ func _verb(ci: RID, i: int, hc: bool, sm: bool) -> void:
 	var lf: Font = K.titling(700); var lz := _z(15.0); var ic: float = 24.0 if sm else 30.0; var lab: String = P.fit(lf, String(v["label"]), lz, r.size.x - 8.0)
 	var ink_h: float = lf.get_ascent(lz) * 0.72; var gap: float = 6.0 if sm else 9.0
 	var y0: float = r.get_center().y - (ic + gap + ink_h) * 0.5                                    # the sign and the name are centred together, by what is seen of them
-	var ename: String = String(v["id"]) if TBEmblem.id_of(String(v["id"])) != "" else String(v["glyph"])
+	ic *= 1.0 + 0.14 * ht; y0 -= 1.5 * ht                                                                 # under the pointer the thing comes nearer
+	var ename: String = "host" if String(v["id"]) == "move" and TBForge.thing_on("host") else String(v["id"]) if TBEmblem.id_of(String(v["id"])) != "" else String(v["glyph"])
 	var c := Vector2(r.get_center().x, y0 + ic * 0.5)
-	if not TBEmblem.draw(self, ename, c, ic, ink, true): P.icon(self, String(v["glyph"]), c, ic, ink, 2.0)
+	if ok and TBForge.thing_on(TBEmblem.id_of(ename)): TBForge.thing(ci, TBEmblem.id_of(ename), c, ic * 1.14, Color.WHITE.lerp(TBTokens.CAST_LIT, ht))
+	elif not TBEmblem.draw(self, ename, c, ic, ink, true): P.icon(self, String(v["glyph"]), c, ic, ink, 2.0)
 	var ib: Rect2 = K.ink_box(lf, lz, lab)
 	draw_string(lf, Vector2(r.get_center().x - ib.get_center().x, y0 + ic + gap + ink_h), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, ink)
 	if not ok: TBHudParts.icon(self, "lock", Vector2(r.end.x - 13.0, r.position.y + 13.0), 13.0, TBTokens.c("neg_bar"), 1.4)
@@ -308,4 +357,5 @@ static func pointer(ci: CanvasItem, at: Vector2, r: Rect2) -> void:
 	if d.length() > 10.0:
 		var dir := d.normalized(); var q := at + dir * 7.0
 		ci.draw_line(q, e, shade, 4.5, true); ci.draw_line(q, e, col, 1.6, true)
+	if not TBTokens.is_hc() and TBForge.piece(ci.get_canvas_item(), "knob", at, 0.66): return          # a turned pin in the land
 	ci.draw_circle(at, 8.0, shade); ci.draw_arc(at, 6.0, 0.0, TAU, 28, col, 2.0, true); ci.draw_circle(at, 2.2, col)

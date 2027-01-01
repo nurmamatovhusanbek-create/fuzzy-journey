@@ -35,26 +35,51 @@ class RelBar extends Control:
 		TBIns.say(ci, TBIns.fr(), x0, ty, "−100", z, TBIns.dim(), 0.5 if x0 > TBBz.tw(TBIns.fr(), "−100", z) * 0.5 else 0.0); TBIns.say(ci, TBIns.fr(), xm, ty, "0", z, TBIns.dim(), 0.5); TBIns.say(ci, TBIns.fr(), x1, ty, "+100", z, TBIns.dim(), 0.5 if x0 > TBBz.tw(TBIns.fr(), "+100", z) * 0.5 else 1.0)
 
 ## the bordered cell: a brass icon, the figure (Alegreya 700 16, line height 1) over a small caps caption
+## what a figure is among the states of the world (StatCell): key: its past in TBStats (p provinces, a army, g gold, "" none); `vals`: nation -> figure
+static func against(g: TBGame, n: int, key: String, vals: Variant, rank: int = 0) -> Dictionary:
+	var top := 0.001
+	for m in g.N1: if g.alive[m] != 0 and (vals is not Dictionary or vals.has(m)): top = maxf(top, float(vals[m]))
+	return {"frac": clampf(float(vals[n]) / top, 0.0, 1.0), "place": "#%d" % rank if rank > 0 else "", "series": TBStats.series(g, n, key) if key != "" else []}
+
 class StatCell extends Control:
 	var icon := ""
 	var value := ""
 	var cap := ""
-	func _init(ic: String, val: String, c: String) -> void:
-		icon = ic; value = val; cap = c
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frac := -1.0                     # 0..1: against the strongest state of the world (a channel along the foot of the cell)
+	var place := ""                      # "#4": the place in the world
+	var line := PackedFloat32Array()     # how the figure went, turn by turn: a field of brass behind it
+	var _k := 1.0; var _hot := false
+	func _init(ic: String, val: String, c: String, more: Dictionary = {}) -> void:
+		icon = ic; value = val; cap = c; frac = float(more.get("frac", -1.0)); place = String(more.get("place", ""))
+		for p in more.get("series", []): line.append(float(p[1]))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_PASS
 		custom_minimum_size = Vector2(0, _h())
-	func _h() -> float: return 62.0 * clampf(TBKit.text_scale * 0.85, 1.0, 2.0)                                # 1 + 7 padding, the 16 unit figure line, a caption line of the body's line height, 7 + 1
+		TBKit.a11y(self, ("%s: %s %s" % [c, val, place]).strip_edges(), "img")
+		mouse_entered.connect(func(): _hot = true; queue_redraw()); mouse_exited.connect(func(): _hot = false; queue_redraw())
+	func _ready() -> void: TBFx.run(self, 0.7, func(k: float): _k = TBIns.ease3(k); queue_redraw())
+	func _h() -> float: return (76.0 if frac >= 0.0 else 66.0) * clampf(TBKit.text_scale * 0.85, 1.0, 2.0)
 	func _draw() -> void:
-		var ci := get_canvas_item()
-		var w := size.x; var h := size.y
+		var ci := get_canvas_item(); var w := size.x; var h := size.y; var hc: bool = TBTokens.is_hc(); var hot: float = TBLife.follow(self, "hot", _hot)
 		TBBz.draw_well(ci, w, h, TBTokens.BZ_WELL, TBTokens.BZ_WELL_LINE)
-		var d: float = 38.0 if w >= 116.0 else 0.0
-		if d > 0.0: TBBz.icon_medal(self, icon, Vector2(10.0 + d * 0.5, h * 0.5), d)
-		var x: float = 10.0 + d + (10.0 if d > 0.0 else 2.0)
-		var room: float = w - x - 8.0; var zv: float = TBKit.fsf(19.0); var zc: float = TBKit.fsf(13.5)
-		var gap: float = (zv + zc) * 0.32
-		TBIns.say(ci, TBIns.fb(), x, h * 0.5 - gap * 0.86, value, zv, TBIns.ink(), 0.0, room)          # the pair stands on the cell's middle line, whatever the text size
-		TBIns.say(ci, TBIns.fr(), x, h * 0.5 + gap * 1.02, cap, zc, TBIns.dim(), 0.0, room)
+		if line.size() >= 2 and not hc:                                                     # the past of the figure
+			var top := 0.0001; var v := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var edge := PackedVector2Array(); var x0: float = w * 0.34
+			for q in line: top = maxf(top, q)
+			for i in line.size():
+				var px: float = lerpf(x0, w - 7.0, float(i) / (line.size() - 1)); var py: float = h - 6.0 - (h - 22.0) * line[i] / top * _k; var f: float = float(i) / (line.size() - 1)
+				edge.append(Vector2(px, py)); v.append(Vector2(px, py)); v.append(Vector2(px, h - 5.0)); c.append(TBTokens.with_a(TBTokens.P_BRASS, 0.20 * f)); c.append(TBTokens.with_a(TBTokens.P_BRASS, 0.0))
+				if i > 0: var b: int = i * 2; ix.append_array(PackedInt32Array([b - 2, b, b - 1, b - 1, b, b + 1]))
+			RenderingServer.canvas_item_add_triangle_array(ci, ix, v, c); draw_polyline(edge, TBTokens.with_a(TBTokens.P_BRASS, 0.42), 1.4, true)
+		if hot > 0.0 and not hc: TBForge.plate(ci, Rect2(0, 0, w, h), "card_on", TBTokens.with_a(Color.WHITE, hot))
+		var foot: float = 12.0 if frac >= 0.0 else 0.0; var cy: float = (h - foot) * 0.5 + (1.0 if foot > 0.0 else 0.0)
+		var d: float = 46.0 if w >= 150.0 else (34.0 if w >= 116.0 else 0.0)
+		if d > 0.0: TBBz.icon_medal(self, icon, Vector2(10.0 + d * 0.5, cy), d * (1.0 + 0.08 * hot), hot)
+		var x: float = 10.0 + d + (11.0 if d > 0.0 else 2.0)
+		var zv: float = TBKit.fsf(22.0 if d > 40.0 else 19.0); var zc: float = TBKit.fsf(14.0); var gap: float = (zv + zc) * 0.32; var pw := 0.0
+		if place != "" and w >= 130.0: pw = TBIns.say(ci, TBKit.titling(700), w - 11.0, cy - gap * 0.86, place, TBKit.fsf(17.0), TBTokens.P_BRASS_HI if not hc else TBIns.ink(), 1.0) + 8.0
+		var room: float = w - x - 9.0
+		TBIns.say(ci, TBIns.fb(), x, cy - gap * 0.86, TBIns.roll(value, _k), zv, TBIns.ink(), 0.0, room - pw)          # the pair stands on the middle line, whatever the text size
+		TBIns.say(ci, TBIns.fr(), x, cy + gap * 1.02, cap, zc, TBIns.dim(), 0.0, room)
+		if frac >= 0.0: TBIns.tube(ci, Rect2(11.0, h - 14.0, w - 22.0, 6.0), frac * _k, TBIns.gold())
 
 ## flagMedal(code, size) as a control
 class FlagMedal extends Control:

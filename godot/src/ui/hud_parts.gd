@@ -1143,6 +1143,11 @@ class Seal extends Hit:
 	func _ready() -> void: set_process(false)
 	## 72 px circle (64 on phones); the label sits under it
 	func diameter() -> float: return 64.0 if (compact or narrow) else 72.0
+	## what the still picture of the dial has to hold (src/ui/bake.gd): the label under it is wider than the dial, in Russian by more than the picture's own margin
+	func _bake_rect() -> Rect2:
+		var out: float = maxf(0.0, caption_half_px() - size.x * 0.5) + 24.0
+		return Rect2(Vector2(-out, 0.0), size + Vector2(out * 2.0, 0.0))
+	func _enter_tree() -> void: set_meta("bake_rect", _bake_rect)
 	func width_px() -> float: return diameter()
 	func height_px() -> float: return diameter() + 22.0
 	func caption_text() -> String: return caption
@@ -1243,7 +1248,12 @@ class Seal extends Hit:
 		var cap: String = (caption.to_upper() if TBI18n.lang != "ru" else caption) if caption_inside else ""
 		if cap != "":
 			var f: Font = K.dial_face(700)
-			TBHudParts.txtl(self, f, cs.x, cs.y + R + (14.0 if ph else 22.0), cap, TBHudParts.fs(10.0 if ph else 13.0), on if state != S.OVER else TBHudParts.tk("ink_off"), 4.0, 1, 2.0, TBTokens.DIAL_SHADOW)
+			var cz: int = TBHudParts.fs(10.0 if ph else 13.0); var trk_ := 4.0; var capx: float = cs.x
+			if narrow:                                                             # an upright phone: a long word (Russian) is tracked closer and stands a little to the left rather than leaving the screen
+				var room_r: float = get_viewport_rect().size.x - 8.0 - global_position.x - cs.x
+				if (TBHudParts.tw(f, cap, cz) + trk_ * cap.length()) * 0.5 > room_r: trk_ = 1.5
+				capx -= maxf(0.0, (TBHudParts.tw(f, cap, cz) + trk_ * cap.length()) * 0.5 - room_r)
+			TBHudParts.txtl(self, f, capx, cs.y + R + (14.0 if ph else 22.0), cap, cz, on if state != S.OVER else TBHudParts.tk("ink_off"), trk_, 1, 2.0, TBTokens.DIAL_SHADOW)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(u, u))
 		if attention > 0 and state == S.IDLE:
 			var bc := Vector2(c.x + rad * 0.72, c.y - rad * 0.72)

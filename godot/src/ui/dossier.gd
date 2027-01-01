@@ -28,7 +28,7 @@ class BuildTile extends Control:
 	func _init(ic: String, l: String, s: String, is_built: bool, is_building: bool, ok: bool) -> void:
 		icon = ic; label = l; sub = s; built = is_built; building = is_building; enabled = ok
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 98.0)           # room for a second line of the name
+		custom_minimum_size = Vector2(0, 106.0)           # room for a second line of the name
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok and not built else Control.CURSOR_ARROW
 		mouse_entered.connect(func(): _hover = true; queue_redraw()); mouse_exited.connect(func(): _hover = false; queue_redraw())
@@ -83,12 +83,13 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	# the three gauges, spread evenly
 	var maxpop := 1
 	for q in g.P: maxpop = maxi(maxpop, g.pop[q])
-	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; if K.narrow(): row.add_theme_constant_override("separation", 0)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gs := [[T.call("pop_cap"), K.fmt(float(g.pop[p])), float(g.pop[p]) / float(maxpop), TBTokens.c("brass")],
 		[T.call("stability"), "%d%%" % g.stab[p], g.stab[p] / 100.0, TBTokens.BZ_GOOD], [T.call("happiness"), "%d%%" % g.happy[p], g.happy[p] / 100.0, TBTokens.c("brass")]]
 	for it in gs:
 		var cell := VBoxContainer.new(); cell.add_theme_constant_override("separation", 0); cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var gg := K.gauge(28.0 if ph else 34.0, String(it[1]), "", float(it[2]), it[3]); gg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(gg)
+		var gg := K.gauge(25.0 if K.narrow() else (28.0 if ph else 34.0), String(it[1]), "", float(it[2]), it[3]); gg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(gg)
 		var cp := _cap(String(it[0]), 11.5 * minf(1.0, 1.5 / K.text_scale) * (0.9 if TBI18n.lang == "ru" else 1.0));      # at 200 % text three captions side by side are wider than the window: they stop growing at 150 %
 		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(cp)
 		row.add_child(cell)

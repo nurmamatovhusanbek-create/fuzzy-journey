@@ -1,13 +1,13 @@
-## Typography: no widows. A paragraph never ends on a line of one or two words (a "tail" of three words at the least, as the design guide asks), whatever the language,
-## the text size or the width. Three wrapping paths exist in the game and each calls this: a plain Label (the watcher below binds the last words with no-break spaces
-## when, at the width it really has, the text would end on a short line), the Para (its own layout: `pull_tail`), and the chip text (`pull_tail` too).
+## Typography: even lines. A paragraph is broken into lines as a whole and not word by word: up to four lines come out about equally long, a longer text fills its width and ends on a line that is
+## neither short nor a single word, and no line ends on "a", "of the", "и", "во" or begins with a dash. The number of lines is the one the plain wrapping gives, so no layout grows. One routine (`breaks`) decides for the
+## three ways text wraps in the game: a plain Label (the watcher below ties the words of each line together with no-break spaces), the Para and the chip text (both draw their own lines).
 class_name TBTypo
 extends RefCounted
 
 static var TLABELS_OFF := false
 const NB := " "
-const MIN_TAIL := 3                    # words on the last line
-const SHORT := 0.5                     # ... unless the last line is already longer than this part of the width
+const FEW := 4                         # up to this many lines are made equally long
+const TAIL := 0.5                      # the last line of a longer text fills at least this part of the width
 static var off: bool = OS.get_environment("TB_NO_TYPO") != ""        # tests: the layout without the fix, to count what it repairs
 
 ## the watcher: every Label that wraps is looked at whenever it draws
@@ -32,15 +32,19 @@ static func _check(l: Label) -> void:
 	if not is_instance_valid(l) or l.autowrap_mode == TextServer.AUTOWRAP_OFF or not l.is_visible_in_tree() or l is TBBz.TLabel and TLABELS_OFF: return
 	var t: String = l.text
 	if t != "" and l.size.x >= 60.0 and not (l is TBBz.TLabel): TBKit.fit_label_words(l)      # a word wider than the room is set smaller, never broken in the middle
-	if t.length() < 20 or l.size.x < 50.0: return
-	var key: String = "%s|%d" % [t, int(l.size.x)]
+	if t.length() < 12 or l.size.x < 50.0: return
+	var src: String = l.get_meta("typo_src") if l.has_meta("typo_src") and l.get_meta("typo_out") == t else t          # the text as it was written, whatever was tied before
+	if not l.has_meta("typo_src") or l.get_meta("typo_src") != src: l.set_meta("typo_n", 0)
+	var fs: int = l.get_theme_font_size("font_size")
+	var key: String = "%s|%d|%d" % [src, int(l.size.x), fs]
 	if l.has_meta("typo_key") and l.get_meta("typo_key") == key: return
 	var n: int = int(l.get_meta("typo_n", 0))
-	if n >= 6: return                                        # a label that keeps being re-set by its owner is left alone (never a loop)
-	var fixed: String = fix_text(t, l.get_theme_font("font"), l.get_theme_font_size("font_size"), l.size.x, l.autowrap_mode)
+	if n >= 12: return                                       # a label that keeps being re-set by its owner is left alone (never a loop)
+	l.set_meta("typo_key", key)
+	var fixed: String = fix_text(src, l.get_theme_font("font"), fs, l.size.x, l.autowrap_mode, l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER)
+	l.set_meta("typo_src", src); l.set_meta("typo_out", fixed)
 	if fixed != t:
 		l.set_meta("typo_n", n + 1)
-		if n == 5: print("TYPO: gave up on ", l.get_path(), " ", t.substr(0, 40))
 		var vc: int = l.visible_characters
 		l.text = fixed                                       # the label redraws and is looked at again with its new text
 		l.visible_characters = vc                            # assigning a text resets this (a wrapped TLabel then draws nothing)
@@ -49,61 +53,63 @@ static func _check(l: Label) -> void:
 			if up is Control: (up as Control).update_minimum_size()
 			up = up.get_parent()
 			if up == null: break
-		key = "%s|%d" % [fixed, int(l.size.x)]
-	l.set_meta("typo_key", key)
 
-## the text with the last words of each paragraph bound by no-break spaces, when at this width and font the paragraph would end on a short line
-static func fix_text(t: String, font: Font, fs: int, width: float, mode: int) -> String:
-	var paras: PackedStringArray = t.split("\n")
-	var out := PackedStringArray()
-	var flags: int = TextServer.BREAK_MANDATORY | (TextServer.BREAK_GRAPHEME_BOUND if mode == TextServer.AUTOWRAP_ARBITRARY else TextServer.BREAK_WORD_BOUND)
-	if mode == TextServer.AUTOWRAP_WORD_SMART: flags |= TextServer.BREAK_ADAPTIVE
-	for p in paras:
-		out.append(_fix_para(p, font, fs, width, flags))
+## the text with the words of every line tied together, so that it can only break between the lines chosen for it
+static func fix_text(t: String, font: Font, fs: int, width: float, _mode: int = 0, centred: bool = false) -> String:
+	var out := PackedStringArray(); var sp: float = font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	for p in t.split("\n"):
+		var words: PackedStringArray = p.split(" ", false); var w := PackedFloat32Array()
+		if words.size() < 3: out.append(p); continue
+		for wd in words: w.append(font.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		var at: PackedInt32Array = breaks(words, w, sp, width - 1.0, centred)
+		if at.size() < 2: out.append(p); continue
+		var lines := PackedStringArray()
+		for i in at.size():
+			var e: int = at[i + 1] if i + 1 < at.size() else words.size()
+			if i + 1 < at.size() and words[e - 1] == "·" and e - at[i] > 1: e -= 1                       # the dot that parts two facts is not left hanging at the end of a line
+			lines.append(NB.join(words.slice(at[i], e)))
+		for l in lines:
+			if font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width: lines = PackedStringArray(); break       # measured as a whole it is a hair too wide: leave the plain wrapping
+		out.append(" ".join(lines) if not lines.is_empty() else p)
 	return "\n".join(out)
 
-static func _fix_para(p: String, font: Font, fs: int, width: float, flags: int) -> String:
-	if p.length() < 12: return p
-	var tp := TextParagraph.new()
-	tp.add_string(p, font, fs)
-	tp.width = width; tp.break_flags = flags
-	var lc: int = tp.get_line_count()
-	if lc < 2: return p
-	var r: Vector2i = tp.get_line_range(lc - 1)
-	var tail: String = p.substr(r.x, r.y - r.x).strip_edges()
-	var tail_words: int = tail.replace(NB, " ").split(" ", false).size()
-	if tail_words >= MIN_TAIL or tp.get_line_width(lc - 1) >= width * SHORT: return p
-	# bind the last MIN_TAIL words (counting the ones already on that line)
-	var words: PackedStringArray = p.split(" ")
-	var real := 0
-	for wd in words: real += _wc(wd)
-	if real <= MIN_TAIL: return p
-	for take in [MIN_TAIL, MIN_TAIL - 1]:                  # three words, or two when three do not fit
-		var i: int = words.size(); var got := 0
-		while i > 0 and got < take:
-			i -= 1
-			got += _wc(words[i])                           # a token already bound counts as the words it holds: fixing twice changes nothing
-		var chain_s: String = NB.join(words.slice(i))
-		if font.get_string_size(chain_s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width * 0.92: continue
-		var head := words.slice(0, i)
-		return (" ".join(head) + " " + chain_s) if head.size() > 0 else chain_s
-	return p
-
-static func _wc(token: String) -> int:
-	if token == "": return 0
-	return token.split(NB, false).size()
-
-## lines of words (Array of Array of String), measured by `wide(words) -> float`: the last line of a wrapped paragraph takes words from the line above until it holds MIN_TAIL
-## (or the line above would be left with fewer than two, or the last line would not fit). Returns the same structure.
-static func pull_tail(lines: Array, wide: Callable, width: float) -> Array:
-	var n: int = lines.size()
-	if n < 2 or off: return lines
-	var last: Array = lines[n - 1]; var prev: Array = lines[n - 2]
-	if last.size() >= MIN_TAIL or float(wide.call(last)) >= width * SHORT: return lines
-	while last.size() < MIN_TAIL and prev.size() > 2:
-		var cand: Array = [prev[prev.size() - 1]]
-		cand.append_array(last)
-		if float(wide.call(cand)) > width: break
-		last = cand; prev = prev.slice(0, prev.size() - 1)
-	lines[n - 1] = last; lines[n - 2] = prev
-	return lines
+## where the lines of one paragraph begin (word indices, the first is 0). `w`: the width of every word. Nothing to decide (one line, or a word wider than the room): fewer than two entries.
+static func breaks(words: PackedStringArray, w: PackedFloat32Array, sp: float, width: float, centred: bool = false) -> PackedInt32Array:
+	var none := PackedInt32Array(); var m: int = w.size(); var n := 1; var x := 0.0; var sum := 0.0
+	for i in m:
+		if w[i] > width: return none
+		sum += w[i] + (sp if i > 0 else 0.0)
+		if i > 0 and x + sp + w[i] > width: n += 1; x = w[i]
+		else: x += w[i] + (sp if i > 0 else 0.0)
+	if n < 2 or off or m > 400: return none
+	var even: bool = centred or n <= FEW; var goal: float = minf(width, (sum - sp * (n - 1)) / n) if even else width
+	var bad := PackedFloat32Array()                                                     # what it costs to end a line after this word
+	for i in m:
+		var c := 0.0; var k: int = words[i].length()
+		if i < m - 1 and words[i + 1] in ["—", "–", "-", "·", "/"]: c = 0.22
+		elif k <= 2 and not words[i].is_valid_int() and not words[i] in ["—", "–", "·", "/"]: c = 0.17
+		elif k == 3 and not words[i][2] in [".", ",", ":", "!", "?", ";"]: c = 0.07
+		bad.append(c * c * width * width if words[i] != "·" else -0.02 * width * width)           # between two facts is the best place of all
+	# best[l][j]: the least cost of setting the words from j on in l lines; the lines are filled from the end
+	var best: Array = []; var cut: Array = []
+	for l in n + 1:
+		var b := PackedFloat32Array(); b.resize(m + 1); b.fill(INF); var q := PackedInt32Array(); q.resize(m + 1); best.append(b); cut.append(q)
+	best[0][m] = 0.0
+	for l in range(1, n + 1):
+		var prev: PackedFloat32Array = best[l - 1]; var cur: PackedFloat32Array = best[l]; var cq: PackedInt32Array = cut[l]
+		for j in range(m - l, -1, -1):
+			var len_ := -sp
+			for e in range(j, m):
+				len_ += sp + w[e]
+				if len_ > width: break
+				if prev[e + 1] == INF: continue
+				var d: float = goal - len_; var c: float = d * d
+				if e == m - 1 and not even: d = maxf(0.0, width * TAIL - len_); c = d * d * 2.0
+				if e == m - 1 and e - j < 2 and len_ < width * 0.6: c += 0.04 * width * width * (2 - (e - j))     # one word, or two, alone at the end
+				c += prev[e + 1] + (bad[e] if e < m - 1 else 0.0)
+				if c < cur[j]: cur[j] = c; cq[j] = e + 1
+		best[l] = cur; cut[l] = cq
+	if best[n][0] == INF: return none
+	var out := PackedInt32Array(); var j := 0
+	for l in range(n, 0, -1): out.append(j); j = cut[l][j]
+	return out

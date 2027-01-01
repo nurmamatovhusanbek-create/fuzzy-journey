@@ -571,3 +571,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] A phone held upright, in Russian: doctrines, public works, budget and the head of a nation page no longer run off the screen or break into letters.
 - [ ] Still open there: long names in a nation's list of friends and enemies, the peace table (too wide by a third) and a few cards 5 to 10 % too wide (council, dossier, settings).
 - High contrast, 19 units and less, and the older icon styles keep the flat signs. End Turn dial: untouched. Pictures: `docs/screens/v12/`.
+
+### Round 13: even text, living figures
+- [x] Line breaks are chosen for the whole paragraph (`TBTypo.breaks`): up to four lines, or centred text, come out equal; longer text is filled and its last line is at least half full. Short words do not end a line.
+- [x] Event and report windows give room from their picture first, so the words and the choices fit on an upright phone.
+- [x] Province card with a painting, three weighed figures and a large picture on sharp screens once it rests.
+- [x] Budget as coins on edge; `mint`, `mint_red`, `collar`, `dial`, `ingot` modelled in `tools/forge3d/chrome.py`.
+- [x] Figures roll up; stat cells show their past, their place and their share of the strongest.
+- [x] Upright phone: host, dossier, council, goals, ledger, country card no longer run off the screen (this closes the council and dossier items above).
+- [x] Still picture of the End Turn dial (`bake.gd`) holds its whole label. The dial itself is untouched.
+- Pictures: `docs/screens/v13/`.

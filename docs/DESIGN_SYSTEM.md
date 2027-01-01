@@ -108,6 +108,10 @@ The engraved capitals of the map (`K.titling`) for names, titles and large butto
 Italic is a voice (a ruler, a minister, a line of flavour), never emphasis. Nothing is smaller than 12.
 A section heading is dim, small, and followed by a hairline: place and air make it a heading, not colour.
 
+**Lines.** Never leave breaks to the engine: labels go through `TBTypo`, painted text through `TBTypo.breaks`. Up to four lines, or centred: lines of equal length. Longer: filled, last line at least half. No article or preposition at the end of a line, no dot left hanging between two facts.
+
+**Figures.** A figure on a screen counts up once when it appears (`TBIns.roll`), and stands beside what gives it a scale: a tube, a place among the nations, its own past. Money is coins (`River`), not a coloured bar. High contrast keeps flat bars.
+
 ## 8. Controls
 
 | control | at rest | under the pointer | chosen or on | off |

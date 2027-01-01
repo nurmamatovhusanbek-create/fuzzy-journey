@@ -42,7 +42,7 @@ static func add_relations(v: VBoxContainer, g: TBGame, n: int, on_nation: Callab
 		if arr2.is_empty(): continue
 		any = true
 		v.add_child(_group_head(String(grp[0]), arr2.size(), int(grp[2]) == 1))
-		var gr := GridContainer.new(); gr.columns = 1 if K.text_scale >= 1.4 else 2
+		var gr := GridContainer.new(); gr.columns = 1 if K.text_scale >= 1.4 or K.narrow() else 2
 		gr.add_theme_constant_override("h_separation", 16); gr.add_theme_constant_override("v_separation", 0); gr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(gr)
 		var shown: int = mini(arr2.size(), cap if cap > 0 else GROUP_SHOW)
@@ -125,16 +125,20 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 	if TBPortrait.likeness(g, me) != null and h.head_art and h.head_row != null:                 # the ruler stands at the head of the realm
 		var pt := TBPortrait.new().setup(g, me, 96.0); pt.size_flags_vertical = Control.SIZE_SHRINK_END
 		h.head_row.add_child(pt); h.head_row.move_child(pt, 0)
+		var even := Control.new(); even.mouse_filter = Control.MOUSE_FILTER_IGNORE; even.custom_minimum_size.x = pt.get_combined_minimum_size().x          # as much room at the other side: the name stays in the middle, over the spray
+		h.head_row.add_child(even); h.head_row.move_child(even, h.title_label.get_parent().get_index() + 1)
 	var body: VBoxContainer = h.body
 	body.add_theme_constant_override("separation", 0)
 	var st := TBNationsScreen.compute(g)
 	var inc: Dictionary = g.income(me)
 	var bd: Dictionary = TBAdvisor.breakdown(g, me, inc)
 	# ---- three figures
+	var gold_of := {}
+	for n in st["ids"]: gold_of[n] = maxf(0.0, g.gold[n])
 	var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][me])), T.call("cap_army")))
-	cells.add_child(TBNationParts.StatCell.new("gold", "%s  %s" % [K.fmt(g.gold[me]), K.signed(float(inc["net"]))], T.call("gold")))
-	cells.add_child(TBNationParts.StatCell.new("flag", str(int(st["prov"][me])), T.call("lands")))
+	cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][me])), T.call("cap_army"), TBNationParts.against(g, me, "a", st["army"], int(st["rank_a"].get(me, 0)))))
+	cells.add_child(TBNationParts.StatCell.new("gold", "%s  %s" % [K.fmt(g.gold[me]), K.signed(float(inc["net"]))], T.call("gold"), TBNationParts.against(g, me, "g", gold_of)))
+	cells.add_child(TBNationParts.StatCell.new("flag", str(int(st["prov"][me])), T.call("lands"), TBNationParts.against(g, me, "p", st["prov"], int(st["rank_p"].get(me, 0)))))
 	body.add_child(_pad(cells, 0.0, 6.0))
 	var gov_from: int = body.get_child_count()
 	if (TBLineage.current(g, me) >= 0 or not TBLineage.options(g, me).is_empty()):     # rules 5: the lineage, and the names you could proclaim

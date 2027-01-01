@@ -67,11 +67,33 @@ def btn_dng(): _btn("btnred", "gold")
 @part(120, 40, .5, 1.6, 1.5)
 def ingot():
     """what fills a bar: pale metal, coloured by what it measures"""
-    ext(rect(U(-58), U(-18), U(58), U(18)), U(8), "pale", (0, 0, 0), U(4.5), res=5)
+    o = cyl((0, 0, 0), U(18), U(116), "polish", axis="X", bev=U(3.0), seg=128); o.scale = (1, 1, .5)
 @part(120, 40)
 def groove():
     """the hollow a bar lies in"""
     ring(118, 38, 0, 0, 3.0, 4, "bronze", 0, 1.1); ext(rect(U(-57), U(-17), U(57), U(17)), U(1), "dark", (0, 0, U(-3)), 0, res=1)
+
+def _mint(m, m2):
+    """a coin standing on its edge in a row of coins, turned so that its milled edge and its face both show"""
+    n = 56; R = 15.0; g = []
+    g.append(ext([(U((R - (i % 2) * .55) * math.cos(math.pi * i / n)), U((R - (i % 2) * .55) * math.sin(math.pi * i / n))) for i in range(2 * n)], U(5.0), m, (0, 0, 0), U(.35), res=1))
+    g.append(ext([circ(U(14.2), 72), circ(U(11.9), 72)[::-1]], U(1.6), m, (0, 0, U(2.5)), U(.6), res=3)); g.append(ext(star(8, U(8.8), U(4.4)), U(1.6), m2, (0, 0, U(2.4)), U(.6), res=2)); g.append(sph((0, 0, U(2.8)), U(2.4), m2, (1, 1, .6)))
+    group(g, rot=(0, 58, 0))
+@part(40, 40, .55, 1.6, 1)
+def mint(): _mint("gold", "gold")
+@part(40, 40, .55, 1.6, 1)
+def mint_red(): _mint("copper", "copper")
+@part(20, 40, .6, 1.6, 1)
+def collar():
+    """the turned end of what fills a bar"""
+    lathe([(0, U(-4)), (U(13), U(-4)), (U(15.5), U(-2.6)), (U(15.5), U(-1.2)), (U(13.4), U(-.4)), (U(13.4), U(.4)), (U(15.5), U(1.2)), (U(15.5), U(2.6)), (U(13), U(4)), (0, U(4))], "gold", rot=(0, 0, 90))
+@part(130, 130, .6, 4, 3)
+def dial():
+    """the seat of a figure: a bronze ring, a gold bead, a hollow dark face with its scale"""
+    disc(56, [(0, .6), (20, .7), (38, 1.6), (43.5, 3.2), (43.5, 0), (0, 0)], "face"); disc(56, [(43, 0), (43, 4), (45, 6.4), (47.4, 5.4), (48.6, 3.4), (51, 4), (54, 7), (57, 5.6), (58, 2), (58, 0), (43, 0)], "bronze"); disc(44, [(41.6, 1), (42, 4.2), (43.4, 5), (44.6, 3.6), (44.6, 1)], "gold")
+    for i in range(28):
+        a = math.radians(225 - 270 * i / 27); big = i % 9 == 0; r0 = 29.5 if big else 32.0
+        box((U((r0 + 35) / 2 * math.cos(a)), U((r0 + 35) / 2 * math.sin(a)), U(1.9)), (U(35 - r0), U(1.5 if big else .8), U(1.0)), "bone", .002, (0, 0, math.degrees(a)))
 
 # ---------------------------------------------------------------- the frame of the screen
 @part(120, 18, .7, 5, 4)
@@ -117,7 +139,7 @@ def flourish():
         for i, (x, y, l, w, a) in enumerate(((11, 0, 30, 9, 0), (14, 2, 19, 7, 26), (14, -2, 19, 7, -26), (34, 0, 26, 6, 0))): leaf(l, w, "gold", (s * x, y), a if s > 0 else 180 - a, 1 + i * .3, .07)
         tube([(U(s * 30), 0, 0), (U(s * 124), 0, 0)], U(1.1), "gold", [1, .25], straight=True); sph((U(s * 63), 0, U(.6)), U(2.4), "gold"); sph((U(s * 72), 0, U(.6)), U(1.5), "gold")
 
-K.SPEC.update({"pale": ("CFCAC0", "FFFFFF", "6E6A62", .35, .36, .05, 6), "btngold": ("B07C2C", "F0CC80", "6A4312", .6, .40, .05, 5), "btndark": ("241F1A", "3C342A", "100D0A", .2, .55, .10, 7), "btnwarm": ("43331E", "6E5836", "1C140A", .3, .5, .08, 7), "btnred": ("641711", "9A3020", "2A0605", .2, .42, .08, 6), "enamel_n": ("16283E", "36567C", "070E18", .1, .2, .03, 6)})
+K.SPEC.update({"copper": ("7C3322", "CC8A6E", "260A06", 1, .34, .08, 9), "face": ("0E0C0A", "1E1A15", "060504", .1, .62, .05, 6), "polish": ("A6A29A", "E8E4DC", "5A564F", 1, .30, .02, 4), "pale": ("CFCAC0", "FFFFFF", "6E6A62", .35, .36, .05, 6), "btngold": ("B07C2C", "F0CC80", "6A4312", .6, .40, .05, 5), "btndark": ("241F1A", "3C342A", "100D0A", .2, .55, .10, 7), "btnwarm": ("43331E", "6E5836", "1C140A", .3, .5, .08, 7), "btnred": ("641711", "9A3020", "2A0605", .2, .42, .08, 6), "enamel_n": ("16283E", "36567C", "070E18", .1, .2, .03, 6)})
 K.SPEC["gold"] = ("C58A36", "FBE0A4", "4A2A0C", 1, .30, .08, 9); K.SPEC["bronze"] = ("7A5832", "CFA873", "2A1C0E", 1, .38, .10, 14); K.SPEC["dark"] = ("1A1612", "3A3026", "0A0806", .6, .5, .1, 8)
 
 def studio_flat():

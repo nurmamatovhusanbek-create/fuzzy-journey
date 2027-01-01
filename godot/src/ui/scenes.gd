@@ -123,13 +123,15 @@ static func head(kind: String, g: TBGame, salt: int = 0) -> Texture2D:
 
 ## the picture of a province: a court in a capital, ships on a coast, a frontier in the mountains, fields elsewhere; painted for the land it lies in
 static func of_province(g: TBGame, p: int) -> Texture2D:
-	if g == null or p < 0 or p >= g.P or TBTokens.is_hc(): return null
+	var key := province_key(g, p)
+	return art(key) if key != "" else null
+static func province_key(g: TBGame, p: int) -> String:
+	if g == null or p < 0 or p >= g.P or TBTokens.is_hc(): return ""
 	var a := age(g.year); var kind := "harvest"
 	if g.owner[p] != 0 and g.capital_of[g.owner[p]] == p: kind = "court"
 	elif p < g.world.geo.size() and g.world.geo[p] & 1: kind = "voyage" if p % 3 == 0 else "trade"
 	elif p < g.world.terr.size() and g.world.terr[p] == 2: kind = "frontier"
-	var key := choose(kind, a, TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], a)], p)
-	return art(key) if key != "" else null
+	return choose(kind, a, TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], a)], p)
 
 ## a shade over the picture from one alpha to another, top to bottom
 ## the sheet of soldiers (data/soldiers.pic): eight columns by age and arms, above what keeps its colour, below the coat in grey

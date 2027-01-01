@@ -18,10 +18,13 @@ var _env: Dictionary = {}
 class Fact extends Control:
 	var txt := ""
 	var dim := false
-	func _init(t: String, is_dim: bool = false) -> void:
-		txt = t; dim = is_dim
+	var icon := ""; var _k := 1.0
+	func _ready() -> void: TBFx.run(self, 0.6, func(k: float): _k = TBIns.ease3(k); queue_redraw())
+	func _ix() -> float: return 36.0 if icon != "" and not TBTokens.is_hc() and not TBKit.narrow() else 0.0
+	func _init(t: String, is_dim: bool = false, ic: String = "") -> void:
+		txt = t; dim = is_dim; icon = ic
 		var sp := _split(); var w: float = maxf(TBKit.titling(700).get_string_size(sp[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(19.0)).x, TBKit.body().get_string_size(sp[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(14.0)).x)
-		custom_minimum_size = Vector2(ceilf(w) + 4.0, ceilf(_z(19.0) * 1.12 + _z(14.0) * 1.35))
+		custom_minimum_size = Vector2(ceilf(w) + 4.0 + _ix(), ceilf(_z(19.0) * 1.12 + _z(14.0) * 1.35))
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL; mouse_filter = Control.MOUSE_FILTER_IGNORE
 		TBKit.a11y(self, t, "img")
 	func _z(px: float) -> int: return int(TBKit.fsf(px))
@@ -35,8 +38,9 @@ class Fact extends Control:
 		return PackedStringArray([fig, cap.left(1).to_upper() + cap.substr(1)])
 	func _draw() -> void:
 		var sp := _split(); var hc: bool = TBTokens.is_hc(); var tf: Font = TBKit.titling(700)
-		draw_string(tf, Vector2(0, _z(19.0) * 0.92), sp[0], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(19.0), TBTokens.c("ink_0") if hc else (TBTokens.P_DIM if dim else TBTokens.P_BONE))
-		draw_string(TBKit.body(), Vector2(0, _z(19.0) * 1.12 + _z(14.0) * 0.98), sp[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(14.0), TBTokens.c("ink_1") if hc else TBTokens.P_DIM)
+		if _ix() > 0.0: TBBz.icon_medal(self, icon, Vector2(14.0, size.y * 0.5), 30.0)
+		draw_string(tf, Vector2(_ix(), _z(19.0) * 0.92), TBIns.roll(sp[0], _k), HORIZONTAL_ALIGNMENT_LEFT, -1, _z(19.0), TBTokens.c("ink_0") if hc else (TBTokens.P_DIM if dim else TBTokens.P_BONE))
+		draw_string(TBKit.body(), Vector2(_ix(), _z(19.0) * 1.12 + _z(14.0) * 0.98), sp[1], HORIZONTAL_ALIGNMENT_LEFT, -1, _z(14.0), TBTokens.c("ink_1") if hc else TBTokens.P_DIM)
 
 func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	_g = g; _n = n; _env = env
@@ -44,7 +48,7 @@ func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	custom_minimum_size.x = minf(400.0 if not TBKit.is_phone(self) else 340.0, get_viewport_rect().size.x - 16.0)          # never wider than a portrait phone
 	add_theme_stylebox_override("panel", TBBz.plate_box(8.0, true))
 	var m := MarginContainer.new()
-	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 18)
+	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, 12 if TBKit.narrow() else 18)
 	m.add_theme_constant_override("margin_top", 16); m.add_theme_constant_override("margin_bottom", 18)
 	add_child(m)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14)
@@ -63,23 +67,23 @@ func setup(g: TBGame, n: int, anchor: Vector2, env: Dictionary) -> void:
 	var facts := HBoxContainer.new(); facts.add_theme_constant_override("separation", 14)
 	var prov := 0
 	for p in g.P: if g.owner[p] == n: prov += 1
-	facts.add_child(Fact.new(T.call("cp_provinces", {"n": prov})))
+	facts.add_child(Fact.new(T.call("cp_provinces", {"n": prov}), false, "flag"))
 	var own: bool = n == g.human_id
 	var seen: bool = own or TBVision.nation_seen(g, g.human_id, n)               # a friend, a pact, or a report from their court (the Survey operation) shows the army
 	if seen:
 		var men := 0
 		for p in g.P: if g.controller(p) == n: men += g.army[p]
-		facts.add_child(Fact.new(T.call("cp_men", {"n": K.fmt(float(men))})))
+		facts.add_child(Fact.new(T.call("cp_men", {"n": K.fmt(float(men))}), false, "army"))
 	else:
-		facts.add_child(Fact.new(T.call("cp_army_hidden"), true))
+		facts.add_child(Fact.new(T.call("cp_army_hidden"), true, "army"))
 	var inc: int = int(g.income(n)["gold"])
-	facts.add_child(Fact.new(T.call("cp_gold", {"n": ("+%d" % inc) if inc >= 0 else str(inc)})))
+	facts.add_child(Fact.new(T.call("cp_gold", {"n": ("+%d" % inc) if inc >= 0 else str(inc)}), false, "gold"))
 	v.add_child(facts)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 5 if TBKit.narrow() else 10)
 	var acts: Array = [["realm", "cp_realm"], ["budget", "cp_budget"], ["decrees", "cp_decrees"]] if own else [["nation", "cp_nation"], ["diplo", "cp_diplo"], ["trade", "cp_trade"]]
 	for a in acts:
 		var key: String = a[0]
-		var b: Button = K.button(T.call(String(a[1])), func(): act.emit(key, n); queue_free(); closed.emit(), a == acts[0], false)
+		var b: Button = K.button(T.call(String(a[1])), func(): act.emit(key, n); queue_free(); closed.emit(), a == acts[0], TBKit.narrow())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	v.add_child(row)

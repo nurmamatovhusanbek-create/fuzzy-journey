@@ -1,5 +1,11 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **The budget is gold you can count**: income and costs lie as struck coins in two troughs on one scale; costs are copper, what you keep is gold again. Each source is its own roll, and it lifts under the pointer.
+* **The province card has a face**: a painting of the land and its age behind the name, the flag, three figures with their own bar, and orders that come up one after another.
+* **Figures come alive**: numbers count up when a window opens, every figure shows how it compares with the strongest nation, and dials and bars have a modelled face and a collar where they end.
+* **Even lines**: text breaks into lines of equal length, with no lone word at the end and no "in" or "of" left hanging.
+* **A phone held upright**: events, battles, host, council, goals and the ledger keep to the width of the screen, with no word cut; long windows scroll.
+* Fixed: after a second of stillness the first letter of "End Turn" in Russian disappeared on a phone.
 * **Things instead of signs**: every icon is a small modelled object: a pile of coins, a sealed scroll, a banner, an anvil, a globe on its stand.
 * **Cast metal**: window frames, buttons, rails, sliders and bars are modelled bronze under one light instead of drawn lines. A declaration of war comes in a frame gone red.
 * **A new main screen**: your flag hangs from the top bar in a laurel crest, the date stands on its own board, and all screens open from one command board on the left edge.

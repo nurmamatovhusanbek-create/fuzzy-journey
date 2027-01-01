@@ -538,10 +538,12 @@ static func _card(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dict
 			[T.call("cap_army"), st["army"][me], st["army"][n], K.fmt(float(st["army"][me])), K.fmt(float(st["army"][n]))], [T.call("cap_economy"), ia, ib, K.fmt(ia), K.fmt(ib)],
 			[T.call("cap_tech"), g.tech_level[me], g.tech_level[n], "%.1f" % g.tech_level[me], "%.1f" % g.tech_level[n]]]), 10.0, 8.0))
 	else:
+		var earn := {}
+		for m in st["ids"]: earn[m] = float(g.income(m)["gold"])
 		var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][n])), T.call("cap_army")))
-		cells.add_child(TBNationParts.StatCell.new("gold", K.fmt(float(g.income(n)["gold"])), T.call("cap_economy")))
-		cells.add_child(TBNationParts.StatCell.new("flag", str(int(st["prov"][n])), T.call("lands")))
+		cells.add_child(TBNationParts.StatCell.new("army", K.fmt(float(st["army"][n])), T.call("cap_army"), TBNationParts.against(g, n, "a", st["army"], int(st["rank_a"].get(n, 0)))))
+		cells.add_child(TBNationParts.StatCell.new("gold", K.fmt(float(g.income(n)["gold"])), T.call("cap_economy"), TBNationParts.against(g, n, "", earn)))
+		cells.add_child(TBNationParts.StatCell.new("flag", str(int(st["prov"][n])), T.call("lands"), TBNationParts.against(g, n, "p", st["prov"], int(st["rank_p"].get(n, 0)))))
 		v.add_child(_pad(cells, 14.0, 10.0))
 	# the one-line note
 	var note := ""

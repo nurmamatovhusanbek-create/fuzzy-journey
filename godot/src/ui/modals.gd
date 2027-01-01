@@ -672,17 +672,19 @@ static func effects_icon(rows: Array) -> String:
 
 ## one choice row (`.row` with an inline #100d0a fill and a 1 unit inset edge, padding 9 12): ring 36, Cinzel 13 title, effect leader rows beneath
 static func event_choice(icon: String, title_text: String, chips: Array, cb: Callable, advised: bool = false) -> Control:
-	var rb := K.row_box(14.0, 11.0, cb)
+	var slim: bool = TBKit.narrow(); var rb := K.row_box(10.0 if slim else 14.0, 11.0, cb)
 	rb.fill = TBTokens.BZ_WELL; rb.edge = TBTokens.c("brass") if advised else TBTokens.BZ_WELL_LINE; rb.wash = false
-	var hb := K.hbox(16); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(hb)
-	var ri: Control = K.ring_icon(icon, 44); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)
+	var hb := K.hbox(10 if slim else 16); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(hb)
+	var ri: Control = K.ring_icon(icon, 34 if slim else 44); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)
+	if slim and not chips.is_empty():                                              # an upright phone: the sign beside the title, what it brings under both, over the whole width
+		rb.remove_child(hb); var stack := K.vbox(6); stack.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(stack); stack.add_child(hb); stack.add_child(K.gains(chips, true))
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; col.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(col)
-	var tl := TBBz.TLabel.new(K.titling(700), 18.0, 0.0, 0.0, true)
+	var tl := TBBz.TLabel.new(K.titling(700), 16.0 if slim else 18.0, 0.0, 0.0, true)
 	tl.text = title_text; tl.add_theme_color_override("font_color", TBTokens.ink_for(TBTokens.BZ_IVORY))
 	tl.wrap_ok = true; tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.refit(); tl.custom_minimum_size.x = 40             # after refit (which sets the one-line width): the title may wrap on a narrow screen
 	col.add_child(tl)
-	if not chips.is_empty():
+	if not chips.is_empty() and not slim:
 		_gap(col, 8); col.add_child(K.gains(chips)); _gap(col, 3)
 	K.a11y(rb, title_text, "button", " · ".join(chips.map(func(c): return String(c[0]))))
 	return rb
@@ -805,7 +807,9 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		if not TBTokens.is_hc():
 			var tone2: Color = TBTokens.c("brass_lt") if win else TBTokens.BZ_NOTICE_BAD
 			var sc := TBScenes.pic(("triumph" if r["claimed"] else "war") if win else "ruin", gg)
-			box.add_child(TBEventBand.new("swords", tone2).paint(sc, scene_high(parent, 270.0))); _gap(box, 8)
+			var bd := TBEventBand.new("swords", tone2).paint(sc, scene_high(parent, 270.0)); box.add_child(bd)
+			if sc != null: h.give = bd; h.give_max = scene_high(parent, 270.0)
+			_gap(box, 8)
 		var bars := TBBattleParts.Bars.new(gg, r)
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
@@ -917,9 +921,10 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		var tone_cat: String = "" if e["kind"] == "prop" else String(e.get("cat", ""))
 		var band := TBEventBand.new(icon, TBEventBand.tone_of(tone_cat, bad))
 		if g != null and not TBTokens.is_hc(): band.paint(TBScenes.for_event(e, g), scene_high(parent, 290.0))
+		if band.scene != null: h.give = band; h.give_max = scene_high(parent, 290.0)                 # the choices are never pushed off the window by the picture
 		box.add_child(band); _gap(box, 10)
 	h.set_title(title); h.set_sub("%s · %s %d" % [kicker, T.call("turn"), turn] if turn > 0 else kicker)          # the window is named after what happened; its kind and the turn are the small line
-	box.add_child(K.para_bz(flavor, 17.0, 1.4)); _gap(box, 12)
+	var words := K.para_bz(flavor, 17.0, 1.4); (words as TBBzParts.Para).align_c = true; box.add_child(words); _gap(box, 12)          # under a centred title the text stands centred too
 	if after != null:
 		box.add_child(after); _gap(box, 12)
 	var cv := K.vbox(6); cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

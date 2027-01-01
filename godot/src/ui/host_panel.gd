@@ -37,7 +37,7 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 	var again := func(cmd: Dictionary):
 		h.close(); on_command.call(cmd); open(parent, g, on_goto, on_command, on_disband)
 	h.body.add_child(TBPanel.section(T.call("host_orders")))
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := BoxContainer.new(); row.vertical = K.narrow(); row.add_theme_constant_override("separation", 10); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL          # side by side; on an upright phone one over the other
 	var sp: Dictionary = d["spread"]; var mu: Dictionary = d["muster"]
 	var b1 := K.button(T.call("cc_spread"), func(): again.call({"cmd": "spread", "p": int(d["src"])}), true, false, "spread")
 	var b2 := K.button(T.call("cc_muster"), func(): again.call({"cmd": "muster", "pct": TBMass.DEFAULT_PCT}), false, false, "muster")
@@ -61,7 +61,9 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 		lr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lv := K.vbox(0); lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lv.add_child(lr)
 		var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_left", 12); tm.add_theme_constant_override("margin_right", 12); tm.add_child(TBIns.Thin.new(float(a[1]) / maxf(1.0, float((d["armies"] as Array)[0][1])))); lv.add_child(tm)          # its strength beside the largest army
-		line.add_child(lv)
+		if K.narrow():                                                                           # an upright phone: the army on its own line, its orders under it
+			var stack := K.vbox(6); stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; stack.add_child(lv); stack.add_child(line); line.alignment = BoxContainer.ALIGNMENT_END; h.body.add_child(stack)
+		else: line.add_child(lv)
 		if g.gen[p] == 0:
 			var gc: Dictionary = g.can({"cmd": "appoint", "p": p})
 			if bool(gc["ok"]) or String(gc["reason"]) in ["gold", "mp"]:
@@ -69,9 +71,9 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 				ab.disabled = not bool(gc["ok"])
 				line.add_child(ab)
 		if on_disband.is_valid() and TBRaise.disband_max(g, p) >= 1:
-			var db := K.button(T.call("cc_disband"), func(): h.close(); on_disband.call(p), false, true, "close")
+			var db := K.button(T.call("cc_disband"), func(): h.close(); on_disband.call(p), false, true, "" if K.narrow() else "close")
 			line.add_child(db)
-		h.body.add_child(line)
+		if line.get_parent() == null: h.body.add_child(line)
 	h.body.add_child(TBPanel.section(T.call("host_levy")))
 	h.body.add_child(TBIns.Bar.new("recruit", T.call("rp_levy"), "%s / %s" % [K.fmt(float(d["pool"])), K.fmt(float(d["cap"]))], float(d["pool"]) / maxf(1.0, float(d["cap"]))))
 	h.body.add_child(TBPanel.para(T.call("host_levy_line", {"m": K.fmt(float(d["pool"])), "c": K.fmt(float(d["cap"])), "n": d["provs"]}), 14, K.DIM))

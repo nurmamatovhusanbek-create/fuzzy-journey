@@ -9,20 +9,25 @@ class Bars extends Control:
 	var t := 1.0
 	func _init(game: TBGame, report: Dictionary) -> void:
 		g = game; r = report
-		custom_minimum_size = Vector2(0, 140); mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(0, 166.0 if TBKit.narrow() else 140.0); mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		TBKit.a11y(self, "%s %d → %d, %s %d → %d" % [g.dname(int(r["me_n"])), int(r["my0"]), maxi(int(r["my0"]) - int(r["my_loss"]), 0), g.dname(int(r["foe_n"])), int(r["foe0"]), maxi(int(r["foe0"]) - int(r["foe_loss"]), 0)], "image")
 	## one army: its flag and name at the outer edge, then its men, its loss and its bar
 	func _side(mid: float, cw: float, n: int, before: int, lost: int, scale_max: float, mine: bool, role: String) -> void:
 		var ci := get_canvas_item(); var e: float = TBFx.smooth(t); var after: int = maxi(before - lost, 0); var shown: float = lerpf(float(before), float(after), e)
 		var sg: float = -1.0 if mine else 1.0; var out: float = mid + sg * cw; var al: float = 0.0 if mine else 1.0; var hc: bool = TBTokens.is_hc()
-		TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, n), Vector2(out - sg * 28.0, 32.0), 56.0)
-		TBIns.say(ci, TBKit.titling(700), out - sg * 68.0, 22.0, g.dname(n), TBKit.fsf(21.0), TBTokens.ink_for(TBTokens.BZ_IVORY), al, cw - 74.0)
-		TBIns.say(ci, TBKit.alegreya(400, true), out - sg * 68.0, 45.0, role, TBKit.fsf(16.0), TBIns.dim(), al, cw - 74.0)
-		var y: float = 91.0
-		TBIns.say(ci, TBKit.titling(800), out, y, TBKit.fmt(roundf(shown)), TBKit.fsf(25.0) * 1.12, TBIns.ink(), al)
-		TBIns.say(ci, TBKit.titling(700), mid, y, "−%s" % TBKit.fmt(float(lost) * e), TBKit.fsf(19.0), TBTokens.P_RED_HI if not hc else TBTokens.c("neg"), 1.0 - al)
-		var top: float = maxf(scale_max, 1.0); var by := 115.0; var th := 14.0; var bw: float = cw - 6.0
+		var slim: bool = cw < 200.0; var y: float = 117.0 if slim else 91.0                          # an upright phone: the name stands under the flag, over the whole side
+		if slim:
+			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, n), Vector2(out - sg * 24.0, 26.0), 46.0)
+			TBIns.say(ci, TBKit.titling(700), out, 65.0, g.dname(n), TBKit.fsf(17.0), TBTokens.ink_for(TBTokens.BZ_IVORY), al, cw)
+			TBIns.say(ci, TBKit.alegreya(400, true), out, 84.0, role, TBKit.fsf(15.0), TBIns.dim(), al, cw)
+		else:
+			TBFlags.draw_flag_medal(self, TBFlags.medal_of(g, n), Vector2(out - sg * 28.0, 32.0), 56.0)
+			TBIns.say(ci, TBKit.titling(700), out - sg * 68.0, 22.0, g.dname(n), TBKit.fsf(21.0), TBTokens.ink_for(TBTokens.BZ_IVORY), al, cw - 74.0)
+			TBIns.say(ci, TBKit.alegreya(400, true), out - sg * 68.0, 45.0, role, TBKit.fsf(16.0), TBIns.dim(), al, cw - 74.0)
+		TBIns.say(ci, TBKit.titling(800), out, y, TBKit.fmt(roundf(shown)), TBKit.fsf(21.0 if slim else 25.0) * 1.12, TBIns.ink(), al)
+		TBIns.say(ci, TBKit.titling(700), mid, 30.0 if slim else y, "−%s" % TBKit.fmt(float(lost) * e), TBKit.fsf(17.0 if slim else 19.0), TBTokens.P_RED_HI if not hc else TBTokens.c("neg"), 1.0 - al)
+		var top: float = maxf(scale_max, 1.0); var by: float = y + 24.0; var th := 14.0; var bw: float = cw - 6.0
 		RenderingServer.canvas_item_add_set_transform(ci, Transform2D(Vector2(sg, 0), Vector2(0, 1), Vector2(mid, by)))
 		TBIns.tube(ci, Rect2(0, 0, bw, th), float(before) / top, TBIns.red(), -1.0, 0.0)
 		if shown >= 1.0:
@@ -31,7 +36,7 @@ class Bars extends Control:
 			else: TBForge.rod(ci, r, TBIns.gold() if mine else TBTokens.P_SLATE)
 		RenderingServer.canvas_item_add_set_transform(ci, Transform2D.IDENTITY)
 	func _draw() -> void:
-		var w := size.x; var gap := 40.0; var cw: float = (w - gap) * 0.5; var mx: float = maxf(float(r["my0"]), float(r["foe0"]))
+		var w := size.x; var gap: float = 40.0 if w >= 440.0 else 22.0; var cw: float = (w - gap) * 0.5; var mx: float = maxf(float(r["my0"]), float(r["foe0"]))
 		_side(cw, cw, int(r["me_n"]), int(r["my0"]), int(r["my_loss"]), mx, true, TBI18n.T("br_role_att"))
 		_side(cw + gap, cw, int(r["foe_n"]), int(r["foe0"]), int(r["foe_loss"]), mx, false, TBI18n.T("br_role_def"))
 
