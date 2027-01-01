@@ -613,6 +613,7 @@ class HeadBand extends PanelContainer:
 	var centred := false                # an announcement: the title stands in the middle
 	var cut := 12.0                     # the hollow of the window's corners
 	var art: Texture2D                  # the window's picture (opts "art"): it fills the head, darkens towards the words and melts into the sheet
+	var name_label: Control             # the title: the dark of the picture begins above its first line, however many it takes
 	func _init(g: String) -> void:
 		glyph = g; clip_contents = true; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	func _draw() -> void:
@@ -627,8 +628,11 @@ class HeadBand extends PanelContainer:
 			TBScenes.melt(self, r, o, art, 0.46)                                             # the picture melts into the leather of the page: no edge where it ends
 			if centred or spray: TBScenes.veil(self, o, r, TBTokens.P_NIGHT, (0.10 if h > 130.0 else 0.52) if spray else 0.30, 0.42 if h > 130.0 else 0.62)
 			else: TBScenes.veil(self, o, Rect2(m, m, w * 0.55, h - m), TBTokens.P_NIGHT, 0.55, 0.0, true)
-			TBScenes.veil(self, o, Rect2(m, h * 0.36, w - 2.0 * m, h * 0.40), TBTokens.P_NIGHT, 0.0, 0.62)      # the dark under the title ...
-			TBScenes.veil(self, o, Rect2(m, h * 0.76, w - 2.0 * m, h * 0.24), TBTokens.P_NIGHT, 0.62, 0.0)      # ... thins out where the page begins
+			var top: float = h * 0.36; var full: float = h * 0.76
+			if name_label != null and is_instance_valid(name_label) and name_label.size.y > 44.0:
+				var ty: float = (get_global_transform().affine_inverse() * name_label.global_position).y; top = clampf(ty - 26.0, m, top); full = clampf(ty + 14.0, top + 20.0, full)
+			TBScenes.veil(self, o, Rect2(m, top, w - 2.0 * m, full - top), TBTokens.P_NIGHT, 0.0, 0.62)      # the dark under the title ...
+			TBScenes.veil(self, o, Rect2(m, full, w - 2.0 * m, h - full), TBTokens.P_NIGHT, 0.62, 0.0)      # ... thins out where the page begins
 		var a: float = w * 0.5 - 28.0 if centred else at_x
 		if (centred or spray) and w > 220.0 and TBForge.piece(get_canvas_item(), "flourish", Vector2(roundf(w * 0.5), h - 13.0), clampf((w - 60.0) / 520.0, 0.62, 1.15)): return
 		TBBz.limb(get_canvas_item(), at_x if not centred else 28.0, w - (at_x if not centred else 28.0), h - 1.0, -1.0, a, a + 56.0)
@@ -681,7 +685,7 @@ static func _bz_header(h: Handle, outer: VBoxContainer, title_text: String, glyp
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), 36)
 		K.a11y(xb, T.call("close"), "button"); hb.add_child(xb)
 		if slim: xb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var band := HeadBand.new(glyph_id); band.spray = mid; band.at_x = 14.0 if phone else 22.0
+	var band := HeadBand.new(glyph_id); band.name_label = tl; tl.resized.connect(band.queue_redraw); band.spray = mid; band.at_x = 14.0 if phone else 22.0
 	var pic: Texture2D = opts.get("art")
 	var side: bool = opts.get("dock", "") == "right"                              # a window at the side is lower: its picture is a strip, and only where the page still fits beneath it
 	if pic != null and not phone and not h.short and vp0.y >= (880.0 if side else 760.0) and K.text_scale < 1.3 and not TBTokens.is_hc():
@@ -743,6 +747,7 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	var acts := K.hbox(4); acts.visible = false; col.add_child(acts); h.action_slot = acts
 	var band := HeadBand.new(glyph_id if glyph_id != "" else "info"); band.centred = true
 	if opts.get("art") != null and not phone and not TBTokens.is_hc(): band.art = opts["art"]; band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	band.name_label = h.title_label; h.title_label.resized.connect(band.queue_redraw)
 	band.add_child(hm); box.add_child(band)
 	h.head = box
 	outer.add_child(box)
@@ -1428,6 +1433,7 @@ class Seg extends PanelContainer:
 			if not cur.is_empty() and w + 6.0 + cw > size.x + 0.5: rows.append(cur); cur = []; w = 0.0
 			w += (6.0 if not cur.is_empty() else 0.0) + cw; cur.append(id)
 		if not cur.is_empty(): rows.append(cur)
+		if rows.size() == 2 and (rows[1] as Array).size() == 1 and (rows[0] as Array).size() >= 3 and float(_btns[rows[0][-1]].get_meta("wmin", 0.0)) + 6.0 + float(_btns[rows[1][0]].get_meta("wmin", 0.0)) <= size.x: (rows[1] as Array).push_front((rows[0] as Array).pop_back())          # no cell alone in the second row
 		var most := 0.0                                                             # equal cells whenever every label fits one; otherwise the longer labels get more
 		for id in _order: most = maxf(most, float((_btns[id] as Button).get_meta("wmin", 0.0)))
 		for ids in rows:

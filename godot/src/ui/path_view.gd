@@ -8,10 +8,14 @@ static var T: Callable = TBI18n.T
 static var _live: WeakRef = null                                   # the open screen, told when the state changes
 
 const ROWS := ["crown", "war", "own", "gold", "mind"]
-const ICON := {
-	"crown1": "annals", "crown2a": "decrees", "crown2b": "council", "crown3a": "supply", "crown3b": "terms", "war1": "recruit", "war2a": "attack", "war2b": "fortress", "war3a": "wars", "war3b": "settle",
-	"gold1": "coin", "gold2a": "trade", "gold2b": "workshop", "gold3a": "market", "gold3b": "develop", "mind1": "library", "mind2a": "star", "mind2b": "research", "mind3a": "crown", "mind3b": "lamp",
-	"legacy": "goals", "own1": "flag", "own2a": "host", "own2b": "pact", "own3": "crown"}
+## the thing that stands for a step: before 1500 | 1500-1850 | after (the same step is a post road, a staff of clerks or a state plan); no thing twice in one tree
+static var ICON: Dictionary = {
+	"crown1": ["annals", "nations", "people"], "crown2a": ["decrees", "decrees", "decrees"], "crown2b": ["council", "council", "council"], "crown3a": ["routes", "envoys", "annals"], "crown3b": ["terms", "terms", "heart"],
+	"war1": ["recruit", "recruit", "recruit"], "war2a": ["attack", "spread", "routes"], "war2b": ["fortify", "fortress", "fortress"], "war3a": ["wars", "wars", "wars"], "war3b": ["settle", "muster", "watchtower"],
+	"gold1": ["coin", "treasury", "invest"], "gold2a": ["trade", "colonize", "port"], "gold2b": ["farm", "workshop", "workshop"], "gold3a": ["market", "market", "nations"], "gold3b": ["granary", "settings", "build"],
+	"mind1": ["library", "library", "library"], "mind2a": ["star", "bell", "star"], "mind2b": ["lamp", "research", "research"], "mind3a": ["build", "happy", "general"], "mind3b": ["nations", "lamp", "clock"],
+	"legacy": ["goals", "goals", "goals"], "own1": ["flag", "flag", "flag"], "own2a": ["host", "host", "host"], "own2b": ["pact", "pact", "pact"], "own3": ["crown", "crown", "crown"]}
+static func icon_of(g: TBGame, i: int) -> String: return String((ICON[String(TBPath.NODES[i]["id"])] as Array)["ABC".find(TBPath.age_of(g.start_year))])
 enum St { DONE, NOW, OPEN, FAR, SHUT }
 
 static func state_of(g: TBGame, n: int, i: int) -> int:
@@ -60,6 +64,7 @@ static func year_done(g: TBGame, n: int, i: int) -> String:
 # ---------------------------------------------------------------------------------------------------------------------------------------- one step
 class Node_ extends Button:
 	var i := 0
+	var icon_id := "star"
 	var st := 0
 	var nm := ""
 	var sub := ""
@@ -103,7 +108,7 @@ class Node_ extends Button:
 				TBScenes.veil(self, o, Rect2(2, h * 0.30, w - 4.0, h * 0.32), TBTokens.P_NIGHT, 0.0, 0.80); TBScenes.veil(self, o, Rect2(2, h * 0.62, w - 4.0, h * 0.38 - 2.0), TBTokens.P_NIGHT, 0.80, 0.94)
 				TBPic.rim(ci, Rect2(0, 0, w, h), 7.0, maxf(on, 0.4 * ht))
 		var c := med_c(); var d: float = med_d() * (1.0 + 0.05 * maxf(ht, on))
-		var ic: String = TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star")
+		var ic: String = icon_id
 		var gc: Color = TBTokens.ink_for(TBTokens.BZ_IVORY) if live else TBTokens.with_a(TBTokens.ink_for(TBTokens.BZ_DIM), 0.62 if st == St.SHUT else 0.95)
 		var bl: Color = TBTokens.ink_for(TBTokens.c("brass_lt"))
 		if (st == St.NOW or st == St.DONE) and not TBTokens.is_hc(): gc = bl                          # brass: where you are and where you have been
@@ -177,7 +182,7 @@ class Tree_ extends Control:
 	func _init(gg: TBGame, me: int) -> void:
 		g = gg; n = me; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for i in TBPath.NODES.size():
-			var b := Node_.new(i); b.big = i == TBPath.LEGACY
+			var b := Node_.new(i); b.big = i == TBPath.LEGACY; b.icon_id = TBPathView.icon_of(gg, i)
 			b.pressed.connect(func(): chosen.emit(i))
 			nodes.append(b); add_child(b)
 		for r in TBPathView.ROWS:
@@ -331,7 +336,8 @@ class Tree_ extends Control:
 		var o := TBBz.scoop(q.position.x, q.position.y, q.end.x, q.end.y, 7.0)
 		TBBz.poly_g(get_canvas_item(), o, _flat(o.size(), TBTokens.P_NIGHT))
 		TBScenes.fade_x(self, Rect2(q.position, Vector2(q.size.x * part, q.size.y)), o, pics[r], [0.0, ed0, ed0 + 0.03, 0.75, 1.0], al)
-		TBScenes.veil(self, o, Rect2(q.position, Vector2(q.size.x * part, 40.0)), TBTokens.P_NIGHT, 0.86, 0.0)
+		var cap: float = 24.0 * clampf(K.text_scale, 1.0, 2.0)                               # the name of the branch reads on any painting: dark behind its line, and thinning out under it
+		TBScenes.veil(self, o, Rect2(q.position, Vector2(q.size.x * part, cap)), TBTokens.P_NIGHT, 0.88, 0.70); TBScenes.veil(self, o, Rect2(q.position + Vector2(0, cap), Vector2(q.size.x * part, 26.0)), TBTokens.P_NIGHT, 0.70, 0.0)
 		TBPic.rim(get_canvas_item(), q, 7.0)
 	static func _flat(k: int, c: Color) -> PackedColorArray:
 		var a := PackedColorArray(); a.resize(k); a.fill(c); return a
@@ -410,7 +416,7 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	var t := K.title(name_of(g, n, i), 22, TBTokens.c("ink_0")); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 60
 	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14)
 	var live: bool = st != St.FAR and st != St.SHUT
-	var md := Medal_.new(String(ICON.get(String(nd["id"]), "star")))
+	var md := Medal_.new(icon_of(g, i))
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var kind := "triumph"
 	for k in PIC: if String(nd["id"]).begins_with(String(k)): kind = PIC[k]
@@ -418,7 +424,9 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 	if not K.narrow() and not TBTokens.is_hc() and K.text_scale < 1.4:
 		var used := {}
 		for k in lanes(g, n): used[k] = true
-		pics = [TBScenes.small(TBScenes.choose(kind, TBScenes.age(g.year), TBScenes.way(g, n), i * 13 + 5, used))]
+		for kk in [kind, "triumph", "court", "industry", "voyage", "learn"]:                     # an age with few paintings of this kind takes a near one rather than none
+			var key := TBScenes.choose(kk, TBScenes.age(g.year), TBScenes.way(g, n), i * 13 + 5, used)
+			if key != "": pics = [TBScenes.small(key)]; break
 	if pics.is_empty() or pics[0] == null: top.add_child(md); top.add_child(t); v.add_child(top)
 	else:
 		var hd := TBPic.Head.new(pics[0], 128.0); hd.name = "path_pic"; top.size_flags_vertical = Control.SIZE_SHRINK_END; hd.add_child(top); top.add_child(md); top.add_child(t); v.add_child(hd)
@@ -539,7 +547,7 @@ class View extends BoxContainer:
 			if asked and TBFx.on(TBFx.LIGHT): TBFx.tween(page, {"modulate:a": 1.0}, 0.16, TBFx.LIGHT, {"modulate:a": 0.0})
 			side_sc.scroll_vertical = 0
 		elif asked:
-			dlg = TBPanel.open(overlay, TBPanel.Kind.DIALOG, TBPathView.name_of(g, n, i), TBPathView.ICON.get(String(TBPath.NODES[i]["id"]), "star"), {"w": 420, "classic": true, "backdrop_dismiss": true})
+			dlg = TBPanel.open(overlay, TBPanel.Kind.DIALOG, TBPathView.name_of(g, n, i), TBPathView.icon_of(g, i), {"w": 420, "classic": true, "backdrop_dismiss": true})
 			var pg := TBPathView.detail(g, n, i, _send); (pg.get_child(0) as Control).visible = false
 			dlg.body.add_child(pg)
 	func _send(c: Dictionary) -> void:

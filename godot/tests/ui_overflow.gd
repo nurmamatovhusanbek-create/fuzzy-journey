@@ -149,7 +149,7 @@ func _init() -> void:
 		"goals_chosen": func(): TBGlory.pick(g, fr, 0); main.hud.refresh(); main._open_goals("now"),
 		"goals_age": func(): g.glory[fr]["ren"] = 90; main.hud.refresh(); main._open_goals("now"),
 		"award_deed": func(): main._cheers[fr] = [{"kind": "deed", "a": fr, "id": "forty_centuries", "r": 25, "fresh": true}]; main._cheer(),
-		"award_ambition": func(): main._cheers[fr] = [{"kind": "amb", "a": fr, "ok": 1, "r": 18, "amb": TBGlory._short(g.glory[fr]["cur"])}]; main._cheer(),
+		"award_ambition": func(): TBGlory.pick(g, fr, 0); main._cheers[fr] = [{"kind": "amb", "a": fr, "ok": 1, "r": 18, "amb": TBGlory._short(g.glory[fr]["cur"])}]; main._cheer(),
 		"award_age": func(): main._cheer_h = TBLaurels.card(main._overlay, g, {"kind": "golden", "id": "order"}, Callable()),
 		"hall_medals": func(): TBHall.mem = {"page": "medals", "era": "", "deed": ""}; main._open_menu_hub("honours"),
 		"hall_deeds": func(): TBHall.mem = {"page": "deeds", "era": "ancient", "deed": "wonders"}; main._open_menu_hub("honours"),

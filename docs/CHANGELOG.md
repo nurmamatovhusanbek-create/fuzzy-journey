@@ -2,6 +2,8 @@
 
 * **A calmer pace**: about half as many windows open by themselves. Small offers and news of the world are notices at the edge, a court that was answered does not ask the same again for a long time, and there is one thing to decide at a time.
 * **Every icon modelled again**: no two alike, clear when small, in quieter metal; the skull has a proper face.
+* **History tree**: every step of every age has its own fitting thing, branch names read on any painting, and no step is left without its picture.
+* **Russian**: names of countries stand in the right form in every sentence (55 lines rewritten).
 * **Ambitions**: the council puts three goals before you, one steady, one bold, one glorious, drawn from how your realm stands. Choose one; its reward is on the card. Missing its date costs nothing but the chance.
 * **Renown and golden ages**: what you achieve earns renown, and enough of it opens ten turns of a blessing you choose: arms, trade, learning or order.
 * **312 deeds of history**: real events in all 13 ages, from the Library of Alexandria and Ulugh Beg's observatory to the Moon landing. Each is a goal for the nation that did it, or could have, with its date, its story and its painting.

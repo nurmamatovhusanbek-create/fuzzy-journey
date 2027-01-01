@@ -65,4 +65,7 @@ func _run() -> void:
 		var fo := root.gui_get_focus_owner()
 		_ok(fo != null and fo != v.tree.nodes[0] and v.tree.is_ancestor_of(fo), "the right arrow goes on to a next step")
 	main._clear_overlay(); await _f(6)
+	for ag in 3:                                                        # each thing stands for one step of an age, and every thing exists
+		var seen := {}
+		for id in TBPathView.ICON: var ic: String = TBPathView.ICON[id][ag]; _ok(not seen.has(ic), "age %d: %s stands for two steps" % [ag, ic]); _ok(TBEmblem.exists(ic), "no emblem " + ic); seen[ic] = true
 	print("HISTORY UI PASS" if fails == 0 else "HISTORY UI FAIL"); quit(0 if fails == 0 else 1)

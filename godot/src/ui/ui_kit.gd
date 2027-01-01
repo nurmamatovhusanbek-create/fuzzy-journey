@@ -1121,6 +1121,7 @@ class Segmented extends Container:
 		else:
 			for c in range(n, 0, -1):
 				if widest <= (w - (c - 1) * GAP) / c: cols = c; break
+			while cols > 2 and n % cols == 1 and ceili(float(n) / (cols - 1)) == ceili(float(n) / cols): cols -= 1          # no option alone in the last row: four are two and two
 		var r0 := 0
 		while r0 < n:
 			var row: Array = []
