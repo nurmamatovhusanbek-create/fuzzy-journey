@@ -776,7 +776,7 @@ func refresh() -> void:
 	var crit: int = 0
 	for a in al: if int(a["sev"]) == 2: crit += 1
 	var adv: P.IconBtn = _dock[3]
-	adv.badge = al.size(); adv.badge_crit = crit > 0; adv.queue_redraw()
+	adv.badge = crit; adv.badge_crit = crit > 0; adv.queue_redraw()
 	var pth: P.IconBtn = _dock[4]                                                            # a mark on History while no step is under way and one could begin
 	pth.badge = 1 if TBPathView.idle(g, n) else 0; pth.badge_crit = false; pth.queue_redraw()
 	_seal.attention = crit
@@ -829,7 +829,7 @@ func _describe(e: Dictionary) -> void:
 			text = T.call(key, vars)
 			long = T.call("al_threat_bare" if key == "tk_threat_bare" else "al_" + id, vars)
 	e["text"] = text
-	var dk: String = "tkd_" + ("ult" if bool(e.get("ult", false)) else ("soft" if bool(e.get("soft", false)) else (String(e["cls"]) if String(e["cls"]) in ["offer", "event"] else id)))
+	var dk: String = "tkd_" + ("ult" if bool(e.get("ult", false)) else ("soft" if bool(e.get("soft", false)) else ("news" if bool(e.get("news", false)) else String(e["cls"]) if String(e["cls"]) in ["offer", "event"] else id)))
 	e["detail"] = T.call(dk) if String(e["cls"]) != "answer" and TBI18n.has_key(dk) else ""
 	if String(e["cls"]) == "answer": e["tip"] = []; return
 	e["tip"] = [T.call("cls_" + String(e["cls"])) + (" · " + T.call("tk_critical") if int(e["sev"]) >= 2 else ""), long + "\n" + T.call("tk_tap_look") if String(e["cls"]) != "offer" else long + "\n" + T.call("tk_tap_answer")]
@@ -1294,7 +1294,7 @@ func _pending_count() -> int:
 	if g == null: return 0
 	var k: int = 0
 	for e in g.pending:
-		if int(e["n"]) == g.human_id: k += 1
+		if int(e["n"]) == g.human_id and not TBEvents.is_news(e) and not bool(e.get("soft", false)): k += 1          # a quiet notice and news of the world do not hold up the turn
 	return k
 
 func _seal_pressed() -> void:
@@ -1355,7 +1355,7 @@ func _sync_seal() -> void:
 			if int(e["n"]) != g.human_id: continue
 			if String(e["kind"]) == "prop":
 				if not bool(e.get("soft", false)): offers += 1          # a quiet notice does not hold up the turn
-			else: events += 1
+			elif not TBEvents.is_news(e): events += 1
 		_seal.caption = T.call("tk_end_anyway") if confirm_mode != "always" or offers + events > 0 else T.call("tk_confirm")
 		if offers + events == 0: _seal.sub = T.call("tk_confirm_sub")
 		elif events == 0: _seal.sub = T.call("tk_hint_offers", {"k": offers})

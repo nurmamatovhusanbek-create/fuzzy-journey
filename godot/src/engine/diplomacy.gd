@@ -387,6 +387,24 @@ const OFFER_P := 0.0075
 const AUTO_FRIEND := 70
 const ASK_FRIEND := 50
 const PROMPT_GAP := 3
+## The player's peace (docs/PACE.md): a court does not put the same question again for ASK_AGAIN turns after an answer, no two courts write within OFFER_GAP turns of each other,
+## and an enemy whose peace was refused waits PEACE_AGAIN turns. Read from the log, where every answer (and every question left unanswered) is written.
+const ASK_AGAIN := 24
+const OFFER_GAP := 4
+const PEACE_AGAIN := 8
+
+## turns since h last answered: the court n (0 = any court) about `what` ("" = any pact); 999 = not within `back` turns
+static func answered_ago(g: TBGame, h: int, n: int, what: String, back: int) -> int:
+	var i: int = g.log.size() - 1
+	while i >= 0 and int(g.log[i].get("turn", 0)) >= g.turn - back:
+		var l: Dictionary = g.log[i]; i -= 1
+		if not String(l.get("kind", "")) in ["offer_yes", "offer_no"] or int(l.get("b", 0)) != h or (n != 0 and int(l.get("a", 0)) != n): continue
+		if (what == "" and String(l.get("id", "")) != "peace") or String(l.get("id", "")) == what: return g.turn - int(l["turn"])
+	return 999
+## something already waits for h's answer in a window of its own this turn
+static func has_window(g: TBGame, h: int) -> bool:
+	for e in g.pending: if int(e["n"]) == h and not TBEvents.is_news(e) and (String(e["kind"]) != "prop" or not bool(e.get("soft", false))): return true
+	return false
 
 static func ai_offer(g: TBGame, n: int) -> void:
 	if g.human[n] != 0 or n == g.rebel or g.rng.next() > OFFER_P: return
@@ -397,10 +415,13 @@ static func ai_offer(g: TBGame, n: int) -> void:
 		var busy := false
 		for e in g.pending: if int(e["n"]) == h and e["kind"] == "prop": busy = true
 		if busy: return
+		if answered_ago(g, h, 0, "", OFFER_GAP) < OFFER_GAP: return
+		var distant: bool = contact(g, n, h) == "far" and TBStanding.stars(g, n) < 4          # a small court at the other end of the world has goods to sell, not pacts to sign
 		var kinds: Array = []
 		var wts: Array = []
 		for w in ["nap", "ally", "trade", "marry"]:
-			if _offer_valid(g, n, h, w):
+			if distant and w != "trade": continue
+			if _offer_valid(g, n, h, w) and answered_ago(g, h, n, w, ASK_AGAIN) == 999:
 				var wt: float = offer_fit(g, n, h, w)           # rules 4: only what a court that knows of you would offer
 				if wt > 0.0: kinds.append(w); wts.append(wt)
 		if kinds.is_empty(): continue
@@ -417,7 +438,7 @@ static func ai_offer(g: TBGame, n: int) -> void:
 			_pay_route(g, n, h)
 			TBTrade.set_deal(g, n, h, true); g.log.append({"turn": g.turn, "kind": "trade", "a": n, "b": h})
 			return
-		var asks: bool = f >= ASK_FRIEND
+		var asks: bool = f >= ASK_FRIEND and what in ["ally", "marry"] and not has_window(g, h)          # a pact of peace or a trade route is a notice at the edge; only what binds for good opens a window
 		if asks and g.turn - g.offer_cd[h] < PROMPT_GAP: asks = false      # not another prompt so soon: it comes as a quiet notice instead
 		if asks: g.offer_cd[h] = g.turn
 		g.ev_uid += 1
@@ -431,7 +452,7 @@ static func ai_peace_offer(g: TBGame, n: int) -> void:
 		if g.alive[h] == 0 or g.get_rel(n, h) != D.REL_WAR: continue
 		var losing: bool = g.war_score[h * g.N1 + n] >= 20 or g.war_turns[n * g.N1 + h] >= 14
 		if not losing or not TBAI.accepts_peace(g, n, h, "white"): continue
-		if TBRulers._h(g, n, 71).next() > 0.3: continue
+		if TBRulers._h(g, n, 71).next() > 0.3 or answered_ago(g, h, n, "peace", PEACE_AGAIN) < PEACE_AGAIN or has_window(g, h): continue
 		var busy := false
 		for e in g.pending: if int(e["n"]) == h and e["kind"] == "prop": busy = true
 		if busy: return

@@ -50,6 +50,7 @@ run "capitals stand where the historical capitals were" tests/capitals.gd
 run "districts: slots, job fill, demolish, AI builds" tests/districts.gd
 run "honours" tests/honours.gd
 run "ambitions, renown, golden ages and the deeds of history in every age" tests/objectives.gd
+run "the pace: how often the player is stopped, and no court that asks again and again" tests/pace.gd
 run "supply / attrition" tests/supply.gd
 run "levy pools, recruits from the pool, work loss" tests/levy.gd
 run "the whole army may go, an army of one moves, the conqueror can go on" tests/send_all.gd

@@ -24,7 +24,7 @@ SPEC = {
     "gold": ("D2902E", "FFE2A0", "4E2C0A", 1, .27, .10, 9), "brass": ("B98A3E", "F2D594", "46300F", 1, .34, .10, 8), "bronze": ("8A5E30", "D9AE74", "2C1B0B", 1, .40, .14, 7),
     "steel": ("AEB8C2", "F4F8FC", "39424C", 1, .24, .06, 9), "iron": ("5B5F66", "AAB2BC", "1B1D21", 1, .46, .18, 6), "dark": ("2A2622", "6A5A44", "0C0A08", .85, .45, .16, 6),
     "red": ("7C1C17", "C4553F", "2E0706", 0, .62, .22, 9), "wax": ("8E1712", "DE4C38", "3A0505", 0, .24, .14, 4), "blue": ("24416A", "6A8DB8", "0B1830", 0, .60, .22, 9), "green": ("44602E", "93AC5E", "16260E", 0, .6, .25, 8),
-    "bone": ("CDBB92", "FBF0D2", "57432A", 0, .5, .3, 6), "paper": ("D8BF8C", "FBEBC4", "6E5028", 0, .75, .2, 5), "marble": ("D9D3C6", "FFFFFF", "7C7264", 0, .36, .06, 4), "stone": ("9A9082", "D8D0C0", "453E35", 0, .8, .45, 9),
+    "bone": ("D6C8A6", "FFF8E2", "5E4A30", 0, .5, .3, 6), "paper": ("D8BF8C", "FBEBC4", "6E5028", 0, .75, .2, 5), "marble": ("D9D3C6", "FFFFFF", "7C7264", 0, .36, .06, 4), "stone": ("9A9082", "D8D0C0", "453E35", 0, .8, .45, 9),
     "wood": ("62391C", "A8713F", "200F05", 0, .55, .4, 5), "leather": ("57261A", "9A5A3C", "1C0904", 0, .5, .3, 10), "glass": ("BFE0EA", "FFFFFF", "6AA0B4", 0, .05, 0, 4), "black": ("0C0A09", "2A2420", "000000", 0, .5, 0, 5),
     "snow": ("EEF3F8", "FFFFFF", "8FA3BC", 0, .6, .2, 6), "rock": ("6E675E", "B2A894", "2A2622", 0, .85, .6, 6), "straw": ("CE9830", "FFDF88", "5E3A0C", 0, .5, .2, 8), "sea": ("1B4A6E", "5594BC", "08203A", 0, .24, .08, 6), "skin": ("B98862", "E8BE98", "5A3520", 0, .6, .08, 6),
     "fire": ("F08A1E", "FFE08A", "B8340A", 0, .5, .1, 4), "sand": ("E2B15A", "FFE3A0", "9A6A24", 0, .8, .1, 9), "pane": ("CFE4EA", "FFFFFF", "9FC0CC", 0, .04, 0, 4), "azure": ("1E7FA8", "7ED0EC", "0C3E58", 0, .12, 0, 4), "enamel": ("9C1620", "E0505A", "4A060C", 0, .16, .0, 4),
@@ -154,7 +154,7 @@ def blob(balls, m, vox=.035, smooth=6, noise=0.0, c=(0, 0, 0), rot=(0, 0, 0)):
 def cut(o, tool, last=False):
     """take `tool` out of `o`"""
     PARTS.remove(tool); tool.hide_render = True
-    md = o.modifiers.new("c", "BOOLEAN"); md.object = tool; md.operation = "DIFFERENCE"; md.solver = "EXACT"; (None if last else o.modifiers.move(len(o.modifiers) - 1, 0)); o["cutter"] = tool.name; return o
+    md = o.modifiers.new("c", "BOOLEAN"); md.object = tool; md.operation = "DIFFERENCE"; md.solver = "EXACT"; (None if last else o.modifiers.move(len(o.modifiers) - 1, 0)); o["cutter"] = (o["cutter"] + "|" if "cutter" in o else "") + tool.name; return o
 
 def group(parts, c=(0, 0, 0), rot=(0, 0, 0), k=1.0):
     """move a set of parts as one"""
@@ -163,7 +163,7 @@ def group(parts, c=(0, 0, 0), rot=(0, 0, 0), k=1.0):
         top = p
         while top.parent is not None: top = top.parent
         if top is not e: top.parent = e
-        if "cutter" in p: bpy.data.objects[p["cutter"]].parent = bpy.data.objects[p["cutter"]].parent or e
+        for t in (p["cutter"].split("|") if "cutter" in p else []): bpy.data.objects[t].parent = bpy.data.objects[t].parent or e                 # every shape that was cut out turns with the body
     e.location = c; e.rotation_euler = Euler([math.radians(a) for a in rot]); e.scale = (k, k, k); return e
 
 # ------------------------------------------------------------------ outlines

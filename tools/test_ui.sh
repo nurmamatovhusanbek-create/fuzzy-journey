@@ -214,6 +214,7 @@ for cfg in "2098 1180 1.0" "2098 1180 1.5" "844 390 1.0" "844 390 2.0" "800 360 
 done
 # the goals: the plate on the map, the window, the award cards and medal notes, the Hall, from a deed into a game
 out=$(timeout 200 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/ui_goals.gd 2>&1); echo "$out" | grep -q "UI GOALS OK" && echo "ok: tests/ui_goals.gd" || { echo "FAIL: tests/ui_goals.gd"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
+out=$(timeout 200 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/ui_pace.gd 2>&1); echo "$out" | grep -q "UI PACE OK" && echo "ok: tests/ui_pace.gd" || { echo "FAIL: tests/ui_pace.gd"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
 # the History tree: opened from the dock, begun, given up, a fork closed; desktop, a phone held sideways, and upright
 for cfg in "1280 720 en" "1920 1080 ru" "800 360 uz" "540 960 ru"; do
   out=$(TB_NOANIM=1 timeout 200 "$XV" -a -s "-screen 0 1920x1080x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/ui_history_tree.gd -- $cfg 2>&1)

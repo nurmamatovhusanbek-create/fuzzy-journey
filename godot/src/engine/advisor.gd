@@ -54,9 +54,9 @@ static func alerts(g: TBGame, n: int) -> Array:
 		if o == n or g.alive[o] == 0 or o == g.rebel: continue
 		var rel_o: int = g.get_rel(n, o)
 		var tl: int = g.truce[n * g.N1 + o] - g.turn
-		if rel_o != D.REL_WAR and tl >= 1 and tl <= TREATY_WARN: out.append(_a("truce_end", 1, -1, tl, o))
+		if rel_o != D.REL_WAR and tl >= 1 and tl <= TREATY_WARN and _matters(g, n, o): out.append(_a("truce_end", 1, -1, tl, o))
 		var nl: int = int(g.nap_expiry.get(mini(n, o) * g.N1 + maxi(n, o), 0)) - g.turn
-		if rel_o == D.REL_NAP and nl >= 1 and nl <= TREATY_WARN: out.append(_a("nap_end", 1, -1, nl, o))
+		if rel_o == D.REL_NAP and nl >= 1 and nl <= TREATY_WARN and _matters(g, n, o): out.append(_a("nap_end", 1, -1, nl, o))
 		var al: int = g.access_left(n, o)                                                                       # a passage you asked for runs out
 		if al >= 1 and al <= TREATY_WARN: out.append(_a("access_end", 1, -1, al, o))
 	# opportunities
@@ -149,6 +149,9 @@ static func class_of(id: String) -> String:
 		"low_treasury", "attrition": return "supply"
 	return ""
 
+## is the end of a treaty with o worth a word to n? A neighbour, or someone strong enough to come from afar
+static func _matters(g: TBGame, n: int, o: int) -> bool: return TBDiplo.contact(g, n, o) == "border" or (TBDiplo.contact(g, n, o) == "near" and TBStanding.stars(g, o) >= 4)
+
 ## everything the alert ticker shows, priority sorted: criticals first, then class order, then severity.
 ## Entry: {key (stable), cls, sev, id, p (subject province or -1), n (other nation or -1), k, uid (pending prompt or -1), ps (all provinces), ult}
 ## Alerts are state-based: re-evaluated on every call, so a chip is gone as soon as its condition is.
@@ -166,7 +169,7 @@ static func ticker(g: TBGame, n: int, computed: Array = []) -> Array:
 			var ult: bool = String(e["id"]) == "ultimatum"
 			out.append({"key": "o:%d" % uid, "cls": "offer", "sev": 2 if ult else 1, "id": String(e["id"]), "p": int(e.get("p", -1)), "n": int(e["from"]), "e": int(e.get("e", -1)), "k": 0, "uid": uid, "ps": [], "ult": ult, "soft": bool(e.get("soft", false))})
 		else:
-			out.append({"key": "e:%d" % uid, "cls": "event", "sev": 1, "id": String(e["id"]), "p": -1, "n": -1, "k": 0, "uid": uid, "ps": [], "ult": false})
+			out.append({"key": "e:%d" % uid, "cls": "event", "sev": 1, "id": String(e["id"]), "p": -1, "n": -1, "k": 0, "uid": uid, "ps": [], "ult": false, "news": TBEvents.is_news(e)})
 	out.append_array(answers(g, n))
 	var order := func(a: Dictionary, b: Dictionary) -> bool:
 		if (String(a["cls"]) == "answer") != (String(b["cls"]) == "answer"): return String(a["cls"]) == "answer"
@@ -174,6 +177,7 @@ static func ticker(g: TBGame, n: int, computed: Array = []) -> Array:
 		var ca: int = 0 if int(a["sev"]) >= 2 else 1
 		var cb: int = 0 if int(b["sev"]) >= 2 else 1
 		if ca != cb: return ca < cb
+		if bool(a.get("news", false)) != bool(b.get("news", false)): return bool(b.get("news", false))          # news of the world stands below whatever is yours to do
 		var ia: int = CLASSES.find(String(a["cls"])); var ib: int = CLASSES.find(String(b["cls"]))
 		if ia != ib: return ia < ib
 		return int(a["sev"]) > int(b["sev"])

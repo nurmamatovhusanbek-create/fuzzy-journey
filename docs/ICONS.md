@@ -8,6 +8,8 @@ Every icon of the game is one of 74 emblems: solid silhouettes of period objects
 * `kit3d.py` is the bench: materials, solids, one studio light from the upper left. `objects.py` has one function per emblem name. `icons.py` renders 256 px pictures to `godot/assets/objects/<id>.png`; `chrome.py` renders the metalwork to `godot/assets/objects/ui/`.
 * Needs Blender as a Python package: `uv venv -p 3.13 bl && uv pip install -p bl/bin/python bpy numpy pillow`, then `bl/bin/python tools/forge3d/icons.py host flag` (no names: all of them). About 4 s a picture on a processor.
 * `TBForge.thing(ci, id, centre, size, tint)` draws one; `TBEmblem.draw` and `TBBz.icon_medal` choose it by themselves when it exists. A new emblem without a model simply stays flat.
+* No two ids share a model, and each must be told apart at 24 px: check on a contact sheet at that size before installing. `icons.py` bakes a thin dark edge round the silhouette, and `TBForge.tex` lifts contrast a little at 56 px and below.
+* Cutters in `kit3d.cut()` may be several ("a|b|c"); `group()` turns all of them with the object. Use meshes as cutters, never curves: booleans ignore them.
 
 ## Colour (the flat signs)
 An icon is bone, and brass where you are (the open screen, the step you are on). A dim one is switched off. Red is for harm only. No icon has a coin, a ring or a colour of its own: its shape and the word beside it carry the meaning (`DESIGN_SYSTEM.md`). Settings > Display > Icons chooses between solid and line drawings.

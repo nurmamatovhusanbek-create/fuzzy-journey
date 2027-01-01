@@ -134,7 +134,7 @@ func _ready() -> void:
 	hud.nation_pressed.connect(_open_nation)
 	hud.realm_pressed.connect(func(): if not _toggle_window("realm"): _open_realm_page())
 	hud.offer_answered.connect(func(uid: int, i: int): _on_command({"cmd": "eventChoice", "uid": uid, "i": i}))
-	hud.event_requested.connect(func(uid: int): _shown_events.erase(uid); show_events())
+	hud.event_requested.connect(func(uid: int): _shown_events.erase(uid); _asked_event = uid; show_events())
 	panel.band_fn = hud.card_band; panel.reserve_fn = hud.bottom_reserve; panel.confirm_fn = func() -> String: return _confirm_mode()
 	resized.connect(func(): hud.layout_for(size); panel.layout_for(size))        # the HUD first: the card fits the band the End Turn seal leaves
 	hud.layout_changed.connect(func(): panel.layout_for(size))
@@ -1635,6 +1635,7 @@ func _is_hotseat() -> bool: return g != null and not mp.in_game and g.humans().s
 ## prompt the human for any pending event choice addressed to them (SP and MP share this)
 var _event_dlg := {}                     # uid -> the open prompt (so one whose event was settled another way, by a notice chip or the end of the turn, is closed and never left standing)
 
+var _asked_event := -1                     # news the player has opened himself
 func show_events() -> void:
 	if g == null or g.human_id == 0: return
 	var live := {}
@@ -1646,9 +1647,9 @@ func show_events() -> void:
 			_event_dlg.erase(uid)
 	if _cheer(): return                                                 # first what was achieved, then what is asked
 	for e in g.pending:
-		if int(e["n"]) != g.human_id or _shown_events.has(e["uid"]): continue
+		if int(e["n"]) != g.human_id or _shown_events.has(e["uid"]) or (TBEvents.is_news(e) and _asked_event != int(e["uid"])): continue
 		_shown_events[e["uid"]] = true
-		if e["kind"] == "prop" and e["id"] == "call": sfx.play("offer"); continue               # an ally's call to arms is answered in the notice strip (flag, ✕ / ✓), no dialog
+		if e["kind"] == "prop" and (e["id"] == "call" or bool(e.get("soft", false))): sfx.play("offer"); continue               # an ally's call to arms is answered in the notice strip (flag, ✕ / ✓), no dialog
 		sfx.play("event")
 		var uid: int = e["uid"]
 		_event_dlg[uid] = TBModals.event_prompt(_overlay, e, func(i: int): _on_command({"cmd": "eventChoice", "uid": uid, "i": i}), g, func(): _defer_event(uid))
@@ -1678,11 +1679,17 @@ func _after_change(rebuild_card: bool = true) -> void:
 # ---------------------------------------------------------------- end turn (worker thread so the UI never freezes)
 ## rules 5: before the turn ends, the loose ends in one card (once a turn; Settings > Comfort switches it off; never in hot-seat or online)
 var _loose_turn := -1
+var _loose_told := {}                    # loose end -> the turn it was last named: a player who leaves it lying has decided, and is not asked again each turn
+const LOOSE_AGAIN := 12
 func _loose_check() -> bool:
 	if g == null or mode != "game" or _busy or mp.in_game or _is_hotseat(): return false
 	if not bool(cfg.get("turn_check", true)) or _loose_turn == g.turn: return false
+	if _loose_told.values().any(func(t): return int(t) > g.turn): _loose_told.clear()                                   # another game, or an earlier save
 	var items := TBLoose.scan(g, g.human_id)
+	for id in _loose_told.keys(): if not items.any(func(it): return String(it["id"]) == id): _loose_told.erase(id)          # dealt with: said again when it comes back
+	items = items.filter(func(it): return g.turn - int(_loose_told.get(String(it["id"]), -999)) >= LOOSE_AGAIN)
 	if items.is_empty(): return false
+	for it in items: _loose_told[String(it["id"])] = g.turn
 	_loose_turn = g.turn
 	TBLooseCard.open(_overlay, items, func(it: Dictionary):
 		if TBLoose.target(it) == "province": _goto_province(int(it["p"]))
@@ -1836,12 +1843,23 @@ func _medal_notes(ids: PackedStringArray) -> void:
 		var sp := TBHonours.spec(id)
 		_laurels.add(String(sp[1]), int(sp[2]), T.call("gl_medal"), T.call("honour_" + id), T.call("honour_" + id + "_d"))
 
+static func _weight(e: Dictionary) -> int: return int(e.get("r", 0)) + (20 if String(e["kind"]) == "deed" else (100 if String(e["kind"]) == "golden" else 0))
+func _cheer_rest(q: Array) -> void:
+	q.sort_custom(func(a, b): return _weight(a) > _weight(b))
+	for i in range(q.size() - 1, -1 if _cheer_turn == g.turn else 0, -1):
+		var e: Dictionary = q[i]; q.remove_at(i)
+		if String(e["kind"]) == "deed": var d := TBDeeds.deed(String(e["id"])); _laurels.add(String(d["i"]), int(d["g"]), T.call("gl_deed"), TBGoalText.deed_name(d), "")
+		elif String(e["kind"]) == "amb": _laurels.add("goals", int((e["amb"] as Dictionary)["g"]), T.call("gl_won"), TBGoalText.title(g, e["amb"]), "")
+var _cheer_turn := -1
+
 ## shows the next achievement of the player at the screen; false = there is none (or the game is over: the last page tells it)
 func _cheer() -> bool:
 	if _cheer_h != null and _cheer_h.is_open(): return true
 	var q: Array = _cheers.get(g.human_id, [])
 	if q.is_empty() or g.over or mode != "game": return false
-	var e: Dictionary = q.pop_front()
+	if q.size() > 1 or (q.size() == 1 and _cheer_turn == g.turn): _cheer_rest(q)                       # one card a turn, for the greatest; the others are struck as medals at the edge
+	if q.is_empty(): return false
+	var e: Dictionary = q.pop_front(); _cheer_turn = g.turn
 	var offers: bool = String(e["kind"]) == "amb" and q.is_empty() and not (TBGlory.of(g, g.human_id).get("offers", []) as Array).is_empty()
 	var big: bool = String(e["kind"]) == "deed" or int((e.get("amb", {}) as Dictionary).get("g", 1)) >= 3
 	sfx.play("win" if big else "stamp")
@@ -1860,6 +1878,7 @@ func _flush_log() -> void:
 		if news < 6 and mode == "game" and map.fx.news(e, 0.3 + 0.35 * news): news += 1            # wars, pacts, risings and finished works are seen where they happen
 		if not TBChron.toast_worthy(g, e, me): continue
 		if String(e["kind"]) == "war" and int(e.get("a", 0)) == me: heard = "war"; continue          # you gave the order yourself: no notice tells you so
+		if String(e["kind"]) == "event" and g.pending.any(func(q): return int(q["n"]) == me and String(q["kind"]) == "sched" and q["id"] == e["id"]): continue          # it is told by its own window or its own notice
 		var tx := TBChron.text(g, e)
 		if tx != "":
 			hud.report_line(tx, TBChron.is_bad(e, me), TBChron.category(e))

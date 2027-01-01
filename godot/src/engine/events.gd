@@ -77,6 +77,9 @@ static func run(g: TBGame) -> void:
 	TBDiplo.offers_turn(g)
 
 # ---------------------------------------------------------------- scheduled historical events
+## news of the world with nothing to decide: it is told at the edge of the screen and read by whoever wants to, it never opens by itself and never holds up a turn
+static func is_news(e: Dictionary) -> bool: return String(e.get("kind", "")) == "sched" and bool(e.get("world", false)) and (e.get("labels", []) as Array).is_empty()
+
 const STALE_YEARS := 3
 
 static func _scheduled(g: TBGame) -> void:
@@ -157,6 +160,7 @@ static func _randoms(g: TBGame) -> void:
 		var human := g.human[n] != 0
 		if g.turn - g.ev_last_any[n] < COOLDOWN_ANY: continue
 		if g.rng.next() > (BASE_CHANCE if human else AI_CHANCE): continue
+		if human and TBDiplo.has_window(g, n): continue                          # one thing to decide at a time: today has its question already
 		var eligible: Array = []
 		for i in _random.size():
 			var ev: Dictionary = _random[i]

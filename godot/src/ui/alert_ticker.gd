@@ -160,7 +160,7 @@ class AlertRow extends Slip:
 		badge = icon; badge_tone = tone
 		if String(e["cls"]) == "answer": badge = "check" if bool(e["ok"]) else "close"
 		if _w > 0.0: set_width(_w)
-		dismissible = (int(e["uid"]) < 0 and String(e["cls"]) != "offer" and String(e["cls"]) != "event") or bool(e.get("soft", false))
+		dismissible = (int(e["uid"]) < 0 and String(e["cls"]) != "offer" and String(e["cls"]) != "event") or bool(e.get("soft", false)) or bool(e.get("news", false))
 		set_a11y(t + (". " + detail if detail != "" else ""))
 		queue_redraw()
 	func build_buttons(on_answer: Callable) -> void:
@@ -378,6 +378,7 @@ func _on_row(rw: AlertRow) -> void:
 
 func _on_dismiss(rw: AlertRow) -> void:
 	if String(rw.entry["cls"]) == "offer" and bool(rw.entry.get("soft", false)): answered.emit(int(rw.entry["uid"]), 1); return          # the cross on a quiet notice declines it
+	if bool(rw.entry.get("news", false)): answered.emit(int(rw.entry["uid"]), 0); return                                                     # read and put away
 	if String(rw.entry["cls"]) == "answer": answer_dismissed.emit(String(rw.entry["key"]))
 	dismissed[String(rw.entry["key"])] = _turn
 	update(_entries, _turn)
