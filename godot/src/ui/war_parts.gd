@@ -118,7 +118,7 @@ class Seal extends Button:
 		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), size.x if stacked else size.x - 100.0, 12)
 		var tw: float = minf(f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, size.x if stacked else size.x - 100.0)
 		var x0: float = (size.x - tw) * 0.5 if stacked else size.x - 92.0 - tw
-		return Rect2(global_position + Vector2(x0, 88.0), Vector2(tw, f.get_height(fsz)))
+		return Rect2(global_position + Vector2(x0, 88.0 if stacked else (size.y - f.get_height(fsz)) * 0.5), Vector2(tw, f.get_height(fsz)))
 	func disc_center_x() -> float: return global_position.x + (size.x * 0.5 if stacked else size.x - 42.0)
 	## the stacked form: a square disc box with the caption under it, centred
 	func stack() -> void:

@@ -417,7 +417,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 		if not ph0:                                             # the panel is as tall as the demo's card (min 470); the extras below it scroll
 			var dsc: ScrollContainer = ui["detail_scroll"]
 			var dv2: VBoxContainer = ui["detail_box"]
-			dv2.get_tree().process_frame.connect(func() -> void:
+			_next_frame(dv2, func() -> void:
 				if not is_instance_valid(dv2) or not h.is_open(): return
 				var de: int = dv2.get_child_count() if not ph0 else int(dv2.get_meta("demo_end", dv2.get_child_count()))       # desktop: the whole card (intel, facts, allies too) is in the room, nothing scrolls
 				var hh := 0.0
@@ -426,7 +426,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 				var cap: float = cap_fn.call()
 				dsc.custom_minimum_size.y = 120.0 if h.user_size.y > 0.0 else minf(maxf(470.0, hh), cap)
 				if not portrait: content.custom_minimum_size = Vector2(0, 120.0 if h.user_size.y > 0.0 else minf(470.0, cap))
-				TBPanel._fit_bz(h), CONNECT_ONE_SHOT)
+				TBPanel._fit_bz(h))
 		if rows.has(n) and not portrait: (ui["list_scroll"] as ScrollContainer).ensure_control_visible.call_deferred(rows[n])
 	if ph0:                                                      # a phone in landscape: the panel is the full height (the demo's `height:100%`), the columns scroll inside it
 		var fit_h := func() -> void:
@@ -434,7 +434,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 			var chrome: float = h.card.size.y - content.size.y                      # head, tabs, body padding, footer: everything around the columns
 			content.custom_minimum_size = Vector2(0, maxf(120.0, vs.y - 16.0 - 2.0 - chrome))
 			TBPanel._fit_bz(h)
-		parent.get_tree().process_frame.connect(fit_h, CONNECT_ONE_SHOT)
+		_next_frame(content, fit_h)
 	h.on_back = func() -> bool:
 		if portrait and bool(S["detail"]):
 			S["detail"] = false
@@ -467,10 +467,16 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 			var dsc: ScrollContainer = ui["detail_scroll"]
 			var keep: int = dsc.scroll_vertical if is_instance_valid(dsc) else 0
 			if int(S["sel"]) > 0: (ui["select"] as Callable).call(int(S["sel"]), false)
-			if is_instance_valid(dsc): (func() -> void: if is_instance_valid(dsc): dsc.scroll_vertical = keep).call_deferred()
+			if is_instance_valid(dsc): dsc.set_deferred("scroll_vertical", keep)
 	if portrait and int(S["sel"]) > 0 and rows.has(int(S["sel"])): (ui["select"] as Callable).call(int(S["sel"]), true)
 	elif rows.has(int(S["sel"])): h.focus_target = rows[int(S["sel"])]          # keyboard / pad: focus starts on the selected nation row
 	return h
+
+## once the next frame has laid things out, unless `node` is gone by then (a window closed in the frame it was opened in)
+static func _next_frame(node: Control, fn: Callable) -> void:
+	var tree := node.get_tree()
+	tree.process_frame.connect(fn, CONNECT_ONE_SHOT)
+	node.tree_exiting.connect(func() -> void: if tree.process_frame.is_connected(fn): tree.process_frame.disconnect(fn), CONNECT_ONE_SHOT)
 
 static func _footer(h: TBPanel.Handle, g: TBGame, n: int, pick: bool, taken: Array, on_goto: Callable, on_play: Callable, opts: Dictionary) -> void:
 	h.clear_actions()

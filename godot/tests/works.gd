@@ -37,14 +37,15 @@ func _init() -> void:
 	var sv: Dictionary = TBSave.to_dict(g)
 	var g2: TBGame = TBSave.from_dict(w, sv)
 	_check(g2 != null and TBWorks.level(g2, n, 0) == TBWorks.level(g, n, 0), "levels survive a save")
-	# the AI buys them
-	var ga := TBGame.new(w, TBWorld.load_era("res://data", "napoleonic"), {"seed": 8, "difficulty": "normal"})
-	for t in 60: ga.end_turn()
+	# the AI buys them: two worlds, since a single one can go either way (16 to 36 levels from seed to seed)
 	var bought := 0
-	for k in range(1, ga.N1):
-		if ga.alive[k] == 0 or k == ga.rebel: continue
-		for i in TBWorks.COUNT: bought += TBWorks.level(ga, k, i)
-	print("AI works bought in 60 turns: ", bought)
-	_check(bought >= 20, "the AI builds state works (%d levels)" % bought)
+	for sd in [8, 9]:
+		var ga := TBGame.new(w, TBWorld.load_era("res://data", "napoleonic"), {"seed": sd, "difficulty": "normal"})
+		for t in 60: ga.end_turn()
+		for k in range(1, ga.N1):
+			if ga.alive[k] == 0 or k == ga.rebel: continue
+			for i in TBWorks.COUNT: bought += TBWorks.level(ga, k, i)
+	print("AI works bought in 60 turns, two worlds: ", bought)
+	_check(bought >= 40, "the AI builds state works (%d levels in two worlds)" % bought)
 	print("WORKS OK" if fails == 0 else "WORKS FAIL %d" % fails)
 	quit(fails)

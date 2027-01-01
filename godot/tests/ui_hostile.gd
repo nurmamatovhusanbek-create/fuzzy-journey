@@ -41,6 +41,7 @@ func _init() -> void:
 		g = main.g
 		if g == null or main.mode != "game": break
 		var what := rng.randi() % 13
+		if OS.get_environment("V") != "": print("step ", i, " ", what, " ", said)
 		said = str(what)
 		match what:
 			0, 1:

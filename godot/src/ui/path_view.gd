@@ -570,7 +570,8 @@ static func open(parent: Control, g: TBGame, on_cmd: Callable) -> TBPanel.Handle
 	_live = weakref(v)
 	v.sub_fn = func() -> void: if h.is_open(): h.set_sub(sub_text(g, me))
 	v.show_step(v.first())
-	if v.settle.is_valid(): parent.get_tree().create_timer(0.35).timeout.connect(func(): if is_instance_valid(v): v.settle.call())       # once the window has slid into its place
+	if v.settle.is_valid():
+		var late := v.create_tween(); late.tween_interval(0.35); late.tween_callback(v.settle)       # once the window has slid into its place
 	return h
 
 ## the state changed (an order, a turn): the open screen follows it

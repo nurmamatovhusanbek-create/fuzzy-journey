@@ -69,7 +69,9 @@ func _init() -> void:
 	if not seals.is_empty():
 		var sl: TBWarParts.Seal = seals[0]
 		var cr: Rect2 = sl.caption_rect()
-		_check(absf((cr.position.x + cr.size.x * 0.5) - sl.disc_center_x()) <= 1.5, "war: the hold caption is centred under its disc (%.1f px off)" % ((cr.position.x + cr.size.x * 0.5) - sl.disc_center_x()))
+		if not sl.stacked:                                                     # a low screen: caption, disc and Cancel stand side by side
+			_check(cr.end.x <= sl.disc_center_x() - 42.0 and cr.position.x >= sl.global_position.x - 0.5, "war: the hold caption stands clear of its disc, whole inside the button (%.1f to %.1f, disc at %.1f)" % [cr.position.x, cr.end.x, sl.disc_center_x()])
+		else: _check(absf((cr.position.x + cr.size.x * 0.5) - sl.disc_center_x()) <= 1.5, "war: the hold caption is centred under its disc (%.1f px off)" % ((cr.position.x + cr.size.x * 0.5) - sl.disc_center_x()))
 		# the wax disc is drawn concentric with its ring and its icon: measure the centroid of the red enamel against the disc's centre
 		var img: Image = root.get_viewport().get_texture().get_image()
 		var xf: Transform2D = sl.get_viewport().get_final_transform() * sl.get_global_transform_with_canvas()
@@ -88,10 +90,11 @@ func _init() -> void:
 			_check(off.length() <= 0.12 * float(rad) + 1.0, "war: the wax disc is concentric with its ring (%.1f, %.1f px off, radius %d)" % [off.x, off.y, rad])
 		else:
 			_check(false, "war: the wax disc was not found in the picture (%d px)" % int(cnt))
-		var cancel_top := 1.0e9
+		var cancel_top := 1.0e9; var cancel_x := 1.0e9
 		for b in h3.footer.get_children():
-			if b is Button and not (b is TBWarParts.Seal) and (b as Control).visible: cancel_top = minf(cancel_top, (b as Control).get_global_rect().position.y)
-		_check(cancel_top - (cr.end.y) >= 8.0, "war: the Cancel button is clear of the caption (%.1f px gap)" % (cancel_top - cr.end.y))
+			if b is Button and not (b is TBWarParts.Seal) and (b as Control).visible: cancel_top = minf(cancel_top, (b as Control).get_global_rect().position.y); cancel_x = minf(cancel_x, (b as Control).get_global_rect().position.x)
+		if not sl.stacked: _check(cancel_x >= sl.disc_center_x() + 42.0, "war: the Cancel button is clear of the disc (%.1f vs %.1f)" % [cancel_x, sl.disc_center_x()])
+		else: _check(cancel_top - (cr.end.y) >= 8.0, "war: the Cancel button is clear of the caption (%.1f px gap)" % (cancel_top - cr.end.y))
 	root.get_viewport().get_texture().get_image().save_png(out + "/dlg_war.png"); h3.close(); await _frames(4)
 	# 4. the tutorial
 	var h4 := TBModals.tutorial(main._overlay, func(): pass)

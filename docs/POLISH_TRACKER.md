@@ -588,3 +588,4 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] War dialog on a phone: portraits, costs and the hold seal fit without scrolling; names the overlord who will come.
 - [x] Another player's terms of peace show everything a yes would cost.
 - [x] Attacked: orders, rules, saves, network (`docs/SECURITY.md`). New tests: `deep_play`, `rule_holes`, `net_state`, `save_fuzz`.
+- Pictures: `docs/screens/v14/`.

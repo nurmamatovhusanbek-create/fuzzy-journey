@@ -73,6 +73,7 @@ func _init() -> void:
 		print("  button '%s' x %.1f..%.1f y %.1f h %.1f" % [(b as Button).text, br2.position.x, br2.end.x, br2.position.y, br2.size.y])
 	# behaviour: the Offer button follows the price
 	var offer: Button = null
+	_walk(hd.footer, btn, "Button")                                      # White peace and Offer are pinned under the content
 	for b in btn: if (b as Button).text.to_upper().contains("OFFER"): offer = b
 	_check(offer != null and offer.disabled, "nothing ticked: the Offer button is off")
 	if offer != null and tg.size() >= 4:
