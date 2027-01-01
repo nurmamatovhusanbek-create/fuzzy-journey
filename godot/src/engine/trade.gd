@@ -137,7 +137,7 @@ static func propose(g: TBGame, n: int, t: int, force: bool = false) -> Dictionar
 	if g.trade_cnt[t] >= max_deals(g, t) and g.human[t] != 0: return {"ok": false, "err": "tradefull"}
 	if g.human[t] == 0 and not force and not accepts(g, t, n): return {"ok": false, "err": "refused"}
 	g.dp[n] -= DP_COST
-	g.gold[n] -= float(fee_gold(v, g, n)); g.manpower[n] -= float(fee_men(v, g))
+	g.gold[n] -= float(fee_gold(v, g, n)); g.spend_men(n, fee_men(v, g))
 	set_deal(g, n, t, true)
 	g.log.append({"turn": g.turn, "kind": "trade", "a": n, "b": t})
 	return {"ok": true}

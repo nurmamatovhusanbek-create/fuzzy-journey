@@ -9,18 +9,18 @@ signal room_updated(info: Dictionary)
 signal snapshot_ready(game: TBGame)
 signal delta_applied(dirty: PackedInt32Array)
 signal command_result(seq: int, res: Dictionary)
-signal proposal_received(p: Dictionary)
 signal chat_received(from: String, text: String)
 signal error_received(msg: String)
 
 const MAX_ROOMS := 50
 const ROOM_TTL_MS := 6 * 3600 * 1000
 const MAX_PEERS := 200
-const MAX_PROPOSALS_PER_NATION := 4
 const IDLE_PEER_MS := 60000          # a connection that never creates or joins a room is dropped
+const EMPTY_LOBBY_MS := 300000       # a lobby nobody is in
+const EMPTY_GAME_MS := 3600 * 1000   # a game everybody has left waits this long for them, its clock stopped
+const PURGE_MS := 30000
 const AFK_MS := 600000               # with the turn clock off, a player silent this long is counted ready so the others are not held for ever
 const JOIN_FAILS_MAX := 8
-const DEALS := ["white", "vassal", "cede"]
 const ERAS := ["modern", "ancient", "roman", "medieval", "mongol", "timurid", "discovery", "gunpowder", "napoleonic", "victorian", "ww1", "ww2", "coldwar"]
 
 var world: TBWorld
@@ -84,7 +84,6 @@ func start_game() -> void: c_start.rpc_id(1)
 func send_command(cmd: Dictionary) -> int:
 	_seq += 1; c_cmd.rpc_id(1, _seq, cmd); return _seq
 func end_turn() -> void: c_end_turn.rpc_id(1)
-func respond(pid: int, accept: bool) -> void: c_respond.rpc_id(1, pid, accept)
 func chat(text: String) -> void: c_chat.rpc_id(1, text)
 func leave() -> void: c_leave.rpc_id(1)
 
@@ -106,6 +105,7 @@ func c_create_room(player_name: String, era: String, difficulty: String, turn_se
 	room.g = TBGame.new(world, era_pack, {"seed": randi() & 0x7fffffff | 1, "difficulty": room.difficulty})
 	var token := _new_token()
 	room.players[peer] = {"name": _clean(player_name), "nation": 0, "token": token, "connected": true, "last_ms": Time.get_ticks_msec()}
+	_seen_ms.erase(peer)
 	rooms[room.code] = room; peer_room[peer] = room.code
 	s_joined.rpc_id(peer, room.code, token)
 	_send_snapshot(room, peer)
@@ -129,10 +129,12 @@ func c_join_room(code: String, player_name: String, token: String) -> void:
 		var p: Dictionary = room.players[pid]
 		if token != "" and p["token"] == token:
 			if pid != peer:
-				room.players.erase(pid); peer_room.erase(pid); _bucket.erase(pid)
+				room.players.erase(pid); peer_room.erase(pid); _bucket.erase(pid); room.sent.erase(pid)
 				if pid in multiplayer.get_peers(): _peer.disconnect_peer(pid)          # the old socket of the same player goes
 			room.players[peer] = p; p["connected"] = true; p["last_ms"] = Time.get_ticks_msec()
 			if room.host_peer == pid: room.host_peer = peer
+			if room.connected_count() == 1 and room.turn_secs > 0: room.deadline_ms = Time.get_ticks_msec() + room.turn_secs * 1000       # back in an empty game: a whole turn to play
+			room.empty_ms = 0
 			peer_room[peer] = code
 			if p["nation"] != 0 and room.state == "playing": room.g.human[p["nation"]] = 1
 			s_joined.rpc_id(peer, code, token)
@@ -163,14 +165,17 @@ func c_start() -> void:
 	var peer := multiplayer.get_remote_sender_id()
 	var room := _room_of(peer)
 	if room == null or room.state != "lobby" or peer != room.host_peer: return
+	for pid in room.players.keys():
+		if not room.players[pid]["connected"] and room.players[pid]["nation"] == 0: room.players.erase(pid)          # came, chose nothing and left: he keeps nobody waiting
 	for pid in room.players:
 		if room.players[pid]["nation"] == 0: s_error.rpc_id(peer, "everyone must pick a nation"); return
 	for pid in room.players:
 		room.g.add_human(room.players[pid]["nation"])
+		if not room.players[pid]["connected"]: room.g.human[room.players[pid]["nation"]] = 0                       # away at the start: the computer plays until he is back
 	room.g.human_id = room.players[room.host_peer]["nation"]
 	room.state = "playing"; room.deadline_ms = (Time.get_ticks_msec() + room.turn_secs * 1000) if room.turn_secs > 0 else 0
-	room.log_sent = room.g.log.size()
-	for pid in room.players: _send_snapshot(room, pid)
+	for pid in room.players:
+		if room.players[pid]["connected"]: _send_snapshot(room, pid)
 	_broadcast_room(room)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -187,13 +192,10 @@ func c_cmd(seq: int, cmd: Dictionary) -> void:
 	cmd = _sanitize(cmd, room.g)
 	if cmd.is_empty():
 		s_result.rpc_id(peer, seq, {"ok": false, "err": "invalid"}); return
-	var kind: String = String(cmd.get("cmd", ""))
-	if kind in ["peace", "ally", "nap", "marry", "trade"] and int(cmd.get("t", 0)) > 0 and int(cmd.get("t", 0)) < room.g.N1 and room.g.human[int(cmd["t"])] != 0:
-		_make_proposal(room, peer, n, kind, int(cmd["t"]), String(cmd.get("kind", "white")), seq); return
 	var c := cmd.duplicate(); c["n"] = n                       # the nation is the sender's own; the schema already removed every internal flag
 	var res := room.g.apply(c)
 	s_result.rpc_id(peer, seq, res)
-	_broadcast_delta(room, false)
+	if bool(res.get("ok", false)): _broadcast_delta(room)
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_end_turn() -> void:
@@ -208,28 +210,9 @@ func c_end_turn() -> void:
 	_broadcast_room(room)
 	if room.all_ready(): _resolve_turn(room)
 
+## kept so that both ends list the same calls: proposals between players are prompts of the game (TBAccords), answered with the command "eventChoice" like any other
 @rpc("any_peer", "call_remote", "reliable")
-func c_respond(pid: int, accept: bool) -> void:
-	if not multiplayer.is_server(): return
-	var peer := multiplayer.get_remote_sender_id()
-	var room := _room_of(peer)
-	if room == null or not room.proposals.has(pid) or not _allow(peer): return
-	var pr: Dictionary = room.proposals[pid]
-	if room.players[peer]["nation"] != pr["to"]: return
-	room.proposals.erase(pid)
-	var from_peer := room.peer_of_nation(pr["from"])
-	if not accept:
-		if from_peer != 0: s_error.rpc_id(from_peer, "proposal declined")
-		return
-	var res := {}
-	match pr["kind"]:
-		"ally": res = room.g.apply({"cmd": "ally", "n": pr["from"], "t": pr["to"]})
-		"nap": res = room.g.apply({"cmd": "nap", "n": pr["from"], "t": pr["to"]})
-		"marry": res = room.g.apply({"cmd": "marry", "n": pr["from"], "t": pr["to"]})
-		"trade": res = room.g.apply({"cmd": "trade", "n": pr["from"], "t": pr["to"]})
-		"peace": res = room.g.apply({"cmd": "peace", "n": pr["from"], "t": pr["to"], "kind": pr["deal"], "_force": true})
-	if from_peer != 0 and not res.get("ok", false): s_error.rpc_id(from_peer, "proposal failed: %s" % res.get("err", "?"))
-	_broadcast_delta(room, false)
+func c_respond(_pid: int, _accept: bool) -> void: pass
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_chat(text: String) -> void:
@@ -246,7 +229,8 @@ func c_chat(text: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func c_leave() -> void:
 	if not multiplayer.is_server(): return
-	_on_peer_gone(multiplayer.get_remote_sender_id(), true)
+	var peer := multiplayer.get_remote_sender_id()
+	if _allow(peer, 2.0): _on_peer_gone(peer, true)
 
 # ================================================================= RPCs: server -> client
 @rpc("authority", "call_remote", "reliable")
@@ -265,7 +249,7 @@ func s_room(info: Dictionary) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_snapshot(bytes: PackedByteArray) -> void:
 	var fresh := TBNetProto.restore_snapshot(world, bytes)
-	if fresh == null: error_received.emit("bad snapshot"); return
+	if fresh == null: error_received.emit("version" if TBNetProto.other_version(bytes) else "bad snapshot"); return
 	game = fresh
 	if game != null:
 		if my_nation != 0: game.human_id = my_nation
@@ -282,7 +266,7 @@ func s_delta(bytes: PackedByteArray) -> void:
 func s_result(seq: int, res: Dictionary) -> void: command_result.emit(seq, res)
 
 @rpc("authority", "call_remote", "reliable")
-func s_proposal(p: Dictionary) -> void: proposal_received.emit(p)
+func s_proposal(_p: Dictionary) -> void: pass                             # see c_respond
 
 @rpc("authority", "call_remote", "reliable")
 func s_chat(from: String, text: String) -> void: chat_received.emit(_clean(from), _clean_text(text, 200))
@@ -317,12 +301,16 @@ func _allow(peer: int, cost: float = 1.0) -> bool:
 func _process(_d: float) -> void:
 	if not is_server_mode or not multiplayer.has_multiplayer_peer(): return
 	var now := Time.get_ticks_msec()
+	if now - _purged_ms > PURGE_MS: _purge_old()
 	for code in rooms.keys():
 		var room: TBRoom = rooms[code]
+		if room.connected_count() == 0: continue                          # everybody has left: the game stands still until somebody is back
 		if room.state == "playing" and room.turn_secs > 0 and now >= room.deadline_ms: _resolve_turn(room)
 		elif room.state == "playing" and room.turn_secs == 0: _count_afk_ready(room, now)
 	for peer in _seen_ms.keys():
 		if not peer_room.has(peer) and now - int(_seen_ms[peer]) > IDLE_PEER_MS: _seen_ms.erase(peer); _peer.disconnect_peer(peer)       # never joined anything
+
+var _purged_ms := 0
 
 func _on_peer_in(peer: int) -> void:
 	if multiplayer.get_peers().size() > MAX_PEERS: _peer.disconnect_peer(peer); return
@@ -343,23 +331,20 @@ func _resolve_turn(room: TBRoom) -> void:
 	room.g.end_turn()
 	room.ready.clear()
 	for pid in room.players: room.players[pid]["last_ms"] = Time.get_ticks_msec()
-	room.proposals.clear()
 	room.deadline_ms = (Time.get_ticks_msec() + room.turn_secs * 1000) if room.turn_secs > 0 else 0
 	if room.g.over: room.state = "over"
-	_broadcast_delta(room, true)
+	_broadcast_delta(room)
 	_broadcast_room(room)
 
-func _broadcast_delta(room: TBRoom, full: bool) -> void:
-	var dirty := room.g.take_dirty()
-	var bytes := TBNetProto.make_delta(room.g, dirty, room.log_sent, full, room.prev)
-	room.log_sent = room.g.log.size()
+## every player gets his own delta: what changed since the last one he was sent, as far as he may see it
+func _broadcast_delta(room: TBRoom) -> void:
+	room.g.take_dirty(); room.g.rel_dirty = PackedInt32Array()
 	for pid in room.players:
-		if room.players[pid]["connected"]: s_delta.rpc_id(pid, bytes)
+		if room.players[pid]["connected"] and room.sent.has(pid): s_delta.rpc_id(pid, TBNetProto.make_delta(room.g, room.players[pid]["nation"], room.sent[pid]))
 
 func _send_snapshot(room: TBRoom, peer: int) -> void:
-	# matrices baseline for future deltas
-	for m in TBNetProto.MATRICES: room.prev[m] = room.g.get(m).duplicate()
-	s_snapshot.rpc_id(peer, TBNetProto.snapshot(room.g))
+	room.sent[peer] = {}
+	s_snapshot.rpc_id(peer, TBNetProto.snapshot(room.g, room.players[peer]["nation"], room.sent[peer]))
 	s_room.rpc_id(peer, room.info())
 
 func _broadcast_room(room: TBRoom) -> void:
@@ -367,32 +352,20 @@ func _broadcast_room(room: TBRoom) -> void:
 	for pid in room.players:
 		if room.players[pid]["connected"]: s_room.rpc_id(pid, inf)
 
-func _make_proposal(room: TBRoom, peer: int, from: int, kind: String, to: int, deal: String, seq: int) -> void:
-	var tp := room.peer_of_nation(to)
-	if tp == 0: s_result.rpc_id(peer, seq, {"ok": false, "err": "refused"}); return
-	if not deal in DEALS: deal = "white"
-	var mine := 0
-	for id in room.proposals:
-		var q: Dictionary = room.proposals[id]
-		if q["from"] == from and q["to"] == to and q["kind"] == kind: s_result.rpc_id(peer, seq, {"ok": false, "err": "asked"}); return     # one open offer of a kind per pair
-		if q["from"] == from: mine += 1
-	if mine >= MAX_PROPOSALS_PER_NATION: s_result.rpc_id(peer, seq, {"ok": false, "err": "asked"}); return
-	var id := room.next_prop; room.next_prop += 1
-	room.proposals[id] = {"id": id, "kind": kind, "from": from, "to": to, "deal": deal}
-	s_proposal.rpc_id(tp, {"id": id, "kind": kind, "from": from, "from_name": room.g.nat_name[from], "deal": deal})
-	s_result.rpc_id(peer, seq, {"ok": true, "pending": true})
-
 func _on_peer_gone(peer: int, explicit: bool = false) -> void:
 	var room := _room_of(peer)
 	peer_room.erase(peer)
-	_bucket.erase(peer); _seen_ms.erase(peer); _join_fails.erase(peer)
+	if explicit: _seen_ms[peer] = Time.get_ticks_msec()                     # still connected: its allowance stays spent, and it has a minute to join something
+	else: _bucket.erase(peer); _seen_ms.erase(peer); _join_fails.erase(peer)
 	if room == null or not room.players.has(peer): return
 	var p: Dictionary = room.players[peer]
 	p["connected"] = false
+	room.sent.erase(peer)
 	if p["nation"] != 0 and room.state == "playing": room.g.human[p["nation"]] = 0     # AI takes over while away
 	if room.state == "lobby" and explicit:
 		room.players.erase(peer)
 		if room.host_peer == peer and not room.players.is_empty(): room.host_peer = room.players.keys()[0]
+	if room.connected_count() == 0: room.empty_ms = maxi(1, Time.get_ticks_msec())
 	if room.connected_count() == 0 and room.state == "lobby": rooms.erase(room.code); return
 	if room.host_peer == peer:
 		for pid in room.players:
@@ -407,10 +380,16 @@ func _room_of(peer: int) -> TBRoom:
 
 func _purge_old() -> void:
 	var now := Time.get_ticks_msec()
+	_purged_ms = now
 	for code in rooms.keys():
 		var r: TBRoom = rooms[code]
-		if r.connected_count() == 0 and now - r.created_ms > 300000: rooms.erase(code)
-		elif now - r.created_ms > ROOM_TTL_MS: rooms.erase(code)
+		var empty: int = now - r.empty_ms if r.empty_ms > 0 and r.connected_count() == 0 else 0
+		if empty > (EMPTY_GAME_MS if r.state == "playing" else EMPTY_LOBBY_MS) or now - r.created_ms > ROOM_TTL_MS:
+			for pid in r.players:
+				if peer_room.get(pid, "") != code: continue
+				peer_room.erase(pid)
+				if r.players[pid]["connected"]: _seen_ms[pid] = now; s_error.rpc_id(pid, "room closed")
+			rooms.erase(code)
 
 func _new_code() -> String:
 	const A := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

@@ -79,9 +79,7 @@ func _init() -> void:
 	TBSave.delete("dist_test")
 	ok(g2 != null and g2.bl(p, TBData.B_FARM) == 2 - 1 and g2.b_lv == g.b_lv, "save round-trips the levels")
 	# net delta
-	var prev := {}
-	g.dirty_list = PackedInt32Array([p])
-	var delta := TBNetProto.make_delta(g, PackedInt32Array([p]), 0, true, prev)
+	var delta := TBNetProto.make_delta(g, n, {})
 	var g3 := TBSave.from_dict(w, TBSave.to_dict(g))
 	g3.b_lv[p * g3.NB + TBData.B_FARM - 1] = 0
 	TBNetProto.apply_delta(g3, delta)

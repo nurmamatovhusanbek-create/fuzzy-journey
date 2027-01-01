@@ -67,14 +67,20 @@ func _connect(then: Callable) -> void:
 	await get_tree().process_frame
 	net.connected.connect(then, CONNECT_ONE_SHOT)
 	net.disconnected.connect(_on_disconnected)
-	net.error_received.connect(func(msg): main.hud.toast(msg, true) if main.hud.visible else _lobby_toast(msg))
+	net.error_received.connect(_on_error)
 	net.room_updated.connect(_on_room)
 	net.snapshot_ready.connect(_on_snapshot)
 	net.delta_applied.connect(_on_delta)
 	net.command_result.connect(_on_result)
-	net.proposal_received.connect(_on_proposal)
 	net.chat_received.connect(_on_chat)
 	if not net.connect_to(main.world, url): _lobby_toast(T.call("mp_failed"))
+
+## what the server says, in the player's language where the game knows the words
+func _on_error(msg: String) -> void:
+	var key := "mp_e_" + msg.replace(" ", "_")
+	var text: String = T.call(key) if TBI18n.has_key(key) else msg
+	if main.hud.visible: main.hud.toast(text, true)
+	else: _lobby_toast(text)
 
 func _lobby_toast(msg: String) -> void:
 	var l := K.label(msg, 15, K.RED); l.position = Vector2(12, 60); main._overlay.add_child(l)
@@ -116,9 +122,9 @@ func _reconnect() -> void:
 		_reconnects = 0; _reconnecting = false
 		net.join_room(code, player_name), CONNECT_ONE_SHOT)
 	net.disconnected.connect(func(): _reconnecting = false; _on_disconnected())
-	net.error_received.connect(func(msg): main.hud.toast(msg, true))
+	net.error_received.connect(_on_error)
 	net.room_updated.connect(_on_room); net.snapshot_ready.connect(_on_snapshot); net.delta_applied.connect(_on_delta)
-	net.command_result.connect(_on_result); net.proposal_received.connect(_on_proposal); net.chat_received.connect(_on_chat)
+	net.command_result.connect(_on_result); net.chat_received.connect(_on_chat)
 	if not net.connect_to(main.world, url):
 		_reconnecting = false; _on_disconnected()
 
@@ -153,6 +159,7 @@ func _on_delta(dirty: PackedInt32Array) -> void:
 	var g := net.game
 	main.map.repaint(dirty, main.map.lenses.mode != "political")
 	main._flush_log()
+	if g.ident_rev != main._ident_seen: main._identity_changed()
 	main.hud.refresh()
 	if main.selected >= 0: main.panel.rebuild()
 	main.show_events()
@@ -175,13 +182,6 @@ func _on_result(seq: int, res: Dictionary) -> void:
 		main._battle_fx(int(cmd["from"]), int(cmd["to"]), win, main.g.human_id, 0)
 	elif res.get("pending", false):
 		main.hud.toast(T.call("mp_proposal_sent"))
-
-func _on_proposal(p: Dictionary) -> void:
-	var m := K.modal(main._overlay, T.call("mp_proposal"), 420)
-	m[1].add_child(K.label("%s — %s" % [p["from_name"], T.call("mp_kind_" + String(p["kind"]))], 16))
-	var row := K.hbox(8); m[1].add_child(row)
-	row.add_child(K.button(T.call("mp_decline"), func(): net.respond(p["id"], false); m[0].queue_free()))
-	var ok := K.button(T.call("mp_accept"), func(): net.respond(p["id"], true); m[0].queue_free(), true); ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(ok)
 
 func _on_chat(from: String, text: String) -> void:
 	main.hud.toast("%s: %s" % [from, text])

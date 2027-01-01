@@ -118,6 +118,37 @@ class Bar extends Control:
 		TBIns.tube(ci, Rect2(x, ty, size.x - x, th), frac * _k, col, mark)
 
 # =====================================================================================================================================================
+## What you ask of a beaten enemy, on one balance: the figure asked at the left, what they would accept at the right; in the channel under both the rod is what you ask, the peg is
+## where they stop signing, and the channel ends at the most your war score can buy.
+class Demand extends Control:
+	var cap := ""; var limit := ""; var ask := 0.0; var lim := 0.0; var bud := 1.0; var bad := false
+	var _from := 0.0; var _k := 1.0
+	func _init(caption: String, limit_caption: String) -> void:
+		cap = caption; limit = limit_caption
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		custom_minimum_size = Vector2(200, TBKit.fsf(30.0) + 34.0)
+	func put(points: float, accepted: float, most: float, over: bool) -> void:
+		if not is_equal_approx(points, ask): _from = lerpf(_from, ask, _k); _k = 0.0
+		ask = points; lim = accepted; bud = most; bad = over
+		TBKit.a11y(self, "%s %d, %s %d" % [cap, ceili(ask), limit, floori(lim)], "img")
+		if _k < 1.0: TBFx.run(self, 0.28, func(k: float): _k = TBIns.ease3(k); queue_redraw())
+		queue_redraw()
+	func _draw() -> void:
+		var ci := get_canvas_item(); var w: float = size.x; var h: float = size.y
+		var th := 12.0; var ty: float = h - th - 6.0; var cy: float = (ty - 6.0) * 0.5
+		var ink: Color = TBIns.red() if bad else TBIns.ink()
+		var now: float = lerpf(_from, ask, _k)
+		var d: float = minf(40.0, ty - 8.0)
+		TBBz.icon_medal(self, "scales", Vector2(d * 0.5 + 1.0, cy), d)
+		var x: float = d + 12.0; var half: float = (w - x) * 0.5 - 8.0
+		var fw: float = TBIns.say(ci, TBIns.fb(), x, cy, "%d" % ceili(now - 0.0001), TBKit.fsf(30.0), ink, 0.0, half * 0.4)
+		TBIns.say(ci, TBIns.fr(), x + fw + 8.0, cy, cap, TBKit.fsf(15.0), TBIns.dim(), 0.0, half - fw - 8.0)
+		var rw: float = TBIns.say(ci, TBIns.fb(), w, cy, "%d" % floori(lim), TBKit.fsf(22.0), TBIns.gold(), 1.0, half * 0.4)
+		TBIns.say(ci, TBIns.fr(), w - rw - 8.0, cy, limit, TBKit.fsf(15.0), TBIns.dim(), 1.0, half - rw - 8.0)
+		var full: float = maxf(maxf(bud, lim), 1.0) * 1.06
+		TBIns.tube(ci, Rect2(0, ty, w, th), now / full, TBIns.red() if bad else TBIns.gold(), lim / full)
+
+# =====================================================================================================================================================
 ## Where you stand in the world: every country is a grain on one rail, from nothing at the left to the strongest at the right; your flag stands at your place, the leader's at the end.
 class Standing extends Control:
 	var g: TBGame; var me := 0; var vals: Dictionary; var icon := ""; var cap := ""; var fig := ""; var rank := 0

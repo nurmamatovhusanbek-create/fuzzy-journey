@@ -1,5 +1,12 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Peace table on a phone**: one scale shows what you ask and what they will accept, one sentence says whether they sign, and both buttons stay in view.
+* **Players ask each other**: a pact, an alliance, a marriage, trade, passage or a peace with terms between players is a proposal the other must accept; before, terms of peace were simply carried out. Two offers that cross are an agreement.
+* **An overlord defends its vassals**: attack a vassal and its overlord joins the war; the war dialog says so. Stay out when your own vassal calls, and it loosens its bond.
+* **Land is freed, not pocketed**: a province taken back from a common enemy returns to the country it belongs to.
+* **Fairer rules**: a war on a friend counts as a broken oath, moving the capital costs gold and moves, a vassal pays only what it has, event volunteers stay with you, a full province takes no more hired men.
+* **Online play**: every player is told only what he may see, the game no longer drifts between server and players, an empty game waits for you, a fallen player holds nobody up, and server messages come in your language. Server and game must be updated together.
+* **Saves**: a damaged or edited save is repaired on loading or refused, and no longer breaks the game later.
 * **The budget is gold you can count**: income and costs lie as struck coins in two troughs on one scale; costs are copper, what you keep is gold again. Each source is its own roll, and it lifts under the pointer.
 * **The province card has a face**: a painting of the land and its age behind the name, the flag, three figures with their own bar, and orders that come up one after another.
 * **Figures come alive**: numbers count up when a window opens, every figure shows how it compares with the strongest nation, and dials and bars have a modelled face and a collar where they end.

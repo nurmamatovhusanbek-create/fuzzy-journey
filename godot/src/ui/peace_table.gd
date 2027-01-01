@@ -1,58 +1,67 @@
-## The peace table (rules 4, docs/WAR_DESIGN.md section 9): the winner ticks what to ask for, every demand shows its price in points of the war score, the window shows what you may spend and what the other side
-## would accept, and the offer goes out only when it fits. Land you hold, gold, a vassal, disarmament. The deal is one `peaceDeal` command and is answered at once (the limit is shown, so nothing is hidden).
+## The peace table (rules 4, docs/WAR_DESIGN.md section 9): the winner chooses what to ask for, every demand shows its price in points of the war score, one balance shows what is asked against
+## what the other side would sign, and one sentence under it says where the offer stands. The two answers (a white peace, the offer) are pinned under the window, always in view; on a low
+## screen (a phone held sideways) everything fits without scrolling. An AI court answers at once (its limit is shown, so nothing is hidden); another player is asked and answers himself.
 class_name TBPeaceTable
 extends RefCounted
 
 const K = preload("res://src/ui/ui_kit.gd")
+const TALL := 880.0                 # a stage at least this high has room for the painted head
 static var T: Callable = TBI18n.T
+
+## a sentence that changes with what is chosen: it wraps, and keeps its place
+static func _line(text: String) -> Label:
+	var l := K.label(text, 15)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.custom_minimum_size.x = 40
+	return l
 
 static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) -> TBPanel.Handle:
 	var me: int = g.human_id
 	var on_cmd: Callable = opts.get("on_cmd", Callable())
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("terms_title"), "flag", {"art": TBScenes.head("pact", g, 10), "w": 560, "h": 760, "key": "terms",
-		"sub": T.call("terms_sub", {"a": g.dname(enemy), "k": g.war_turns[me * g.N1 + enemy]})})
+	var person: bool = g.human[enemy] != 0
+	var po := {"w": 580, "h": 760, "key": "terms", "sub": T.call("terms_sub", {"a": g.dname(enemy), "k": g.war_turns[me * g.N1 + enemy]})}
+	if parent.get_viewport_rect().size.y >= TALL: po["art"] = TBScenes.head("pact", g, 10)
+	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("terms_title"), "flag", po)
 	var body: VBoxContainer = h.body
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", 8)
 	var st := {"provs": [], "gold": 0, "vassal": 0, "disarm": 0}
-	var cells := K.hbox(8); cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var c_budget := TBNationParts.StatCell.new("war", "", T.call("terms_budget"))
-	var c_limit := TBNationParts.StatCell.new("war", "", T.call("terms_limit"))
-	cells.add_child(c_budget); cells.add_child(c_limit)
-	body.add_child(cells)
-	body.add_child(K.para_bz(T.call("terms_table_hint"), 15.0, 1.3))
 	var offs: Array = TBPeace.offers(g, me, enemy)
 	var cost_of := {}
 	for o in offs: cost_of[int(o["p"])] = float(o["cost"])
 	var marks_fn: Callable = opts.get("marks", Callable())
 	var pick_on: bool = marks_fn.is_valid() and not h.modal                     # the window leaves the map free: the land is picked on the map, each province carrying its price
-	var chosen := K.label("", 15)
-	var total := K.label("", 16)
-	var why := K.label("", 14, TBTokens.BZ_BAD_TXT); why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; why.visible = false
-	var ui := {}                                                          # the Offer button, reached through a dictionary: a lambda copies plain variables when it is made
+	var waits: String = TBAccords.why(g, {"cmd": "peace", "n": me, "t": enemy}) if person else ""          # a player who has your offer already: nothing more can be sent until he answers
+	var white_ok: bool = waits == "" if person else TBAI.accepts_peace(g, enemy, me, "white")
+	var scale := TBIns.Demand.new(T.call("terms_ask"), T.call("terms_limit") if not person else T.call("terms_budget")); body.add_child(scale)
+	var verdict := _line(""); verdict.add_theme_font_override("font", TBKit.body_b()); body.add_child(verdict)
+	var chosen: Label = null
+	var ui := {}                                                          # the two buttons and the land line, reached through a dictionary: a lambda copies plain variables when it is made
 	var refresh := func() -> void:
 		var cmd := {"cmd": "peaceDeal", "n": me, "t": enemy, "provs": st["provs"], "gold": st["gold"], "vassal": st["vassal"], "disarm": st["disarm"]}
 		var c := g.can(cmd)
+		var ok: bool = bool(c.get("ok", false))
 		var pts: float = float(c.get("pts", 0.0)); var bud: float = float(c.get("budget", 0.0)); var lim: float = float(c.get("limit", 0.0))
-		c_budget.value = "%d" % int(floor(bud)); c_budget.queue_redraw()
-		c_limit.value = "%d" % int(floor(lim)); c_limit.queue_redraw()
-		total.text = T.call("terms_total", {"n": int(ceil(pts)), "m": int(floor(lim))})
-		var hi: float = maxf(maxf(bud, lim), maxf(pts, 1.0)) * 1.08
-		(ui["scale"] as TBIns.Bar).put("%d / %d" % [int(ceil(pts)), int(floor(lim))], pts / hi, TBIns.red() if pts > lim else TBIns.gold(), lim / hi)          # what you ask lies in the channel, the peg is what they would accept
-		total.add_theme_color_override("font_color", TBTokens.BZ_BAD_TXT if not bool(c.get("ok", false)) and pts > 0.0 else TBTokens.BZ_IVORY)
 		var empty: bool = (st["provs"] as Array).is_empty() and int(st["gold"]) == 0 and int(st["vassal"]) == 0 and int(st["disarm"]) == 0
-		(ui["offer"] as Button).disabled = not bool(c.get("ok", false)) or empty
-		var rk: String = "err_" + String(c.get("reason", ""))
-		why.text = "" if (bool(c.get("ok", false)) or empty) else (T.call(rk) if TBI18n.has_key(rk) else String(c.get("reason", "")))
-		why.visible = why.text != ""
-		var sel_pts := 0.0
-		for pv0 in st["provs"]: sel_pts += float(cost_of.get(int(pv0), 0.0))
-		chosen.text = T.call("terms_chosen", {"n": (st["provs"] as Array).size(), "pts": "%.1f" % sel_pts})
+		scale.put(pts, lim, bud, not ok and not empty)
+		var say := ""
+		if waits != "": say = T.call("err_" + waits)
+		elif empty: say = T.call("terms_v_ask" if person else ("terms_v_white" if white_ok else "terms_v_nowhite"))
+		elif ok: say = T.call("terms_v_human" if person else "terms_v_ok", {"n": maxi(0, floori(lim - pts))})
+		elif String(c.get("reason", "")) == "refused": say = T.call("terms_v_over", {"n": ceili(pts - lim)})
+		elif String(c.get("reason", "")) == "warscore": say = T.call("terms_v_score", {"n": ceili(pts - bud)})
+		else: say = T.call("err_" + String(c.get("reason", "")))
+		verdict.text = say
+		verdict.add_theme_color_override("font_color", TBTokens.BZ_BAD_TXT if not ok and not empty else TBTokens.BZ_IVORY)
+		(ui["offer"] as Button).disabled = not ok or empty or waits != ""
+		if ui.has("chosen"):
+			var sel_pts := 0.0
+			for pv0 in st["provs"]: sel_pts += float(cost_of.get(int(pv0), 0.0))
+			(ui["chosen"] as Label).text = T.call("terms_pick_hint") if (st["provs"] as Array).is_empty() else T.call("terms_chosen", {"n": (st["provs"] as Array).size(), "pts": "%.1f" % sel_pts})
+			(ui["clear"] as Button).disabled = (st["provs"] as Array).is_empty()
 		if marks_fn.is_valid():
 			var mk: Array = []
 			for o2 in offs: mk.append({"p": int(o2["p"]), "text": "%.1f" % float(o2["cost"]), "on": (st["provs"] as Array).has(int(o2["p"]))})
 			marks_fn.call(mk, (st["provs"] as Array).duplicate())
 	ui["refresh"] = refresh
-	ui["scale"] = TBIns.Bar.new("scales", T.call("terms_limit"), "", 0.0); body.add_child(ui["scale"])
 	# ---- land you hold: on the map (a price on every province you hold, tap one to ask for it) or, where the window covers the map, a list of switches
 	body.add_child(K.head(T.call("terms_land")))
 	var flip := func(pv: int) -> void:
@@ -65,18 +74,20 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	if offs.is_empty():
 		body.add_child(K.para_bz(T.call("terms_no_land"), 15.0, 1.3))
 	elif pick_on:
-		body.add_child(K.para_bz(T.call("terms_pick_hint"), 15.0, 1.3))
-		body.add_child(chosen)
+		chosen = _line(T.call("terms_pick_hint")); chosen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ui["chosen"] = chosen
 		var fit := func() -> void:
-			var cap: float = float(g.can({"cmd": "peaceDeal", "n": me, "t": enemy}).get("limit", 0.0))
-			st["provs"] = (TBPeace.auto_deal(g, me, enemy, cap)["provs"] as Array).duplicate()
+			var c := g.can({"cmd": "peaceDeal", "n": me, "t": enemy, "gold": st["gold"], "vassal": st["vassal"], "disarm": st["disarm"]})          # what the other demands have left free
+			st["provs"] = (TBPeace.auto_deal(g, me, enemy, maxf(0.0, float(c.get("limit", 0.0)) - float(c.get("pts", 0.0))))["provs"] as Array).duplicate()
 			ui["refresh"].call()
 		var clr := func() -> void:
 			st["provs"] = []
 			ui["refresh"].call()
 		var prow := K.hbox(8)
-		var b_fit := K.button(T.call("terms_fit"), fit, false, false, "flag"); b_fit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		prow.add_child(b_fit); prow.add_child(K.button(T.call("terms_clear"), clr))
+		prow.add_child(chosen)
+		prow.add_child(K.button(T.call("terms_fit"), fit, false, false, "flag"))
+		var b_clr := K.button(T.call("terms_clear"), clr); ui["clear"] = b_clr
+		prow.add_child(b_clr)
 		body.add_child(prow)
 	else:
 		for o in offs:
@@ -87,11 +98,11 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	# ---- gold, a vassal, disarmament
 	var room: int = TBPeace.gold_room(g, enemy)
 	if room > 0:
-		body.add_child(K.head(T.call("terms_gold_row")))
 		var per: float = TBPeace.gold_per_point(g, enemy)
-		var gr := K.slider_row(T.call("gold"), 0.0, float(room), 1.0, 0.0, func(v: float) -> void:
+		body.add_child(K.head(T.call("terms_gold_row")))
+		var gr := K.slider_row(T.call("terms_gold_row"), 0.0, float(room), 1.0, 0.0, func(v: float) -> void:
 			st["gold"] = int(v); refresh.call(),
-			func(v: float) -> String: return "%d" % int(round(v * per)))
+			func(v: float) -> String: return "%s · %s" % [K.fmt(roundf(v * per)), T.call("pts_n", {"n": int(v)})])
 		if gr.slider is TBBzParts.BzSlider: (gr.slider as TBBzParts.BzSlider).num_fmt = func(v: float) -> String: return K.fmt(v * per)          # the numerals name gold, as the figure at the end does
 		body.add_child(gr)
 	var set_vassal := func(on: bool) -> void:
@@ -100,21 +111,19 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	var set_disarm := func(on: bool) -> void:
 		st["disarm"] = 1 if on else 0
 		refresh.call()
-	body.add_child(K.toggle("%s · %s" % [T.call("terms_vassal"), T.call("pts_n", {"n": int(TBPeace.VASSAL_PTS)})], false, set_vassal, 0.0))
+	if g.overlord[enemy] == 0 and g.overlord[me] == 0:                         # a state that already has a liege, or a vassal himself, cannot make this demand
+		body.add_child(K.toggle("%s · %s" % [T.call("terms_vassal"), T.call("pts_n", {"n": int(TBPeace.VASSAL_PTS)})], false, set_vassal, 0.0))
 	body.add_child(K.toggle("%s · %s" % [T.call("terms_disarm"), T.call("pts_n", {"n": int(TBPeace.DISARM_PTS)})], false, set_disarm, 0.0))
-	var row := K.hbox(8)
 	var white := K.button(T.call("terms_white"), func() -> void:
 		if on_cmd.is_valid(): on_cmd.call({"cmd": "peaceDeal", "t": enemy})
 		h.close(), false, false, "flag")
+	white.disabled = not white_ok
 	var offer: Button = K.button(T.call("terms_offer"), func() -> void:
 		var cmd := {"cmd": "peaceDeal", "t": enemy, "provs": (st["provs"] as Array).duplicate(), "gold": st["gold"], "vassal": st["vassal"], "disarm": st["disarm"]}
 		if on_cmd.is_valid(): on_cmd.call(cmd)
 		h.close(), true, false, "envoys")
 	ui["offer"] = offer
-	offer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(white); row.add_child(offer)
-	body.add_child(total); body.add_child(why); body.add_child(row)
-	body.move_child(row, 1); body.move_child(why, 1); body.move_child(total, 1)          # the verdict and the two buttons sit right under the scores, always in view
+	h.actions(white, offer)
 	var reg: Callable = opts.get("register", Callable())
 	if pick_on and reg.is_valid():
 		reg.call(flip)                                                       # a tap on the map reaches the window, never the province card or the ring

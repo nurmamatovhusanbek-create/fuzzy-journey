@@ -21,10 +21,11 @@ func _init() -> void:
 		TBEvents.apply_effects(g, n, fx)
 		_check(absf((g.gold[n] - g0) - float(pv[0]["v"])) < 0.01, "nation %d: the gold in the card is the gold taken (%.1f vs %.1f)" % [n, float(pv[0]["v"]), g.gold[n] - g0])
 		# manpower
-		var m0: float = g.manpower[n]
+		var men := func() -> float: return float(g.levy_total(n) + g.army[g.capital_of[n]])          # into the levy pools, and what finds no room there joins the capital's garrison
+		var m0: float = men.call()
 		pv = TBEvents.preview(g, n, [{"op": "manpower", "d": 25}])
 		TBEvents.apply_effects(g, n, [{"op": "manpower", "d": 25}])
-		_check(absf((g.manpower[n] - m0) - float(pv[0]["v"])) < 0.01 and float(pv[0]["v"]) >= 1.0, "nation %d: the manpower in the card is the manpower added (%.1f)" % [n, g.manpower[n] - m0])
+		_check(absf((men.call() - m0) - float(pv[0]["v"])) < 0.01 and float(pv[0]["v"]) >= 1.0, "nation %d: the manpower in the card is the manpower added (%.1f)" % [n, men.call() - m0])
 		# research
 		var r0: float = g.research[n]
 		pv = TBEvents.preview(g, n, [{"op": "research", "d": 40}])

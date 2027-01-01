@@ -123,6 +123,17 @@ static func withdraw(g: TBGame, a: int, b: int) -> Dictionary:
 		if men > best_men: best_men = men; out["p"] = to
 	return out
 
+## the occupations between a and b end (TBCommands._end_war has sent the armies home first and told the player; this is the rule every other way out of a war relies on)
+static func lapse(g: TBGame, a: int, b: int) -> void:
+	for p in g.P:
+		if (g.owner[p] == a and g.occupier[p] == b) or (g.owner[p] == b and g.occupier[p] == a):
+			var by: int = g.occupier[p]; var to := _home_for(g, by, p)
+			if to >= 0 and g.army[p] > 0:
+				g.army[to] += g.army[p]; g.army[p] = 0; g.touch(to)
+				if g.gen[p] != 0: TBGenerals.transfer(g, p, to)
+			TBMarch.cancel_at(g, by, p)
+			g.occupier[p] = 0; g.siege[p] = 0; g.unrest[p] = 0; g.occ_rev += 1; g.touch(p)
+
 ## the nearest province that is `a`'s own land and free of any occupier, by hops from `from` (ties: the order the neighbours are listed in)
 static func _home_for(g: TBGame, a: int, from: int) -> int:
 	var seen := {from: true}
@@ -142,6 +153,7 @@ static func _home_for(g: TBGame, a: int, from: int) -> int:
 # ---------------------------------------------------------------- calls to arms (docs/WAR_DESIGN.md section 11)
 const CALL_YES := 0.45                 # willingness at which an AI ally joins half the time
 const CALL_SPREAD := 0.20              # ...and always from this much above, never from this much below
+const LIEGE_SNUB_LIBERTY := 35.0       # ...and how much nearer to breaking away a vassal comes whose overlord stayed out
 const CALL_SNUB_GRUDGE := 20           # the injured ally's grudge against one who stays out of his war
 
 ## how ready ally `o` is to fight for `t`, whom `n` attacked: 0.5 x trust + 0.3 x the threat n is to o + 0.2 x a shared border - 0.4 x the distance to the war - 0.3 x its own exhaustion.
@@ -183,12 +195,16 @@ static func needs_help(g: TBGame, n: int, t: int) -> bool:
 	for p in g.owned(t): his += g.army[p]
 	return his * 2 > mine
 
-## can `o` be asked to fight `e` for `t` at all: allied to t, not already at war with e, no truce, not bound to e
+## can `o` be asked to fight `e` for `t` at all: allied to t or its overlord, not already at war with e, no truce, not bound to e
 static func call_why(g: TBGame, t: int, o: int, e: int) -> String:
 	if o <= 0 or o >= g.N1 or e <= 0 or e >= g.N1 or t <= 0 or o == t or o == e or t == e: return "target"
 	if g.alive[o] == 0 or g.alive[e] == 0 or o == g.rebel or e == g.rebel: return "target"
-	if g.get_rel(t, o) != TBData.REL_ALLY: return "notally"
+	if g.get_rel(t, o) != TBData.REL_ALLY and g.overlord[t] != o: return "notally"
 	if g.get_rel(t, e) != TBData.REL_WAR: return "notwar"
+	return call_why_base(g, t, o, e)
+
+static func call_why_base(g: TBGame, _t: int, o: int, e: int) -> String:
+	if g.alive[o] == 0 or o == g.rebel or e == g.rebel or o == e: return "target"
 	if g.get_rel(o, e) == TBData.REL_WAR: return "already"
 	if g.has_truce(o, e) or g.friendly(o, e): return "bound"
 	return ""
@@ -207,10 +223,22 @@ static func ask_ally(g: TBGame, t: int, o: int, e: int) -> String:
 	snub(g, o, t, e)
 	return "refused"
 
+## the overlord's side of the bargain: who attacks a vassal finds its overlord in the field. 0 = it has none, or he is bound to the attacker, has a truce with him, or rules both
+static func liege_of(g: TBGame, t: int, e: int) -> int:
+	var o: int = g.overlord[t]
+	return o if o != 0 and g.overlord[e] != o and call_why_base(g, t, o, e) == "" else 0
+
+static func liege_called(g: TBGame, t: int, e: int) -> void:
+	var o := liege_of(g, t, e)
+	if o == 0: return
+	if g.human[o] != 0: ask_ally(g, t, o, e)          # a player decides; staying out costs him his hold on the vassal (snub)
+	else: join(g, o, t, e)
+
 static func join(g: TBGame, o: int, t: int, e: int) -> void:
 	g.set_rel(o, e, TBData.REL_WAR); g.last_war_turn[o] = g.turn
 	g.log.append({"turn": g.turn, "kind": "war", "a": o, "b": e, "ally": 1})
 
 static func snub(g: TBGame, o: int, t: int, e: int) -> void:
 	TBDiplo._add_grudge(g, t, o, CALL_SNUB_GRUDGE)
+	if g.overlord[t] == o: g.liberty[t] = minf(100.0, g.liberty[t] + LIEGE_SNUB_LIBERTY)          # an overlord who does not protect is not one for long
 	g.log.append({"turn": g.turn, "kind": "call_refused", "a": o, "b": t, "n": e})

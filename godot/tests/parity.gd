@@ -88,7 +88,7 @@ func _init() -> void:
 			"terms":                                      # peace terms against Austria after some fighting
 				var au6: int = main.g.nat_code.find("austrian_empire")
 				main.g.set_rel(fr, au6, 1); main.g.war_score[fr * main.g.N1 + au6] = 62; main.g.war_score[au6 * main.g.N1 + fr] = 18; main.g.dp[fr] = 9.0
-				TBTermsScreen.open(main._overlay, main.g, au6, {"on_cmd": func(_c): pass})
+				TBPeaceTable.open(main._overlay, main.g, au6, {"on_cmd": func(_c): pass})
 			"build":                                      # the Build list over a province of France, with a few choices out of reach
 				for p in main.g.P:
 					if main.world.name[p] == "Bas-Rhin":

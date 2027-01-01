@@ -75,11 +75,11 @@ func news(e: Dictionary, wait: float) -> bool:
 			var ca := _cap(a); var cb := _cap(b)
 			if ca < 0 or cb < 0 or int(e.get("ally", 0)) == 1 or not (_seen(ca) or _seen(cb)): return false
 			play(k, cb, ca, a, wait); return true
-		"rebels", "independence", "liberated", "built", "project_done", "settle", "inst_born":
+		"rebels", "independence", "liberated", "freed", "built", "project_done", "settle", "inst_born":
 			var p: int = int(e.get("p", _cap(a) if k == "independence" else -1))
 			if p < 0 or p >= g.P or not _seen(p): return false
 			if k in ["built", "project_done", "settle"] and g.controller(p) != g.human_id: return false
-			play({"rebels": "revolt", "independence": "banner", "liberated": "banner", "inst_born": "dawn"}.get(k, "built"), p, -1, g.owner[p] if k != "rebels" else a, wait); return true
+			play({"rebels": "revolt", "independence": "banner", "liberated": "banner", "freed": "banner", "inst_born": "dawn"}.get(k, "built"), p, -1, g.owner[p] if k != "rebels" else a, wait); return true
 		"era":
 			if a != g.human_id or _cap(a) < 0: return false
 			play("dawn", _cap(a), -1, a, wait); return true

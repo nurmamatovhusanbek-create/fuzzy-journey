@@ -12,11 +12,9 @@ var turn_secs := 120
 var deadline_ms := 0
 var players := {}               # peer_id -> {name, nation, token, connected}
 var ready := {}                 # nation -> true
-var prev := {}                  # last-sent matrices (delta baseline)
-var log_sent := 0
-var proposals := {}             # id -> {id, kind, from, to}
-var next_prop := 1
+var sent := {}                  # peer -> what that player has been sent last, field by field (TBNetProto.delta)
 var created_ms := 0
+var empty_ms := 0               # since when nobody is connected (0 = somebody is)
 
 func nation_taken(n: int) -> bool:
 	for pid in players:
@@ -35,13 +33,14 @@ func connected_count() -> int:
 	return c
 
 func all_ready() -> bool:
-	var any := false
+	var living := 0; var done := 0; var watching := 0; var watched := 0
 	for pid in players:
 		var p: Dictionary = players[pid]
 		if not p["connected"] or p["nation"] == 0: continue
-		any = true
-		if not ready.has(p["nation"]): return false
-	return any
+		var r: int = 1 if ready.has(p["nation"]) else 0
+		if g.alive[p["nation"]] != 0: living += 1; done += r
+		else: watching += 1; watched += r                       # a player whose country has fallen looks on: he holds nobody up
+	return done == living if living > 0 else (watching > 0 and watched == watching)
 
 func info() -> Dictionary:
 	var pl := []

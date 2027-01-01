@@ -1260,7 +1260,7 @@ func _open_terms(e: int) -> void:
 		map.labels.set_marks(list)
 		map.set_targets(PackedInt32Array(sel))
 	var reg := func(c: Callable) -> void: _peace_flip = c
-	var h: TBPanel.Handle = TBTermsScreen.open(_overlay, g, e, {"on_cmd": func(c: Dictionary): _on_command(c, false), "marks": marks, "register": reg})
+	var h: TBPanel.Handle = TBPeaceTable.open(_overlay, g, e, {"on_cmd": func(c: Dictionary): _on_command(c, false), "marks": marks, "register": reg})
 	if g.human[e] == 0 and h != null and not h.modal: _frame_land(h, e)
 
 ## bring the provinces on the peace table into the part of the map the window leaves free: centre them there and zoom out until they all fit
@@ -1468,6 +1468,9 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 			var key := "err_" + String(res["err"])
 			sfx.play("deny")
 			hud.toast(T.call(key) if TBI18n.has_key(key) else String(res["err"]), true)
+	elif bool(res.get("pending", false)):                                         # another player has been asked: nothing has happened yet
+		sfx.play("offer")
+		hud.toast(T.call("mp_proposal_sent"), false, "envoys")
 	elif String(cmd.get("cmd", "")) == "form":                                    # a new name: refresh the map's names and colours, then the ceremony
 		sfx.play("win")
 		_identity_changed()

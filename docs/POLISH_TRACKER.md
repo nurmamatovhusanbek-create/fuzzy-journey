@@ -581,3 +581,10 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Upright phone: host, dossier, council, goals, ledger, country card no longer run off the screen (this closes the council and dossier items above).
 - [x] Still picture of the End Turn dial (`bake.gd`) holds its whole label. The dial itself is untouched.
 - Pictures: `docs/screens/v13/`.
+
+### Round 14: the peace table sideways, the whole game attacked
+- [x] The owner plays the phone sideways only: **an upright phone is no longer a target** (the open upright items above are dropped).
+- [x] Peace table: one scale for what you ask and what they accept, one sentence of verdict, both buttons always in view; the same table for an AI and for another player.
+- [x] War dialog on a phone: portraits, costs and the hold seal fit without scrolling; names the overlord who will come.
+- [x] Another player's terms of peace show everything a yes would cost.
+- [x] Attacked: orders, rules, saves, network (`docs/SECURITY.md`). New tests: `deep_play`, `rule_holes`, `net_state`, `save_fuzz`.

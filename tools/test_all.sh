@@ -3,7 +3,8 @@
 GODOT=${1:-/opt/godot/Godot_v4.4.1-stable_linux.x86_64}
 cd "$(dirname "$0")/.."
 fail=0
-run() { echo "== $1"; local out; out=$(cd godot && timeout ${TB_TEST_TIMEOUT:-900} "$GODOT" --headless --path . -s "$2" 2>&1); local rc=$?; echo "$out" | grep -vE "ALSA|audio|^$|Godot Engine"; [ $rc -eq 0 ] || { echo "!! FAILED: $1"; fail=1; }; }
+# run "what" tests/file.gd [arguments for the test]; a script error fails a test even when it ends well
+run() { echo "== $1"; local out f=$2 what=$1; shift 2; out=$(cd godot && timeout ${TB_TEST_TIMEOUT:-900} "$GODOT" --headless --path . -s "$f" -- "$@" 2>&1); local rc=$?; grep -q "SCRIPT ERROR" <<< "$out" && rc=1; echo "$out" | grep -vE "ALSA|audio|^$|Godot Engine"; [ $rc -eq 0 ] || { echo "!! FAILED: $what"; fail=1; }; }
 (cd godot && "$GODOT" --headless --path . --import >/dev/null 2>&1)
 # the turn runs on its own thread while the screen reads the same tables: a GDScript `const` Array / Dictionary is not safe to read from two threads
 # (a corrupted table, a double free), a `static var` is. Engine tables must be `static var`.
@@ -84,6 +85,12 @@ run "history tree: steps, forks, needs, effects, AI, save" tests/history_tree.gd
 run "historical events: integrity + firing" tests/hist_events.gd
 run "security: command schema, wire format, saves, settings, server text/rate rules" tests/security.gd
 run "fuzz: random and hostile commands keep the invariants" tests/fuzz_commands.gd
+run "holes in the rules stay shut" tests/rule_holes.gd
+run "network: what each player is told, agreements between players" tests/net_state.gd
+run "hostile saves: refused or repaired, never a broken game" tests/save_fuzz.gd 30 1
+run "deep play: every order, every turn, the whole state audited (napoleonic, two players)" tests/deep_play.gd napoleonic 14 2 2
+run "deep play (ancient)" tests/deep_play.gd ancient 14 6 1
+run "deep play (ww2, three players)" tests/deep_play.gd ww2 12 7 3
 echo "== layering: engine stays headless, no layer depends on one it must not (docs/ARCHITECTURE.md)"; node tools/check_layers.mjs || fail=1
 echo "== links: res paths, translation keys, language parity"; python3 tools/audit_links.py || fail=1
 echo "== uzbek apostrophes (oʻ gʻ = U+02BB, tutuq = U+02BC)"; python3 tools/uz_normalize.py --check || fail=1

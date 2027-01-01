@@ -98,8 +98,8 @@ func _init() -> void:
 	_check(bool(wp["ok"]) and int(wp["dp"]) == TBData.DP_PEACE, "an empty deal is a white peace for the price of the old one")
 	# the command schema
 	var big: Array = []
-	for i in 70: big.append(i)
-	_check(TBCommands.normalize(g, {"cmd": "peaceDeal", "n": a, "t": b, "provs": big}).is_empty(), "a list of 70 provinces is refused")
+	for i in TBCommands.MAX_LIST + 1: big.append(i)
+	_check(TBCommands.normalize(g, {"cmd": "peaceDeal", "n": a, "t": b, "provs": big}).is_empty(), "a list longer than any war can settle is refused")
 	_check(TBCommands.normalize(g, {"cmd": "peaceDeal", "n": a, "t": b, "provs": [g.P + 5]}).is_empty(), "a province that does not exist is refused")
 	_check(TBCommands.normalize(g, {"cmd": "peaceDeal", "n": a, "t": b, "provs": ["x"]}).is_empty(), "a word is not a province")
 	_check(not TBCommands.normalize(g, {"cmd": "peaceDeal", "n": a, "t": b, "provs": [1, 2, 3]}).is_empty(), "a short list of real provinces passes")

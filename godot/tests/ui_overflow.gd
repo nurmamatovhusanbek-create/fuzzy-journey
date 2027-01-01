@@ -204,6 +204,20 @@ func _init() -> void:
 	tests["host"] = func(): main.hud.host_pressed.emit()
 	tests["call"] = func(): g.set_rel(fr, au, TBData.REL_WAR); TBCallSheet.open(main._overlay, g, au, nocmd)
 	tests["terms"] = func(): g.set_rel(fr, au, TBData.REL_WAR); main._open_terms(au)
+	tests["offer_deal"] = func():                                                        # another player's terms of peace: everything a yes would cost
+		var lost: Array = []
+		for p in g.owned(fr): if g.capital[p] == 0 and lost.size() < 5: lost.append(p)
+		TBModals.event_prompt(main._overlay, {"kind": "prop", "id": "deal", "from": au, "n": fr, "count": 2, "uid": 9, "gold": 48250, "deal": {"cmd": "peaceDeal", "n": au, "t": fr, "provs": lost, "gold": 1, "vassal": 1, "disarm": 1}}, func(c): pass, g)
+	tests["offer_access"] = func(): TBModals.event_prompt(main._overlay, {"kind": "prop", "id": "access", "from": sp, "n": fr, "count": 2, "uid": 10, "deal": {"cmd": "access", "n": sp, "t": fr, "turns": 12}}, func(c): pass, g)
+	tests["terms_human"] = func(): g.set_rel(fr, au, TBData.REL_WAR); g.add_human(au); main._open_terms(au)
+	tests["war_liege"] = func(): g.set_rel(fr, sp, TBData.REL_PEACE); g.overlord[sp] = au; g.set_rel(fr, au, TBData.REL_PEACE); TBModals.war_confirm(main._overlay, g, sp, func(): pass)
+	tests["terms_held"] = func():                                                        # a war being won: land held, gold to take, a score to spend
+		var en0 := au; g.set_rel(fr, en0, TBData.REL_WAR)
+		var ol0: Array = g.owned(en0)
+		for i in mini(5, ol0.size()): g.occupier[ol0[i]] = fr; g.siege[ol0[i]] = 0
+		g.occ_rev += 1; g.war_score[fr * g.N1 + en0] = 48; g.war_turns[fr * g.N1 + en0] = 9; g.exh[en0] = 30.0; g.gold[en0] = 900000.0
+		main._open_terms(en0)
+		if main._peace_flip.is_valid(): main._peace_flip.call(int(TBPeace.offers(g, fr, en0)[1]["p"])); main._peace_flip.call(int(TBPeace.offers(g, fr, en0)[2]["p"]))
 	tests["war_confirm"] = func(): TBModals.war_confirm(main._overlay, g, sp, func(): pass)
 	tests["access"] = func(): TBModals.access_picker(main._overlay, g, sp, nocmd)
 	tests["battle"] = func(): TBModals.battle_report(main._overlay, {"win": true, "name": "Vienna", "my_loss": 800, "foe_loss": 2100, "claimed": true, "left": 3200, "my0": 4000, "foe0": 2100, "g": g, "me_n": fr, "foe_n": au})

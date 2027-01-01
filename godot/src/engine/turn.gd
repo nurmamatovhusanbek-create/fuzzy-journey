@@ -282,8 +282,8 @@ static func _tick(g: TBGame) -> void:
 			g.overlord[n] = 0; continue
 		var t: int = g.tribute[n]
 		if t > 0:
-			var amt := int(floor(maxf(0.0, g.income(n)["gold"]) * t / 100.0))
-			g.gold[n] = maxf(0.0, g.gold[n] - amt); g.gold[ov] += amt
+			var amt: float = minf(g.gold[n], floorf(maxf(0.0, g.income(n)["gold"]) * t / 100.0))          # a vassal pays out of what it has: an empty purse sends nothing
+			g.gold[n] -= amt; g.gold[ov] += amt
 		g.liberty[n] = clampf(g.liberty[n] + t * 0.04 - 0.5, 0.0, 100.0)
 		if g.liberty[n] >= 100.0:
 			g.overlord[n] = 0; g.tribute[n] = 0; g.liberty[n] = 0

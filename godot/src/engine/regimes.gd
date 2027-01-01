@@ -105,7 +105,7 @@ const REFORM_SHIFT := 12.0
 static var TARGETS: Array = [2, 3, 4, 5, 6, 7]                    # monarchy republic empire democracy communism fascism
 static var YEAR_FROM: Dictionary = {5: 1776, 6: 1900, 7: 1919}   # democracy, communism, fascism: not before their time
 
-static func reform_cost(g: TBGame, n: int) -> int: return int(float(g.income(n)["gold"]) * 2.0)
+static func reform_cost(g: TBGame, n: int) -> int: return int(ceil(maxf(g.gu(n, 80.0), float(g.income(n)["gold"]) * 2.0)))
 
 ## the lineage stages (indices) a government would open for a nation that is otherwise ready for them
 static func opens(g: TBGame, n: int, r: int) -> Array:

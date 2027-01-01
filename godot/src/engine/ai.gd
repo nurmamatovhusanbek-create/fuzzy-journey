@@ -195,6 +195,8 @@ static func _maybe_declare(g: TBGame, n: int, aggr: float, fr: PackedInt32Array)
 		if t == 0 or t == n or seen.has(t) or g.alive[t] == 0 or g.friendly(n, t) or g.has_truce(n, t) or g.get_rel(n, t) == D.REL_NAP or g.get_rel(n, t) == D.REL_WAR: continue
 		seen[t] = true
 		if float(g.army[p]) / maxf(g.au(8.0), g.army[q] + g.au(10.0)) < (float(lvl["ratio"])): continue
+		var liege := TBWar.liege_of(g, t, n)
+		if liege != 0 and TBDiplo.power(g, liege) > TBDiplo.power(g, n): continue              # his overlord is the stronger: that war is his
 		var s: float = float(g.army[p]) / (g.army[q] + g.au(10.0)) + g.grudge[n * g.N1 + t] / 50.0 + g.rng.next() * 0.5
 		var share := float(g.own_count(t)) / maxf(1.0, total_owned)
 		if share > 0.04: s += (share - 0.04) * 25.0       # hegemon: everyone's favourite target
@@ -344,7 +346,7 @@ static func _seek_peace(g: TBGame, n: int) -> void:
 		var dur := g.war_turns[n * N1 + o]
 		if g.human[o] != 0:
 			if dur > 24 and mine < 5 and theirs < 5 and g.rng.chance(0.2):
-				g.apply({"cmd": "peace", "n": n, "t": o, "kind": "white", "_force": true})
+				g.apply({"cmd": "peace", "n": n, "t": o, "kind": "white"})          # a player is asked (TBAccords)
 			continue
 		if dur > 8 and mine < 8 and theirs < 8 and TBAims.kind_of(g, n, o) != TBAims.NATION and g.rng.chance(0.25) and TBPeace.offers(g, n, o).is_empty() and TBPeace.offers(g, o, n).is_empty():
 			g.apply({"cmd": "peace", "n": n, "t": o, "kind": "white", "_force": true})          # a war in name only: nobody has set foot in the other's land for years

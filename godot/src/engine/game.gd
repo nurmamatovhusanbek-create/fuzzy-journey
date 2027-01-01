@@ -630,6 +630,36 @@ func levy_total(n: int) -> int:
 	for p in owned(n): t += mini(levy[p], levy_cap_with(p, m))                   # a pool never counts for more than its cap (the cap falls with stability)
 	return t
 
+## n spends k men that no single province raises (settlers, a caravan's guards, a levy lost to an event): they come out of every pool in proportion, or the nation's count of men
+## would be made good again by the next turn's count of the pools
+func spend_men(n: int, k: int) -> void:
+	manpower[n] = maxf(0.0, manpower[n] - float(k))
+	var total := levy_total(n)
+	var left := mini(k, total)
+	if left <= 0: return
+	var own := owned(n)
+	var want := left
+	for p in own:
+		var t := mini(left, int(float(levy[p]) * float(want) / float(maxi(1, total))))
+		levy[p] -= t; left -= t
+	for p in own:
+		if left <= 0: return
+		var t2 := mini(left, levy[p])
+		levy[p] -= t2; left -= t2
+
+## ...and gains k: the pools fill first, whoever finds no room in them joins the garrison of the capital
+func gain_men(n: int, k: int) -> void:
+	var left := k
+	var own := owned(n)
+	for i in own.size():
+		var p: int = own[i]
+		if occupier[p] != 0: continue
+		var t := clampi(levy_cap(p) - levy[p], 0, ceili(float(left) / float(own.size() - i)))
+		levy[p] += t; left -= t
+	manpower[n] += float(k - left)
+	var c: int = capital_of[n]
+	if left > 0 and c >= 0 and controller(c) == n: army[c] = mini(army_cap(c), army[c] + left); touch(c)
+
 ## bring every pool of n back under its cap (the cap moves with stability, pop and armories, after a pool has filled)
 func normalize_levy(n: int) -> void:
 	var m := levy_mul(n) if n > 0 else 1.0
@@ -673,6 +703,7 @@ func set_rel(a: int, b: int, v: int) -> void:
 	rel[a * N1 + b] = v; rel[b * N1 + a] = v
 	if old != v: rel_dirty.append(mini(a, b) * N1 + maxi(a, b))
 	if old == D.REL_WAR and v != D.REL_WAR:
+		TBWar.lapse(self, a, b)                                                     # however a war ends, nobody goes on holding the other's land
 		if alive[b] != 0: war_cnt[a] -= 1
 		if alive[a] != 0: war_cnt[b] -= 1
 	elif old != D.REL_WAR and v == D.REL_WAR:
@@ -1042,6 +1073,10 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 		elif owner[to] == atk_n:
 			occupier[to] = 0; siege[to] = 0; occ_rev += 1
 		elif atk_n == rebel or def_n == rebel: cede(to, atk_n)
+		elif get_rel(atk_n, owner[to]) != D.REL_WAR:                                  # land of a friend, or of a country he has no quarrel with, taken from their common enemy: it is theirs again, and his men go home
+			occupier[to] = 0; siege[to] = 0; unrest[to] = 0; occ_rev += 1
+			occ = maxi(1, a_left / 10)
+			log.append({"turn": turn, "kind": "freed", "a": atk_n, "b": owner[to], "p": to})
 		else:
 			occupier[to] = atk_n; occ_turns[to] = 0; occ_rev += 1
 			siege[to] = siege_len(to); unrest[to] = TBWar.RES_START
@@ -1050,6 +1085,7 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 				log.append({"turn": turn, "kind": "occupied", "a": atk_n, "b": def_n, "p": to})
 		army[to] = occ; defense[to] = 0
 		army[from] = maxi(0, avail - send)
+		if occupier[to] == 0 and owner[to] != atk_n: army[from] = mini(maxi(army[from], army_cap(from)), army[from] + maxi(0, a_left - occ)); rides = false
 		_retreat(def_n, to, from, int(floor(float(d_left) * TBBattle.RETREAT)))
 		touch(from); touch(to)
 		if seen and battle_fx.size() < 60: battle_fx.append([from, to, 1, atk_n, def_n])
@@ -1111,10 +1147,22 @@ func cede(p: int, to: int) -> void:
 		if own_count(from) == 0 and from != rebel: eliminate(from)
 
 func eliminate(n: int) -> void:
-	set_alive(n, 0)
+	for p in P:                                                                       # an army without a country lays down its arms: what it held goes back to its owner
+		if occupier[p] != n: continue
+		occupier[p] = 0; siege[p] = 0; unrest[p] = 0; occ_rev += 1
+		army[p] = maxi(1, mini(army[p], au(8.0))); gen[p] = 0; touch(p)
+	for o in range(1, N1):                                                            # every tie ends with it
+		if o == n: continue
+		if rel[n * N1 + o] != D.REL_PEACE: set_rel(n, o, D.REL_PEACE)
+		nap_expiry.erase(mini(n, o) * N1 + maxi(n, o))
+		access[n * N1 + o] = 0; access[o * N1 + n] = 0
+		if overlord[o] == n: overlord[o] = 0; tribute[o] = 0; liberty[o] = 0.0
+	overlord[n] = 0; tribute[n] = 0; liberty[n] = 0.0
+	marches = marches.filter(func(m): return int(m["n"]) != n)
+	asks = asks.filter(func(a): return int(a["n"]) != n and int(a["t"]) != n)
+	pending = pending.filter(func(e): return int(e["n"]) != n and int(e.get("from", 0)) != n)
 	TBTrade.cancel_all(self, n)
-	for o in range(1, N + 1):
-		if rel[n * N1 + o] == D.REL_WAR: set_rel(n, o, D.REL_PEACE)
+	set_alive(n, 0)
 	log.append({"turn": turn, "kind": "eliminated", "a": n})
 
 # ---------------------------------------------------------------- commands: see commands.gd (the ONLY mutation API)

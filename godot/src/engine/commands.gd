@@ -6,7 +6,7 @@ extends RefCounted
 const D = preload("res://src/engine/data.gd")
 
 # ---------------------------------------------------------------- the command schema (one list for the interface, the AI and the server)
-## field kinds: a list of up to 64 provinces | p province | pn province or -1 | t nation | q 0..65000 (1,000,000,000 in rules 5) | b building type | r regime | u event uid | k choice index | v -1000..1000 | s short id string; "?name" is optional.
+## field kinds: a list of up to MAX_LIST provinces | p province | pn province or -1 | t nation | q 0..65000 (1,000,000,000 in rules 5) | b building type | r regime | u event uid | k choice index | v -1000..1000 | s short id string; "?name" is optional.
 ## `n` (the acting nation) is always required. Keys that are not listed are dropped, so a hostile client cannot smuggle a flag such as `_force` through; only a trusted caller keeps FLAGS.
 static var SCHEMA: Dictionary = {
 	"move": {"from": "p", "to": "p", "?troops": "q"}, "recruit": {"p": "p", "?amount": "q"}, "hire": {"p": "p", "?amount": "q"}, "raise": {"p": "p", "?amount": "q"}, "disband": {"p": "p", "?amount": "q"}, "form": {"i": "x"}, "path": {"i": "x"}, "pathDrop": {}, "embrace": {"i": "x"}, "court": {"e": "x"},
@@ -22,7 +22,7 @@ static var SCHEMA: Dictionary = {
 static var FLAGS: Array = ["_force", "_ult"]                       # engine-internal switches (the AI and the court answers use them); never accepted from a client
 static var PACT_CMDS: Array = ["ally", "nap", "marry", "trade", "ultimatum", "breakPact", "embassy", "access"]
 const MAX_ID_LEN := 24
-const MAX_LIST := 64
+const MAX_LIST := 512               # a great war may be settled by hundreds of provinces
 
 ## the aimed-at nation of a command is wrong: oneself, a dead nation (except to cancel a deal or make peace), the rebels in a pact. TBCan uses the same rule, so its preview and apply() agree.
 ## Rules 0 is the legacy mode kept bit-identical with the JavaScript reference (tools/oracle.sh); its AI pacts with the rebel pseudo-nation, so the dead / rebel clauses start at rules 1.
@@ -97,6 +97,7 @@ static func apply(g: TBGame, c: Dictionary) -> Dictionary:
 	if c.has("t"):                                                              # whoever the command is aimed at: another living nation, never the actor, never the rebels in a pact
 		var t: int = c["t"]
 		if bad_target(g, cmd, n, t): return {"ok": false, "err": "target"}
+		if TBAccords.needs(g, c): return TBAccords.propose(g, c)                 # another player is asked, never told
 	match cmd:
 		"move": return _c_move(g, c)
 		"recruit": return _c_recruit(g, c)
@@ -234,12 +235,14 @@ static func _c_declare_war(g: TBGame, c: Dictionary) -> Dictionary:
 	if not ult: g.dp[n] -= D.DP_WAR
 	g.set_rel(n, t, D.REL_WAR); g.last_war_turn[n] = g.turn
 	var cb_kind := TBDiplo.on_declare(g, n, t, ult)
+	if was != D.REL_PEACE: TBDiplo.oath_broken(g, n, was)                       # striking a friend breaks the oath as surely as renouncing it first
 	TBDiplo.hurt(g, t, n, 80 if was == D.REL_ALLY else (60 if was == D.REL_NAP else 40))
 	g.log.append({"turn": g.turn, "kind": "war", "a": n, "b": t, "cb": cb_kind})
 	for o in range(1, g.N + 1):
 		if o != n and o != t and g.alive[o] != 0 and g.get_rel(t, o) == D.REL_ALLY and not g.friendly(n, o) and g.get_rel(n, o) != D.REL_WAR and not g.has_truce(n, o):
 			TBWar.ask_ally(g, t, o, n)
 			continue
+	TBWar.liege_called(g, t, n)
 	if g.human[n] == 0 and TBWar.needs_help(g, n, t):                           # an AI aggressor calls its own allies the way the player's sheet does (a human decides for himself)
 		for o in range(1, g.N + 1):
 			if o != n and o != t and g.alive[o] != 0 and TBWar.call_why(g, n, o, t) == "": TBWar.ask_ally(g, n, o, t)
@@ -250,6 +253,7 @@ static func _c_peace(g: TBGame, c: Dictionary) -> Dictionary:
 	if g.get_rel(n, t) != D.REL_WAR: return _err("notwar")
 	var ws := g.war_score[n * g.N1 + t]
 	var kind: String = c.get("kind", "white")
+	if not kind in ["cede", "vassal"]: kind = "white"
 	if (kind == "cede" or kind == "vassal"):                  # the same table as the peace screen: the old buttons ask for what the score allows
 		var cap: float = TBPeace.limit(g, n, t) if (g.human[t] == 0 and not c.get("_force", false)) else TBPeace.budget(g, n, t)
 		var deal: Dictionary = TBPeace.auto_deal(g, n, t, cap) if kind == "cede" else {"provs": [], "gold": 0, "vassal": true, "disarm": false}
@@ -420,16 +424,15 @@ static func _c_colonize(g: TBGame, c: Dictionary) -> Dictionary:
 	if g.gold[n] < float(cost["gold"]): return _err("gold")
 	if float(cost["men"]) > 0.0 and g.manpower[n] < float(cost["men"]): return _err("manpower")
 	if _short_mp(g, n, float(cost["moves"])): return _err("mp")
-	g.gold[n] -= float(cost["gold"]); g.mp[n] -= float(cost["moves"]); g.manpower[n] -= float(cost["men"])
+	g.gold[n] -= float(cost["gold"]); g.mp[n] -= float(cost["moves"]); g.spend_men(n, int(cost["men"]))
 	g.set_owner(p, n); g.army[p] = maxi(g.army[p], g.au(float(TBMissions.COLONY_GARRISON))); g.discoverable[p] = 0
 	return {"ok": true}
 
 static func _c_relocate(g: TBGame, c: Dictionary) -> Dictionary:
 	var n: int = c["n"]; var p: int = c["p"]
-	if g.owner[p] != n: return _err("notyours")
-	var rc: float = g.gu(n, 80.0)
-	if g.gold[n] < rc: return _err("gold")
-	g.gold[n] -= rc
+	var ch := TBCan.check(g, c)
+	if not bool(ch["ok"]): return _err(String(ch["reason"]))
+	g.gold[n] -= float(ch["gold"]); g.mp[n] -= float(ch["moves"])
 	var old := g.capital_of[n]
 	if old >= 0:
 		g.capital[old] = 0; g.touch(old)
@@ -481,7 +484,8 @@ static func _c_spy(g: TBGame, c: Dictionary) -> Dictionary:
 static func _c_hire(g: TBGame, c: Dictionary) -> Dictionary:
 	var n: int = c["n"]; var p: int = c["p"]
 	if g.controller(p) != n or g.owner[p] != n: return _err("notyours")
-	var amount := clampi(int(c.get("amount", g.au(30.0))), g.au(10.0), g.au(60.0))
+	if g.army[p] >= g.army_cap(p): return _err("full")
+	var amount := mini(g.army_cap(p) - g.army[p], clampi(int(c.get("amount", g.au(30.0))), g.au(10.0), g.au(60.0)))
 	var cost := int(ceil(float(amount) * g.wage(n) * 45.0 * float(D.REGIMES[g.regime[n]]["recruitCost"])))      # mercenaries: forty-five worker-turns a man
 	if g.gold[n] < cost: return _err("gold")
 	if _short_mp(g, n, 1.0): return _err("mp")

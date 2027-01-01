@@ -82,14 +82,15 @@ static func muster_plan(g: TBGame, n: int, pct: int) -> Dictionary:
 	pct = clampi(pct, MIN_PCT, MAX_PCT)
 	var reg: Dictionary = TBData.REGIMES[g.regime[n]]
 	var items: Array = []
-	var gold := 0; var men := 0
+	var gold := 0; var men := 0; var dear := false
 	for p in fronts(g, n):
 		var room: int = g.recruit_range(p).y
 		var amount: int = int(float(room) * float(pct) / 100.0)
 		if amount < 1: continue
 		var cost: int = TBCan.recruit_gold(g, p, amount, reg)
+		if float(gold + cost) > g.gold[n]: dear = true; continue                          # as many provinces as the treasury pays for
 		items.append([p, amount, cost]); gold += cost; men += amount
-	if items.is_empty(): out["err"] = "manpower"; return out
+	if items.is_empty(): out["err"] = "gold" if dear else "manpower"; return out
 	out["items"] = items; out["gold"] = gold; out["men"] = men; out["mp"] = _moves(items.size()); out["ok"] = true
 	return out
 
@@ -98,12 +99,10 @@ static func muster(g: TBGame, n: int, pct: int) -> Dictionary:
 	if not bool(pl["ok"]): return {"ok": false, "err": String(pl["err"])}
 	if g.mp[n] + 0.0001 < float(pl["mp"]): return {"ok": false, "err": "mp"}
 	var spent := 0.0; var raised := 0; var k := 0
-	for it in pl["items"]:                                        # as many provinces as the treasury pays for, dearest last
-		if g.gold[n] - spent < float(it[2]): continue
+	for it in pl["items"]:
 		spent += float(it[2]); raised += int(it[1]); k += 1
 		var p: int = int(it[0]); var amount: int = int(it[1])
 		g.levy[p] -= amount; g.manpower[n] = maxf(0.0, g.manpower[n] - float(amount))
 		g.army[p] = mini(g.army_cap(p), g.army[p] + amount); g.touch(p)
-	if k == 0: return {"ok": false, "err": "gold"}
 	g.gold[n] -= spent; g.mp[n] -= float(pl["mp"])
 	return {"ok": true, "k": k, "men": raised, "gold": int(spent)}

@@ -17,6 +17,7 @@ for t in ui_contrast:UI.CONTRAST ui_lint_tokens:UI.LINT; do
   echo "$out" | grep -q "$mark PASS" && echo "ok: tests/${t%%:*}.gd" || { echo "FAIL: tests/${t%%:*}.gd"; echo "$out" | grep FAIL | head -8; fail=1; }
 done
 for sd in 1 2 3 4; do run tests/ui_monkey.gd -- 160 $sd; done
+for sd in 5 7; do run tests/ui_hostile.gd -- 110 $sd; done                # rough play on a phone: double presses, Back at any moment, a world that changes under open windows
 run tests/ui_hotseat.gd
 out=$(TB_NOANIM=1 timeout 120 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/ui_back.gd 2>&1); echo "$out" | grep -q "UIBACK OK" && echo "ok: tests/ui_back.gd" || { echo "FAIL: tests/ui_back.gd"; echo "$out" | grep -E "FAIL|SCRIPT"; fail=1; }
 mkdir -p /tmp/tb_map

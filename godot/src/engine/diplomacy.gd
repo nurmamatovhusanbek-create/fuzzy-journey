@@ -468,6 +468,8 @@ static func ult_ratio(g: TBGame, n: int, t: int) -> float:
 	var theirs := power(g, t)
 	for o in range(1, g.N1):
 		if o != n and g.alive[o] != 0 and g.get_rel(t, o) == D.REL_ALLY: theirs += 0.6 * power(g, o)
+	var liege := TBWar.liege_of(g, t, n)
+	if liege != 0 and g.get_rel(t, liege) != D.REL_ALLY: theirs += power(g, liege)                # he comes for certain
 	return power(g, n) / maxf(1.0, theirs)
 
 static func borders(g: TBGame, n: int, p: int) -> bool:

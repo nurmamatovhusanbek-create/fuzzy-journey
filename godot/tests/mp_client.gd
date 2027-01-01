@@ -47,14 +47,19 @@ func _init() -> void:
 		if t == 2:
 			for o in range(1, net.game.N1):
 				if o != net.my_nation and net.game.alive[o] != 0 and o != net.game.rebel: net.send_command({"cmd": "trade", "t": o}); break
+		if t == 0 and role == "host":                                             # a pact the other player has to agree to
+			for p in net.room_info["players"]: if int(p["nation"]) != net.my_nation: net.send_command({"cmd": "nap", "t": int(p["nation"])}); net.send_command({"cmd": "peaceDeal", "t": int(p["nation"])})
 		await create_timer(0.5).timeout
+		if t == 0 and role == "join":
+			for e in net.game.pending.duplicate(): print("[join] asked: %s" % e["id"]); net.send_command({"cmd": "eventChoice", "uid": e["uid"], "i": 0})
+		if t == 1: print("[%s] pact=%s" % [role, net.room_info["players"].any(func(p): return net.game.get_rel(net.my_nation, int(p["nation"])) == TBData.REL_NAP)])
 		var tn := net.game.turn
 		net.end_turn()
 		await _wait(func(): return net.game.turn > tn)
 		await create_timer(0.3).timeout
 		var gg := net.game
 		var fp := hash([gg.dec_until, gg.trade, gg.trade_cnt, gg.r_name, gg.r_adm, gg.r_trait, gg.infamy, gg.coalition, gg.stats.size(), gg.gen, gg.doctrine])
-		print("[%s] turn=%d checksum=%d army(mine0)=%d gold=%.1f fp=%d decs=%d trades=%d gens=%d" % [role, gg.turn, gg.state_checksum() & 0xFFFFFFFF, gg.army[mine[0]], gg.gold[net.my_nation], fp, int(TBDecisions.is_active(gg, net.my_nation, 4)), gg.trade_cnt[net.my_nation], TBGenerals.count(gg, net.my_nation)])
+		print("[%s] turn=%d checksum=%d army(mine0)=%d gold=%.1f fp=%d decs=%d trades=%d gens=%d" % [role, gg.turn, hash([gg.owner, gg.occupier, gg.pop, gg.gold, gg.rel, gg.levy, gg.morale, gg.exh, gg.unrest]) & 0xFFFFFFFF, gg.army[mine[0]], gg.gold[net.my_nation], fp, int(TBDecisions.is_active(gg, net.my_nation, 4)), gg.trade_cnt[net.my_nation], TBGenerals.count(gg, net.my_nation)])
 	await create_timer(0.5).timeout
 	print("[%s] DONE" % role)
 	quit()

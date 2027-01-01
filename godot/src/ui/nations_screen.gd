@@ -453,9 +453,11 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 			for k in s2: st[k] = s2[k]
 			near.clear()
 			if me > 0: near.merge(land_neighbours(g, me), true)
-			for k2 in rows:
+			if int(S["sel"]) > 0 and not st["rank_p"].has(int(S["sel"])) and not (st["ids"] as Array).is_empty(): S["sel"] = me if rows.has(me) and st["rank_p"].has(me) else int(st["ids"][0])
+			for k2 in rows.keys():
 				var rr: NationRow = rows[k2]
 				if not is_instance_valid(rr): return
+				if not st["rank_p"].has(k2): rr.queue_free(); rows.erase(k2); continue          # a country that has fallen leaves the list
 				rr.rank = int(st["rank_p"][k2])
 				rr.rel = g.get_rel(me, k2) if (me > 0 and k2 != me) else -1
 				rr.op = opinion(g, me, k2)

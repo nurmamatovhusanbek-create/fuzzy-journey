@@ -31,6 +31,20 @@ static func scheduled_for(era_id: String) -> Array:
 	_sched_cache[era_id] = out
 	return out
 
+## is this prompt of a loaded game an event the game has? Its choices and what they do are taken from the game's own tables, not from the file
+static func known(g: TBGame, e: Dictionary) -> bool:
+	_load()
+	for ev in (_random if String(e["kind"]) == "rand" else scheduled_for(g.era_id)):
+		if String(ev["id"]) != String(e["id"]): continue
+		var choices: Array = ev.get("choices", [])
+		e["count"] = maxi(1, choices.size()); e["icon"] = ev.get("icon", "📜")
+		if String(e["kind"]) == "rand": e["cat"] = ev.get("cat", "")
+		if String(e["kind"]) == "sched":
+			e["title"] = ev.get("title", {}); e["flavor"] = ev.get("flavor", {}); e["world"] = String(ev.get("scope", "world")) == "world"
+			e["labels"] = choices.map(func(c): return c.get("label", {})); e["fx"] = choices.map(func(c): return c.get("effects", []))
+		return true
+	return false
+
 ## the effects of choice i of a random event, or []
 static func random_effects(id: String, i: int) -> Array:
 	_load()
@@ -52,10 +66,12 @@ static func run(g: TBGame) -> void:
 		if g.combat_turns[n] > 0:
 			g.combat_turns[n] -= 1
 			if g.combat_turns[n] == 0: g.combat_bonus[n] = 0.0
-	# unresolved prompts from last turn: auto-pick the last (default) choice
+	# unresolved prompts from last turn: auto-pick the last (default) choice; a proposal of another player waits for its own term
 	for e in g.pending.duplicate():
+		if int(e.get("until", -1)) >= g.turn: continue
+		if not g.pending.has(e): continue                                        # an answer before this one settled it (a peace, the end of a nation)
+		g.pending.erase(e)
 		_resolve(g, e, int(e["count"]) - 1)
-	g.pending = []
 	_scheduled(g)
 	_randoms(g)
 	TBDiplo.offers_turn(g)
@@ -110,7 +126,7 @@ static func _apply_sched_effects(g: TBGame, n: int, effects: Array) -> void:
 		var d: float = float(e.get("delta", 0))
 		match String(e.get("op", "")):
 			"nation.gold": g.gold[n] = maxf(0.0, g.gold[n] + amount(g, n, "gold", d))
-			"nation.manpower": g.manpower[n] = maxf(0.0, g.manpower[n] + amount(g, n, "manpower", d))
+			"nation.manpower": _men(g, n, int(amount(g, n, "manpower", d)))
 			"nation.mp": g.mp[n] += d
 			"nation.dp": g.dp[n] += d
 			"nation.stability":
@@ -200,8 +216,8 @@ static func resolve_choice(g: TBGame, n: int, uid: int, choice: int) -> Dictiona
 	for e in g.pending:
 		if int(e["uid"]) == uid:
 			if int(e["n"]) != n: return {"ok": false, "err": "notyours"}
-			_resolve(g, e, choice)
 			g.pending.erase(e)
+			_resolve(g, e, choice)
 			return {"ok": true}
 	return {"ok": false, "err": "gone"}
 
@@ -216,6 +232,7 @@ static func _resolve(g: TBGame, e: Dictionary, choice: int) -> void:
 		if choice == 0 and TBWar.call_why(g, caller, n, foe) == "": TBWar.join(g, n, caller, foe)
 		else: TBWar.snub(g, n, caller, foe)
 		return
+	if e["kind"] == "prop" and e.has("deal"): TBAccords.settle(g, e, choice == 0); return
 	if e["kind"] == "prop":
 		if choice == 0: TBDiplo.accept_offer(g, int(e["from"]), n, String(e["id"]))
 		g.log.append({"turn": g.turn, "kind": "offer_" + ("yes" if choice == 0 else "no"), "a": int(e["from"]), "b": n, "id": e["id"]})
@@ -232,6 +249,10 @@ static func _resolve(g: TBGame, e: Dictionary, choice: int) -> void:
 				if chs.size() > 0: _apply_sched_effects(g, n, chs[choice].get("effects", []))
 				break
 	g.log.append({"turn": g.turn, "kind": "event_choice", "a": n, "id": e["id"], "k": choice, "rand": e["kind"] == "rand", "title": e.get("title", {})})
+
+static func _men(g: TBGame, n: int, k: int) -> void:
+	if k >= 0: g.gain_men(n, k)
+	else: g.spend_men(n, -k)
 
 static func _provs(g: TBGame, n: int, scope: String) -> PackedInt32Array:
 	var own := g.owned(n)
@@ -310,7 +331,7 @@ static func apply_effects(g: TBGame, n: int, effects: Array) -> void:
 			"research": g.research[n] = maxf(0.0, g.research[n] + amount(g, n, "research", d))
 			"intel": g.intel[n] = clampf(g.intel[n] + d, 0.0, 20.0)
 			"loyalty": TBEstates.shift(g, n, String(e.get("estate", "")), d)
-			"manpower": g.manpower[n] = maxf(0.0, g.manpower[n] + amount(g, n, "manpower", d))
+			"manpower": _men(g, n, int(amount(g, n, "manpower", d)))
 			"mp": g.mp[n] += d
 			"dp": g.dp[n] = maxf(0.0, g.dp[n] + d)
 			"stab":

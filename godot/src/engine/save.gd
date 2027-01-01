@@ -23,7 +23,7 @@ const MAX_FILE := 48 * 1024 * 1024                  # a save of the largest map 
 const MAX_ITEMS := 200000                           # log / stats / pending lists
 const MAX_COIN := 1.0e9
 ## floats that must stay finite and sane
-static var FLOAT_FIELDS: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "infamy", "net_ema", "morale", "exh", "war_pts", "inv_e", "inv_d", "worth_prev"]
+static var FLOAT_FIELDS: Array = ["gold", "manpower", "mp", "dp", "tech_level", "research", "intel", "liberty", "infamy", "net_ema", "morale", "exh", "war_pts", "inv_e", "inv_d", "worth_prev", "combat_bonus"]
 
 ## the checksum stored in a save: it catches a damaged or half-written file and a casual edit. It is not a secret (the game is open), so single-player saves are the player's own
 ## to change; anything that matters between players is decided by the server, which never loads a client's save.
@@ -153,7 +153,7 @@ static func from_dict(w: TBWorld, d: Dictionary) -> TBGame:
 		var cur = g.get(k)
 		if typeof(d[k]) != typeof(cur): return null
 		if k != "nb_off" and k != "nb" and k != "nb_sea" and d[k].size() != cur.size(): return null
-		g.set(k, d[k])
+		g.set(k, d[k].duplicate())                                                 # a packed array is shared when it is assigned: without the copy two games would write into one
 	for k in FIELDS_SCALAR:
 		if not d.has(k):
 			if k in FIELDS_OPTIONAL: continue
@@ -169,6 +169,7 @@ static func from_dict(w: TBWorld, d: Dictionary) -> TBGame:
 	if not _sane(g): return null
 	if d.has("hist_base"): TBHistory.check(g)
 	else: TBHistory.begin(g)                                                       # a save from before the history: its story starts here
+	TBSaveCheck.repair(g)
 	g.own_dirty = true
 	g.dirty_list = PackedInt32Array()
 	g.dirty_flag.fill(0)

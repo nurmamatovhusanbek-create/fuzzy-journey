@@ -715,9 +715,13 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	var gr: int = 80 if was == D.REL_ALLY else (60 if was == D.REL_NAP else 40)
 	for o in range(1, g.N1):
 		if o == me or o == n or g.alive[o] == 0 or o == g.rebel or TBDiplo.tie(g, o, me) > 0.0: continue
-		if g.get_rel(n, o) == D.REL_ALLY:
+		if g.get_rel(n, o) == D.REL_ALLY and g.overlord[n] != o:
 			if g.get_rel(me, o) != D.REL_WAR and not g.has_truce(me, o): joining += 1
 		elif TBDiplo.tie(g, o, n) >= TBDiplo.TIE_KIN: kin += 1
+	var liege := TBWar.liege_of(g, n, me)
+	if liege != 0:                                                                            # one war that is two: said in words, before the small print
+		var lp := K.para_bz(T.call("war_fx_liege", {"a": g.dname(liege)}), 16.0, 1.35, TBTokens.BZ_BAD_TXT); (lp as TBBzParts.Para).align_c = h.announce
+		_gap(col, 8); col.add_child(lp); _gap(col, 6)
 	if joining > 0: rows.append([T.call("war_fx_join", {"k": joining}), str(joining), -1])
 	if kin > 0: rows.append([T.call("war_fx_friends", {"k": kin}), "+%d" % int(roundf(float(gr) * TBDiplo.TIE_KIN)), -1])
 	if TBTrade.has(g, me, n): rows.append([T.call("war_fx_trade"), T.call("war_fx_ends"), 0])
@@ -736,7 +740,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 		if TBFx.on(TBFx.LIGHT) and is_instance_valid(parent):
 			if main_node != null and main_node.has_method("_fly_to_nation"): main_node.call("_fly_to_nation", n)
 			var mo := TBWarParts.Moment.new(g, me, n, TBFx.on(TBFx.FULL)); parent.add_child(mo); mo.play())
-	if h.announce:                                                                             # the hold button on the card's axis, Cancel beneath it
+	if h.announce and not low:                                                                 # the hold button on the card's axis, Cancel beneath it
 		seal.stack()
 		h.footer.vertical = true
 	h.actions(cancel, seal)
@@ -851,6 +855,21 @@ static func scene_high(parent: Control, want: float) -> float:
 	var vh: float = parent.size.y if parent.size.y > 1.0 else parent.get_viewport_rect().size.y
 	return clampf(vh * 0.31, 96.0, want)
 
+## what signing a peace costs the one who is asked: every demand of the other side, named
+static func deal_chips(g: TBGame, e: Dictionary) -> Array:
+	var d: Dictionary = e.get("deal", {})
+	var out: Array = [[T.call("deal_war_over"), "flag", "pos"]]
+	var lost: Array = d.get("provs", [])
+	if g != null and lost.size() == 1: out.append([T.call("ev_yield_lost", {"p": TBI18n.place_short(g.pname(int(lost[0])))}), "tri_down", "neg"])
+	elif g != null and lost.size() > 1:
+		var names: Array = []
+		for p in lost.slice(0, 3): names.append(TBI18n.place_short(g.pname(int(p))))
+		out.append([T.call("deal_lose_n", {"k": lost.size(), "p": ", ".join(names) + ("…" if lost.size() > 3 else "")}), "tri_down", "neg"])
+	if int(e.get("gold", 0)) > 0: out.append([T.call("deal_gold", {"g": K.fmt(float(e["gold"]))}), "coin", "neg"])
+	if int(d.get("vassal", 0)) != 0: out.append([T.call("deal_vassal"), "crown", "neg"])
+	if int(d.get("disarm", 0)) != 0: out.append([T.call("deal_disarm"), "army", "neg"])
+	return out
+
 static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g: TBGame = null, on_defer: Callable = Callable()) -> TBPanel.Handle:
 	var can_defer: bool = on_defer.is_valid() and not (e["kind"] == "prop" and e["id"] == "ultimatum")
 	var phone: bool = K.is_phone(parent)
@@ -874,8 +893,9 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		kicker = "%s · %s" % [T.call("ev_ultimatum") if ult else T.call("ev_proposal"), from_name]
 		title = T.call("prop_ult_title" if ult else "prop_title", {"a": from_name})
 		var place: String = TBI18n.place_short(g.pname(int(e["p"]))) if ult and g != null else ""
-		flavor = T.call("prop_" + String(e["id"]), {"a": from_name, "p": place})
-		icon = "warn" if ult else ("pact" if e["id"] != "peace" else "flag")
+		var deal: Dictionary = e.get("deal", {})
+		flavor = T.call("prop_white" if e["id"] == "peace" and not deal.is_empty() else "prop_" + String(e["id"]), {"a": from_name, "p": place, "k": TBDiplo.access_turns(int(deal.get("turns", 6)))})
+		icon = "warn" if ult else ("flag" if e["id"] in ["peace", "deal"] else "pact")
 		bad = ult
 		if ult and g != null:
 			var mine: int = int(TBDiplo.power(g, g.human_id))
@@ -883,6 +903,8 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 			after = TBEventBand.Versus.new(theirs, mine, T.call("strength_theirs"), T.call("strength_yours"))
 		var yes_chips: Array = [[T.call("ev_yield_lost", {"p": place}), "tri_down", "neg"]] if ult and place != "" else []
 		var no_chips: Array = [[T.call("ev_defy_war", {"a": from_name}), "swords", "neg"]] if ult else []
+		if e["id"] in ["peace", "deal"]:
+			yes_chips = deal_chips(g, e); no_chips = [[T.call("deal_war_on"), "swords", "neg"]]
 		choices.append(["flag" if ult else "check", T.call("mp_yield") if ult else T.call("mp_accept"), yes_chips, 0])
 		choices.append(["war" if ult else "close", T.call("mp_defy") if ult else T.call("mp_decline"), no_chips, 1])
 	else:

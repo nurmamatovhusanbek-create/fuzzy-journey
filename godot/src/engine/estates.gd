@@ -122,7 +122,7 @@ static func tick(g: TBGame) -> void:
 			g.est_loy[i] = clampf(g.est_loy[i] + (target(g, n, e) - g.est_loy[i]) * DRIFT, 0.0, 100.0)
 
 static func cost(g: TBGame, n: int, e: int) -> int:
-	return int(float(g.income(n)["gold"]) * 0.5 * float(1 + privileges(g, n, e)))
+	return int(ceil(maxf(g.gu(n, 20.0), float(g.income(n)["gold"]) * 0.5) * float(1 + privileges(g, n, e))))     # a country without an income still pays something
 
 static func can_court(g: TBGame, n: int, e: int) -> Dictionary:
 	ensure()

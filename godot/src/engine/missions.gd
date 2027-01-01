@@ -66,7 +66,7 @@ static func settle_why(g: TBGame, n: int, p: int) -> String:
 static func settle(g: TBGame, n: int, p: int) -> Dictionary:
 	var why := settle_why(g, n, p)
 	if why != "": return {"ok": false, "err": why}
-	g.manpower[n] -= float(SETTLE_MEN); g.mp[n] -= SETTLE_MP
+	g.spend_men(n, SETTLE_MEN); g.mp[n] -= SETTLE_MP
 	g.pop[p] = mini(g.pop_cap(p), g.pop[p] + g.pu(float(SETTLE_POP)))
 	g.stab[p] = mini(100, g.stab[p] + SETTLE_STAB)
 	g.touch(p)

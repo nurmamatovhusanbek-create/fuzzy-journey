@@ -7,7 +7,7 @@ static var T: Callable = TBI18n.T
 
 static func category(e: Dictionary) -> String:
 	match String(e["kind"]):
-		"war", "peace", "occupied", "annexed", "liberated", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
+		"war", "peace", "occupied", "annexed", "liberated", "freed", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
 		"coalition", "coalition_end", "resent": return "diplo"
 		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans": return "diplo"
 		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path": return "events"
@@ -50,8 +50,9 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"coalition_end": return T.call("e_coalition_end", {"a": a})
 		"peace": return T.call("e_peace", {"a": a, "b": b})
 		"ally": return T.call("e_ally", {"a": a, "b": b})
-		"offer_yes": return T.call("e_offer_yes", {"a": a, "b": b}) if involves(e, g.human_id) else ""
-		"offer_no": return ""
+		"offer_yes": return T.call("e_offer_took" if int(e.get("a", 0)) == g.human_id else "e_offer_yes", {"a": a, "b": b}) if involves(e, g.human_id) else ""
+		"offer_void": return T.call("e_offer_void", {"a": a, "b": b}) if involves(e, g.human_id) else ""
+		"offer_no": return T.call("e_offer_left", {"a": a, "b": b}) if int(e.get("a", 0)) == g.human_id else ""
 		"realm": return T.call("e_realm", {"a": a, "r": T.call("realm_" + String(e["id"]))})
 		"marriage": return T.call("e_marriage", {"a": a, "b": b})
 		"marriage_end": return T.call("e_marriage_end", {"a": a, "b": b}) if involves(e, g.human_id) else ""
@@ -81,6 +82,7 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"occupied": return T.call("e_occupied_you" if int(e.get("b", 0)) == g.human_id else "e_occupied", {"a": a, "b": b, "p": pn})
 		"annexed": return T.call("e_annexed", {"a": a, "b": b, "p": pn})
 		"liberated": return T.call("e_liberated", {"a": a, "b": b, "p": pn})
+		"freed": return T.call("e_freed", {"a": a, "b": b, "p": pn})
 		"call_refused": return T.call("e_call_refused", {"a": a, "b": b}) if involves(e, g.human_id) else ""
 		"ruler":
 			if String(e["k"]) == "elected" and not involves(e, g.human_id): return ""
@@ -147,7 +149,7 @@ static func is_bad(e: Dictionary, me: int) -> bool:
 		"resent": return e.get("a", -1) == me
 		"occupied": return e.get("b", -1) == me
 		"annexed": return e.get("b", -1) == me
-		"liberated": return e.get("b", -1) == me or e.get("a", -1) == me
+		"liberated", "freed": return e.get("b", -1) == me or e.get("a", -1) == me
 		"ultimatum": return e.get("b", -1) == me
 		"spy": return e.get("b", -1) == me and bool(e["ok"])
 		"general_fell": return true
@@ -156,7 +158,7 @@ static func is_bad(e: Dictionary, me: int) -> bool:
 ## which entries pop up as toasts when they happen
 static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 	match String(e["kind"]):
-		"war", "peace", "ally", "vassal", "ceded", "independence", "occupied", "annexed", "liberated", "ultimatum", "trade", "marriage", "marriage_end", "union": return involves(e, me)
+		"war", "peace", "ally", "vassal", "ceded", "independence", "occupied", "annexed", "liberated", "freed", "ultimatum", "trade", "marriage", "marriage_end", "union": return involves(e, me)
 		"resent": return e.get("a", -1) == me
 		"rebels", "reconciled", "rebels_end", "bankrupt", "era", "ruler", "realm", "general_up", "general_fell": return e.get("a", -1) == me
 		"coalition", "coalition_end", "formed", "inst_born", "reform": return true

@@ -35,17 +35,15 @@ func _init() -> void:
 	var zbomb := bomb.compress(FileAccess.COMPRESSION_GZIP); bomb.clear()
 	check(TBNetProto.unpack(zbomb) == null, "decompression bomb refused (%d KB packed)" % (zbomb.size() / 1024))
 	check(TBNetProto.unpack(PackedByteArray([1, 2, 3, 4])) == null and TBNetProto.unpack(PackedByteArray()) == null, "garbage bytes decode to nothing")
-	check(TBNetProto.restore_snapshot(w, TBNetProto.pack({"v": 1})) == null, "incomplete snapshot refused")
+	check(TBNetProto.restore_snapshot(w, TBNetProto.pack({"v": 1})) == null and TBNetProto.other_version(TBNetProto.pack({"v": 1})), "a snapshot of another version is refused, and told apart from a damaged one")
+	check(TBNetProto.restore_snapshot(w, TBNetProto.pack({"v": TBNetProto.NET_V})) == null, "incomplete snapshot refused")
 	check(TBNetProto.apply_delta(g, TBNetProto.pack({"turn": 1})) == PackedInt32Array([TBNetProto.BAD]), "incomplete delta refused")
 	check(TBNetProto.apply_delta(g, PackedByteArray([9, 9])) == PackedInt32Array([TBNetProto.BAD]), "undecodable delta refused")
-	var prev := {}
-	var dirty := PackedInt32Array([0, 1])
-	var good := TBNetProto.make_delta(g, dirty, 0, true, prev)
-	check(TBNetProto.apply_delta(g, good) == dirty, "a real delta still applies")
-	var d: Dictionary = TBNetProto.unpack(good)
-	d["prov"] = PackedInt32Array([g.P + 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 	var s1 := g.state_checksum()
-	check(TBNetProto.apply_delta(g, TBNetProto.pack(d)) == PackedInt32Array([TBNetProto.BAD]) and g.state_checksum() == s1, "delta with a province out of range applies nothing")
+	for bad in [{"nonsense": 1}, {"owner": PackedInt32Array([1])}, {"gold": "x"}, {"rng": 5}, {"seed_value": 5}, {"pending": [5]}, {"turn": "five"}]:
+		check(TBNetProto.apply_delta(g, TBNetProto.pack({"v": TBNetProto.NET_V, "set": bad, "more": {}})) == PackedInt32Array([TBNetProto.BAD]), "delta refused: %s" % str(bad))
+	var own_bad: PackedInt32Array = g.owner.duplicate(); own_bad[3] = g.N1 + 7
+	check(TBNetProto.apply_delta(g, TBNetProto.pack({"v": TBNetProto.NET_V, "set": {"turn": 99, "owner": own_bad}, "more": {}})) == PackedInt32Array([TBNetProto.BAD]) and g.state_checksum() == s1 and g.turn != 99, "a delta with an owner that does not exist applies nothing")
 	# --- saves
 	check(TBSave.slot_id("../../etc/passwd") == "etcpasswd" and TBSave.slot_id("") == "x" and TBSave.path_for("a/b") == "user://save_ab.tbs", "slot names cannot leave the save folder")
 	check(TBSave.save(g, "sectest"), "save written")

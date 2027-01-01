@@ -87,7 +87,7 @@ class Seal extends Button:
 		for st in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(st, TBKit._empty)
 		var f := TBKit.titling(800)
 		var cw: float = f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(17)).x
-		custom_minimum_size = Vector2(minf(cw, 260.0) + 24.0 + 84.0, maxf(84.0, float(TBKit.touch())))
+		custom_minimum_size = Vector2(minf(cw, 340.0) + 24.0 + 84.0, maxf(84.0, float(TBKit.touch())))
 		_cw = cw
 		tooltip_text = TBI18n.T("hold_confirm")
 		TBKit.a11y(self, caption, "button", TBI18n.T("hold_confirm"))
@@ -115,7 +115,7 @@ class Seal extends Button:
 	## where the caption is drawn, in global coordinates (the test measures it against the disc), and the centre of the disc
 	func caption_rect() -> Rect2:
 		var f := TBKit.titling(800)
-		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), size.x) if stacked else TBKit.fs(17)
+		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), size.x if stacked else size.x - 100.0, 12)
 		var tw: float = minf(f.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, size.x if stacked else size.x - 100.0)
 		var x0: float = (size.x - tw) * 0.5 if stacked else size.x - 92.0 - tw
 		return Rect2(global_position + Vector2(x0, 88.0), Vector2(tw, f.get_height(fsz)))
@@ -146,7 +146,7 @@ class Seal extends Button:
 		var rustc: Color = TBWarParts.rust(); var hi: Color = TBWarParts.rust_hi()
 		# caption
 		var f := TBKit.titling(800)
-		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), w) if stacked else TBKit.fs(17)
+		var fsz: int = TBTitleParts.fit(f, caption, TBKit.fs(17), w if stacked else w - 100.0, 12)
 		var txt: String = caption
 		var tw: float = minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x, w if stacked else w - 100.0)          # stacked: the caption has the whole width, so it centres under the disc
 		var cap_col: Color = TBTokens.c("neg") if TBTokens.on_paper() else TBTokens.with_a(TBTokens.BZ_NOTICE_BAD.lerp(TBTokens.c("cream"), 0.25), 1.0)

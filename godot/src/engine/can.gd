@@ -18,6 +18,13 @@ extends RefCounted
 const D = preload("res://src/engine/data.gd")
 
 static func check(g: TBGame, c: Dictionary) -> Dictionary:
+	var out := _check(g, c)
+	if bool(out["ok"]) and TBAccords.needs(g, c):                       # an agreement with another player: the proposal must be one that can still be made
+		var why := TBAccords.why(g, c)
+		if why != "": out["ok"] = false; out["reason"] = why
+	return out
+
+static func _check(g: TBGame, c: Dictionary) -> Dictionary:
 	var n: int = int(c.get("n", g.human_id))
 	var out := {"ok": true, "reason": "", "gold": 0, "moves": 0, "men": 0, "dp": 0, "short": {}, "gain": 0, "kind": "", "infamy": 0.0}
 	var cmd: String = c.get("cmd", "")
@@ -56,6 +63,7 @@ static func check(g: TBGame, c: Dictionary) -> Dictionary:
 		"spread": return _spread(g, n, c, out)
 		"muster": return _muster(g, n, c, out)
 		"works": return _works(g, n, c, out)
+		"relocate": return _relocate(g, n, c, out)
 		"release": return (_fail(out, "notvassal") if g.overlord[int(c.get("t", 0))] != n else out)
 	return _fail(out, "unknown")
 
@@ -149,12 +157,23 @@ static func _raise(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Diction
 static func _hire(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:
 	var p: int = int(c.get("p", -1))
 	if p < 0 or p >= g.P: return _fail(out, "notyours")
-	var amount := clampi(int(c.get("amount", g.au(30.0))), g.au(10.0), g.au(60.0))
+	var amount := clampi(mini(g.army_cap(p) - g.army[p], clampi(int(c.get("amount", g.au(30.0))), g.au(10.0), g.au(60.0))), 0, g.au(60.0))
 	var cost := int(ceil(float(amount) * g.wage(n) * 45.0 * float(D.REGIMES[g.regime[n]]["recruitCost"])))      # mercenaries: forty-five worker-turns a man (as in _c_hire)
 	out["gold"] = cost; out["moves"] = 1; out["gain"] = amount
 	if g.controller(p) != n or g.owner[p] != n: return _fail(out, "notyours")
+	if amount < 1: return _fail(out, "full")
 	_need(out, "gold", g.gold[n], cost, "gold")
 	_need(out, "moves", g.mp[n], 1, "mp")
+	return out
+
+## the seat of government moves: to land of the nation's own that nobody else holds
+static func _relocate(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:
+	var p: int = int(c.get("p", -1))
+	out["gold"] = int(ceil(g.gu(n, 80.0))); out["moves"] = 2
+	if p < 0 or p >= g.P or g.owner[p] != n or g.controller(p) != n: return _fail(out, "notyours")
+	if g.capital_of[n] == p: return _fail(out, "capital_already")
+	_need(out, "gold", g.gold[n], float(out["gold"]), "gold")
+	_need(out, "moves", g.mp[n], float(out["moves"]), "mp")
 	return out
 
 static func _appoint(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:
@@ -236,6 +255,8 @@ static func _declare_war(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> D
 	var cb := TBDiplo.cb(g, n, t)
 	out["kind"] = "ultimatum" if ult else cb
 	out["infamy"] = TBDiplo.NO_CB_INFAMY if (cb == "" and not ult) else 0.0
+	var was := g.get_rel(n, t)
+	if was != D.REL_PEACE and was != D.REL_WAR: out["infamy"] += TBDiplo.BREAK_ALLY_INFAMY if was == D.REL_ALLY else TBDiplo.BREAK_NAP_INFAMY          # a broken oath, as in breakPact
 	if ult: out["dp"] = 0
 	if g.get_rel(n, t) == D.REL_WAR: return _fail(out, "already")
 	if g.has_truce(n, t): return _fail(out, "truce")
