@@ -157,10 +157,6 @@ def _wreath(R, m, n, l, z=6, a0=-78, step=15.0):
             a = a0 + step * i; x, y = R * math.cos(math.radians(a)), R * math.sin(math.radians(a))
             for t in (-1, 1): leaf(l - i * .35, l * .46, m, (s * x, y), (a + 90 + t * 24) if s > 0 else 180 - (a + 90 + t * 24), z + t, .16)
 @part(160, 160, .6, 4, 3)
-def medal_0():
-    """a place that is still empty"""
-    disc(56, [(46, 0), (48, 3), (50, 4.6), (53, 4.6), (55.4, 2.6), (56, 0), (46, 0)], "iron"); disc(48, [(0, 1), (47, 1), (48, 0)], "enamel_m")
-@part(160, 160, .6, 4, 3)
 def medal_1():
     """bronze: a round medal with a beaded edge, hung from a ring"""
     disc(62, [(46, 0), (46, 4), (50, 5), (58, 4.4), (60, 6.4), (62.4, 5.6), (64, 2), (64, 0), (46, 0)], "bronze"); _face(43, "bronze"); _beads(54.4, 40, 1.9, "bronze", 5.4)

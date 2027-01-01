@@ -81,13 +81,51 @@ static func row(g: TBGame, r: Dictionary) -> PackedStringArray:
 		"stab", "happy": fig = "%d / %d" % [int(have), int(need)]
 	return PackedStringArray([T.call("gc_" + k, {"n": n}), fig])
 
+## what a deed asks for, said without a running game (the Hall): "Hold: Vienna", "Allies: 3"
+static func ask(c: Array, names: Dictionary) -> String:
+	var k := String(c[0]); var v: String = K.fmt(float(c[1])) if c.size() > 1 and (c[1] is int or c[1] is float) else ""
+	match k:
+		"hold":
+			var part: float = float(c[2])
+			return String(T.call("gc_hold", {"n": place(String(c[1]))})) + ("" if part > 0.99 else "  %d%%" % int(roundf(part * 100.0)))
+		"city": return "%s: %s" % [T.call("gc_city", {"n": place(String(c[1]))}), K.fmt(float(c[2]))]
+		"bld": return "%s: %s" % [T.call("gc_bld", {"n": bld(int(c[1]))}), K.fmt(float(c[2]))]
+		"kill": return T.call("gc_kill", {"n": TBI18n.nation(String(names.get(c[1], c[1])))})
+		"form":
+			var si := TBLineage.index_of(String(c[1])); return T.call("gc_form", {"n": TBI18n.nation(String(TBLineage.STAGES[si]["name"])) if si >= 0 else ""})
+		"gov": return T.call("gc_gov", {"n": T.call("g_" + String(TBData.REGIME_ID[int(c[1])]))})
+		"turn", "free", "lead": return T.call("gc_" + k, {"n": T.call("gt_term", {"k": v})}) if k != "turn" else T.call("gt_term", {"k": v})
+		"pop": return "%s: +%d%%" % [T.call("gc_pop"), int(roundf(float(c[1]) * 100.0 - 100.0))]
+		"techup": return "%s: +%s" % [T.call("gc_techup"), _one(float(c[1]))]
+		"gold": return T.call("gc_gold")
+	return "%s: %s" % [T.call("gc_" + k), v]
+
 static func row_sign(c: Array) -> String:
 	if String(c[0]) == "bld": return "library" if int(c[1]) == TBData.B_LIBRARY else ("port" if int(c[1]) == TBData.B_PORT else ("farm" if int(c[1]) == TBData.B_FARM else ("fortress" if int(c[1]) == TBData.B_FORTRESS else ("market" if int(c[1]) == TBData.B_MARKET else "build"))))
 	return String(ROW_SIGN.get(String(c[0]), "goals"))
 
-## what an ambition pays, as effects: [[words, tone], ...] in the order they are read
+## what an ambition pays, for TBIns.Gains: [[name, figure, tone, sign], ...]
 static func reward(g: TBGame, n: int, a: Dictionary) -> Array:
 	var b := String(a["boon"]); var v: float = float(a["bv"])
-	if b == "research": return [[T.call("gr_renown", {"k": int(a["r"])}), "trophy"], [T.call("gr_research", {"k": int(roundf(v / 10.0))}), "research"]]
-	var amt: int = TBEvents.amount(g, n, b, v)
-	return [[T.call("gr_renown", {"k": int(a["r"])}), "trophy"], [T.call("gr_" + b, {"k": K.fmt(float(amt)) if b == "gold" else str(amt)}), {"gold": "treasury", "dp": "envoys", "stab": "scales"}.get(b, "star")]]
+	var out: Array = [[T.call("renown"), "+%d" % int(a["r"]), 0, "trophy"]]
+	match b:
+		"research": out.append([T.call("gr_research", {"k": int(roundf(v / 10.0))}), "", 0, "research"])
+		"gold": out.append([T.call("gold"), "+" + K.fmt(TBEvents.amount(g, n, b, v)), 0, "treasury"])
+		"dp": out.append([T.call("dp"), "+%d" % int(v), 0, "envoys"])
+		_: out.append([T.call("stability"), "+%d" % int(v), 0, "scales"])
+	return out
+
+## how near a goal is, for the order of a list: the whole first, then the part done
+static func nearest(g: TBGame, n: int, undone: bool = true) -> Array:
+	var e := TBGlory.of(g, n); var out: Array = []
+	if e.is_empty(): return out
+	for d in TBDeeds.of(g.era_id, String(e["tag"])):
+		var did: bool = (e["deeds"] as Dictionary).has(d["id"])
+		if undone and did: continue
+		var m := TBDeeds.measure(g, n, d["c"], e)
+		out.append({"d": d, "m": m, "did": did, "own": not (d["tags"] as Array).is_empty()})
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		if x["did"] != y["did"]: return y["did"]
+		return _pull(x) > _pull(y) if not is_equal_approx(_pull(x), _pull(y)) else String(x["d"]["id"]) < String(y["d"]["id"]))
+	return out
+static func _pull(x: Dictionary) -> float: return float(x["m"]["f"]) + (0.15 if x["own"] else 0.0) - 0.05 * float(x["d"]["g"])

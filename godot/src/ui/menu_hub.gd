@@ -404,52 +404,9 @@ static func _howto(h: TBPanel.Handle, ctx: Dictionary, parent: Control, S: Dicti
 			row2.emblem = String(TBMenuCards.TOPIC_ICON.get(tid2, "info")); v.add_child(row2)
 
 # ---- Honours ------------------------------------------------------------------------------------------------------------------------------------
-## countable progress of an honour for the running game: [value, goal, unit] or []
-static func _progress(g: TBGame, id: String) -> Array:
-	if g == null or g.human_id <= 0: return []
-	var me: int = g.human_id
-	match id:
-		"empire_30": return [g.own_count(me), 30, T.call("lands").to_lower()]
-		"empire_60": return [g.own_count(me), 60, T.call("lands").to_lower()]
-		"empire_100": return [g.own_count(me), 100, T.call("lands").to_lower()]
-		"treasure": return [int(g.gold[me]), 5000, T.call("gold").to_lower()]
-		"veteran": return [g.turn, 100, T.call("turn").to_lower()]
-	return []
-
 static func _honours(h: TBPanel.Handle, ctx: Dictionary, portrait: bool) -> void:
-	var cfg: Dictionary = ctx["cfg"]
-	var g: TBGame = ctx.get("g", null)
-	var v: VBoxContainer = h.body
-	var d: Dictionary = cfg.get("honours", {})
-	var total: int = TBHonours.LIST.size()
-	var got_n: int = TBHonours.count(cfg)
-	var top := K.hbox(12); v.add_child(top)
-	top.add_child(K.ring_icon("trophy", 44))
-	var tl := K.title("%d / %d" % [got_n, total], 21); top.add_child(tl)
-	if not K.narrow(): top.add_child(TBMenuCards.Stones.new(TBHonours.LIST.map(func(it): return d.has(it[0]))))
-	var S := {"f": "all"}
-	var wide: bool = not portrait and h.card.size.x >= 720.0 and K.text_scale < 1.4
-	var grid := GridContainer.new(); grid.columns = 2 if wide else 1
-	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var empty := TBPanel.empty_state("trophy", T.call("honours_none"), T.call("honours_none_why")); empty.visible = false
-	var draw := func() -> void:
-		for c in grid.get_children(): c.queue_free()
-		var shown := 0
-		var order: Array = TBHonours.LIST.filter(func(it): return d.has(it[0])) + TBHonours.LIST.filter(func(it): return not d.has(it[0]))       # what is won stands first
-		for it in order:
-			var id: String = it[0]
-			var got := d.has(id)
-			if String(S["f"]) == "earned" and not got: continue
-			if String(S["f"]) == "locked" and got: continue
-			shown += 1
-			grid.add_child(TBMenuCards.honour(id, String(it[1]), got, String(d.get(id, "")), _progress(g, id)))
-		empty.visible = shown == 0
-	var chips := K.segmented([["all", T.call("f_all")], ["earned", T.call("f_earned")], ["locked", T.call("f_locked")]], "all", func(fid: String):
-		S["f"] = fid
-		draw.call(), true)
-	chips.custom_minimum_size.x = _slot_w()
-	chips.size_flags_horizontal = Control.SIZE_SHRINK_END; chips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if K.narrow(): v.add_child(chips)
-	else: top.add_child(chips)
-	v.add_child(grid); v.add_child(empty)
-	draw.call()
+	var c2 := ctx.duplicate()
+	if bool(ctx.get("in_game", false)): c2.erase("on_deed")
+	else: c2["on_deed"] = func(era: String, tags: Array): h.close(); (ctx["on_deed"] as Callable).call(era, tags)
+	if not ctx.has("on_deed"): c2.erase("on_deed")
+	TBHall.build(h.body, c2, not portrait and h.card.size.x >= 720.0 and K.text_scale < 1.4)

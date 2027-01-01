@@ -94,6 +94,8 @@ func _ready() -> void:
 	TBMapCursor.install(self)                       # keyboard map cursor + on-screen nav pad (accessibility)
 	_overlay = Control.new(); _overlay.set_anchors_preset(Control.PRESET_FULL_RECT); _overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_overlay)
+	_laurels = TBLaurels.Notes.new(); add_child(_laurels); _laurels.pressed.connect(func(): if mode == "game": _open_menu_hub("honours")); _laurels.struck.connect(func(): sfx.play("stamp"))
+	for sg in [_overlay.child_entered_tree, _overlay.child_exiting_tree]: (sg as Signal).connect(func(_c: Node): _goal_cover.call_deferred())
 	_overlay.child_entered_tree.connect(func(_c: Node):
 		if hud != null: hud.dismiss_floating()
 		_dismiss_map_info())      # a screen or dialog opens: the HUD tooltip / popover goes
@@ -108,6 +110,7 @@ func _ready() -> void:
 	hud.nations_pressed.connect(func(): if not _toggle_window("nations"): _open_nations())
 	hud.path_pressed.connect(func(): if not _toggle_window("path") and g != null: TBPathView.open(_overlay, g, func(c: Dictionary): _on_command(c)))
 	hud.goals_pressed.connect(func(): if not _toggle_window("goals"): _open_council("goals"))
+	hud.goal_opened.connect(func(tab: String, deed: String): if not _toggle_window("goals"): _open_goals(tab, deed))
 	hud.host_pressed.connect(func(): if not _toggle_window("host") and g != null: TBHostPanel.open(_overlay, g, _goto_province, func(c: Dictionary): _on_command(c, false), func(pp: int): _open_amount("disband", pp)))
 	hud.outliner_pressed.connect(func(): if not _toggle_window("outliner") and g != null: TBOutliner.open(_overlay, g, cfg, selected, _goto_province, _save_cfg, _light_province))
 	hud.decisions_pressed.connect(func(): if not _toggle_window("decrees"): _open_decisions())
@@ -326,6 +329,7 @@ var card: TBProvinceCard
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
+	_counted_turn = g.turn if g != null else -1; _cheers.clear(); _laurels.clear()
 	if mode != "pick": map.set_backdrop(null)
 	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
@@ -581,7 +585,7 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	var v := K.vbox(int(8 * u)); v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	holder.add_child(v); _title_col = v
 	_title_wordmark(v, true, false, false, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (48.0 if K.text_scale < 1.5 else 12.0) * u); v.add_child(gap)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (26.0 if K.text_scale < 1.5 else 12.0) * u); v.add_child(gap)
 	var items: Array = []
 	var flash := func(cb: Callable) -> Callable:
 		return func():
@@ -598,6 +602,10 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 	for it in items:
 		it.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		(it as Control).custom_minimum_size.x = colw
+	var deed := TBHall.today(cfg)
+	if not deed.is_empty() and K.text_scale < 1.4:
+		var dg := Control.new(); dg.custom_minimum_size = Vector2(0, 8.0 * u); v.add_child(dg)
+		v.add_child(TBHall.invite(deed, colw, u, func(): _open_menu_hub("honours")))
 	_sel = TP_.SelFrame.new(u); _overlay.add_child(_sel)
 	for it in items: it.chosen.connect(func(b: Control): _title_cur = b; _sel.go_to(Rect2(b.global_position, b.size)))
 	_title_cur = play
@@ -881,7 +889,11 @@ func _fly_to_nation(n: int) -> void:
 	map.fly_to(world.vlon[cp], world.vlat[cp])
 
 func _open_council(tab: String = "") -> void:
-	if g != null: TBModals.council(_overlay, g, _goto_province, tab, _open_screen)
+	if tab == "goals": _open_goals()
+	elif g != null: TBModals.council(_overlay, g, _goto_province, tab, _open_screen)
+
+func _open_goals(tab: String = "now", deed: String = "") -> void:
+	if g != null and g.human_id > 0: TBGoals.open(_overlay, g, {"tab": tab, "deed": deed, "cfg": cfg, "screen": _open_screen, "cmd": func(c: Dictionary): _on_command(c)})
 
 ## the council's buttons open the other screens by name
 func _open_screen(k: String) -> void:
@@ -961,7 +973,7 @@ func _multiplayer_entry() -> void:
 
 func _open_menu_hub(tab: String = "") -> void:
 	var ctx := {"cfg": cfg, "in_game": mode == "game", "g": g if mode == "game" else null, "on_change": _on_setting_changed, "on_save": _save_slot, "on_load": _load_slot,
-		"on_menu": show_menu, "on_diag": _copy_diagnostics, "on_tutorial": func(): TBModals.tutorial(_overlay, func(): pass), "on_open": _title_panel_opened}
+		"on_menu": show_menu, "on_diag": _copy_diagnostics, "on_tutorial": func(): TBModals.tutorial(_overlay, func(): pass), "on_open": _title_panel_opened, "world": world, "on_deed": _play_deed}
 	if tab != "": ctx["tab"] = tab
 	TBModals.menu_hub(_overlay, ctx)
 
@@ -1128,6 +1140,14 @@ func _begin_pick(era_id: String, difficulty: String) -> void:
 	TBLenses.dark_land = true
 	map.set_mode(0 if cfg["view"] == "globe" else 1)
 	_show_pick()
+
+## from a deed in the Hall straight into its age, with the first of its nations that is there laid out to be confirmed
+func _play_deed(era: String, tags: Array) -> void:
+	_hot_n = 0; _hot_list = PackedInt32Array(); cfg["era"] = era; cfg["players"] = 1
+	_begin_pick(era, String(cfg["difficulty"]))
+	for t in tags:
+		var n := g.nat_code.find(String(t))
+		if n > 0 and g.alive[n] != 0: _pick_nation_from_list(n); return
 
 var _pick_flow: TBPickFlow
 
@@ -1478,6 +1498,10 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		var lg: Dictionary = g.log[g.log.size() - 1]
 		_toggle_window("realm")
 		TBLineageView.ceremony(_overlay, g, g.human_id, String(lg.get("name", "")), int(lg.get("k", 0)))
+	elif String(cmd.get("cmd", "")) == "ambition": sfx.play("decree")
+	elif String(cmd.get("cmd", "")) == "bless":                                                # a golden age: the window gives way to the picture of it
+		sfx.play("win"); _toggle_window("goals")
+		_cheer_h = TBLaurels.card(_overlay, g, {"kind": "golden", "id": String(cmd["id"])}, func(): show_events())
 	elif String(cmd.get("cmd", "")) in ["hire", "recruit", "raise"]:                          # the men stand in the district where they were raised: say which, ready to be marched where you need them
 		sfx.play("recruit")
 		var rp: int = int(cmd.get("p", -1))
@@ -1620,6 +1644,7 @@ func show_events() -> void:
 			var oh: TBPanel.Handle = _event_dlg[uid]
 			if oh != null and oh.is_open(): oh.close()
 			_event_dlg.erase(uid)
+	if _cheer(): return                                                 # first what was achieved, then what is asked
 	for e in g.pending:
 		if int(e["n"]) != g.human_id or _shown_events.has(e["uid"]): continue
 		_shown_events[e["uid"]] = true
@@ -1643,6 +1668,7 @@ func _clear_attack_marks() -> void:
 
 func _after_change(rebuild_card: bool = true) -> void:
 	TBPathView.refresh_live()
+	TBGoals.refresh_live()
 	TBNationsScreen.refresh_live()                                    # an open Nations window follows the state (a pact answered, a turn gone by)
 	show_events()
 	map.repaint(g.take_dirty())
@@ -1719,7 +1745,7 @@ func _turn_done(dirty: PackedInt32Array) -> void:
 	if g.ident_rev != _ident_seen: _identity_changed()
 	_replay_battles()
 	hud.refresh()
-	TBNationsScreen.refresh_live()
+	TBNationsScreen.refresh_live(); TBGoals.refresh_live()
 	if selected >= 0: flow.refresh(); panel.rebuild()
 	if hot and not g.over: _hot_switch(g.human_id, true)
 	else: show_events()
@@ -1785,6 +1811,43 @@ func _replay_battles() -> void:
 	g.move_fx.clear()
 
 
+## the goal plate gives way to a window that lies over its corner
+func _goal_cover() -> void:
+	if hud == null or hud.goal == null: return
+	_laurels.hold(TBPanel.any_open(_overlay))
+	for c in _overlay.get_children():
+		if not c.is_queued_for_deletion() and c.has_meta("tb_handle") and (c.get_meta("tb_handle") as TBPanel.Handle).form in ["panel", "drawer", "page", "sheet"]: hud.goal.cover(true); return
+	hud.goal.cover(false)
+
+var _cheers := {}                         # nation -> what its player has achieved and not yet been shown (TBLaurels): [log entry, ...]
+var _cheer_h: TBPanel.Handle
+var _laurels: TBLaurels.Notes
+var _counted_turn := -1
+
+## a log entry worth a ceremony waits for its player
+func _hail(e: Dictionary) -> void:
+	var a := int(e.get("a", 0)); var k := String(e["kind"])
+	if a <= 0 or a >= g.N1 or g.human[a] == 0 or not (k == "deed" or (k == "amb" and int(e.get("ok", 0)) == 1) or (k == "golden" and mp.in_game)): return
+	if not _cheers.has(a): _cheers[a] = []
+	_cheers[a].append(e.duplicate())
+
+func _medal_notes(ids: PackedStringArray) -> void:
+	for id in ids:
+		var sp := TBHonours.spec(id)
+		_laurels.add(String(sp[1]), int(sp[2]), T.call("gl_medal"), T.call("honour_" + id), T.call("honour_" + id + "_d"))
+
+## shows the next achievement of the player at the screen; false = there is none (or the game is over: the last page tells it)
+func _cheer() -> bool:
+	if _cheer_h != null and _cheer_h.is_open(): return true
+	var q: Array = _cheers.get(g.human_id, [])
+	if q.is_empty() or g.over or mode != "game": return false
+	var e: Dictionary = q.pop_front()
+	var offers: bool = String(e["kind"]) == "amb" and q.is_empty() and not (TBGlory.of(g, g.human_id).get("offers", []) as Array).is_empty()
+	var big: bool = String(e["kind"]) == "deed" or int((e.get("amb", {}) as Dictionary).get("g", 1)) >= 3
+	sfx.play("win" if big else "stamp")
+	_cheer_h = TBLaurels.card(_overlay, g, e, func(): show_events(), (func(): _open_goals()) if offers else Callable())
+	return true
+
 func _flush_log() -> void:
 	var me := g.human_id
 	var earned := PackedStringArray()
@@ -1793,6 +1856,7 @@ func _flush_log() -> void:
 	while _log_idx < g.log.size():
 		var e: Dictionary = g.log[_log_idx]; _log_idx += 1
 		earned.append_array(TBHonours.on_log(g, e, cfg))
+		_hail(e)
 		if news < 6 and mode == "game" and map.fx.news(e, 0.3 + 0.35 * news): news += 1            # wars, pacts, risings and finished works are seen where they happen
 		if not TBChron.toast_worthy(g, e, me): continue
 		if String(e["kind"]) == "war" and int(e.get("a", 0)) == me: heard = "war"; continue          # you gave the order yourself: no notice tells you so
@@ -1805,11 +1869,15 @@ func _flush_log() -> void:
 			elif heard != "war" and mine and k in ["peace", "ally", "marriage", "white"]: heard = "bell"
 			elif heard == "" and k in ["event", "ruler"]: heard = "event"
 	if heard != "": sfx.play(heard)
-	earned.append_array(TBHonours.on_state(g, cfg))
-	if _is_hotseat(): earned.clear()
-	for id in TBHonours.record(g, cfg, earned):
-		hud.toast("%s: %s" % [T.call("honour_earned"), T.call("honour_" + id)], false, "goals")
-		sfx.play("event"); _save_cfg()
+	if not _is_hotseat() and me > 0 and g.human[me] != 0:                                  # the book belongs to one player: around one screen nobody's is written
+		var rank0: int = TBHonours.rank(cfg)[0]
+		if g.turn > _counted_turn: _counted_turn = g.turn; TBHonours.turn_played(g, cfg)
+		for c in _cheers.get(me, []): if String(c["kind"]) == "deed": c["fresh"] = TBHonours.record_deed(g, cfg, String(c["id"]))
+		earned.append_array(TBHonours.on_state(g, cfg))
+		_medal_notes(TBHonours.record(g, cfg, earned))
+		var rk: int = TBHonours.rank(cfg)[0]
+		if rk > rank0: _laurels.add("crown", 3, T.call("gl_rank"), T.call("rank_%d" % rk), T.call("gl_rank_up", {"n": T.call("rank_%d" % rk)}))
+		_save_cfg()
 	hud.report_flush(g.battle_fx.size())            # one Turn report chip instead of a toast per line; crises are alert chips (state-based)
 	if g.log.size() > 900:
 		g.log = g.log.slice(g.log.size() - 600); _log_idx = g.log.size()

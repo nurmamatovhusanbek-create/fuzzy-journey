@@ -4,6 +4,8 @@
 class_name TBPickFlow
 extends Control
 
+const GP = preload("res://src/ui/goal_parts.gd")
+
 const K = preload("res://src/ui/ui_kit.gd")
 static var T: Callable = TBI18n.T
 const HOT_COLORS := [0xC63A4A, 0x3A7AC6, 0x3AA66A, 0xC6A23A]
@@ -342,6 +344,11 @@ func _build_card(n: int) -> void:
 		_card_v.add_child(TBBzParts.FadeRule.new(1.0))
 		cf.add_child(TBNationsScreen.rating_chip(rt)); _card_v.add_child(cf)
 	_card_v.add_child(TBPanel.para(TBNationsScreen.rating_reason(rt), 13, K.DIM))
+	var own := TBDeeds.of(g.era_id, String(g.nat_code[n])).filter(func(d): return not (d["tags"] as Array).is_empty())
+	if not own.is_empty() and not compact:                         # what this nation did in this age and can do again
+		var dr := K.hbox(6); _card_v.add_child(dr)
+		for d in own.slice(0, 3): dr.add_child(GP.Medal.new(String(d["i"]), int(d["g"]), true, 34.0))
+		var dl := TBPanel.para(", ".join(own.slice(0, 2).map(func(d): return TBGoalText.deed_name(d))) + ("…" if own.size() > 2 else ""), 14, K.TEXT); dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; dr.add_child(dl)
 	var ag := K.vbox(4)                                            # the label above the control: four cells need the whole width of the card
 	var al := K.label(T.call("aggr_title"), 13, K.DIM)
 	ag.add_child(al)

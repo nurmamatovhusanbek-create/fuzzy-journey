@@ -5,6 +5,7 @@ class_name TBFinale
 extends RefCounted
 
 const K = preload("res://src/ui/ui_kit.gd")
+const GP = preload("res://src/ui/goal_parts.gd")
 static var T: Callable = TBI18n.T
 
 ## the medal: laurel (victory) or a broken ring (defeat) around the flag
@@ -143,6 +144,17 @@ static func open(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.Handl
 		var st := Stat.new(float(s[0]), String(s[1]), ink, "#" if String(s[1]) == T.call("go_rank") else "", u)
 		stats.add_child(st); stat_nodes.append(st)
 	stats.add_theme_constant_override("separation", 0); v.add_child(stats); sections.append([stats, 0.40])
+	var gl := TBGlory.of(g, me) if me > 0 else {}                                             # what was achieved on the way: the deeds of this game as their medals, the renown, the ambitions
+	if not gl.is_empty() and (not (gl["deeds"] as Dictionary).is_empty() or int(gl["ren"]) > 0):
+		var got := K.vbox(int(6.0 * u)); got.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(got); sections.append([got, 0.52])
+		var row := TBPanel.flow(int(10.0 * u)); row.alignment = FlowContainer.ALIGNMENT_CENTER; row.custom_minimum_size.x = 600.0 * u; got.add_child(row)
+		var dn := PackedStringArray()
+		for id in gl["deeds"]:
+			var dd := TBDeeds.deed(String(id))
+			if dd.is_empty() or dn.size() >= 9: continue
+			dn.append(TBGoalText.deed_name(dd)); row.add_child(GP.Medal.new(String(dd["i"]), int(dd["g"]), true, 58.0 * u))
+		if not dn.is_empty(): var nl := TBPanel.para(", ".join(dn.slice(0, 4)) + ("…" if dn.size() > 4 else ""), int(16.0 * u), TBTokens.c("cream")); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; got.add_child(nl)
+		var rl := TBPanel.para("%s %d" % [T.call("renown"), int(gl["ren"])], int(16.0 * u), tone); rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; got.add_child(rl)
 	var chron := K.vbox(0); chron.custom_minimum_size.x = 600.0 * u; chron.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var ms: Array = _milestones(g)
 	var lines: Array = []

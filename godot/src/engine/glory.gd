@@ -201,7 +201,7 @@ static func _offer(g: TBGame, n: int, e: Dictionary) -> void:
 	e["offers"] = out
 
 static func _ok_target(g: TBGame, n: int, t: int) -> bool:
-	return t > 0 and t != n and t != g.rebel and g.alive[t] != 0 and g.human[t] == 0 and g.overlord[t] != n and g.overlord[n] != t and g.get_rel(n, t) in [D.REL_PEACE, D.REL_WAR]
+	return t > 0 and t != n and t != g.rebel and g.alive[t] != 0 and g.human[t] == 0 and g.overlord[t] == 0 and g.overlord[n] != t and not String(g.nat_name[t]).ends_with("(UK)") and g.get_rel(n, t) in [D.REL_PEACE, D.REL_WAR]      # not somebody's dependency: that would be a war with its lord
 
 ## neighbours over land (or narrow sea) a player may look at: {nation: [their provinces on the border]}
 static func _borders(g: TBGame, n: int) -> Dictionary:

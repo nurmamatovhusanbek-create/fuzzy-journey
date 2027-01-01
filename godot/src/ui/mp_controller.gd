@@ -160,7 +160,7 @@ func _on_delta(dirty: PackedInt32Array) -> void:
 	main.map.repaint(dirty, main.map.lenses.mode != "political")
 	main._flush_log()
 	if g.ident_rev != main._ident_seen: main._identity_changed()
-	main.hud.refresh()
+	main.hud.refresh(); TBGoals.refresh_live()
 	if main.selected >= 0: main.panel.rebuild()
 	main.show_events()
 	if g.turn != _last_turn:

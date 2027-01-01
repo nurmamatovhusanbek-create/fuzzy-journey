@@ -429,8 +429,7 @@ static func _alert_name(id: String, k: int) -> String:
 	if id == "inst_ready" and k >= 0 and k < TBInstitutions.count(): return T.call("inst_" + String(TBInstitutions.LIST[k]["id"]))
 	return ""
 
-static func council(parent: Control, g: TBGame, on_goto: Callable, tab: String = "", on_screen: Callable = Callable()) -> TBPanel.Handle:
-	if tab == "goals": return goals(parent, g, on_screen)
+static func council(parent: Control, g: TBGame, on_goto: Callable, _tab: String = "", on_screen: Callable = Callable()) -> TBPanel.Handle:
 	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("council"), "council", {"art": TBScenes.head("court", g, 4), "w": 600, "h": 560, "sub": T.call("council_sub")})
 	var al := TBAlertPrefs.filter(TBAdvisor.alerts(g, g.human_id))
 	if al.is_empty():
@@ -481,56 +480,6 @@ static func _ambitions(g: TBGame, me: int) -> Array:
 		var id := String(TBInstitutions.LIST[i]["id"])
 		out.append({"t": T.call("amb_embrace", {"n": T.call("inst_" + id)}), "s": T.call("amb_embrace_sub", {"a": int(round(sh * 100.0))}), "f": minf(1.0, sh / TBInstitutions.EMBRACE_SHARE), "tip": T.call("inst_" + id + "_d")})
 	return out
-
-static func goals(parent: Control, g: TBGame, on_screen: Callable = Callable()) -> TBPanel.Handle:
-	var h := TBPanel.open(parent, TBPanel.Kind.PANEL, T.call("dk_goals"), "goals", {"art": TBScenes.head("triumph", g, 5), "w": 580, "h": 400, "sub": T.call("goals_sub")})
-	var me := g.human_id
-	var prog := TBTurn.victory_progress(g, me)
-	var ids: Array = TBTurn.win_ids(g).duplicate()
-	ids.sort_custom(func(a: String, b: String) -> bool: return float(prog[a]) > float(prog[b]))
-	ids.append("diplomatic")                                  # an achievement, listed last
-	var amb := _ambitions(g, me)                                              # what the nation's own systems offer next: a name to claim, an institution to embrace
-	if not amb.is_empty():
-		h.body.add_child(K.head(T.call("amb_title")))
-		var ag := K.vbox(8); ag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for c in amb:
-			var gc := TBBzScreens.GoalCard.new("council" if bool(c.get("form", false)) else "lamp", String(c["t"]), String(c["s"]), float(c["f"]), String(c["tip"]))
-			if on_screen.is_valid() and bool(c.get("form", false)):                       # a name to proclaim: the card leads to the Realm page, where its provinces and their holders are
-				gc.tooltip_text += "\n" + String(T.call("amb_open_realm"))
-				gc.on_press = func(): h.close(); on_screen.call("realm")
-				gc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			ag.add_child(gc)
-		h.body.add_child(ag)
-		h.body.add_child(K.head(T.call("amb_victory")))
-	var grid := K.vbox(8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(grid)
-	var signs := {"domination": "goals", "economic": "treasury", "technological": "research", "diplomatic": "pact", "conquest": "war"}
-	var own: int = g.own_count(me)
-	var alive_others := 0; var allies := 0
-	for o in range(1, g.N1):
-		if o == me or g.alive[o] == 0 or o == g.rebel: continue
-		alive_others += 1
-		if g.get_rel(me, o) == TBData.REL_ALLY: allies += 1
-	for id in ids:
-		var a: Variant; var b: Variant
-		match id:
-			"domination": a = own; b = int(ceil(g.P * TBTurn.DOMINATION_SHARE))
-			"economic": a = int(float(g.income(me)["gold"]) / maxf(1.0, g.world_y) * 100.0); b = int(roundf(g.econ_goal * 100.0))
-			"technological": a = "%.1f" % g.tech_level[me]; b = "%.1f" % (g.tech_second if g.tech_level[me] >= g.tech_top else g.tech_top)
-			"diplomatic": a = allies; b = int(maxf(TBTurn.DIPLOMATIC_ALLIES, ceilf(alive_others * TBTurn.DIPLOMATIC_SHARE)))
-			_: a = own; b = g.P - g.own_count(0)
-		var tk: String = "vc_" + String(id)
-		var dk: String = tk + "_d"
-		if id == "diplomatic": tk += "_a"; dk = "vc_diplomatic_a_d"
-		elif id != "conquest": dk = tk + "_d3"
-		var sub_t: String = T.call("vcs_" + String(id), {"a": a, "b": b})
-		var hold := TBTurn.hold_status(g, me, String(id))
-		if hold.x > 0 and hold.y > 0: sub_t += " · " + T.call("vc_hold", {"h": hold.x, "n": hold.y})
-		grid.add_child(TBBzScreens.GoalCard.new(String(signs.get(String(id), "goals")), T.call(tk), sub_t, float(prog[id]), T.call(dk, {"s": int(roundf(g.econ_goal * 100.0))})))
-	for i in TBRealms.count():
-		if g.realm_done.size() != g.N1 * TBRealms.count() or g.realm_done[me * TBRealms.count() + i] != 0: continue
-		var sh := TBRealms.share(g, me, i)
-		if sh >= 0.25: grid.add_child(TBBzScreens.GoalCard.new("council", T.call("realm_" + String(TBRealms.LIST[i][0])), T.call("realms_title"), sh))
-	return h
 
 # =====================================================================================================================================================
 # Briefing (start of a campaign): who you are, who borders you, what to do first. Wide dialog: facts left, neighbours and advice right.

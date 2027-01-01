@@ -8,6 +8,7 @@ signal lens_selected(name: String)
 signal nations_pressed
 signal wars_pressed
 signal goals_pressed
+signal goal_opened(tab: String, deed: String)
 signal outliner_pressed
 signal host_pressed
 signal decisions_pressed
@@ -114,6 +115,7 @@ var _ans_gone: Dictionary = {}                        ## courts' answers the pla
 var _rep: Array = []
 var _rep_gen: int = 0
 
+var goal: TBGoalTracker                     # what the player is working towards, beside the board
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -196,6 +198,8 @@ func build() -> void:
 	_ticker.answer_dismissed.connect(func(k: String): _ans_gone[k] = true; refresh())
 	add_child(_ticker)
 	_advice = TBAdvisorNote.new(); add_child(_advice)
+	goal = TBGoalTracker.new(); add_child(goal); goal.opened.connect(func(tab: String, deed: String): tapped.emit(); goal_opened.emit(tab, deed))
+	for gr in [goal.a, goal.b]: _wire(gr, func() -> Array: return [(gr as TBGoalTracker.Row).head, (gr as TBGoalTracker.Row).tip])
 	_legend = P.Legend.new(); add_child(_legend)
 	_strip = P.SeatStrip.new(); _strip.visible = false; add_child(_strip)
 	_note = P.SealNote.new(); _note.visible = false; add_child(_note)
@@ -425,6 +429,11 @@ func _layout_demo(vp: Vector2) -> void:
 	var rc: float = L["chr"]
 	_seal.compact = ph; _seal.narrow = false
 	_seal_geom(vp, m, rc, ph)
+	# ---- the goal: beside the board, under the hero line
+	goal.visible = not ph and vp.y >= 520.0
+	goal.wide = 268.0 * (1.0 + (P.text_scale - 1.0) * 0.6)
+	goal.position = Vector2((_rail.position.x + _rail.size.x if board else bx + D + 60.0) + 14.0, band + 20.0)
+	goal._fit()
 	# ---- notices (top right; phones: beside the gauges)
 	var short_desktop: bool = not ph and vp.y < 900.0                         # a desktop layout on a small screen (a phone in desktop mode): the notices are a smaller column, or they cover a fifth of the map
 	var aw: float = float(L["alertW"]) * (1.0 if ph else (0.80 if short_desktop else 0.86))                 # every notice is this wide; the desktop column stays clear of an open window
@@ -499,6 +508,7 @@ func _seal_geom(vp: Vector2, m: float, rc: float, ph: bool) -> void:
 
 ## portrait phones (no demo layout): crest + gauges + gear on the top row, the tab bar below, bottom sheets
 func _layout_portrait(vp: Vector2) -> void:
+	goal.visible = false
 	_L = demo_layout(vp, true)
 	var m: float = 8.0; var med: float = 25.0
 	_nat.compact = true; _nat.show_name = false
@@ -663,6 +673,7 @@ func keepouts() -> Array:
 			out.append((b as Control).get_global_rect().grow(4.0))
 			rail_hull = (b as Control).get_global_rect() if rail_hull.size == Vector2.ZERO else rail_hull.merge((b as Control).get_global_rect())
 	if _legend != null and _legend.visible: out.append(_legend.get_global_rect().grow(6.0))
+	if goal.visible and goal.size.y > 4.0 and not goal.covered: out.append(goal.get_global_rect().grow(6.0))
 	if rail_hull.size != Vector2.ZERO: out.append(rail_hull.grow(14.0))              # the rail as one block: a name does not sit in the gaps between its buttons
 	if _bottom.visible: out.append(_bottom.get_global_rect())
 	var tr: Rect2 = _ticker.occupied_rect()
@@ -760,6 +771,7 @@ func refresh() -> void:
 	_entries = TBAdvisor.ticker(g, n, al).filter(func(e: Dictionary) -> bool: return not _ans_gone.has(String(e["key"])))
 	for e in _entries: _describe(e)
 	_ticker.update(_entries, g.turn)
+	goal.update(g)
 	_announce_new()
 	var crit: int = 0
 	for a in al: if int(a["sev"]) == 2: crit += 1
