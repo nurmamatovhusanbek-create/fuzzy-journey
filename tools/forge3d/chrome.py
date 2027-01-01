@@ -142,6 +142,42 @@ def flourish():
 K.SPEC.update({"copper": ("7C3322", "CC8A6E", "260A06", 1, .34, .08, 9), "face": ("0E0C0A", "1E1A15", "060504", .1, .62, .05, 6), "polish": ("A6A29A", "E8E4DC", "5A564F", 1, .30, .02, 4), "pale": ("CFCAC0", "FFFFFF", "6E6A62", .35, .36, .05, 6), "btngold": ("B07C2C", "F0CC80", "6A4312", .6, .40, .05, 5), "btndark": ("241F1A", "3C342A", "100D0A", .2, .55, .10, 7), "btnwarm": ("43331E", "6E5836", "1C140A", .3, .5, .08, 7), "btnred": ("641711", "9A3020", "2A0605", .2, .42, .08, 6), "enamel_n": ("16283E", "36567C", "070E18", .1, .2, .03, 6)})
 K.SPEC["gold"] = ("C58A36", "FBE0A4", "4A2A0C", 1, .30, .08, 9); K.SPEC["bronze"] = ("7A5832", "CFA873", "2A1C0E", 1, .38, .10, 14); K.SPEC["dark"] = ("1A1612", "3A3026", "0A0806", .6, .5, .1, 8)
 
+# ---------------------------------------------------------------- medals (TBMedal): the middle is left free for the sign of what was done. Each rank has its own outline, so it can be told without its colour
+K.SPEC["enamel_m"] = ("10161F", "3A4A60", "04060A", 0, .42, .02, 4)
+def _face(R, m): disc(R, [(0, 1.2), (R - 5, 1.2), (R - 3, 2.4), (R - 2, 2.4), (R, 1.0), (R, 0)], "enamel_m", z=3); disc(R + 6, [(R - 2, 1), (R - 1.2, 6), (R + .8, 7.6), (R + 2.6, 5.4), (R + 3.4, 5.4), (R + 5, 6.6), (R + 6.4, 4), (R + 6.4, 0), (R - 2, 0)], m, z=2)
+def _beads(R, n, r, m, z=6): [sph((U(R * math.cos(2 * math.pi * i / n)), U(R * math.sin(2 * math.pi * i / n)), U(z)), U(r), m, (1, 1, .8)) for i in range(n)]
+def _rays(R0, R1, n, w, m, z=0, off=0.0, lift=5.0):
+    for i in range(n):
+        a = math.radians(off + 360 * i / n); c, s = math.cos(a), math.sin(a); t = (-s, c)
+        pts = [(U(R0 * c + w * t[0]), U(R0 * s + w * t[1]), U(z)), (U(R1 * c), U(R1 * s), U(z + .6)), (U(R0 * c - w * t[0]), U(R0 * s - w * t[1]), U(z)), (U(R0 * c), U(R0 * s), U(z + lift))]
+        me = bpy.data.meshes.new("ray"); me.from_pydata(pts, [], [(0, 1, 3), (1, 2, 3)]); K._add(me, m, smooth=False)
+def _wreath(R, m, n, l, z=6, a0=-78, step=15.0):
+    for s in (-1, 1):
+        for i in range(n):
+            a = a0 + step * i; x, y = R * math.cos(math.radians(a)), R * math.sin(math.radians(a))
+            for t in (-1, 1): leaf(l - i * .35, l * .46, m, (s * x, y), (a + 90 + t * 24) if s > 0 else 180 - (a + 90 + t * 24), z + t, .16)
+@part(160, 160, .6, 4, 3)
+def medal_0():
+    """a place that is still empty"""
+    disc(56, [(46, 0), (48, 3), (50, 4.6), (53, 4.6), (55.4, 2.6), (56, 0), (46, 0)], "iron"); disc(48, [(0, 1), (47, 1), (48, 0)], "enamel_m")
+@part(160, 160, .6, 4, 3)
+def medal_1():
+    """bronze: a round medal with a beaded edge, hung from a ring"""
+    disc(62, [(46, 0), (46, 4), (50, 5), (58, 4.4), (60, 6.4), (62.4, 5.6), (64, 2), (64, 0), (46, 0)], "bronze"); _face(43, "bronze"); _beads(54.4, 40, 1.9, "bronze", 5.4)
+    disc(9, [(4.6, 0), (4.6, 3), (6.4, 4.6), (8.6, 3), (8.6, 0), (4.6, 0)], "bronze", (0, 68.5), 1)
+@part(160, 160, .6, 4, 3)
+def medal_2():
+    """silver: an eight pointed star with a laurel"""
+    _rays(40, 75, 8, 17, "steel", 0, 0, 9); _rays(40, 66, 8, 13, "steel", -1, 22.5, 7); _face(40, "steel"); _wreath(52.5, "steel", 7, 15, 7, -76, 15.5)
+    disc(6, [(0, 6), (3.6, 5), (6, 2.4), (6.4, 0), (0, 0)], "steel", (0, -53), 6)
+@part(160, 160, .65, 4, 3)
+def medal_3():
+    """gold: a full glory of rays, laurel, and a crown over it"""
+    _rays(42, 77, 12, 11.5, "gold", 0, 0, 9); _rays(42, 69, 12, 9, "gold", -1, 15, 7); _rays(40, 60, 24, 5, "gold", -2, 7.5, 6); _face(39, "gold"); _wreath(51, "gold", 7, 16.5, 8, -76, 15.5)
+    ext([(U(-17), U(55)), (U(-21), U(70)), (U(-10), U(63.5)), (U(0), U(75)), (U(10), U(63.5)), (U(21), U(70)), (U(17), U(55))], U(6), "gold", (0, 0, U(10)), U(1.6), res=3)
+    for x, y in ((-21, 71), (0, 75.5), (21, 71)): sph((U(x), U(y), U(11)), U(3.0), "gold")
+    sph((0, U(61), U(13)), U(3.6), "ruby", (1, 1, .7)); disc(6, [(0, 7), (4, 6), (7, 3), (7.4, 0), (0, 0)], "gold", (0, -52), 7); sph((0, U(-52), U(14)), U(3.2), "ruby", (1, 1, .7))
+
 def studio_flat():
     """light that is the same all over the piece, so that its sides can be stretched: a sun, and a room of light that depends on the direction only"""
     def sun(rot, power, col, ang):

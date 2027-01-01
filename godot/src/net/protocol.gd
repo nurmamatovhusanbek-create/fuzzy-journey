@@ -5,14 +5,14 @@
 class_name TBNetProto
 extends RefCounted
 
-const NET_V := 1003                             # the network format; a client of another format is told so (TBNet.s_snapshot) instead of misreading the game
+const NET_V := 1004                             # the network format; a client of another format is told so (TBNet.s_snapshot) instead of misreading the game
 const MAX_UNPACK := 96 * 1024 * 1024          # a snapshot of the largest map is a few MB; this only stops a decompression bomb
 const BAD := -1                                 # apply_delta returns [BAD] when it applied nothing
 static var STATIC: Array = ["nb_off", "nb", "nb_sea", "terrain"]                  # the map itself never changes
 static var SECRET: Array = ["seed_value", "human_id"]                            # the seed stays on the server; who a player is, he knows
 static var LISTS: Array = ["log", "stats", "hist"]                               # lists that grow at the end: only the new part travels
 static var IDENT: Array = ["nat_name", "nat_code"]                               # a country that takes a new name and crest (TBLineage)
-static var OWN: Array = ["army", "pending", "asks", "marches"]                    # fields every player sees in his own way (view)
+static var OWN: Array = ["army", "pending", "asks", "marches", "glory"]                    # fields every player sees in his own way (view)
 
 static func pack(v: Variant) -> PackedByteArray:
 	return var_to_bytes(v).compress(FileAccess.COMPRESSION_GZIP)
@@ -35,7 +35,7 @@ static func _mine(list: Array, n: int, keys: Array) -> Array:
 	return list.filter(func(e): return keys.any(func(k): return int(e.get(k, 0)) == n))
 
 static func view(g: TBGame, n: int) -> Dictionary:
-	return {"army": armies(g, n), "pending": _mine(g.pending, n, ["n", "from"]), "asks": _mine(g.asks, n, ["n"]), "marches": _mine(g.marches, n, ["n"])}
+	return {"army": armies(g, n), "pending": _mine(g.pending, n, ["n", "from"]), "asks": _mine(g.asks, n, ["n"]), "marches": _mine(g.marches, n, ["n"]), "glory": TBGlory.view(g, n)}
 
 static func armies(g: TBGame, n: int) -> PackedInt32Array:
 	var out: PackedInt32Array = g.army.duplicate()
@@ -58,7 +58,7 @@ static func armies(g: TBGame, n: int) -> PackedInt32Array:
 
 ## a spy operation is the business of those who ran it, and of its victim only when the agents were caught or traced
 static func _log_for(e: Dictionary, n: int) -> bool:
-	if String(e.get("kind", "")) == "ans": return int(e.get("a", 0)) == n
+	if String(e.get("kind", "")) in ["ans", "amb"]: return int(e.get("a", 0)) == n            # an answer, and what a player's council wanted, are his own business
 	if String(e.get("kind", "")) != "spy": return true
 	return int(e.get("a", 0)) == n or (int(e.get("b", 0)) == n and (bool(e.get("caught", false)) or bool(e.get("traced", false))))
 

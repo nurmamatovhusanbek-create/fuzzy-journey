@@ -14,7 +14,7 @@ var tip: TBMapTip
 var mode := "boot"             # menu | pick | game
 var selected := -1
 var move_from := -1
-var cfg := {"perf": false, "seal_seen": false, "sound": true, "quality": "auto", "lang": "en", "view": "globe", "difficulty": "normal", "aggression": 1, "tutorial": false, "theme": "standard", "map_look": "relief", "ui": "normal", "honours": {}, "era": "modern", "players": 1, "text_scale": 1.0, "readable": false, "reduce_motion": false, "touch_large": false, "hc": "off", "cvd": "off", "tts": false, "confirm": "risky", "mirror": false, "vis_alerts": false, "vol_master": 80, "vol_music": 80, "vol_sfx": 80, "vol_ui": 80, "comfort_seen": false, "navpad": "auto", "icons": "colour", "fx": "full", "era_ui": "ring", "tips": true, "turn_check": true, "alert_mute": [], "pins": [], "win": {}}
+var cfg := {"perf": false, "seal_seen": false, "sound": true, "quality": "auto", "lang": "en", "view": "globe", "difficulty": "normal", "aggression": 1, "tutorial": false, "theme": "standard", "map_look": "relief", "ui": "normal", "honours": {}, "deeds": {}, "tally": {}, "records": {}, "era": "modern", "players": 1, "text_scale": 1.0, "readable": false, "reduce_motion": false, "touch_large": false, "hc": "off", "cvd": "off", "tts": false, "confirm": "risky", "mirror": false, "vis_alerts": false, "vol_master": 80, "vol_music": 80, "vol_sfx": 80, "vol_ui": 80, "comfort_seen": false, "navpad": "auto", "icons": "colour", "fx": "full", "era_ui": "ring", "tips": true, "turn_check": true, "alert_mute": [], "pins": [], "win": {}}
 var _overlay: Control          # screens/modals live here
 var _turn_thread: Thread
 var _busy := false
@@ -259,6 +259,7 @@ func _load_cfg() -> void:
 		cfg["quality"] = _guess_quality()
 		cfg["fx"] = TBFx.default_for(cfg["quality"])
 		cfg["reduce_motion"] = K.os_prefers_reduced_motion()
+	TBHonours.mend(cfg)
 	TBAlertPrefs.sync(cfg)
 
 func _save_cfg() -> void:
@@ -1791,7 +1792,7 @@ func _flush_log() -> void:
 	var news := 0
 	while _log_idx < g.log.size():
 		var e: Dictionary = g.log[_log_idx]; _log_idx += 1
-		earned.append_array(TBHonours.on_log(g, e))
+		earned.append_array(TBHonours.on_log(g, e, cfg))
 		if news < 6 and mode == "game" and map.fx.news(e, 0.3 + 0.35 * news): news += 1            # wars, pacts, risings and finished works are seen where they happen
 		if not TBChron.toast_worthy(g, e, me): continue
 		if String(e["kind"]) == "war" and int(e.get("a", 0)) == me: heard = "war"; continue          # you gave the order yourself: no notice tells you so
@@ -1804,7 +1805,7 @@ func _flush_log() -> void:
 			elif heard != "war" and mine and k in ["peace", "ally", "marriage", "white"]: heard = "bell"
 			elif heard == "" and k in ["event", "ruler"]: heard = "event"
 	if heard != "": sfx.play(heard)
-	earned.append_array(TBHonours.on_state(g))
+	earned.append_array(TBHonours.on_state(g, cfg))
 	if _is_hotseat(): earned.clear()
 	for id in TBHonours.record(g, cfg, earned):
 		hud.toast("%s: %s" % [T.call("honour_earned"), T.call("honour_" + id)], false, "goals")

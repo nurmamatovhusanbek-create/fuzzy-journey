@@ -38,6 +38,8 @@ static func _check(g: TBGame, c: Dictionary) -> Dictionary:
 		"raise": return _raise(g, n, c, out)
 		"disband": return _disband(g, n, c, out)
 		"path": return TBPath.can_start(g, n, int(c.get("i", -1)))
+		"ambition": return _why(out, TBGlory.can_pick(g, n, int(c.get("i", -1))))
+		"bless": return _why(out, TBGlory.can_bless(g, n, String(c.get("id", ""))))
 		"form": return TBLineage.can_form(g, n, int(c.get("i", -1)))
 		"embrace": return TBInstitutions.can_embrace(g, n, int(c.get("i", -1)))
 		"court": return TBEstates.can_court(g, n, int(c.get("e", -1)))
@@ -66,6 +68,8 @@ static func _check(g: TBGame, c: Dictionary) -> Dictionary:
 		"relocate": return _relocate(g, n, c, out)
 		"release": return (_fail(out, "notvassal") if g.overlord[int(c.get("t", 0))] != n else out)
 	return _fail(out, "unknown")
+
+static func _why(out: Dictionary, why: String) -> Dictionary: return out if why == "" else _fail(out, why)
 
 static func _fail(out: Dictionary, why: String) -> Dictionary:
 	out["ok"] = false

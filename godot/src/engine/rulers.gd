@@ -192,8 +192,8 @@ static func gold_mul(g: TBGame, n: int) -> float:
 	return TBDecisions.gold_mul(g, n) * TBDoctrine.gold_mul(g, n) * (1.0 + 0.04 * (g.r_adm[n] - 3) + (0.06 if _has(g, n, "merchant") else 0.0))
 
 static func combat_mul(g: TBGame, n: int) -> float:
-	if g.r_name[n] == "": return TBDecisions.combat_mul(g, n) * TBDoctrine.combat_mul(g, n) * TBPath.combat_mul(g, n)
-	return TBDecisions.combat_mul(g, n) * TBDoctrine.combat_mul(g, n) * TBPath.combat_mul(g, n) * (1.0 + 0.03 * (g.r_mil[n] - 3) + (0.06 if _has(g, n, "conqueror") else 0.0))
+	if g.r_name[n] == "": return TBDecisions.combat_mul(g, n) * TBDoctrine.combat_mul(g, n) * TBPath.combat_mul(g, n) * TBGlory.combat_mul(g, n)
+	return TBDecisions.combat_mul(g, n) * TBDoctrine.combat_mul(g, n) * TBPath.combat_mul(g, n) * TBGlory.combat_mul(g, n) * (1.0 + 0.03 * (g.r_mil[n] - 3) + (0.06 if _has(g, n, "conqueror") else 0.0))
 
 static func research_mul(g: TBGame, n: int) -> float:
 	return (1.0 + (0.15 if _has(g, n, "scholar") else 0.0)) * TBDecisions.research_mul(g, n) * TBDoctrine.research_mul(g, n)

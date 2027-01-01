@@ -1,0 +1,170 @@
+# key | provinces (* = all that begin so, - = without) | English | Русский | Oʻzbekcha
+rome|ita_roma|Rome|Рим|Rim
+italy|ita*|Italy|Италия|Italiya
+milan|ita_parma|Milan|Милан|Milan
+venice|ita_udine|Venice|Венеция|Venetsiya
+trento|ita_bozen ita_udine|Trento and Trieste|Тренто и Триест|Trento va Triyest
+sicily|ita_trapani ita_messina|Sicily|Сицилия|Sitsiliya
+sardinia|ita_carbonia_iglesias fra_corse_du_sud|Sardinia and Corsica|Сардиния и Корсика|Sardiniya va Korsika
+carthage|tun*|Carthage|Карфаген|Karfagen
+tunis|tun*|Tunis|Тунис|Tunis
+algeria|dza*|Numidia|Нумидия|Numidiya
+iberia|esp* prt*|Iberia|Иберия|Iberiya
+spain|esp*|Spain|Испания|Ispaniya
+madrid|esp_madrid|Madrid|Мадрид|Madrid
+andalusia|esp_c_rdoba esp_granada esp_huelva esp_c_diz esp_almer_a|Andalusia|Андалусия|Andalusiya
+gibraltar|gib*|Gibraltar|Гибралтар|Gibraltar
+france|fra* -fra_guyane_fran_aise -fra_la_r_union|France|Франция|Fransiya
+gaul|fra* -fra_guyane_fran_aise -fra_la_r_union -fra_corse_du_sud|Gaul|Галлия|Galliya
+paris|fra_essonne|Paris|Париж|Parij
+normandy|fra_calvados fra_eure fra_manche|Normandy|Нормандия|Normandiya
+alsace|fra_bas_rhin fra_meurthe_et_moselle|Alsace and Lorraine|Эльзас и Лотарингия|Elzas va Lotaringiya
+lowlands|bel* nld* lux* -nld_bonaire|the Low Countries|Нидерланды и Фландрия|Quyi yerlar
+rhineland|deu_rheinland_pfalz deu_nordrhein_westfalen|the Rhineland|Рейнская область|Reyn boʻyi
+britain|gbr* -gbr_belfast|Britain|Британия|Britaniya
+london|gbr_milton_keynes|London|Лондон|London
+scotland|gbr_highland gbr_aberdeen gbr_east_lothian gbr_east_ayrshire gbr_argyll_and_bute|Scotland|Шотландия|Shotlandiya
+ireland|irl* gbr_belfast|Ireland|Ирландия|Irlandiya
+germany|deu*|Germany|Германия|Germaniya
+berlin|deu_berlin|Berlin|Берлин|Berlin
+bohemia|cze*|Bohemia|Богемия|Bogemiya
+austria|aut*|Austria|Австрия|Avstriya
+vienna|aut_nieder_sterreich|Vienna|Вена|Vena
+hungary|hun*|Hungary|Венгрия|Vengriya
+budapest|hun_budapest|Budapest|Будапешт|Budapesht
+silesia|pol_lower_silesian pol_opole|Silesia|Силезия|Sileziya
+poland|pol*|Poland|Польша|Polsha
+warsaw|pol_masovian|Warsaw|Варшава|Varshava
+pomerania|pol_pomeranian pol_west_pomeranian|Pomerania|Померания|Pomeraniya
+marienburg|pol_warmian_masurian rus_kaliningrad pol_pomeranian|Prussia of the Order|земли Ордена в Пруссии|Orden Prussiyasi
+croatia|hrv*|Croatia|Хорватия|Xorvatiya
+belgrade|srb_ju_no_banatski|Belgrade|Белград|Belgrad
+dacia|rou*|Dacia|Дакия|Dakiya
+romania|rou*|Romania|Румыния|Ruminiya
+bessarabia|mda*|Bessarabia|Бессарабия|Bessarabiya
+greece|grc*|Greece|Греция|Gretsiya
+macedon|grc_kentriki_makedonia grc_dytiki_makedonia grc_anatoliki_makedonia_kai_thraki|Macedonia|Македония|Makedoniya
+crete|grc_kriti|Crete|Крит|Krit
+cyprus|cyp* cyn*|Cyprus|Кипр|Kipr
+constantinople|tur_istanbul|Constantinople|Константинополь|Konstantinopol
+istanbul|tur_istanbul|Istanbul|Стамбул|Istanbul
+dardanelles|tur_anakkale|the Dardanelles|Дарданеллы|Dardanell
+bursa|tur_bursa tur_edirne|Bursa and Edirne|Бурса и Эдирне|Bursa va Edirna
+ankara|tur_ankara|Ankara|Анкара|Anqara
+anatolia|tur* -tur_edirne|Anatolia|Анатолия|Anadolu
+armenia|arm* tur_kars tur_van tur_agri|the Armenian highland|Армянское нагорье|Arman togʻligi
+denmark|dnk*|Denmark|Дания|Daniya
+copenhagen|dnk_hovedstaden|Copenhagen|Копенгаген|Kopengagen
+norway|nor* -nor_svalbard|Norway|Норвегия|Norvegiya
+sweden|swe*|Sweden|Швеция|Shvetsiya
+finland|fin*|Finland|Финляндия|Finlyandiya
+karelia|rus_karelia fin_south_karelia fin_north_karelia|Karelia|Карелия|Kareliya
+estonia|est*|Estonia|Эстония|Estoniya
+baltics|est* lva* ltu*|the Baltic lands|Прибалтика|Boltiqboʻyi
+belarus|blr*|White Rus|Белая Русь|Oq Rus
+kiev|ukr_kiev|Kyiv|Киев|Kiyev
+galicia|ukr_l_viv ukr_ternopil ukr_ivano_frankivs_k|Galicia|Галиция|Galitsiya
+ukraine|ukr*|Ukraine|Украина|Ukraina
+novgorod|rus_novgorod|Novgorod|Новгород|Novgorod
+north_rus|rus_novgorod rus_karelia rus_arkhangel_sk rus_vologda|the Russian North|Русский Север|Rus Shimoli
+pskov_ryazan|rus_pskov rus_ryazan|Pskov and Ryazan|Псков и Рязань|Pskov va Ryazan
+moscow|rus_moskovsskaya|Moscow|Москва|Moskva
+neva|rus_leningrad|the mouth of the Neva|устье Невы|Neva etagi
+leningrad|rus_leningrad|Leningrad|Ленинград|Leningrad
+stalingrad|rus_volgograd|Stalingrad|Сталинград|Stalingrad
+volga_khanates|rus_tatarstan rus_astrakhan|Kazan and Astrakhan|Казань и Астрахань|Qozon va Astraxon
+sibir|rus_tyumen rus_khanty_mansiy rus_omsk|Sibir|Сибирское ханство|Sibir xonligi
+far_east|rus_primor_ye rus_khabarovsk|Vladivostok and the Amur|Владивосток и Амур|Vladivostok va Amur
+georgia|geo*|Georgia|Грузия|Gurjiston
+azerbaijan|aze*|Azerbaijan|Азербайджан|Ozarbayjon
+caucasus|geo* arm* aze*|the Caucasus|Кавказ|Kavkaz
+syria|syr* lbn*|Syria|Сирия|Suriya
+damascus|syr_as_suwayda|Damascus|Дамаск|Damashq
+jerusalem|psx_west_bank|Jerusalem|Иерусалим|Quddus
+levant|isr* psx* lbn* jor_amman|the Levant|Левант|Levant
+mesopotamia|irq*|Mesopotamia|Месопотамия|Mesopotamiya
+baghdad|irq_karbala|Baghdad|Багдад|Bagʻdod
+ctesiphon|irq_karbala|Ctesiphon|Ктесифон|Ktesifon
+persia|irn*|Persia|Персия|Eron
+isfahan|irn_esfahan|Isfahan|Исфахан|Isfahon
+bactria|afg*|Bactria|Бактрия|Baqtriya
+afghanistan|afg*|Afghanistan|Афганистан|Afgʻoniston
+herat|afg_hirat|Herat|Герат|Hirot
+transoxiana|uzb*|Transoxiana|Мавераннахр|Movarounnahr
+turkestan|uzb*|Turkestan|Туркестан|Turkiston
+samarkand|uzb_samarkand|Samarkand|Самарканд|Samarqand
+bukhara|uzb_bukhoro|Bukhara|Бухара|Buxoro
+tashkent|uzb_tashkent|Tashkent|Ташкент|Toshkent
+ferghana|uzb_andijon uzb_ferghana|the Ferghana valley|Ферганская долина|Fargʻona vodiysi
+steppe|kaz*|the Kazakh steppe|Казахская степь|Qozoq dashti
+mongolia|mng*|Mongolia|Монголия|Moʻgʻuliston
+china|chn* -chn_xizang -chn_xinjiang -chn_qinghai -chn_inner_mongol -chn_heilongjiang -chn_jilin|China|Китай|Xitoy
+north_china|chn_beijing chn_tianjin chn_shanxi chn_shaanxi chn_henan chn_shandong|northern China|Северный Китай|Shimoliy Xitoy
+beijing|chn_beijing|Beijing|Пекин|Pekin
+shanxi|chn_shanxi|Shanxi|Шаньси|Shansi
+hexi|chn_gansu|the Hexi corridor|Хэсийский коридор|Xesi yoʻlagi
+west_regions|chn_xinjiang|the Western Regions|Западный край|Gʻarbiy oʻlka
+tibet|chn_xizang|Tibet|Тибет|Tibet
+manchuria|chn_liaoning chn_jilin chn_heilongjiang|Manchuria|Маньчжурия|Manchjuriya
+liaodong|chn_liaoning|Liaodong|Ляодун|Lyaodun
+korea|kor* prk*|Korea|Корея|Koreya
+japan|jpn*|Japan|Япония|Yaponiya
+vietnam|vnm*|Đại Việt|Дайвьет|Dayvyet
+mekong|vnm_t_y_ninh vnm_ti_n_giang|the Mekong delta|дельта Меконга|Mekong deltasi
+siam|tha*|Siam|Сиам|Siam
+khmer|khm*|the Khmer land|земля кхмеров|Kxmerlar yurti
+angkor|khm_b_nt_ay_m_anchey khm_k_mp_ng_cham|Angkor|Ангкор|Angkor
+malacca|mys_melaka|Malacca|Малакка|Malakka
+sumatra|idn_aceh idn_sumatera_utara idn_sumatera_barat idn_sumatera_selatan idn_riau idn_jambi idn_bengkulu idn_lampung|Sumatra|Суматра|Sumatra
+archipelago|idn*|the Archipelago|Архипелаг|Arxipelag
+philippines|phl*|the Philippines|Филиппины|Filippin
+papua|png*|Papua|Папуа|Papua
+assam|ind_assam ind_manipur|Assam and Manipur|Ассам и Манипур|Assam va Manipur
+india|ind*  -ind_andaman_and_nicobar|India|Индия|Hindiston
+north_india|ind_punjab ind_delhi ind_rajasthan ind_uttar_pradesh ind_bihar ind_west_bengal ind_madhya_pradesh ind_gujarat|Hindustan|Хиндустан|Hinduston
+delhi|ind_delhi|Delhi|Дели|Dehli
+deccan|ind_maharashtra ind_karnataka ind_andhra_pradesh ind_tamil_nadu ind_kerala|the Deccan and the south|Декан и юг|Dekan va janub
+malabar|ind_kerala|the Malabar coast|Малабарский берег|Malabar sohili
+punjab|ind_punjab pak_punjab pak_n_w_f_p ind_jammu_and_kashmir kas_kashmir|Punjab, Peshawar and Kashmir|Пенджаб, Пешавар и Кашмир|Panjob, Peshovar va Kashmir
+ceylon|lka*|Ceylon|Цейлон|Seylon
+mecca|sau_makkah|Mecca|Мекка|Makka
+arabia|sau*|Arabia|Аравия|Arabiston
+yemen|yem*|Yemen|Йемен|Yaman
+egypt|egy*|Egypt|Египет|Misr
+cairo|egy_al_jizah|Cairo|Каир|Qohira
+suez|egy_al_isma_iliyah|the isthmus of Suez|Суэцкий перешеек|Suvaysh boʻyni
+aswan|egy_aswan|Aswan|Асуан|Asvon
+libya|lby*|Libya|Ливия|Liviya
+morocco|mar* -mar_la_youne_boujdour_sakia_el_hamra -mar_oued_el_dahab|Morocco|Марокко|Marokash
+ceuta|mar_tanger_t_touan|Ceuta|Сеута|Seuta
+guinea_coast|sah* mrt_dakhlet_nouadhibou sen_dakar|the coast beyond Cape Bojador|берег за мысом Бохадор|Bohador burni ortidagi sohil
+mali|mli*|Mali|Мали|Mali
+timbuktu|mli_timbuktu|Timbuktu|Тимбукту|Timbuktu
+ghana|gha*|the Gold Coast|Золотой Берег|Oltin Sohil
+hausaland|nga_sokoto nga_kano nga_katsina nga_zamfara nga_kebbi nga_kaduna nga_jigawa nga_bauchi|Hausaland|земли хауса|Xausa yerlari
+meroe|sdn_khartoum sdn_river_nile sdn_northern|Meroë|Мероэ|Meroe
+ethiopia|eth*|Ethiopia|Эфиопия|Efiopiya
+red_sea_coast|eri*|the Red Sea coast|берег Красного моря|Qizil dengiz sohili
+swahili|tza_dar_es_salaam tza_tanga tza_lindi tza_mtwara ken_coast|the Swahili coast|берег суахили|Suaxili sohili
+zimbabwe|zwe*|the Zimbabwe plateau|плато Зимбабве|Zimbabve yassitogʻi
+south_africa|zaf* swz* lso*|southern Africa|юг Африки|Afrika janubi
+madagascar|mdg*|Madagascar|Мадагаскар|Madagaskar
+newfoundland|can_newfoundland_and_labrador|Vinland|Винланд|Vinland
+terra_nova|can_newfoundland_and_labrador|Newfoundland|Ньюфаундленд|Nyufaundlend
+canada|can* -can_nunavut -can_northwest_territories -can_yukon|Canada|Канада|Kanada
+louisiana|usa_louisiana usa_arkansas usa_missouri usa_iowa usa_kansas usa_nebraska usa_oklahoma usa_south_dakota|Louisiana|Луизиана|Luiziana
+oregon|usa_oregon usa_washington|the Oregon coast|берег Орегона|Oregon sohili
+antilles|cub* hti* dom* bhs*|the Antilles|Антильские острова|Antil orollari
+mexico_city|mex_distrito_federal|Tenochtitlan|Теночтитлан|Tenochtitlan
+mexico|mex*|Mexico|Мексика|Meksika
+puebla|mex_puebla|Puebla|Пуэбла|Puebla
+peru|per*|Peru|Перу|Peru
+cusco|per_cusco|Cusco|Куско|Kusko
+potosi|bol_potos|Potosí|Потоси|Potosi
+atacama|chl_antofagasta chl_tarapac chl_arica_y_parinacota|the Atacama|Атакама|Atakama
+chile|chl*|Chile|Чили|Chili
+gran_colombia|col* ven* ecu* pan*|Gran Colombia|Великая Колумбия|Buyuk Kolumbiya
+brazil|bra*|Brazil|Бразилия|Braziliya
+brazil_coast|bra_bahia bra_pernambuco bra_rio_de_janeiro bra_s_o_paulo bra_sergipe bra_alagoas bra_esp_rito_santo|the coast of Brazil|берег Бразилии|Braziliya sohili
+brasilia|bra_distrito_federal|the central plateau|центральное плато|markaziy yassitogʻ
+panama|pan_col_n|the Panama isthmus|Панамский перешеек|Panama boʻyni

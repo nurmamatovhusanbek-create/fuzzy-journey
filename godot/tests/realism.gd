@@ -195,7 +195,7 @@ func _init() -> void:
 	for t in 30: TBTurn.check_victory(g7)
 	_ok(not g7.over, "12 alliances held for 30 turns do not end the game")
 	_ok(TBTurn.hold_status(g7, 1, "diplomatic").x >= TBTurn.HOLD["diplomatic"], "...but they are counted (%d turns)" % TBTurn.hold_status(g7, 1, "diplomatic").x)
-	var hon := TBHonours.on_state(g7)
+	var hon := TBHonours.on_state(g7, {})
 	_ok("concert" in hon, "...and earn the Concert of Nations honour")
 	var g8 := TBGame.new(w, era, {"seed": 4})
 	g8.set_human(1)

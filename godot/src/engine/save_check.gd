@@ -91,6 +91,7 @@ static func repair(g: TBGame) -> void:
 	g.stats = g.stats.filter(func(e): return ["p", "a", "g", "k"].all(func(k): return e[k].size() == e["n"].size()))
 	for d in [g.nap_expiry, g.ev_fired, g.ev_last, g.vic_hold]: _dict_num(d)
 	for k in g.nap_expiry.keys(): if not (k is int) or k < 0 or k >= g.N1 * g.N1: g.nap_expiry.erase(k)
+	TBGlory.repair(g)
 	# ---- what is counted is counted again
 	for a in range(1, g.N1):
 		g.war_cnt[a] = 0; g.trade_cnt[a] = 0

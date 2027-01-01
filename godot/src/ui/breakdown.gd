@@ -27,6 +27,7 @@ static func stability(g: TBGame, p: int) -> String:
 	if absf(float(pt.get("inst", 0.0))) > 0.05: lines.append("  %s  %s" % [_t("bd_inst"), _sg(float(pt["inst"]))])
 	if absf(float(pt.get("estates", 0.0))) > 0.05: lines.append("  %s  %s" % [_t("bd_estates"), _sg(float(pt["estates"]))])
 	if absf(float(pt.get("path", 0.0))) > 0.05: lines.append("  %s  %s" % [_t("bd_path"), _sg(float(pt["path"]))])
+	if absf(float(pt.get("glory", 0.0))) > 0.05: lines.append("  %s  %s" % [_t("bd_glory"), _sg(float(pt["glory"]))])
 	if absf(float(pt.get("identity", 0.0))) > 0.05: lines.append("  %s  %s" % [_t("bd_identity"), _sg(float(pt["identity"]))])
 	if core_term != 0.0: lines.append("  %s  %s" % [_t("bd_core"), _sg(core_term)])
 	return "\n".join(lines)

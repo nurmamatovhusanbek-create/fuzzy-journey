@@ -159,6 +159,7 @@ var hist_base := PackedInt32Array()  # ... the map the story starts from, the ma
 var hist_last := PackedInt32Array()
 var hist_t0: int = 0
 var hist_y0: int = 0
+var glory: Dictionary = {}           # TBGlory: what each player is working on, his renown, his deeds (players only)
 # rulers (rules >= 1): see engine/rulers.gd
 var r_name := PackedStringArray()    # "rn:<idx>" (procedural, i18n) or "English|Russian" (historical)
 var r_num := PackedByteArray()
@@ -387,6 +388,7 @@ func set_human(n: int) -> void:
 	human.fill(0); human[n] = 1; human_id = n
 	TBBlocs.free_player(self, n)
 	gold[n] = purse(n) * float(diff["startGold"]) / 100.0; manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
+	TBGlory.ensure(self, n)
 
 ## multiplayer: several human nations (human_id stays the first one, used by SP-centric helpers)
 func add_human(n: int) -> void:
@@ -394,6 +396,7 @@ func add_human(n: int) -> void:
 	if human_id == 0: human_id = n
 	TBBlocs.free_player(self, n)
 	gold[n] = purse(n) * float(diff["startGold"]) / 100.0; manpower[n] = float(levy_total(n)); mp[n] = 10; dp[n] = 6
+	TBGlory.ensure(self, n)
 
 func humans() -> PackedInt32Array:
 	var out := PackedInt32Array()
@@ -550,7 +553,7 @@ const WORK_LOSS_CAP := 0.35
 
 ## what the state's works, lineage, institutions and estates make of every levy pool. The turn asks for the cap of each province several times over, so it holds the factor of the nation
 ## it is working on (hold_levy_mul) and lets it go afterwards (nation 0)
-func levy_mul(n: int) -> float: return TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBPath.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
+func levy_mul(n: int) -> float: return TBWorks.levy_mul(self, n) * TBLineage.levy_mul(self, n) * TBPath.levy_mul(self, n) * TBGlory.levy_mul(self, n) * TBInstitutions.levy_mul(self, n) * TBEstates.levy_mul(self, n)
 var _lm_n := 0
 var _lm := 1.0
 func hold_levy_mul(n: int) -> void:
@@ -827,7 +830,7 @@ func income(n: int) -> Dictionary:
 	gld += TBTrade.income(self, n)
 	if cap_lost_now: gld = int(floor(gld * 0.5))
 	gld = int(floor(gld * float(reg["incMul"]) * tech_inc))
-	gld = int(floor(gld * TBRulers.gold_mul(self, n) * ((TBWorks.income_mul(self, n) * TBLineage.income_mul(self, n) * TBPath.income_mul(self, n) * TBInstitutions.income_mul(self, n) * TBEstates.income_mul(self, n)))))
+	gld = int(floor(gld * TBRulers.gold_mul(self, n) * ((TBWorks.income_mul(self, n) * TBLineage.income_mul(self, n) * TBPath.income_mul(self, n) * TBGlory.income_mul(self, n) * TBInstitutions.income_mul(self, n) * TBEstates.income_mul(self, n)))))
 	admin = int(floor(admin * tech_admin))
 	admin = int(floor(admin * (1.0 + OVEREXTEND_STEP * maxf(0.0, float(own.size() - OVEREXTEND_FROM)))))       # the bigger the realm, the dearer every governor
 	admin = int(floor(admin * TBDecisions.admin_mul(self, n) * TBDoctrine.admin_mul(self, n) * TBPath.admin_mul(self, n) * (TBWorks.admin_mul(self, n))))

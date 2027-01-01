@@ -21,7 +21,8 @@ static func chron_kind(kind: String) -> Array:
 		"path": return ["path", "an_gov"]
 		"inst_born", "inst_embraced": return ["lamp", "an_prog"]
 		"bankrupt", "decision", "doctrine": return ["treasury", "an_econ"]
-		"era": return ["star", "an_age"]
+		"era", "golden", "golden_end": return ["star", "an_age"]
+		"amb", "deed": return ["trophy", "gl_deed" if kind == "deed" else "gl_tab_now"]
 		"ruler", "realm": return ["crown", "an_crown"]
 	return ["info", "an_event"]
 

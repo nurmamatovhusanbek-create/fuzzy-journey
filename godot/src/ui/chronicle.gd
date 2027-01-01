@@ -10,7 +10,7 @@ static func category(e: Dictionary) -> String:
 		"war", "peace", "occupied", "annexed", "liberated", "freed", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
 		"coalition", "coalition_end", "resent": return "diplo"
 		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans": return "diplo"
-		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path": return "events"
+		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path", "amb", "deed", "golden", "golden_end": return "events"
 		"event", "event_choice", "era", "bankrupt", "ruler", "decision", "doctrine", "general_up", "general_fell": return "events"
 	return "events"
 
@@ -99,6 +99,12 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"era": return T.call("e_era", {"a": a, "e": T.call("era_name_%d" % int(e["k"]))})
 		"victory": return T.call("e_victory", {"a": a})
 		"defeat": return T.call("e_defeat")
+		"amb": return T.call("e_amb_y" if int(e.get("ok", 0)) == 1 else "e_amb_n", {"a": a, "n": TBGoalText.title(g, e["amb"])}) if int(e.get("a", 0)) == g.human_id else ""
+		"deed":
+			var dd := TBDeeds.deed(String(e["id"]))
+			return T.call("e_deed", {"a": a, "n": TBGoalText.deed_name(dd)}) if not dd.is_empty() else ""
+		"golden": return T.call("e_golden", {"a": a, "n": T.call("bless_" + String(e["id"]))})
+		"golden_end": return T.call("e_golden_end", {"a": a})
 		"built":
 			if int(e.get("a", 0)) != g.human_id: return ""
 			var bn: String = T.call("b_" + TBData.BUILDINGS[int(e["b"]) - 1]["id"])
@@ -167,4 +173,6 @@ static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 		"event": return e.get("a", 0) == me or e.get("a", 0) == 0
 		"spy": return e.get("b", -1) == me
 		"march_stop", "built", "withdrew", "access": return e.get("a", -1) == me
+		"amb", "golden_end": return e.get("a", -1) == me
+		"deed", "golden": return e.get("a", -1) != me                              # your own are celebrated (TBLaurels), another player's are news
 	return false
