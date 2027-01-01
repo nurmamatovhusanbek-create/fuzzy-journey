@@ -41,6 +41,11 @@ for t in staging:STAGING war_moment:WAR_MOMENT event_shots:EVENT_SHOTS finale:FI
   echo "$out" | grep -q "$mark OK" && echo "ok: tests/${t%%:*}.gd" || { echo "FAIL: tests/${t%%:*}.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 done
 mkdir -p /tmp/tb_cc; run tests/mm_globe.gd -- /tmp/tb_cc
+# the map's furniture: the bar of maps inside its frame, whole country names, an order's two armies, an army in one place at a time
+for v in "1600 900 en 1.0" "844 390 ru 1.0" "1280 720 uz 1.3"; do
+  set -- $v; out=$(TB_NOANIM= timeout 250 "$XV" -a -s "-screen 0 $1x$2x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/map_marks.gd -- $v 2>&1)
+  echo "$out" | grep -q "MAP_MARKS OK" && echo "ok: tests/map_marks.gd $v" || { echo "FAIL: tests/map_marks.gd $v"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+done
 # the army numbers follow the province borders
 out=$(TB_DPR=1.67 TB_DPI=420 TB_NOANIM=1 timeout 250 "$XV" -a -s "-screen 0 1700x800x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/phone_desktop.gd 2>&1)
 echo "$out" | grep -q "PHONE_DESKTOP OK" && echo "ok: phone_desktop" || { echo "FAIL: phone_desktop"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }

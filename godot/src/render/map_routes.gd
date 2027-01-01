@@ -47,7 +47,7 @@ func _process(d: float) -> void:
 	_sig_t += d
 	if _sig_t >= 0.15 or _rel_sig == 0:
 		_sig_t = 0.0; _rel_sig = hash([hash(g.rel), hash(g.trade)])                    # two big arrays: hashing them every frame cost more than drawing the lines
-	var sig: int = hash([_rel_sig, g.human_id, map.lon0, map.lat0, map.zoom, map.size, map.mode, g.turn, map.lenses.mode, map.lenses.route_kind, _march_sig()])
+	var sig: int = hash([_rel_sig, g.human_id, map.lon0, map.lat0, map.zoom, map.size, map.mode, g.turn, map.lenses.mode, map.lenses.route_kind, march_sig()])
 	if sig != _sig: _sig = sig; queue_redraw()
 	elif _anim and K.motion_ok(): queue_redraw()                     # only a line growing in or a trade load on its way needs frames; a still route is not redrawn
 
@@ -114,14 +114,14 @@ static func _unit(ll: Array) -> Vector3:
 	return Vector3(cl * sin(lon), sin(lat), cl * cos(lon))
 
 ## the standing march orders as a number (where each army stands and where it is bound), so the lines are redrawn when one steps, is given or lapses
-func _march_sig() -> int:
+func march_sig() -> int:
 	var h := g.marches.size()
 	for m in g.marches: h = h * 31 + int(m["at"]) * 7 + int(m["to"])
 	return h
 
 var _mpath: Dictionary = {}              # at * 100000 + to -> [stamp, PackedInt32Array]: the way an order runs (worked out once per turn, not per frame)
 
-func _march_way(m: Dictionary) -> PackedInt32Array:
+func march_way(m: Dictionary) -> PackedInt32Array:
 	var key: int = int(m["at"]) * 100000 + int(m["to"])
 	var stamp: int = g.turn * 100003 + g.occ_rev
 	if _mpath.has(key) and int(_mpath[key][0]) == stamp: return _mpath[key][1]
@@ -130,59 +130,29 @@ func _march_way(m: Dictionary) -> PackedInt32Array:
 	_mpath[key] = [stamp, way]
 	return way
 
-## your armies' standing orders: a thin dashed line from where each army stands to where it is bound, held from turn to turn until it arrives (the trade route's weight, in brass)
-func _draw_marches() -> void:
-	if g.marches.is_empty() or map.size.x < 8.0: return
+## the lines your standing orders run along on the screen now, one for each stretch in sight: [{m (the order), line, at (where each turn on it ends)}]
+func march_lines() -> Array:
+	var out: Array = []
+	if g == null or map == null or g.marches.is_empty() or map.size.x < 8.0: return out
 	if _mpath.size() > 64: _mpath.clear()
-	var atlas: bool = map.atlas_look()
-	var col: Color = TBTokens.c("brass_lt")
-	var halo: Color = Color(0, 0, 0, 0)                                             # no dark casing under an army's route: one thin brass line
-	col.a = 0.9
 	for m in g.marches:
 		if int(m["n"]) != g.human_id: continue
-		var way := _march_way(m)
-		var run := PackedVector2Array()
-		var runs: Array = []
-		for i in way.size() - 1:
-			var a: int = way[i]; var b: int = way[i + 1]
-			var u := _unit([g.world.vlon[a], g.world.vlat[a]]); var v := _unit([g.world.vlon[b], g.world.vlat[b]])
-			var steps := 6
-			for k in steps + 1:
-				if k == 0 and i > 0: continue
-				var w: Vector3 = _slerp(u, v, float(k) / steps) if u.dot(v) < 0.999 else u
-				var pr: Vector3 = map.project(rad_to_deg(atan2(w.x, w.z)), rad_to_deg(asin(clampf(w.y, -1.0, 1.0))))
-				if pr.z > 0.02:
-					var q := Vector2(pr.x, pr.y)
-					if run.size() > 0 and absf(run[run.size() - 1].x - q.x) > map.size.x * 0.5:             # flat map: across the date line
-						if run.size() > 1: runs.append(run)
-						run = PackedVector2Array()
-					run.append(q)
-				else:
-					if run.size() > 1: runs.append(run)
-					run = PackedVector2Array()
+		var run := PackedVector2Array(); var runs: Array = []
+		for p in march_way(m):
+			var pr: Vector3 = map.project(g.world.vlon[p], g.world.vlat[p]); var q := Vector2(pr.x, pr.y)
+			if pr.z <= 0.02 or (run.size() > 0 and map.mode == 1 and absf(run[run.size() - 1].x - q.x) > map.size.x * 0.5):       # over the horizon, or across the flat map's date line
+				if run.size() > 1: runs.append(run)
+				run = PackedVector2Array()
+			if pr.z > 0.02: run.append(q)
 		if run.size() > 1: runs.append(run)
-		for r in runs: _dashed(r, halo, col, 1.8 if atlas else 2.0, 3.0 if atlas else 8.0, 6.0 if atlas else 7.0)
-		var td: Vector3 = map.project(g.world.vlon[int(m["to"])], g.world.vlat[int(m["to"])])
-		if td.z > 0.02:                                                                                # the end of the way: an arrowhead along the last stride, and the strides still to walk
-			var c := Vector2(td.x, td.y)
-			var pv: Vector3 = map.project(g.world.vlon[way[maxi(0, way.size() - 2)]], g.world.vlat[way[maxi(0, way.size() - 2)]])
-			var dir: Vector2 = (c - Vector2(pv.x, pv.y)).normalized() if pv.z > 0.02 and Vector2(pv.x, pv.y).distance_to(c) > 2.0 else Vector2.ZERO
-			if dir == Vector2.ZERO:
-				var sz := 4.5
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -sz), c + Vector2(sz, 0), c + Vector2(0, sz), c + Vector2(-sz, 0)]), TBTokens.c("bar_0"))
-				draw_polyline(PackedVector2Array([c + Vector2(0, -sz), c + Vector2(sz, 0), c + Vector2(0, sz), c + Vector2(-sz, 0), c + Vector2(0, -sz)]), col, 1.4, true)
-			else:
-				var nrm: Vector2 = dir.orthogonal()
-				var head := PackedVector2Array([c + dir * 2.0, c - dir * 9.0 + nrm * 5.5, c - dir * 5.0, c - dir * 9.0 - nrm * 5.5])
-				draw_colored_polygon(head, TBTokens.c("bar_0"))
-				draw_polyline(PackedVector2Array([head[0], head[1], head[2], head[3], head[0]]), col, 1.5, true)
-			var left: int = way.size() - 1                                                              # one province a turn: this many turns to go
-			if left > 1:
-				var f: Font = K.body_b(); var lz := 13
-				var tx: String = str(left)
-				var tp: Vector2 = c + Vector2(8.0, -8.0)
-				draw_string_outline(f, tp, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, 4, TBTokens.HALO)
-				draw_string(f, tp, tx, HORIZONTAL_ALIGNMENT_LEFT, -1, lz, TBTokens.c("brass_lt"))
+		for r in runs: out.append(TBMapArrow.march(r).merged({"m": m}))
+	return out
+
+## your armies' standing orders: a road of pale links from each army to where it is bound, one link for each turn still to go (the turns are written at its end by TBMapLabels)
+func _draw_marches() -> void:
+	var near: bool = map != null and map.labels != null and map.labels.pills_fit()
+	for e in march_lines():
+		TBMapArrow.road(self, e["line"], e["at"], 6.0, TBMapArrow.length(e["line"]) - (16.5 * TBMapLabels.mk() if near else 4.0), {"w": TBMapLabels.road_w(near)})
 
 func _draw() -> void:
 	if g == null or map == null or g.human_id <= 0 or not map.is_inside_tree(): return

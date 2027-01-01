@@ -1,5 +1,11 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Armies on the map**: an army is one engraved plate, its flag, its number and its signs, with one to three men of its age standing on it. The edge says whose it is: brass yours, red an enemy, slate an ally. They come up from the middle of the view outward and go quickly.
+* **Country names are whole**: a name slides, shrinks or takes its everyday form so that it lies in the part of the country you can see, never cut by the edge, a window or the dial. Its letters are written in as it comes.
+* **Places read in order**: capitals are larger and always named under their star, your own places are brighter than foreign ones, and every army says where it stands.
+* **A march is a road you can count**: one pale link for each turn, the head at the last one, a ring at the goal and the turns beside it. Names step aside for it.
+* **An attack is a red ribbon** that widens to its head; it runs out from the army when you weigh it and draws back when you drop it. The army itself walks to its goal, and it is never shown in two places.
+* **The bar of maps** is a little taller: every emblem and the chosen plate stand under the rail.
 * **Peace table on a phone**: one scale shows what you ask and what they will accept, one sentence says whether they sign, and both buttons stay in view.
 * **Players ask each other**: a pact, an alliance, a marriage, trade, passage or a peace with terms between players is a proposal the other must accept; before, terms of peace were simply carried out. Two offers that cross are an agreement.
 * **An overlord defends its vassals**: attack a vassal and its overlord joins the war; the war dialog says so. Stay out when your own vassal calls, and it loosens its bond.

@@ -19,21 +19,17 @@ var _tracked_for := -1       # readable-fonts state the cached faces were built 
 var _order := {}             # {from, to, attack, dashed, label, hover}
 var _path := PackedVector2Array()
 var _path_key := ""
-var _cut := PackedVector2Array()
-var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-var _chev := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-var _seg := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
-var _fx_pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 var _push_p := -1            # the order's target marker is slid away from the source so the shaft stays visible between them
 var _push_v := Vector2.ZERO
 var _push_sp := -1           # ... and, when the order is committed or previewed (not on hover), the source marker slides back by a share
 var _push_sv := Vector2.ZERO
 var last_shaft := 0.0        # visible shaft length of the current order arrow (px; tests assert it)
-var _ring_tgt := Vector2.INF    # the order target's centre while the order arrow draws (the attack rings sit there)
 var _order_box := Rect2()    # screen bounds of the arrow + label + source marker (the preview chip keeps out of it)
 const SHAFT_MIN := 30.0      # visible shaft between the two marker rims (px)
 
 func set_order(from: int, to: int, attack: bool, dashed: bool, label: String = "", hover: bool = false, via: PackedInt32Array = PackedInt32Array()) -> void:
+	if _order.is_empty() or int(_order["from"]) != from or int(_order["to"]) != to:
+		_leave_order(); _order_t0 = Time.get_ticks_msec()                        # a new one runs out from the army, the one before it fades where it lay
 	_order = {"from": from, "to": to, "attack": attack, "dashed": dashed, "label": label, "hover": hover, "via": via}
 	_path_key = ""
 	queue_redraw()
@@ -97,9 +93,13 @@ func _snap(v: Vector2) -> Vector2:
 
 func clear_order() -> void:
 	if _order.is_empty(): return
+	_leave_order()
 	_order = {}
 	_push_p = -1; _order_box = Rect2()
 	queue_redraw()
+
+func _leave_order() -> void:
+	if TBKit.motion_ok() and not _order.is_empty() and _order.has("s1") and _path.size() > 2: _ghost = {"path": _path.duplicate(), "at": _path_at.duplicate(), "s0": _order["s0"], "s1": _order["s1"], "attack": _order["attack"], "t0": Time.get_ticks_msec()}
 
 ## true while an order is previewed / committed (not a mere hover): the card of the province steps back
 func order_from() -> int: return int(_order["from"]) if not _order.is_empty() else -1
@@ -166,9 +166,11 @@ func _step_names(delta: float) -> bool:
 				else: moving = true
 			if t > 0.0 and cache == _nc and _name_hidden_now(e): t = 0.0                  # between two layouts a name that the camera has carried under the HUD or to the globe's edge fades out at once
 			if a != t:
-				a = move_toward(a, t, delta * FADE_PER_S) if motion else t
+				a = move_toward(a, t, delta * (FADE_PER_S if t <= 0.0 or not e.has("cv") else 3.2)) if motion else t
 				e["a"] = a
 				moving = true
+			if e.has("qo") and float(e["qo"]) != 0.0:
+				e["qo"] = float(e["qo"]) * (exp(-delta * 7.0) if motion else 0.0) if absf(float(e["qo"])) > 0.004 else 0.0; moving = true
 			if e.has("so") and (float(e["so"]) != 0.0 or float(e["lo"]) != 0.0):
 				var kk: float = exp(-delta * 7.0) if motion else 0.0
 				e["so"] = float(e["so"]) * kk if absf(float(e["so"])) > 0.0004 else 0.0
@@ -202,7 +204,7 @@ func set_game(game: TBGame) -> void:
 		var lon := deg_to_rad(w.vlon[p]); var lat := deg_to_rad(w.vlat[p])
 		var cl := cos(lat)
 		_unit[p] = Vector3(cl * sin(lon), sin(lat), cl * cos(lon))   # x east, y north, z toward lon=0
-	_order = {}
+	_order = {}; _ghost = {}; _coming.clear()
 	_core_sig = -1
 	_nc.clear(); _pc.clear(); _nstate.clear()
 	queue_redraw()
@@ -216,7 +218,7 @@ func add_clash(to: int, win: bool, text: String) -> void:
 ## C1: an army pill glides from the province it left to the one it reached (0.7 s), landing on the marker that already shows the new count (Full / Light)
 func add_glide(from: int, to: int, nation: int, count: int) -> void:
 	if not TBFx.on(TBFx.LIGHT) or from == to: return
-	_fx.append({"kind": "glide", "from": from, "to": to, "col": TBTokens.c("brass_lt"), "t0": Time.get_ticks_msec(), "dur": 700, "nation": nation, "count": count})
+	_fx.append({"kind": "glide", "from": from, "to": to, "col": TBTokens.c("brass_lt"), "t0": Time.get_ticks_msec(), "dur": 850, "nation": nation, "count": count})
 	queue_redraw()
 
 ## attacks that stay on the map until the player acts again: a red arrow from the attacker's province to the one attacked, and a ring where it fell. [[from, to], ...]
@@ -230,7 +232,7 @@ func has_alerts() -> bool: return not _alerts.is_empty()
 
 func _draw_alerts() -> void:
 	if g == null: return
-	var red: Color = Color("E0513A")
+	var red: Color = _arrow_col(true)
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for al in _alerts:
 		var pt := map.project(g.world.vlon[al[1]], g.world.vlat[al[1]])
@@ -238,22 +240,16 @@ func _draw_alerts() -> void:
 		if pt.z <= 0.0: continue
 		var to2 := Vector2(pt.x, pt.y)
 		var pulse: float = 0.5 + 0.5 * sin(t * 4.0) if TBKit.motion_ok() else 0.6
-		draw_arc(to2, 20.0 + 4.0 * pulse, 0.0, TAU, 40, Color(red, 0.85), 2.5, true)
+		_ring(to2, red, 0.55 + 0.45 * pulse)
 		if pf.z <= 0.0:                                                  # the attacker is beyond the horizon: the arrow comes in curving from the rim of the globe, where it lies
 			if map.mode == 0: _draw_horizon_arrow(to2, Vector2(pf.x, pf.y), red)
 			continue
 		var from2 := Vector2(pf.x, pf.y)
 		var dist: float = from2.distance_to(to2)
 		if dist < 2.0: continue
-		var d := (to2 - from2).normalized()
-		if dist < 90.0: from2 = to2 - d * 90.0                          # next-door provinces stand close together: the shaft still comes from the attacker's side, long enough to read
-		var tip := to2 - d * 24.0
-		var side := Vector2(-d.y, d.x)
-		draw_line(from2, tip, Color(0, 0, 0, 0.55), 6.0, true)
-		draw_line(from2, tip, red, 3.5, true)
-		var head := PackedVector2Array([tip + d * 13.0, tip - d * 6.0 + side * 9.0, tip - d * 6.0 - side * 9.0])
-		draw_colored_polygon(head, Color(0, 0, 0, 0.55))
-		draw_colored_polygon(PackedVector2Array([tip + d * 11.0, tip - d * 4.0 + side * 7.0, tip - d * 4.0 - side * 7.0]), red)
+		if dist < 90.0: from2 = to2 - (to2 - from2) / dist * 90.0        # next-door provinces stand close together: the shaft still comes from the attacker's side, long enough to read
+		var line := TBMapArrow.bow(from2, to2)
+		TBMapArrow.draw(self, line, 4.0, TBMapArrow.length(line) - 17.0 * mk(), red, {"w": _arrow_w(), "weigh": true, "phase": t * 22.0 if TBKit.motion_ok() else 10.0})
 
 ## a curved red arrow from the limb of the globe (in the direction of a place on the far side) to the target on the near side
 func _draw_horizon_arrow(to2: Vector2, far_xy: Vector2, red: Color) -> void:
@@ -275,16 +271,10 @@ func _draw_horizon_arrow(to2: Vector2, far_xy: Vector2, red: Color) -> void:
 	for i in n + 1:
 		var t := float(i) / float(n)
 		pts.append(rim * (1.0 - t) * (1.0 - t) + ctrl * 2.0 * (1.0 - t) * t + end * t * t)
-	for i in range(n):
-		var al: float = clampf(float(i) / float(n) * 2.2, 0.15, 1.0)    # it fades in from the horizon
-		draw_line(pts[i], pts[i + 1], Color(0, 0, 0, 0.5 * al), 6.0, true)
-		draw_line(pts[i], pts[i + 1], Color(red, al), 3.5, true)
-	var side := tan_end.orthogonal()
-	draw_colored_polygon(PackedVector2Array([end + tan_end * 15.0, end - tan_end * 6.0 + side * 10.0, end - tan_end * 6.0 - side * 10.0]), Color(0, 0, 0, 0.55))
-	draw_colored_polygon(PackedVector2Array([end + tan_end * 12.0, end - tan_end * 4.0 + side * 7.5, end - tan_end * 4.0 - side * 7.5]), red)
+	TBMapArrow.draw(self, pts, 0.0, TBMapArrow.length(pts), red, {"w": _arrow_w()})          # its tail is clear: it comes out of the horizon
 
 func add_fx(kind: String, from: int, to: int, col: Color, delay_ms: int = 0) -> void:
-	_fx.append({"kind": kind, "from": from, "to": to, "col": col, "t0": Time.get_ticks_msec() + delay_ms, "dur": 700 if kind == "atk" else (2600 if kind == "march" else 900)})
+	_fx.append({"kind": kind, "from": from, "to": to, "col": col, "t0": Time.get_ticks_msec() + delay_ms, "dur": 950 if kind == "atk" else (1900 if kind == "march" else 900)})
 	queue_redraw()
 
 static func tk(name: String) -> Color: return TBTokens.c(name)
@@ -589,6 +579,19 @@ func _span(cv: Dictionary, em: float, letters: int) -> Dictionary:
 	return {"fs": fs, "w": want, "sp": (want - w) / float(maxi(1, letters - 1)), "R": R}
 
 ## small boxes along the name, for keeping names, markers and windows apart: how many, and the i-th one (a box beyond the globe's edge stands at -9999)
+## the longest stretch of a body's line that is on the screen and not under a window (from, to: radians along the line from its middle)
+func _in_view(cv: Dictionary) -> Vector2:
+	var h: float = cv["h"]; var n := 24; var best := Vector2.ZERO; var from := -1
+	for i in n + 2:
+		var ok := false
+		if i <= n:
+			var pr := _proj_vec(_on_curve(cv, lerpf(-h, h, float(i) / float(n))))
+			ok = (map.mode != 0 or pr.z >= 0.30) and pr.x > 26.0 and pr.y > 46.0 and pr.x < map.size.x - 26.0 and pr.y < map.size.y - 26.0 and not _blocked(Rect2(pr.x - 7.0, pr.y - 7.0, 14.0, 14.0))
+		if ok and from < 0: from = i
+		elif not ok and from >= 0:
+			if float(i - 1 - from) > (best.y - best.x) * float(n) / maxf(2.0 * h, 1e-6): best = Vector2(lerpf(-h, h, float(from) / float(n)), lerpf(-h, h, float(i - 1) / float(n)))
+			from = -1
+	return best
 func _chip_count(sp: Dictionary) -> int: return clampi(int(ceilf(float(sp["w"]) / (float(sp["fs"]) * 1.6))), 2, 12)
 
 ## how far (px, on the globe) the middle of a body may lie outside the view with any of its name still inside: the line's half length, its bend and its thickness, and a letter
@@ -726,7 +729,11 @@ static var SHORT: Dictionary = {"Austrian Empire": ["Austria", "Австрия",
 	"Ottoman Empire": ["Ottomans", "Османы", "Usmoniylar"], "German Empire": ["Germany", "Германия", "Germaniya"], "German Confederation": ["Germany", "Германия", "Germaniya"], "Byzantine Empire": ["Byzantium", "Византия", "Vizantiya"],
 	"Roman Empire": ["Rome", "Рим", "Rim"], "Parthian Empire": ["Parthia", "Парфия", "Parfiya"], "Mongol Empire": ["Mongols", "Монголы", "Mongʻollar"], "Ptolemaic Kingdom": ["Egypt", "Египет", "Misr"], "Nabatean Kingdom": ["Nabatea", "Набатея", "Nabateya"],
 	"Dutch Republic": ["Netherlands", "Нидерланды", "Niderlandiya"], "Batavian Republic": ["Batavia", "Батавия", "Bataviya"], "Helvetic Republic": ["Helvetia", "Гельвеция", "Gelvetsiya"], "Icelandic Commonwealth": ["Iceland", "Исландия", "Islandiya"],
-	"Mauryan Empire": ["Maurya", "Маурьи", "Maurya"], "Teutonic Knights": ["Teutons", "Тевтоны", "Tevtonlar"], "Austria-Hungary": ["Austria", "Австрия", "Avstriya"]}
+	"Mauryan Empire": ["Maurya", "Маурьи", "Maurya"], "Teutonic Knights": ["Teutons", "Тевтоны", "Tevtonlar"], "Austria-Hungary": ["Austria", "Австрия", "Avstriya"],
+	"United Kingdom": ["Britain", "Британия", "Britaniya"], "United States of America": ["United States", "США", "AQSh"], "Central Asian Khanates": ["Khanates", "Ханства", "Xonliklar"],
+	"Timurid Empire": ["Timurids", "Тимуриды", "Temuriylar"], "Timurid Emirates": ["Timurids", "Тимуриды", "Temuriylar"], "Mughal Empire": ["Mughals", "Моголы", "Boburiylar"], "Safavid Empire": ["Safavids", "Сефевиды", "Safaviylar"],
+	"Seljuk Empire": ["Seljuks", "Сельджуки", "Saljuqiylar"], "Seleucid Kingdom": ["Seleucids", "Селевкиды", "Salavkiylar"], "Fatimid Caliphate": ["Fatimids", "Фатимиды", "Fotimiylar"], "Ghaznavid Emirate": ["Ghaznavids", "Газневиды", "Gʻaznaviylar"],
+	"Mamluke Sultanate": ["Mamluks", "Мамлюки", "Mamluklar"], "Qing Empire": ["Qing", "Цин", "Szin"], "Ming Empire": ["Ming", "Мин", "Min"], "Spanish Netherlands": ["Netherlands", "Нидерланды", "Niderlandiya"]}
 var _short_of := {}                   # full name in the language of the map -> its short form
 var _short_lang := ""
 func _short(txt: String) -> String:
@@ -735,6 +742,13 @@ func _short(txt: String) -> String:
 		var li: int = maxi(0, ["en", "ru", "uz"].find(TBI18n.lang))
 		for k in SHORT: _short_of[TBI18n.nation(k)] = SHORT[k][li]
 	return String(_short_of.get(txt, ""))
+
+## can a realm be called by its first word alone? "Khmer Empire": yes. "Costa Rica", "French Guiana", "Golden Horde", or any name in Russian or Uzbek ("Папская область"): no
+const REALM_WORDS := ["empire", "khanate", "khanates", "caliphate", "sultanate", "emirate", "emirates", "shogunate", "confederacy", "dynasty", "states", "kingdom"]
+func _first_says_it(txt: String) -> bool:
+	if TBI18n.lang != "en": return false
+	var w := txt.split(" ")
+	return w.size() == 2 and REALM_WORDS.has(w[1].to_lower()) and not GENERIC_FIRST.has(w[0]) and not (w[0].ends_with("ish") or w[0].ends_with("ese") or w[0].ends_with("ern") or w[0].ends_with("an") and w[0] != "Han" or w[0].ends_with("id") or w[0].ends_with("al"))
 
 func _name_variants(txt: String, atlas: bool) -> Array:
 	var short := _short(txt)
@@ -747,7 +761,7 @@ func _name_variants(txt: String, atlas: bool) -> Array:
 	var core_name := _core_name(txt)
 	if core_name != txt: variants.append([core_name])                      # "Kingdom of the Two Sicilies" -> "Two Sicilies"
 	if short != "": variants.append([short])
-	elif txt.contains(" ") and not GENERIC_FIRST.has(txt.split(" ")[0]): variants.append([txt.split(" ")[0]])
+	elif _first_says_it(txt): variants.append([txt.split(" ")[0]])
 	if atlas:
 		for vi in variants.size(): variants[vi] = (variants[vi] as Array).map(func(t: String) -> String: return t.to_upper())
 	if _var_cache.size() > 800: _var_cache.clear()
@@ -778,16 +792,39 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 		if (variants[vi] as Array).size() == 1: tries.append(vi)
 	var pv: int = int(prev.get("cvi", -1))
 	if pv >= 0 and tries.has(pv): tries.erase(pv); tries.push_front(pv)
-	var psh: float = float(prev.get("csh", 0.0)); var plf: float = float(prev.get("clf", 0.0))
-	for vi in tries:
+	var psh: float = float(prev.get("csh", 0.0)); var plf: float = float(prev.get("clf", 0.0)); var pq: float = float(prev.get("cq", 1.0))
+	var see := _in_view(cv)                                                              # the stretch of its line that the player can see (radians from the middle)
+	if see.y <= see.x: return false
+	var whole: bool = see.x <= -float(cv["h"]) + 0.0001 and see.y >= float(cv["h"]) - 0.0001
+	if whole and tries.size() > 1:                                                         # all of the country is in view: the full name, unless a shorter one can stand there much larger ("AUSTRIA")
+		var fs_of: Array = [0.0, 0.0]
+		for j in 2:
+			var tj: String = variants[tries.max() if j == 1 else 0][0]; var sj := _span(cv, _sw(font, tj, 100) / 100.0, tj.length())
+			if not sj.is_empty(): fs_of[j] = sj["fs"]
+		var full_first: bool = float(fs_of[0]) >= float(fs_of[1]) * (0.62 if pv == 0 else 0.80)
+		tries.sort(); if not full_first: tries.reverse()
+	var plan: Array = []                                                                 # [form, scale]: whole and full size, then a shorter form, then a little smaller
+	for q in [1.0, 0.8, 0.64]:
+		for vi in tries: plan.append([vi, q])
+	if pv >= 0 and pq < 1.0 and tries.has(pv): plan.push_front([pv, pq])
+	for step in plan:
+		var vi: int = step[0]; var q_s: float = step[1]
 		var tx: String = variants[vi][0]
 		var em: float = _sw(font, tx, 100) / 100.0
 		var sp := _span(cv, em, tx.length())
 		if sp.is_empty() or (vi == 0 and tries.size() > 1 and float(sp["fs"]) <= BIG_MIN * TBKit.text_scale + 0.01 and pv != 0): continue
+		if q_s < 1.0:
+			if whole or float(sp["fs"]) * q_s < maxf(BIG_MIN + 3.0, float(TBKit.min_font())) * TBKit.text_scale: continue          # smaller only where the land is cut by the edge of the view
+			sp["fs"] = float(sp["fs"]) * q_s; sp["w"] = float(sp["w"]) * q_s
+		var half_a: float = float(sp["w"]) / float(sp["R"]) * 0.5
+		if (see.y - see.x) < half_a * 2.0: continue                                             # it does not fit into what can be seen
 		var room: float = maxf(0.0, float(cv["h"]) - float(sp["w"]) / float(sp["R"]) * 0.5)
 		var up: float = clampf(float(cv["t"]) - float(sp["fs"]) * 0.5 / float(sp["R"]), 0.0, float(sp["fs"]) * 1.5 / float(sp["R"]))
-		var places: Array = [[psh, plf]] if pv == vi else []
-		for sh in [0.0, room * 0.45, -room * 0.45, room * 0.9, -room * 0.9]:
+		var s_lo: float = maxf(-room, see.x + half_a); var s_hi: float = minf(room, see.y - half_a)
+		if s_hi < s_lo: continue
+		var places: Array = [[clampf(psh, s_lo, s_hi), plf]] if pv == vi else []               # where it stood, as long as that is in view; then it is carried along with the edge
+		var mid_s: float = clampf(0.0, s_lo, s_hi)
+		for sh in [mid_s, clampf(room * 0.45, s_lo, s_hi), clampf(-room * 0.45, s_lo, s_hi), s_hi * 0.95 + s_lo * 0.05, s_lo * 0.95 + s_hi * 0.05]:
 			for lf in [0.0, up * 0.6, -up * 0.6, up, -up]: places.append([sh, lf])
 		var n: int = _chip_count(sp); var fsz: float = sp["fs"]; var cw: float = float(sp["w"]) / float(n); var w_ang: float = float(sp["w"]) / float(sp["R"])
 		var o: Vector3 = cv["o"]; var ax: Vector3 = cv["x"]; var ay: Vector3 = cv["y"]; var cm: float = cv["m"]; var ck: float = cv["k"]; var ca: float = cv["a"]; var cb: float = cv["b"]; var cc: float = cv["c"]
@@ -821,7 +858,7 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 						if clash: break
 						if r.position.x < -9000.0: hid += 1
 						elif r.end.x < 24.0 or r.position.x > vw or r.end.y < 40.0 or r.position.y > vh or _blocked(r): hid += 1
-						if hid * 10 > n * 4: clash = true; break                             # too much of it off the screen or under a window
+						if hid > 0: clash = true; break                                       # a name is read whole: no letter off the screen or under a window
 					if not clash:
 						for c in chips:
 							var r2: Rect2 = c
@@ -855,8 +892,8 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 					var ghost: Dictionary = old.duplicate(); ghost["t"] = 0.0; ghost.erase("miss"); _nc["g%d" % key] = ghost; a0 = 0.0
 				var o0: float = float(old["sh"]) + float(old.get("so", 0.0)) - sh if same and TBKit.motion_ok() else 0.0            # it slides along its line to a new place
 				var l0: float = float(old["lf"]) + float(old.get("lo", 0.0)) - lf if same and TBKit.motion_ok() else 0.0
-				_nc[key] = {"cv": cv, "tx": tx, "em": em, "sh": sh, "so": o0, "lf": lf, "lo": l0, "v": _on_curve(cv, sh, lf), "font": font, "mine": mine, "rel": rel, "a": a0, "t": 1.0}
-				_nstate[key] = {"cvi": vi, "csh": sh, "clf": lf}
+				_nc[key] = {"cv": cv, "tx": tx, "em": em, "sh": sh, "so": o0, "lf": lf, "lo": l0, "q": q_s, "qo": (float(old.get("q", 1.0)) + float(old.get("qo", 0.0)) - q_s) if same and TBKit.motion_ok() else 0.0, "v": _on_curve(cv, sh, lf), "font": font, "mine": mine, "rel": rel, "a": a0, "t": 1.0}
+				_nstate[key] = {"cvi": vi, "csh": sh, "clf": lf, "cq": q_s}
 				seen[key] = true
 				return true
 	return false
@@ -895,6 +932,11 @@ func _draw_curved(c: CanvasItem, key: Variant, e: Dictionary, al: float) -> void
 	var cv: Dictionary = e["cv"]; var tx: String = e["tx"]; var font: Font = e["font"]
 	var sp := _span(cv, float(e["em"]), tx.length())
 	if sp.is_empty(): return
+	var qf: float = float(e.get("q", 1.0)) + float(e.get("qo", 0.0)); var coming: bool = float(e["t"]) > 0.0 and al < 1.0
+	sp["fs"] = float(sp["fs"]) * qf; sp["sp"] = float(sp["sp"]) * qf; sp["w"] = float(sp["w"]) * qf
+	if not coming and al < 1.0:                                                              # leaving: the letters drift a little apart as they fade
+		var ex: float = (1.0 - al) * float(sp["fs"]) * 0.12
+		sp["sp"] = float(sp["sp"]) + ex; sp["w"] = float(sp["w"]) + ex * float(maxi(0, tx.length() - 1))
 	var R: float = sp["R"]; var fs: float = sp["fs"]; var gap: float = sp["sp"]; var sh: float = float(e["sh"]) + float(e["so"]); var lf: float = float(e["lf"]) + float(e["lo"])
 	var mids := _letters(font, tx)
 	var rs: int = RASTER[RASTER.size() - 1]
@@ -910,6 +952,9 @@ func _draw_curved(c: CanvasItem, key: Variant, e: Dictionary, al: float) -> void
 		pos.append(Vector2(pr.x, pr.y)); ang.append(atan2(p2.y - pr.y, p2.x - pr.x)); lit.append(clampf((pr.z - 0.22) * 6.0, 0.0, 1.0) if map.mode == 0 else 1.0)
 		half.append(_sw(font, tx[i], rs) * 0.5)
 	if tracing: trace.append([Engine.get_frames_drawn(), "n", str(key), pos[n / 2], fs, al])
+	if coming:                                                                               # arriving: written from the first letter to the last
+		for i in n: lit[i] *= smoothstep(0.0, 1.0, clampf(al * 1.9 - 0.9 * float(i) / float(maxi(1, n - 1)), 0.0, 1.0))
+		al = 1.0
 	var big: float = clampf((fs - 16.0) / 34.0, 0.0, 1.0)                                      # large names sit in the land, small ones on it
 	var face: Color = Color(TBTokens.c("cream"), al * lerpf(0.98, 0.80, big)) if not bool(e["mine"]) else Color(TBTokens.c("cream").lerp(TBTokens.c("brass_lt"), 0.35), al * lerpf(1.0, 0.90, big))
 	var ink := TBTokens.c("bar_0")
@@ -995,7 +1040,7 @@ func _place_nation_names() -> void:
 			font = label_font()
 			var px_w := _nation_px(bd, cnt[bd])
 			if px_w < (50.0 if phone else 70.0): continue                   # the demo hides a name once its nation is narrower than 70 units on screen
-			fs = int(clampf(px_w / (txt.length() * 0.7), 10.0, 15.0 if phone else 23.0) * tsc)
+			fs = int(clampf(px_w / (txt.length() * 0.7), 10.0, 15.0 if phone else (34.0 if map.relief_look() and px_w > 620.0 else 23.0)) * tsc)        # a country larger than the view is written large, wherever its name has to stand
 			fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
 			if ring_c.x > -900.0 and pos_hidden_by_ring(core): continue
 			if curved and _cv[bd] != null and _place_curved(bd, key, txt, variants, font, prev, mine, rel, seen): shown += 1; continue
@@ -1016,12 +1061,15 @@ func _place_nation_names() -> void:
 			cis = _places_from(pref_ci, steps)                                # and when it has to step aside it takes the nearest free place, not the first of a fixed list
 		var vorder: Array = range(vinfo.size())
 		var pref_vi := int(prev.get("vi", -1))
+		if atlas and fs > 23 * tsc and vinfo.size() > 1 and (variants[-1] as Array).size() == 1: vorder.erase(vinfo.size() - 1); vorder.push_front(vinfo.size() - 1)          # a country larger than the view: its everyday name, as it stands along the land when all of it is seen
 		if pref_vi >= 2 and pref_vi < vinfo.size(): vorder.erase(pref_vi); vorder.push_front(pref_vi)          # a shortened form it was written in stays
 		if vinfo.size() > 1 and (vinfo[1][0] as Array).size() == 2:                                            # a long name goes on two lines when one line is wider than its country shows on screen
 			var limit: float = _nation_px(bd, cnt[bd]) * (0.75 if pref_vi == 1 else 0.9)                         # (and returns to one line only once there is clear room: no flicker at the edge)
 			if float(vinfo[0][2]) > limit: vorder.erase(1); vorder.push_front(1)
-		for ci in cis:
+		var roomy: bool = atlas and _nation_px(bd, cnt[bd]) > float(vinfo[vorder[0]][2]) * 1.3
+		for at_i in cis.size() * (2 if roomy else 1):                       # a country with room for its name: first a place where both its ends lie on its own land
 			if placed_ok: break
+			var ci: int = cis[at_i % cis.size()]; var strict: bool = roomy and at_i < cis.size()
 			var st: float = steps[ci / 3]
 			var ps: float = [0.0, 0.35, -0.35][ci % 3]
 			if (st != 0.0 or ps != 0.0) and (ext <= 0.001 or _ax_dir[bd] == Vector3.ZERO): continue
@@ -1032,6 +1080,16 @@ func _place_nation_names() -> void:
 				v = (v * cos(clampf(ps * ext, -0.12, 0.12)) + perp * sin(clampf(ps * ext, -0.12, 0.12))).normalized()
 			var pr := _proj_vec(v)
 			if map.mode == 0 and pr.z < 0.5: continue                      # near the globe's edge a name is squeezed to a sliver and faint: not worth drawing
+			if ci != 0:                                                     # a name that has to step aside stays on its own land
+				var ow := _owner_at(v)
+				if ow > 0 and ow != n: continue
+			if strict:
+				var hx: float = float(vinfo[vorder[0]][2]) * 0.36; var ends := true
+				var east: Vector3 = Vector3(_cam_v[2], 0.0, -_cam_v[3]) * (hx / maxf(_cam_v[4], 1.0)) if map.mode == 0 else Vector3(v.z, 0.0, -v.x) * (hx / maxf(map.flat_scale(), 1.0))
+				for sg in [-1.0, 1.0]:
+					var oe := _owner_at((v + east * float(sg)).normalized())
+					if oe > 0 and oe != n: ends = false
+				if not ends: continue
 			var pos := Vector2(pr.x, pr.y)
 			for vi in vorder:
 				var vv: Array = vinfo[vi]
@@ -1109,7 +1167,8 @@ func _place_province_names() -> void:
 	if map.zoom < name_switch(): _fade_unseen(_pc, seen, false); return
 	var f: Font = TBKit.body()
 	var fb: Font = TBKit.body_b()
-	var fs := TBKit.fs(12.0)
+	var fs0 := TBKit.fs(12.0); var fs1 := TBKit.fs(14.0)
+	var ways: Array = map.routes.march_lines() if map.routes != null else []
 	var placed: Array = _frame_rects.duplicate()     # markers claim their space first
 	placed.append_array(_nl_rects)
 	var shown := 0
@@ -1121,8 +1180,10 @@ func _place_province_names() -> void:
 	var towns_low: Dictionary = map.towns.low if map.towns != null else {}; var town_rects: Array = map.towns.rects if map.towns != null else []
 	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
 	var first := {}
+	for p in _stars:                                   # a capital's star always has its name by it
+		if float(_stars[p]["t"]) > 0.5: order.append(p); first[p] = true
 	for p in _pc:
-		if float((_pc[p] as Dictionary)["t"]) > 0.5: order.append(p); first[p] = true
+		if float((_pc[p] as Dictionary)["t"]) > 0.5 and not first.has(p): order.append(p); first[p] = true
 	for p in g.P:
 		if not first.has(p): order.append(p)
 	for p in order:
@@ -1139,13 +1200,21 @@ func _place_province_names() -> void:
 		if pos.x < 20 or pos.y < 70 or pos.x > map.size.x - 20 or pos.y > map.size.y - 20: continue
 		var txt: String = TBI18n.place_short(g.pname(p))
 		var cap := g.capital[p] != 0
-		var ff: Font = fb if cap else f
+		var ff: Font = fb if cap else f; var fs := fs1 if cap else fs0       # a capital's name is the larger
 		var tw := Vector2(_sw(ff, txt, fs), ff.get_height(fs))
 		var off := Vector2(0, 8)
 		if tagged.has(p):
 			var tr: Rect2 = tagged[p]; off = Vector2(tr.get_center().x, tr.end.y + 4.0) - pos
-		elif towns_low.has(p): off.y = maxf(8.0, float(towns_low[p])) + (34.0 if p != map.selected and _pl.has(p) and float(_pl[p]["t"]) > 0.5 else 0.0)          # a name stands under its town, and under the army before it
+		elif towns_low.has(p): off.y = maxf(8.0, float(towns_low[p]))          # a name stands under its town,
+		if _stars.has(p) and float(_stars[p]["t"]) > 0.5: off.y = maxf(off.y, 10.5)                          # its capital star
+		if _pl.has(p) and float(_pl[p]["t"]) > 0.5 and not tagged.has(p): off.y = maxf(off.y, float(_pl[p].get("foot", 0.0)) + 2.5)          # and the army before it
 		var rect := Rect2(pos + off + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
+		if not ways.is_empty() and _on_a_way(ways, rect):                       # an army's way runs through it: the name steps to one side of the arrow
+			var was: float = float((_pc[p]["under"] as Vector2).x) if _pc.has(p) else 0.0; var hit := true
+			for sx in ([1.0, -1.0] if was >= 0.0 else [-1.0, 1.0]):
+				var o2 := Vector2(float(sx) * (tw.x * 0.5 + 11.0), -tw.y * 0.5); var r2 := Rect2(pos + o2 + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
+				if not _on_a_way(ways, r2): off = o2; rect = r2; hit = false; break
+			if hit: continue
 		var clash := _blocked(rect) or _hits_order(rect)
 		for r in placed:
 			if clash: break
@@ -1156,9 +1225,22 @@ func _place_province_names() -> void:
 		if clash: continue
 		placed.append(rect); shown += 1
 		var old: Dictionary = _pc.get(p, {})
-		_pc[p] = {"p": p, "under": off, "txt": txt, "ff": ff, "fs": fs, "tw": tw, "ha": float(old["ha"]) if old.has("ha") else _halo_alpha(pos), "a": float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0)), "t": 1.0}
+		_pc[p] = {"p": p, "under": off, "txt": txt, "ff": ff, "fs": fs, "own": g.owner[p] == g.human_id, "tw": tw, "ha": float(old["ha"]) if old.has("ha") else _halo_alpha(pos), "a": float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0)), "t": 1.0}
 		seen[p] = true
 	_fade_unseen(_pc, seen)
+
+## does a standing order's arrow cross this box?
+func _on_a_way(ways: Array, r: Rect2) -> bool:
+	var b := r.grow(3.0)
+	for e in ways:
+		var line: PackedVector2Array = e["line"]
+		for i in range(1, line.size()):
+			var a := line[i - 1]; var z := line[i]
+			if not Rect2(a, Vector2.ZERO).expand(z).grow(0.5).intersects(b): continue
+			var n := maxi(1, int(a.distance_to(z) / 4.0))
+			for k in n + 1:
+				if b.has_point(a.lerp(z, float(k) / n)): return true
+	return false
 
 ## every name, at the camera's place right now (called by the names layer each time it redraws)
 static var names_us := 0.0                  # tests: average cost of drawing the names (microseconds)
@@ -1208,6 +1290,7 @@ func _draw_names_now(c: CanvasItem) -> void:
 	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
 	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var unit_a := _unit
+	var abroad := cream.lerp(tk("table"), 0.16)               # your own places read first
 	for p in _pc:
 		var e: Dictionary = _pc[p]
 		var al: float = e["a"]
@@ -1223,10 +1306,11 @@ func _draw_names_now(c: CanvasItem) -> void:
 			pos = Vector2(pt.x, pt.y)
 		if pos.x < 12 or pos.y < 62 or pos.x > map.size.x - 12 or pos.y > map.size.y - 12: continue
 		var ff: Font = e["ff"]; var fs: int = e["fs"]; var tw: Vector2 = e["tw"]
-		var off: Vector2 = e["under"]; var bp := Vector2(roundf(pos.x + off.x - tw.x * 0.5), roundf(pos.y + off.y + ff.get_ascent(fs)))
+		var off: Vector2 = e["under"]; if al < 1.0: off.y += (1.0 - al) * 4.0
+		var bp := Vector2(roundf(pos.x + off.x - tw.x * 0.5), roundf(pos.y + off.y + ff.get_ascent(fs)))
 		if tracing: trace.append([Engine.get_frames_drawn(), "p", str(p), bp, fs, al])
 		c.draw_string_outline(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, hsz, _a(tk("table"), float(e["ha"]) * al))
-		c.draw_string(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream, al))
+		c.draw_string(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream if hc or bool(e["own"]) or p == map.selected else abroad, al))
 
 ## true when r overlaps nothing placed so far (and records it)
 func _claim(grid: Dictionary, r: Rect2) -> bool:
@@ -1269,10 +1353,11 @@ func _state(p: int) -> Dictionary:
 
 ## advance fades, count roll-ups and pops; ask for a redraw while anything is moving
 func _process(delta: float) -> void:
-	var busy := not _fx.is_empty() or (not _alerts.is_empty() and TBKit.motion_ok())
+	var busy := not _fx.is_empty() or not _ghost.is_empty() or (not _alerts.is_empty() and TBKit.motion_ok())
 	var motion := TBKit.motion_ok()
-	if not _order.is_empty() and bool(_order["dashed"]) and motion: busy = true       # marching dashes
+	if not _order.is_empty() and motion and (bool(_order["dashed"]) or Time.get_ticks_msec() - _order_t0 < int(GROW_MS) + 60): busy = true       # the chevrons walk, the arrow runs out
 	if g != null:
+		if map.routes != null and map.routes.march_sig() != _march_seen: _march_seen = map.routes.march_sig(); queue_redraw()
 		var dead: Array = []
 		for p in _pl:
 			var st: Dictionary = _pl[p]
@@ -1290,7 +1375,8 @@ func _process(delta: float) -> void:
 				st["a"] = st["t"]; st["shown"] = float(a)
 				st["dt"] = maxf(0.0, st["dt"] - delta)
 			else:
-				st["a"] = move_toward(st["a"], st["t"], delta * 6.0)
+				if float(st["t"]) > 0.0 and float(st.get("w", 0.0)) > 0.0: st["w"] = float(st["w"]) - delta; busy = true
+				else: st["a"] = move_toward(st["a"], st["t"], delta * (3.4 if float(st["t"]) > 0.0 else 6.5))          # it comes up with some weight and leaves quickly
 				st["shown"] += (float(a) - st["shown"]) * (1.0 - exp(-11.0 * delta))
 				if absf(float(a) - st["shown"]) < 0.5: st["shown"] = float(a)
 				st["pop"] = maxf(0.0, st["pop"] - delta * 3.2)
@@ -1320,22 +1406,27 @@ func prov_px() -> float:
 	return (map.radius_px() if map.mode == 0 else map.flat_local()) * k
 
 ## half extent of a marker along direction d (unit) at tier zt, for the arrow trim and the target push
-func _ext_tier(zt: int, army: int, d: Vector2, hot: bool = false) -> float:
-	var m := amk()
-	if hot: return _ext_tier(zt, army, d) + 5.0 * m
+func _ext_tier(zt: int, p: int, d: Vector2, hot: bool = false) -> float:
+	var m := amk(); var army: int = maxi(g.army[p], 1)
+	if hot: return _ext_tier(zt, p, d) + 4.0 * m
 	if zt == 0: return 9.0 * m
+	if map.atlas_look():
+		var wx: float = _mark_w(p, army) * 0.5 + 3.0; var hy: float = TBArmyMark.H * 0.5 * m + 3.0
+		return minf(wx / maxf(absf(d.x), 0.001), hy / maxf(absf(d.y), 0.001))                                    # where a line out of the middle leaves the plaque
 	var near := zt >= 2
-	var hw := _badge_w(TBKit.body_b(), maxi(army, 1), near) * 0.5 + 3.0
+	var hw := _badge_w(TBKit.body_b(), army, near) * 0.5 + 3.0
 	var hh := _badge_h(near) * 0.5 + 3.0
 	return (absf(d.x) * hw + absf(d.y) * hh + (maxf(0.0, d.x) * 26.0 if near else 0.0)) * m          # near: + room for a "+n" tab on the right
 
 ## claim rectangle of a marker at pos for the tier: covers everything it draws (outline, pip, tab room), so no two markers overlap
-func _marker_rect(pos: Vector2, ztier: int, army: int, gen: bool, gw: float) -> Rect2:
+func _marker_rect(pos: Vector2, ztier: int, gen: bool, gw: float) -> Rect2:
 	var m := amk()
+	if ztier > 0 and map.atlas_look():
+		var up: float = _men_h() if ztier >= 2 else 0.0; var hh: float = TBArmyMark.H * m * 0.5
+		return Rect2(pos.x - gw * 0.5 - 4.0, pos.y - hh - up - 3.0, gw + 8.0, hh * 2.0 + up + 6.0 + (8.0 * m if gen else 0.0))
 	match ztier:
 		0: return Rect2(pos.x - 8.0 * m, pos.y - 8.0 * m, 16.0 * m, 16.0 * m)
 		1: return Rect2(pos.x - (gw * 0.5 + 4.0) * m, pos.y - (_badge_h(false) * 0.5 + 4.0) * m, (gw + 8.0) * m, (_badge_h(false) + 8.0) * m)
-	if figures(): return Rect2(pos.x - (gw * 0.5 + FIG_W) * m, pos.y + (_badge_h(true) * 0.5 + 3.0 - FIG_H) * m, (gw + FIG_W + 4.0) * m, (FIG_H + 2.0) * m)
 	return Rect2(pos.x - (gw * 0.5 + 4.0) * m, pos.y - ((_badge_h(true) * 0.5 + 16.0) if gen else (_badge_h(true) * 0.5 + 5.0)) * m, (gw + 8.0) * m, ((_badge_h(true) + 21.0) if gen else (_badge_h(true) + 10.0)) * m)
 
 func _draw() -> void:
@@ -1375,7 +1466,7 @@ func _draw_layout() -> void:
 		if dl > 1.0 and (map.mode != 0 or (pa.z > 0.2 and pb.z > 0.2)):
 			var dn := dv / dl
 			var head := 14.0 if bool(_order["attack"]) else 12.0
-			var req := _ext_tier(atier, g.army[of], dn, of == sel) + (_ext_tier(atier, g.army[ot], -dn) if g.army[ot] > 0 else 5.0) + SHAFT_MIN + head + 4.0
+			var req := _ext_tier(maxi(1, atier), of, dn, of == sel) + (_ext_tier(maxi(1, atier), ot, -dn) if g.army[ot] > 0 else 5.0) + SHAFT_MIN + head + 4.0
 			if dl < req:
 				var need := req - dl
 				if bool(_order.get("hover", false)): _push_p = ot; _push_v = dn * minf(need, 150.0)
@@ -1406,7 +1497,7 @@ func _draw_layout() -> void:
 		var want := false
 		if a > 0 and army_lens:                                         # decide on the cheap tests first; fog of war is asked only of a province that could get a marker
 			match atier:
-				0: want = false
+				0: want = order_ends.has(p)                               # an order names its two armies even where no others are shown
 				1: want = ctl == me or o == me or war or rel == 3 or p == sel or p == hov
 				_: want = (not army_mine_only) or ctl == me or o == me or war or rel == 3 or p == sel or p == hov
 		var cap := cap_a[p] != 0
@@ -1470,9 +1561,10 @@ func _draw_layout() -> void:
 		var a: int = v[5]
 		if a <= 0: continue
 		var st := _state(p)
-		var gw := _badge_w(nfont, maxi(a, int(st["shown"])), atier >= 2)
-		var prect := _marker_rect(pos, atier, a, g.gen[p] != 0, gw)
-		if _blocked(prect): continue
+		var mt: int = maxi(1, atier) if order_ends.has(p) else atier
+		var gw := _mark_w(p, maxi(a, int(st["shown"]))) if map.atlas_look() else _badge_w(nfont, maxi(a, int(st["shown"])), atier >= 2)
+		var prect := _marker_rect(pos, mt, g.gen[p] != 0, gw)
+		if _blocked(prect) and not order_ends.has(p): continue
 		if not _claim(grid, prect):
 			# collapse into the same nation's marker that already holds this spot
 			for i in chosen.size():
@@ -1480,10 +1572,15 @@ func _draw_layout() -> void:
 					_pl[chosen[i]]["extra"] = int(_pl[chosen[i]]["extra"]) + 1; break
 			continue
 		_frame_rects.append(prect)
-		st["t"] = 1.0; st["x"] = pos.x; st["y"] = pos.y; st["limb"] = v[4]; st["zt"] = atier
+		st["t"] = 1.0; st["x"] = pos.x; st["y"] = pos.y; st["limb"] = v[4]; st["zt"] = mt; st["foot"] = prect.end.y - pos.y
+		if float(st["a"]) <= 0.0 and not st.has("w") and TBKit.motion_ok():                  # they do not all come at once: from the middle of the view outward
+			st["w"] = 0.0 if order_ends.has(p) else minf(0.22, pos.distance_to(map.size * 0.5) / maxf(map.size.x, 1.0) * 0.42)
 		chosen.append(p); chosen_set[p] = true; chosen_rects.append(prect)
 		drawn += 1
 	# ---- draw: fading markers (underneath), then the chosen, own realm on top
+	_coming.clear()
+	for fx in _fx:
+		if fx["kind"] == "glide": _coming[int(fx["to"])] = clampf(float(Time.get_ticks_msec() - int(fx["t0"])) / float(fx["dur"]), 0.0, 1.0)
 	var order: Array = []
 	for p in _pl:
 		if float(_pl[p]["a"]) > 0.01 and not chosen_set.has(p): order.append(p)
@@ -1493,6 +1590,7 @@ func _draw_layout() -> void:
 		if float(ss["a"]) > 0.01:
 			_capital_mark(Vector2(ss["x"], ss["y"]), float(ss["a"]) * float(ss["limb"]), g.owner[p] == me)
 			if int(ss.get("rate", 0)) > 0: _rating_pill(Vector2(ss["x"], ss["y"]) + Vector2(0, 18.0), int(ss["rate"]), float(ss["a"]) * float(ss["limb"]), g.owner[p] == me)
+	_draw_order()                                                       # the arrow lies on the land: the armies stand on it
 	for p in order:
 		var st: Dictionary = _pl[p]
 		var al: float = float(st["a"]) * float(st["limb"])
@@ -1506,7 +1604,8 @@ func _draw_layout() -> void:
 	for p in order:                             # "+n" tabs last: a neighbouring marker never covers them
 		var st2: Dictionary = _pl[p]
 		if int(st2["extra"]) > 0 and int(st2["zt"]) == 2 and chosen_set.has(p): _draw_tab(st2, float(st2["a"]) * float(st2["limb"]))
-	_draw_order()
+	_draw_march_ends()
+	_draw_order_label()
 	_draw_marks(c0, s0, sl, cl, R, cx, cy)
 	_draw_focus()
 	_place_nation_names()
@@ -1535,14 +1634,26 @@ func _blocked(r: Rect2) -> bool:
 # ---------------------------------------------------------------- cached marker shapes
 var _star_poly := PackedVector2Array()
 var _star_line := PackedVector2Array()
-## army badge size (px, before the marker scale): a flat rectangle, wider for bigger numbers; the near tier is a little larger
+## army badge size of the plain (high contrast, other themes) marker, px before the marker scale
 func _badge_w(f: Font, n: int, near: bool, flag := true) -> float:
-	if map != null and map.atlas_look():                                # Bezel token: width = digits x 9 + 44 (the demo's renderDyn), 28 tall
-		return float(TBKit.fmt(n).length()) * 9.0 + (44.0 if flag else 22.0)
 	return (_badge_h(near) * 1.3 + 3.0 + 4.0 if flag else 8.0) + f.get_string_size(TBKit.fmt(n), HORIZONTAL_ALIGNMENT_LEFT, -1, TBKit.fs(13.0 if near else 12.0)).x + 6.0
 func _badge_h(near: bool) -> float:
-	if map != null and map.atlas_look(): return 28.0
+	if map != null and map.atlas_look(): return TBArmyMark.H
 	return 22.0 if near else 19.0
+## the painted map's mark (TBArmyMark): the size of its figures, what stands beside them, and how wide that makes the plaque (px, scale included)
+func _mark_fs() -> int: return maxi(11, int(round(float(TBKit.fs(16.0)) * _shrink)))
+func _mark_signs(p: int, war: bool, ally: bool) -> Array:
+	var out: Array = []
+	if g.capital[p] != 0: out.append(["star", TBTokens.P_BRASS_HI if g.controller(p) == g.human_id else TBTokens.P_BONE])
+	if war: out.append(["swords", TBTokens.P_RED_HI])
+	elif ally: out.append(["link", TBTokens.P_SLATE.lerp(TBTokens.P_BONE, 0.35)])
+	return out
+func _mark_w(p: int, n: int) -> float:
+	var o := g.controller(p); var rel := g.get_rel(g.human_id, o) if o != g.human_id else -1
+	var signs: int = (1 if g.capital[p] != 0 else 0) + (1 if rel == 1 or rel == 3 else 0)
+	return TBArmyMark.width(TBKit.body_b(), TBKit.fmt(n), _mark_fs(), o != 0, signs, amk())
+## how far the men rise above the plaque (px)
+func _men_h() -> float: return (TBArmyMark.FIG - 2.0) * amk() if figures() else 0.0
 
 func _ensure_star() -> void:
 	if not _star_poly.is_empty(): return
@@ -1633,7 +1744,7 @@ func _draw_marker(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, 
 	var bw := _badge_w(nfont, int(round(st["shown"])), near, o != 0)
 	var bh: float = _badge_h(near)
 	if atlas:
-		_draw_token(p, pos + Vector2(0, lift), st, al, nfont, o, own, war, ally, hot, txt, fsz, bw, bh, sc, near)
+		_draw_mark(p, pos + Vector2(0, lift), st, al, o, own, war, ally, hot, txt, near)
 		return
 	draw_set_transform(pos + Vector2(0, lift), 0.0, Vector2(sc, sc))
 	var r := Rect2(-bw * 0.5, -bh * 0.5, bw, bh)
@@ -1674,111 +1785,56 @@ func _draw_marker(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, 
 	if g.capital[p] != 0: _capital_mark(base + Vector2((-bw * 0.5 - 8.0) * sc, -bh * 0.5 * sc), al, own)
 	_floater(p, pos, st, o, me, nfont)
 
-## a stadium (pill) polygon filling r: semicircular caps, 14 segments each
-var _arc_r := PackedVector2Array()                 # the unit vectors of the pill's two caps, worked out once (a marker is three pills and a flag: ~120 sines and cosines)
-var _arc_l := PackedVector2Array()
-var _flag_unit := PackedVector2Array()
-var _flag_uv := PackedVector2Array()
-func _unit_tables() -> void:
-	if not _arc_r.is_empty(): return
-	for i in 15: _arc_r.append(Vector2.from_angle(-PI * 0.5 + PI * float(i) / 14.0))
-	for i in 15: _arc_l.append(Vector2.from_angle(PI * 0.5 + PI * float(i) / 14.0))
-	for i in 28:
-		var a := TAU * float(i) / 28.0
-		_flag_unit.append(Vector2(cos(a), sin(a))); _flag_uv.append(Vector2(0.5 + cos(a) * 0.5, 0.5 + sin(a) * 0.5))
-func _pill(r: Rect2, col: Color) -> void:
-	_unit_tables()
-	var rad := r.size.y * 0.5
-	var pts := PackedVector2Array()
-	var cl := Vector2(r.position.x + rad, r.position.y + rad)
-	var cr := Vector2(r.end.x - rad, r.position.y + rad)
-	for i in 15: pts.append(cr + _arc_r[i] * rad)
-	for i in 15: pts.append(cl + _arc_l[i] * rad)
-	draw_colored_polygon(pts, col)
-
-## Bezel map token (the demo's renderDyn army marker): a 28 tall pill #14110d with a 1.6 ring (own brass #C9A24B, hostile #D2603F, else #6b5a30), the flag cropped
-## to a 9 radius circle at the left, the number in Alegreya 700 15. Width = digits x 9 + 44.
-const C_RING := Color("6b5a30")
-const C_RING_OWN := Color("C9A24B")
-const C_RING_WAR := Color("D2603F")
-const C_RING_ALLY := Color("7FA8E8")
-const C_INK_TXT := Color("EFE6CF")
-const C_PILL := Color("14110d")
-## The figure of the age that stands on an army counter close up (data/soldiers.pic, tools/art/build_soldiers.py): eight columns, above what keeps its colour, below the coat in the country's.
-const FIG_H := 64.0                       # how high it stands, before the marker scale: at the counter's left end, its feet on the counter's lower edge
-const FIG_W := 37.0                       # the room it takes there
-static var _fig: Texture2D
-static var _fig_none := false
+## the figure of the age that stands on an army's plaque close up (data/soldiers.pic, tools/art/build_soldiers.py): eight columns, above what keeps its colour, below the coat in the country's
 var _fig_of := {}                         # nation -> column, for this game
 var _fig_g: TBGame
 func figures() -> bool: return map != null and map.atlas_look() and TBKit.text_scale < 1.3
 func _figure(o: int) -> int:
 	if _fig_g != g: _fig_g = g; _fig_of.clear()
-	if _fig_of.has(o): return _fig_of[o]
-	var c: int = TBScenes.man_of(g, o)
-	_fig_of[o] = c
-	return c
-func _draw_figure(o: int, foot: Vector2, sc: float, al: float) -> void:
-	if _fig == null:
-		if _fig_none: return
-		_fig = TBScenes.men()
-		if _fig == null: _fig_none = true; return
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var h := FIG_H * sc; var at := Rect2(foot.x - h * 0.375, foot.y - h, h * 0.75, h); var src := Rect2(_figure(o) * 96.0, 0.0, 96.0, 128.0)
-	draw_texture_rect_region(_fig, at, src, _a(Color.WHITE, al)); src.position.y = 128.0
+	if not _fig_of.has(o): _fig_of[o] = TBScenes.man_of(g, o)
+	return _fig_of[o]
+func _coat(o: int) -> Color:
 	var rgb: int = int(map.lenses.nat_rgb[o]) if map.lenses != null and map.lenses.nat_rgb.size() > o else g.color[o]
-	var coat := Color.hex((rgb << 8) | 0xFF); coat.s = minf(1.0, coat.s * 1.15); coat.v = clampf(coat.v * 1.25, 0.55, 0.95); coat.a = al
-	draw_texture_rect_region(_fig, at, src, coat)
+	var c := Color.hex((rgb << 8) | 0xFF); c.s = minf(1.0, c.s * 1.15); c.v = clampf(c.v * 1.25, 0.55, 0.95)
+	return c
+static func rim_of(own: bool, war: bool, ally: bool) -> Color:
+	return TBTokens.P_BRASS if own else (TBTokens.P_RED if war else (TBTokens.P_SLATE if ally else TBTokens.P_EDGE))
+## what TBArmyMark needs to draw an army of nation `o`: also for one on the march
+func _mark(o: int, txt: String, signs: Array, rim: Color, al: float, men: int) -> Dictionary:
+	var f: Font = TBKit.body_b(); var fs := _mark_fs(); var k := amk()
+	if texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return {"txt": txt, "fs": fs, "w": TBArmyMark.width(f, txt, fs, o != 0, signs.size(), k), "flag": TBFlags.texture(g.nat_code[o], g.color[o]) if o != 0 else null, "rim": rim, "al": al, "k": k, "signs": signs,
+		"men": men if o != 0 and figures() else 0, "column": _figure(o) if o != 0 else 0, "coat": _coat(o) if o != 0 else Color.WHITE}
 
-func _draw_token(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, o: int, own: bool, war: bool, ally: bool, hot: bool, txt: String, fsz: int, bw: float, bh: float, sc: float, near: bool) -> void:
-	var ring := C_RING
-	if own: ring = C_RING_OWN
-	elif war: ring = C_RING_WAR
-	elif ally: ring = C_RING_ALLY
-	if hot: ring = C_INK_TXT
-	var w := bw * sc; var h := bh * sc
-	var half := Vector2(w, h) * 0.5
-	var outer := Rect2(pos - half - Vector2(0.8, 0.8) * sc, Vector2(w + 1.6 * sc, h + 1.6 * sc))
-	var inner := Rect2(pos - half + Vector2(0.8, 0.8) * sc, Vector2(w - 1.6 * sc, h - 1.6 * sc))
-	if near and o != 0 and figures(): _draw_figure(o, Vector2(pos.x - w * 0.5 - 12.0 * sc, pos.y + h * 0.5 + 3.0 * sc), sc, al)
-	if hot: _pill(outer.grow(3.0), _a(Color(0.02, 0.03, 0.05), 0.4 * al))
-	_pill(outer, _a(ring, al))
-	_pill(inner, _a(C_PILL, al))
-	var fx := pos.x + (-bw * 0.5 + 6.0) * sc
-	if o != 0:
-		var c := Vector2(pos.x + (-bw * 0.5 + 15.0) * sc, pos.y)
-		var r := 9.0 * sc
-		var pts := PackedVector2Array(); var uvs := PackedVector2Array()
-		_unit_tables()
-		for i in 28:
-			pts.append(c + _flag_unit[i] * r); uvs.append(_flag_uv[i])
-		draw_colored_polygon(pts, _a(Color.WHITE, al), uvs, TBFlags.texture(g.nat_code[o], g.color[o]))
-		fx = pos.x + (-bw * 0.5 + 30.0) * sc
-	draw_string(nfont, Vector2(fx, pos.y + 5.5 * sc), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, _a(C_INK_TXT, al))
-	st["tx"] = pos.x + bw * 0.5 * sc - 4.0; st["ty"] = pos.y - h * 0.5 - 10.0
-	if near and g.gen[p] != 0:                                       # general: 1-5 stars above the pill
-		_ensure_star()
-		var n := mini(5, TBGenerals.skill(g, p))
-		for i in n:
-			var sx := (i - (n - 1) * 0.5) * 9.0
-			draw_set_transform(Vector2(pos.x + sx * sc, pos.y - h * 0.5 - 7.0), 0.0, Vector2(sc, sc))
-			draw_colored_polygon(_star_poly, _a(TBTokens.WARN, al))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if near and g.capital[p] != 0: _capital_mark(Vector2(pos.x + (w * 0.5 + 9.0 * sc if figures() else -w * 0.5 - 8.0 * sc), pos.y + (3.0 if figures() else -h * 0.5 + 2.0)), al, own)
-	_pip(Vector2(pos.x + w * 0.5 + 1.0, pos.y - h * 0.5), war, ally, al, 1.0 if near else 0.8)
-	_floater(p, pos, st, o, 0 if g == null else g.human_id, nfont)
+var _coming := {}                         # province -> 0..1: an army is on its way there (add_glide); the mark that waits for it shows itself as it arrives
+func _draw_mark(p: int, pos: Vector2, st: Dictionary, al: float, o: int, own: bool, war: bool, ally: bool, hot: bool, txt: String, near: bool) -> void:
+	if _coming.has(p):
+		al *= smoothstep(0.80, 1.0, float(_coming[p]))
+		if al <= 0.01: return
+	var e: float = float(st["a"]); var come: bool = float(st["t"]) > 0.0
+	var ease_in: float = 1.0 - pow(1.0 - e, 3.0)
+	var d := _mark(o, txt, _mark_signs(p, war, ally), rim_of(own, war, ally), al * (smoothstep(0.0, 0.55, e) / maxf(e, 0.01) if come else 1.0), TBArmyMark.men_of(g.army[p]) if near else 0)
+	d["up"] = ease_in if come else 1.0; d["pop"] = 1.0 + 0.10 * float(st["pop"]) * float(st["pop"]); d["lit"] = 1.0 if hot else 0.0
+	if hot: d["rim"] = TBTokens.P_BRASS_HI
+	if near and g.gen[p] != 0: d["stars"] = mini(5, TBGenerals.skill(g, p))
+	var at := pos + Vector2(0.0, (1.0 - ease_in) * (7.0 if come else 4.0))
+	TBArmyMark.draw(self, TBKit.body_b(), at, d)
+	st["tx"] = pos.x + float(d["w"]) * 0.5 - 7.0; st["ty"] = pos.y - TBArmyMark.H * amk() * 0.5 - 11.0
+	_floater(p, pos + Vector2(float(d["w"]) * 0.5 + 8.0, 31.0), st, o, g.human_id, TBKit.body_b())
 
 ## "+n" tab: stacked armies collapse into one gonfalon (12 px Mono 700, drawn above every marker)
 func _draw_tab(st: Dictionary, al: float) -> void:
 	var et := "+%d" % int(st["extra"])
 	var fs := TBKit.fs(12.0)
-	var f: Font = TBKit.mono_b()
+	var f: Font = TBKit.body_b()
 	var ew := f.get_string_size(et, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0
 	var eh := float(fs) + 4.0
 	var r := Rect2(float(st["tx"]), float(st["ty"]), ew, eh)
 	if map.atlas_look():                                              # count badge: round-cornered ink-700 chip with a hairline
-		draw_style_box(TBHudParts.sbox(_a(TBTokens.INK_700, al), _a(TBTokens.INK_500, al), eh * 0.5, 1), r)
-		draw_string(f, r.position + Vector2(4.0, f.get_ascent(fs) + 2.0), et, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(TBTokens.PAPER_100, al))
+		r.size.x = maxf(ew + 4.0, eh); r.size.y = eh
+		draw_style_box(TBHudParts.sbox(_a(TBTokens.P_NIGHT, al), _a(TBTokens.P_EDGE, al), eh * 0.5, 1), r)
+		var ik: Rect2 = TBKit.ink_box(f, fs, et)
+		draw_string(f, r.get_center() - (ik.position + ik.size * 0.5), et, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(TBTokens.P_BONE, al))
 		return
 	draw_rect(r.grow(1.0), _a(tk("cream"), al))
 	draw_rect(r, _a(tk("table"), al))
@@ -1809,7 +1865,7 @@ func _pip(c: Vector2, war: bool, ally: bool, al: float, k: float) -> void:
 
 func _floater(p: int, pos: Vector2, st: Dictionary, o: int, me: int, nfont: Font) -> void:
 	# floating change: +15 / -12 rises and fades (static for the same 1.3 s under reduced motion), signed with a glyph
-	if float(st["dt"]) > 0.0 and int(st["dn"]) != 0 and (o == me or absi(int(st["dn"])) >= 10):
+	if float(st["dt"]) > 0.0 and int(st["dn"]) != 0 and not _coming.has(p) and (o == me or absi(int(st["dn"])) >= 10):
 		var k := 1.0 - float(st["dt"]) / 1.3
 		var moving := TBKit.motion_ok()
 		var fade := (1.0 - k) if moving else 1.0
@@ -1840,279 +1896,194 @@ func _draw_focus() -> void:
 # ---------------------------------------------------------------- order arrows (4 px core + 2 px casing, double chevron for attacks, dashed preview)
 func _order_path(from: int, to: int) -> int:
 	var via: PackedInt32Array = _order.get("via", PackedInt32Array())
-	var key := "%d>%d|%.4f|%.4f|%.3f|%d|%d,%d|%d,%d|%d" % [from, to, map.lon0, map.lat0, map.zoom, map.mode, int(_push_v.x * 4.0), int(_push_v.y * 4.0), int(_push_sv.x * 4.0), int(_push_sv.y * 4.0), hash(via)]
+	var key := "%d>%d|%.4f|%.4f|%.3f|%d|%d,%d|%d,%d|%d|%d,%d" % [from, to, map.lon0, map.lat0, map.zoom, map.mode, int(_push_v.x * 4.0), int(_push_v.y * 4.0), int(_push_sv.x * 4.0), int(_push_sv.y * 4.0), hash(via), int(map.size.x), int(map.size.y)]
 	if key == _path_key: return _path.size()
 	_path_key = key
-	var n := 20 if via.is_empty() else 32
-	_path.resize(n)
-	var ok := true
-	if not via.is_empty():                                                  # a march: the route runs through the provinces on the way
-		var way: Array = [from]
-		for v in via: way.append(v)
-		way.append(to)
-		var poly := PackedVector2Array()
-		for wp in way:
-			var pq: Vector3 = _screen(wp, cos(map.lat0), sin(map.lat0), sin(map.lon0), cos(map.lon0), map.radius_px(), map.view_centre().x, map.view_centre().y)
-			if map.mode == 0 and pq.z < 0.05: ok = false
-			poly.append(Vector2(pq.x, pq.y))
-		var total := 0.0
-		for i in poly.size() - 1: total += poly[i].distance_to(poly[i + 1])
-		if total < 1.0: ok = false
-		else:
-			for i in n:
-				var want: float = total * float(i) / float(n - 1)
-				var acc := 0.0
-				var pt: Vector2 = poly[poly.size() - 1]
-				for j in poly.size() - 1:
-					var sl: float = poly[j].distance_to(poly[j + 1])
-					if acc + sl >= want: pt = poly[j].lerp(poly[j + 1], (want - acc) / maxf(0.001, sl)); break
-					acc += sl
-				_path[i] = pt
-		if not ok: _path.resize(0)
-		return _path.size()
-	if map.mode == 0:
-		var a := _unit[from]; var b := _unit[to]
-		var om := acos(clampf(a.dot(b), -1.0, 1.0))
-		for i in n:
-			var t := float(i) / float(n - 1)
-			var v: Vector3 = a.lerp(b, t) if om < 0.001 else (a * sin((1.0 - t) * om) + b * sin(t * om)) / sin(om)
-			var pr := _proj_vec(v)
-			if pr.z < 0.05: ok = false
-			_path[i] = Vector2(pr.x, pr.y)
-	else:
-		var pa := map.project(g.world.vlon[from], g.world.vlat[from]); var pb := map.project(g.world.vlon[to], g.world.vlat[to])
-		var qa := Vector2(pa.x, pa.y); var qb := Vector2(pb.x, pb.y)
-		var qc := (qa + qb) * 0.5 + (Vector2(0.0, -40.0) if map.atlas_look() else Vector2.ZERO)      # the demo's order arrow bows 40 units up (a quadratic)
-		for i in n:
-			var tq := float(i) / float(n - 1)
-			_path[i] = qa * ((1.0 - tq) * (1.0 - tq)) + qc * (2.0 * (1.0 - tq) * tq) + qb * (tq * tq)
-		if absf(pa.x - pb.x) > map.size.x * 0.6: ok = false          # across the seam: skip
-	if ok and _push_p == to:
+	var way := PackedInt32Array([from]); way.append_array(via); way.append(to)
+	_path = _way_line(way); _path_at = PackedFloat32Array()
+	if way.size() > 2 and _path.size() > 2:
+		var l := 0.0
+		for i in range(1, _path.size()):
+			l += _path[i - 1].distance_to(_path[i])
+			if i % TBMapArrow.PER == 0: _path_at.append(l)
+	var n := _path.size()
+	if _push_p == to:
 		for i in n:
 			var t2 := float(i) / float(n - 1)
 			_path[i] += _push_v * (t2 * t2) + _push_sv * ((1.0 - t2) * (1.0 - t2))
-	if not ok: _path.resize(0)
-	return _path.size()
+	return n
 
-func _path_len(pts: PackedVector2Array, n: int) -> float:
-	var l := 0.0
-	for i in range(n - 1): l += pts[i].distance_to(pts[i + 1])
-	return l
-
-## point at arc length s along the polyline
-func _pt_at(pts: PackedVector2Array, n: int, s: float) -> Vector2:
-	var acc := 0.0
-	for i in range(n - 1):
-		var l := pts[i].distance_to(pts[i + 1])
-		if acc + l >= s and l > 0.0001: return pts[i].lerp(pts[i + 1], (s - acc) / l)
-		acc += l
-	return pts[n - 1]
-
-## the polyline between arc lengths s0 and s1 into _cut; returns the point count
-func _clip(pts: PackedVector2Array, n: int, s0: float, s1: float) -> int:
-	_cut.resize(n + 2)
-	var k := 0
-	var acc := 0.0
-	for i in range(n - 1):
-		var a := pts[i]; var b := pts[i + 1]
-		var l := a.distance_to(b)
-		if l < 0.001: continue
-		var lo := maxf(s0, acc); var hi := minf(s1, acc + l)
-		if hi > lo:
-			if k == 0: _cut[0] = a.lerp(b, (lo - acc) / l); k = 1
-			_cut[k] = a.lerp(b, (hi - acc) / l); k += 1
-		acc += l
-	return k
+## the line of a way on the screen: a smooth one through every province of a march, a bow between two; empty when part of it is beyond the horizon (or across the flat map's seam)
+func _way_line(way: PackedInt32Array) -> PackedVector2Array:
+	var poly := PackedVector2Array()
+	for wp in way:
+		var pq := map.project(g.world.vlon[wp], g.world.vlat[wp])
+		if map.mode == 0 and pq.z < 0.05: return PackedVector2Array()
+		if poly.size() > 0 and map.mode != 0 and absf(poly[-1].x - pq.x) > map.size.x * 0.6: return PackedVector2Array()
+		poly.append(Vector2(pq.x, pq.y))
+	return TBMapArrow.march(poly)["line"]
 
 ## where a marker's rim is along the arrow: half extent of the marker drawn (or a small allowance when none is)
 func _rim(p: int, d: Vector2) -> float:
 	if not _pl.has(p) or float(_pl[p]["t"]) < 0.5: return 6.0
 	var st: Dictionary = _pl[p]
-	return _ext_tier(int(st["zt"]), g.army[p], d, p == map.selected)
+	return _ext_tier(int(st["zt"]), p, d, p == map.selected)
+
+const GROW_MS := 240.0                     # an arrow runs out from its army to its target in this time
+const FADE_MS := 150.0
+var _order_t0 := 0
+var _ghost := {}                            # the arrow that was there a moment ago: {path, s0, s1, attack, t0}
+var _march_seen := 0
+var _path_at := PackedFloat32Array()        # where each turn of the order's march ends along its line
+var _ol := {}                               # the order's label this frame: {at, dir}
+
+func _arrow_w() -> float: return (15.0 if prov_px() >= ARMY_PSZ_OWN else 12.0) * mk()
+static func road_w(near: bool) -> float: return (8.5 if near else 7.0) * mk()
+func _arrow_col(attack: bool) -> Color:
+	if strong(): return tk("neg_bar") if attack else tk("cream")
+	return TBTokens.P_RED if attack else TBTokens.P_BONE
+
+## an order's arrow: the red ribbon of an attack, or the road of a march
+func _order_arrow(path: PackedVector2Array, at: PackedFloat32Array, s0: float, s1: float, attack: bool, go: float, al: float, weigh: bool) -> void:
+	if attack: TBMapArrow.draw(self, path, s0, lerpf(s0 + 12.0, s1, go), _arrow_col(true), {"w": _arrow_w(), "weigh": weigh, "al": al, "phase": Time.get_ticks_msec() * 0.022 if TBKit.motion_ok() else 10.0})
+	else: TBMapArrow.road(self, path, at, s0, s1, {"w": road_w(prov_px() >= ARMY_PSZ_OWN), "weigh": weigh, "al": al, "go": go, "col": _arrow_col(false)})
 
 func _draw_order() -> void:
-	_order_box = Rect2()
+	_order_box = Rect2(); _ol = {}
+	var now := Time.get_ticks_msec()
+	if not _ghost.is_empty():
+		var gk: float = float(now - int(_ghost["t0"])) / FADE_MS
+		if gk >= 1.0: _ghost = {}
+		else: _order_arrow(_ghost["path"], _ghost.get("at", PackedFloat32Array()), float(_ghost["s0"]), float(_ghost["s1"]), bool(_ghost["attack"]), 1.0, (1.0 - gk) * 0.8, true)
 	if _order.is_empty(): return
 	var of: int = _order["from"]; var ot: int = _order["to"]
 	var n := _order_path(of, ot)
 	if n < 2: return
-	var phase := 0.0
-	if bool(_order["dashed"]) and TBKit.motion_ok(): phase = fmod(Time.get_ticks_msec() / 1000.0 * 24.0, 14.0)
-	var attack := bool(_order["attack"])
-	var total := _path_len(_path, n)
-	var d0 := (_path[1] - _path[0]).normalized()
-	var d1 := (_path[n - 1] - _path[n - 2]).normalized()
-	var ta := _rim(of, d0) + 2.0
+	var attack := bool(_order["attack"]); var weigh := bool(_order["dashed"])
+	var total := TBMapArrow.length(_path)
+	var d0 := (_path[mini(3, n - 1)] - _path[0]).normalized()
+	var d1 := (_path[n - 1] - _path[maxi(0, n - 4)]).normalized()
+	var ta := _rim(of, d0) * 0.72
 	var tb := _rim(ot, -d1) + 3.0
-	var head := 14.0 if attack else 12.0
-	var avail := total - ta - tb
-	if avail < head + 10.0:                                        # no room: keep the arrow, trim the ends less
-		var f := clampf((total - head - 10.0) / maxf(1.0, ta + tb), 0.0, 1.0)
+	if g.army[ot] <= 0 or not _pl.has(ot): tb = maxf(tb, 16.5 * mk())                      # the head stops at the ring of its goal
+	if d1.y > 0.35 and _pl.has(ot) and float(_pl[ot]["t"]) > 0.5 and int(_pl[ot]["zt"]) >= 2: tb = minf(tb + _men_h() * 0.9, total * 0.55)             # coming down on it: the point stops over the men's heads
+	if total - ta - tb < 30.0:                                     # no room: keep the arrow, trim the ends less
+		var f := clampf((total - 30.0) / maxf(1.0, ta + tb), 0.0, 1.0)
 		ta *= f; tb *= f
-	var s_tip := total - tb
-	var s_base := maxf(ta, s_tip - head)
-	var tip := _pt_at(_path, n, s_tip); var base := _pt_at(_path, n, s_base)
-	var dir := (tip - base).normalized() if tip.distance_to(base) > 0.5 else d1
-	var k := _clip(_path, n, ta, s_base)
-	last_shaft = s_base - ta
-	_ring_tgt = _path[n - 1]
-	_draw_arrow_cut(k, tip, dir, attack, bool(_order["dashed"]), 1.0, phase)
-	_ring_tgt = Vector2.INF
+	var s1 := total - tb
+	last_shaft = s1 - ta
+	var go: float = clampf(float(now - _order_t0) / GROW_MS, 0.0, 1.0) if TBKit.motion_ok() else 1.0
+	go = 1.0 - pow(1.0 - go, 3.0)
+	_order["s0"] = ta; _order["s1"] = s1
+	if g.army[ot] <= 0 or not _pl.has(ot): _ring(_path[n - 1], _arrow_col(attack), go)
+	_order_arrow(_path, _path_at, ta, s1, attack, go, minf(1.0, go * 2.5), weigh)
 	# bounds for the chip placement: the shaft, the head and the source marker
-	var bb := Rect2(tip, Vector2.ZERO).expand(_path[0]).grow(26.0)
-	for i in k: bb = bb.expand(_cut[i])
-	_order_box = bb.grow(8.0)
-	var lab: String = _order["label"]
-	if lab != "":
-		var mid := _pt_at(_path, n, (ta + s_base) * 0.5)
-		var f: Font = TBKit.mono_b()
-		var fs := TBKit.fs(12.0)
-		var tw := f.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var cw := maxf(20.0, tw + 10.0); var ch := float(fs) + 6.0
-		var nrm := Vector2(-dir.y, dir.x)
-		if nrm.y > 0.0: nrm = -nrm                                # the chip sits on the side of the shaft with the fewer markers (upper first)
-		var off := 7.0 + absf(nrm.x) * cw * 0.5 + absf(nrm.y) * ch * 0.5
-		var r := Rect2(mid + nrm * off - Vector2(cw, ch) * 0.5, Vector2(cw, ch))
-		var r2 := Rect2(mid - nrm * off - Vector2(cw, ch) * 0.5, Vector2(cw, ch))
-		var bad1 := (4 if _blocked(r) else 0) + (1 if _hits_marker(r) else 0)
-		var bad2 := (4 if _blocked(r2) else 0) + (1 if _hits_marker(r2) else 0)
-		if bad2 < bad1: r = r2
-		if map.atlas_look():                                       # the Bezel look: an ink chip with a brass hairline and light type (the paper chip came out as dark type on dark)
-			draw_style_box(TBHudParts.sbox(TBTokens.INK_700, TBTokens.c("brass"), ch * 0.5, 1), r)
-			draw_string(f, r.position + Vector2(5.0, f.get_ascent(fs) + 3.0), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TBTokens.PAPER_100)
-		else:
-			draw_rect(r.grow(2.0), _a(tk("table"), 0.85))
-			draw_rect(r, tk("paper_0"))
-			draw_string(f, r.position + Vector2(5.0, f.get_ascent(fs) + 3.0), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tk("table"))
-		_order_box = _order_box.merge(r.grow(6.0))
+	var bb := Rect2(_path[0], Vector2.ZERO).grow(26.0)
+	for q in _path: bb = bb.expand(q)
+	_order_box = bb.grow(6.0)
+	if String(_order["label"]) != "":
+		var mi: int = clampi(int(float(n) * clampf((ta + s1) * 0.5 / maxf(total, 1.0), 0.0, 1.0)), 1, n - 2)
+		_ol = {"at": _path[mi], "dir": (_path[mi + 1] - _path[mi - 1]).normalized(), "al": go}
 
-## the order arrow, in the language of the map's routes: one thin brass line (a committed order solid, a preview dashed 3 on / 6 off, the dashes crawling) with an open
-## chevron for a head and no dark casing; an attack marks its target with a thin ring. (It was the demo's 9 wide black casing round a 4 wide dotted core and a solid head.)
-func _draw_arrow_bezel(k: int, tip: Vector2, d1: Vector2, attack: bool, dashed: bool, alpha: float) -> void:
-	var col := Color(0.898, 0.78, 0.478, 0.95 * alpha)
-	var side := Vector2(-d1.y, d1.x)
-	if k >= 2:
-		_cut.resize(k)
-		if not dashed:
-			draw_polyline(_cut, col, 2.0, true)
-		else:
-			var run := -(0.0 if not TBKit.motion_ok() else fmod(Time.get_ticks_msec() / 1000.0 * 20.0, 9.0))
-			for i in range(1, k):
-				var a := _cut[i - 1]; var b := _cut[i]
-				var sl := a.distance_to(b)
-				if sl < 0.01: continue
-				var dir := (b - a) / sl
-				var s := fposmod(-run, 9.0) - 9.0
-				while s < sl:
-					var s0 := maxf(0.0, s); var s1 := minf(sl, s + 3.0)
-					if s1 > s0: draw_line(a + dir * s0, a + dir * s1, col, 2.0, true)
-					s += 9.0
-				run += sl
-	_chev[0] = tip - d1 * 11.0 + side * 6.0; _chev[1] = tip; _chev[2] = tip - d1 * 11.0 - side * 6.0
-	draw_polyline(_chev, col, 2.0, true)
-	if attack:                                                          # the target marked with a thin ring
-		var c := _ring_tgt if _ring_tgt != Vector2.INF else tip + d1 * 22.0
-		draw_arc(c, 19.0, 0.0, TAU, 40, col, 1.4, true)
+## where an order lands when no army stands there: a thin double ring that closes in
+func _ring(c: Vector2, col: Color, go: float = 1.0) -> void:
+	var r: float = 13.0 * mk() * lerpf(1.5, 1.0, go)
+	draw_arc(c, r, 0.0, TAU, 40, Color(TBTokens.P_NIGHT, 0.75 * go), 4.0, true)
+	draw_arc(c, r, 0.0, TAU, 40, Color(col.lerp(TBTokens.P_BONE, 0.25), go), 1.8, true)
 
-## arrow body = _cut[0..k) (casing 2 px each side under a 4 px core), then the head at tip pointing along dir
-func _draw_arrow_cut(k: int, tip: Vector2, d1: Vector2, attack: bool, dashed: bool, alpha: float, phase: float) -> void:
-	if map.atlas_look() and not strong():
-		_draw_arrow_bezel(k, tip, d1, attack, dashed, alpha)
-		return
-	var core := _a(tk("neg_bar") if attack else tk("brass_lt"), alpha)
-	var casing := _a(tk("table"), 0.85 * alpha)
-	var side := Vector2(-d1.y, d1.x)
-	if not dashed:
-		for i in range(1, k): draw_line(_cut[i - 1], _cut[i], casing, 8.0, true)
-		for i in range(1, k): draw_line(_cut[i - 1], _cut[i], core, 4.0, true)
-	else:
-		var run := 0.0
-		for i in range(1, k):
-			var prev := _cut[i - 1]; var q := _cut[i]
-			var seg_len: float = prev.distance_to(q)
-			if seg_len < 0.5: continue
-			var dir := (q - prev) / seg_len
-			var s := 0.0
-			while s < seg_len:
-				var cyc := fmod(run + s + phase, 14.0)
-				if cyc >= 8.0:
-					s += 14.0 - cyc; continue
-				var e := minf(seg_len, s + 8.0 - cyc)
-				_seg[0] = prev + dir * s; _seg[1] = prev + dir * e
-				draw_line(_seg[0], _seg[1], casing, 8.0, true)
-				draw_line(_seg[0], _seg[1], core, 4.0, true)
-				s = e
-			run += seg_len
-	# head (fixed size in px)
-	if attack:
-		for pass_i in 2:
-			for kk in 2:
-				var off := -7.0 * kk
-				_chev[0] = tip + d1 * off - d1 * 7.0 + side * 6.0
-				_chev[1] = tip + d1 * off
-				_chev[2] = tip + d1 * off - d1 * 7.0 - side * 6.0
-				draw_polyline(_chev, casing if pass_i == 0 else core, 8.0 if pass_i == 0 else 4.0, true)
-	else:
-		var base := tip - d1 * 12.0
-		_tri[0] = tip + d1 * 2.0; _tri[1] = base + side * 6.5; _tri[2] = base - side * 6.5
-		draw_colored_polygon(_tri, casing)
-		draw_polyline(_tri, casing, 4.0, true)
-		_tri[0] = tip; _tri[1] = base + side * 5.0; _tri[2] = base - side * 5.0
-		draw_colored_polygon(_tri, core)
+## where the turns of a march stand by its goal: to the right, to the left, over it or under it, whichever is clear of the armies and the windows first
+func _beside_goal(c: Vector2, dx: float, sz: Vector2, held: bool) -> Rect2:
+	var dy: float = (TBArmyMark.H * amk() * 0.5 if held else 15.0 * mk()) + 5.0 + sz.y * 0.5
+	for o in [Vector2(dx, 0.0), Vector2(-dx, 0.0), Vector2(0.0, -dy - (_men_h() if held else 0.0)), Vector2(0.0, dy)]:
+		var r := Rect2(c + (o as Vector2) - sz * 0.5, sz)
+		if not _hits_marker(r) and not _blocked(r): return r
+	return Rect2(c + Vector2(dx, 0.0) - sz * 0.5, sz)
 
-## polyline arrow along pts[0..n) for battle effects (no marker trimming)
-func _draw_arrow(pts: PackedVector2Array, n: int, attack: bool, dashed: bool, alpha: float, phase: float) -> void:
-	var span := pts[0].distance_to(pts[n - 1])
-	var d1 := (pts[n - 1] - pts[n - 2]).normalized()
-	var trim := clampf(span * 0.3, 8.0, 21.0)
-	var head := 14.0 if attack else 12.0
-	var total := _path_len(pts, n)
-	var s_tip := total - trim
-	var s_base := maxf(trim, s_tip - head)
-	var k := _clip(pts, n, trim, s_base)
-	_draw_arrow_cut(k, _pt_at(pts, n, s_tip), d1, attack, dashed, alpha, phase)
+## at the end of every standing march: the ring of its goal and the turns to go, on a plate that stands clear of the armies there
+func _draw_march_ends() -> void:
+	if map.routes == null or g.marches.is_empty() or not pills_fit(): return                     # from afar the road says enough
+	var f: Font = TBKit.body_b(); var fs := TBKit.fs(13.0)
+	for m in g.marches:
+		if int(m["n"]) != g.human_id: continue
+		var to: int = int(m["to"]); var td := map.project(g.world.vlon[to], g.world.vlat[to]); var left: int = map.routes.march_way(m).size() - 1
+		if td.z <= 0.05: continue
+		var c := Vector2(td.x, td.y); var held: bool = _pl.has(to) and float(_pl[to]["t"]) > 0.5
+		if not held: _ring(c, _arrow_col(false))
+		if left < 2: continue
+		var lab: String = TBI18n.T.call("march_eta", {"n": left}); var ik: Rect2 = TBKit.ink_box(f, fs, lab)
+		var w: float = ik.size.x + 18.0; var h: float = float(fs) + 8.0; var dx: float = (_mark_w(to, maxi(g.army[to], 1)) * 0.5 if held else 15.0 * mk()) + 6.0 + w * 0.5
+		var r := _beside_goal(c, dx, Vector2(w, h), held)
+		if _blocked(r): continue
+		TBArmyMark.stand(self, _snap(r.get_center()))
+		TBArmyMark.plate(self, w, h, TBTokens.P_EDGE, 1.0, 1.0)
+		draw_string(f, -(ik.position + ik.size * 0.5), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TBTokens.P_BONE)
+		TBArmyMark.stand(self)
+		_frame_rects.append(r.grow(2.0)); _frame_rects.append(Rect2(c - Vector2(13, 13), Vector2(26, 26)))
 
-func _draw_glide(from2: Vector2, to2: Vector2, k: float, nation: int, count: int) -> void:
-	var e: float = k * k * (3.0 - 2.0 * k)
-	var c: Vector2 = from2.lerp(to2, e) + Vector2(0.0, -sin(e * PI) * 10.0)
-	var a: float = minf(k / 0.12, 1.0) * (1.0 - maxf(0.0, (k - 0.82) / 0.18))
-	for i in 4:                                                                   # a short trail
-		var ek: float = maxf(e - 0.05 * float(i + 1), 0.0)
-		draw_circle(from2.lerp(to2, ek) + Vector2(0.0, -sin(ek * PI) * 10.0), 5.0 - float(i), TBTokens.with_a(TBTokens.c("brass_lt"), 0.25 * a * (1.0 - 0.22 * float(i))))
-	var f := TBKit.mono_b()
-	var fsz := TBKit.fs(14)
-	var txt := TBKit.fmt(float(count))
-	var tw: float = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	var w: float = tw + 40.0
-	var r := Rect2(c - Vector2(w * 0.5, 14.0), Vector2(w, 28.0))
-	draw_rect(r, TBTokens.with_a(TBTokens.BZ_PLATE_BOT, 0.96 * a))
-	draw_rect(r, TBTokens.with_a(TBTokens.c("brass_lt"), a), false, 1.2)
-	var tex: Texture2D = TBFlags.medal_of(g, nation)
-	if tex != null: TBFlags.draw_medal(self, tex, Vector2(r.position.x + 15.0, c.y), 9.0)
-	draw_string(f, Vector2(r.position.x + 28.0, c.y + f.get_ascent(fsz) * 0.5 - 2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, TBTokens.with_a(TBTokens.c("cream"), a))
+## what the order comes to ("12.4k : 3200", or the turns a march takes), on a small plate beside the arrow, drawn over everything
+func _draw_order_label() -> void:
+	if _ol.is_empty(): return
+	var lab: String = _order["label"]; var mid: Vector2 = _ol["at"]; var dir: Vector2 = _ol["dir"]
+	var f: Font = TBKit.body_b(); var fs := TBKit.fs(14.0)
+	var cw: float = f.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 22.0; var ch := float(fs) + 9.0
+	var nrm := Vector2(-dir.y, dir.x)
+	if nrm.y > 0.0: nrm = -nrm                                    # the plate sits on the side of the shaft with the fewer markers (upper first)
+	var off := _arrow_w() * 0.5 + 5.0 + absf(nrm.x) * cw * 0.5 + absf(nrm.y) * ch * 0.5
+	var r := Rect2(mid + nrm * off - Vector2(cw, ch) * 0.5, Vector2(cw, ch))
+	var r2 := Rect2(mid - nrm * off - Vector2(cw, ch) * 0.5, Vector2(cw, ch))
+	if not bool(_order["attack"]) and not _path.is_empty():           # a march says its turns beside its goal, where the standing order will write them too
+		var ot: int = _order["to"]; var held: bool = _pl.has(ot) and float(_pl[ot]["t"]) > 0.5
+		r = _beside_goal(_path[_path.size() - 1], (_mark_w(ot, maxi(g.army[ot], 1)) * 0.5 if held else 15.0 * mk()) + 6.0 + cw * 0.5, Vector2(cw, ch), held); r2 = r
+	var bad1 := (4 if _blocked(r) else 0) + (1 if _hits_marker(r) else 0)
+	var bad2 := (4 if _blocked(r2) else 0) + (1 if _hits_marker(r2) else 0)
+	if bad2 < bad1: r = r2
+	var al: float = _ol["al"]
+	TBArmyMark.stand(self, _snap(r.get_center()))
+	TBArmyMark.plate(self, cw, ch, TBTokens.P_RED if bool(_order["attack"]) else TBTokens.P_EDGE, al, 1.0)
+	var ik: Rect2 = TBKit.ink_box(f, fs, lab)
+	draw_string(f, -(ik.position + ik.size * 0.5), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(TBTokens.P_BONE, al))
+	TBArmyMark.stand(self)
+	_order_box = _order_box.merge(r.grow(6.0))
 
+## an army on its way: the mark itself walks along the line, its men with it, and the ground it has covered closes behind it
+func _draw_glide(line: PackedVector2Array, k: float, nation: int, count: int) -> void:
+	var e: float = k * k * (3.0 - 2.0 * k); var total := TBMapArrow.length(line)
+	var at: Vector2 = line[line.size() - 1]; var acc := 0.0
+	for i in range(1, line.size()):
+		var l: float = line[i - 1].distance_to(line[i])
+		if acc + l >= total * e: at = line[i - 1].lerp(line[i], (total * e - acc) / maxf(l, 0.001)); break
+		acc += l
+	var a: float = minf(k / 0.10, 1.0) * (1.0 - smoothstep(0.88, 1.0, k))
+	var bob: float = absf(sin(e * total * 0.10)) * 1.6
+	var own: bool = nation == g.human_id
+	TBArmyMark.draw(self, TBKit.body_b(), at - Vector2(0.0, bob), _mark(nation, TBKit.fmt(float(count)), [], rim_of(own, not own and g.get_rel(g.human_id, nation) == 1, false), a, TBArmyMark.men_of(count)))
+
+## where a battle was just fought: a plate falls onto the place, swords and the men it cost, and lifts away
 func _draw_clash(at: Vector2, k: float, col: Color, text: String, motion: bool) -> void:
-	var a: float = minf(k / 0.08, 1.0) * (1.0 - maxf(0.0, (k - 0.75) / 0.25))
-	var shake: float = sin(k * 90.0) * 3.0 * maxf(0.0, 1.0 - k * 4.0) if motion else 0.0
-	var f := TBKit.mono_b()
-	var fsz := TBKit.fs(18)
-	var tw: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	var w: float = tw + 56.0
-	var h: float = 40.0
-	var c := at + Vector2(shake, -38.0 - (6.0 * (1.0 - minf(k / 0.15, 1.0)) if motion else 0.0))
-	var r := Rect2(c - Vector2(w * 0.5, h * 0.5), Vector2(w, h))
-	var glow := col; glow.a = 0.22 * a
-	draw_circle(c, h * 1.1, glow)
-	draw_rect(r, TBTokens.with_a(TBTokens.BZ_PLATE_BOT, 0.95 * a))
-	draw_rect(r, TBTokens.with_a(col, a), false, 1.5)
-	TBBzIcons.draw(self, "war", Vector2(r.position.x + 22.0, c.y), 20.0, TBTokens.with_a(col, a), 1.8)
-	draw_string(f, Vector2(r.position.x + 40.0, c.y + f.get_ascent(fsz) * 0.5 - 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, TBTokens.with_a(TBTokens.c("cream"), a))
+	var a: float = minf(k / 0.07, 1.0) * (1.0 - smoothstep(0.78, 1.0, k))
+	var hit: float = 1.0 - pow(1.0 - clampf(k / 0.13, 0.0, 1.0), 3.0) if motion else 1.0
+	var shake: float = sin(k * 90.0) * 2.5 * maxf(0.0, 1.0 - k * 4.0) if motion else 0.0
+	var f := TBKit.body_b(); var fs := TBKit.fs(18)
+	var tw: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w: float = tw + 58.0; var h: float = float(fs) + 16.0
+	var c := at + Vector2(shake, -40.0 - (10.0 * smoothstep(0.78, 1.0, k) if motion else 0.0))
+	if motion and k < 0.30:                                       # the blow: one thin ring runs out over the ground
+		var q: float = k / 0.30
+		draw_arc(at, 10.0 + 34.0 * (1.0 - pow(1.0 - q, 3.0)), 0.0, TAU, 48, Color(col.lerp(TBTokens.P_BONE, 0.4), 0.7 * (1.0 - q)), 2.4 * (1.0 - q) + 0.4, true)
+	var z: float = lerpf(1.35, 1.0, hit)
+	TBArmyMark.stand(self, c, z)
+	TBArmyMark.plate(self, w, h, col, a, 1.0, 0.4)
+	if not TBEmblem.draw(self, "war", Vector2(-w * 0.5 + 22.0, 0.0), h * 0.72, Color(TBTokens.P_BONE, a), true): TBGlyph.draw(self, "swords", Vector2(-w * 0.5 + 22.0, 0.0), 19.0, Color(col, a), 1.8)
+	var ik: Rect2 = TBKit.ink_box(f, fs, text)
+	draw_string(f, Vector2((w * 0.5 - 12.0 + (-w * 0.5 + 38.0)) * 0.5 - tw * 0.5, -(ik.position.y + ik.size.y * 0.5)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(TBTokens.P_BONE, a))
+	TBArmyMark.stand(self)
 
 ## battle arrows (same arrow language, solid, fading over 120 ms at the end) and impact rings
 func _draw_fx() -> void:
 	if not _alerts.is_empty(): _draw_alerts()
 	var now := Time.get_ticks_msec()
 	var keep: Array = []
+	var over: Array = []                                                  # men and plates stand over every arrow
 	var motion := TBKit.motion_ok()
 	for f in _fx:
 		var k: float = float(now - int(f["t0"])) / float(f["dur"])
@@ -2124,27 +2095,28 @@ func _draw_fx() -> void:
 		var col: Color = f["col"]
 		var to2 := Vector2(pt_to.x, pt_to.y)
 		if f["kind"] == "clash":
-			_draw_clash(to2, k, col, String(f["text"]), motion)
+			over.append(_draw_clash.bind(to2 - Vector2(0.0, _men_h() if _pl.has(f["to"]) and int(_pl[f["to"]]["zt"]) >= 2 and float(_pl[f["to"]]["t"]) > 0.5 else 0.0), k, col, String(f["text"]), motion))
 			continue
 		if f["kind"] == "glide":
 			var pf := map.project(g.world.vlon[f["from"]], g.world.vlat[f["from"]])
-			if pf.z > 0.0 and map.prov_lines_shown(): _draw_glide(Vector2(pf.x, pf.y), to2, k, int(f["nation"]), int(f["count"]))
+			if pf.z > 0.0 and map.prov_lines_shown(): over.append(_draw_glide.bind(TBMapArrow.bow(Vector2(pf.x, pf.y), to2), k, int(f["nation"]), int(f["count"])))
 			continue
 		if f["kind"] == "atk" or f["kind"] == "march":
 			var pt_from := map.project(g.world.vlon[f["from"]], g.world.vlat[f["from"]])
 			if pt_from.z <= 0.0: continue
 			var from2 := Vector2(pt_from.x, pt_from.y)
-			var e := minf(1.0, k * 1.8) if motion else 1.0
-			e = 1.0 - pow(1.0 - e, 3.0)
-			var fade := 1.0 - maxf(0.0, (k - 0.7) / 0.3)
-			if from2.distance_to(to2) > 30.0:
-				_fx_pts[0] = from2; _fx_pts[1] = from2.lerp(to2, e)
-				if _fx_pts[0].distance_to(_fx_pts[1]) > 30.0: _draw_arrow(_fx_pts, 2, f["kind"] == "atk", false, fade, 0.0)
+			# it runs out to its end, rests, and its tail follows
+			var head: float = 1.0 - pow(1.0 - clampf(k / 0.42, 0.0, 1.0), 3.0) if motion else 1.0
+			var tail: float = pow(clampf((k - 0.62) / 0.38, 0.0, 1.0), 2.0) if motion else 0.0
+			if from2.distance_to(to2) > 26.0:
+				var line := TBMapArrow.bow(from2, to2); var total := TBMapArrow.length(line); var a0: float = minf(8.0, total * 0.15); var a1: float = total - minf(16.0, total * 0.2)
+				TBMapArrow.draw(self, line, lerpf(a0, a1, tail), lerpf(a0 + 8.0, a1, head), _arrow_col(f["kind"] == "atk"), {"w": _arrow_w(), "al": 1.0 - smoothstep(0.86, 1.0, k)}) if f["kind"] == "atk" else TBMapArrow.road(self, line, PackedFloat32Array(), lerpf(a0, a1, tail), lerpf(a0 + 8.0, a1, head), {"w": road_w(prov_px() >= ARMY_PSZ_OWN), "al": 1.0 - smoothstep(0.86, 1.0, k), "col": _arrow_col(false)})
 		else:
 			col.a = 1.0 - k
-			var rk := k if motion else 0.5
+			var rk := 1.0 - pow(1.0 - k, 2.0) if motion else 0.5
 			draw_arc(to2, 6.0 + rk * 28.0, 0.0, TAU, 28, col, 2.5 * (1.0 - rk * 0.6), true)
 			if rk < 0.35:
 				var c3 := col; c3.a = (0.35 - rk) / 0.35 * 0.6
 				draw_circle(to2, 5.0 + rk * 20.0, c3)
+	for q in over: (q as Callable).call()
 	_fx = keep

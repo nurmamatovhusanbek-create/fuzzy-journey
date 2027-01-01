@@ -860,7 +860,7 @@ class ModeSwitch extends Hit:
 		_t = minf(1.0, _t + d / 0.4)
 		var u: float = _t
 		var e: float = _bez(u)
-		_px = lerpf(_from, _to, e)
+		_px = clampf(lerpf(_from, _to, e), 0.0, maxf(0.0, float(items.size() - 1))) if _t < 1.0 else _to          # the slide overshoots a little, but never off the scale: there the plate was lost
 		queue_redraw()
 		if _t >= 1.0: set_process(false)
 	## cubic-bezier(.3, 1.4, .5, 1) solved for t by bisection
@@ -898,9 +898,16 @@ class ModeSwitch extends Hit:
 		var pad: float = (room - sum) / maxf(1.0, float(n)); var x := 14.0
 		for i in n:
 			_rects.append(Rect2(x, 0.0, float(ws[i]) + pad, h)); x += float(ws[i]) + pad
+	## the band a cell has, under the moulding and over the screen's edge, and where its emblem and its name stand in it: {top, foot, ic (the emblem's size), iy (its middle), ly (the name's line)}
+	func band() -> Dictionary:
+		var h: float = plate_h(); var top: float = 3.0 if compact else (TBHudParts.HeroPlate.LIP + RAIL if not TBTokens.is_hc() else 6.0); var foot: float = h - (3.0 if compact else 2.0)
+		var ly: float = foot - 6.0; var room: float = ly - roundf(float(_zz) * 0.74) - 2.0 - (top + 2.0)
+		return {"top": top, "foot": foot, "ic": minf(30.0, room), "iy": top + 2.0 + room * 0.5, "ly": ly}
+	const RAIL := 12.0                   # the bronze moulding along the bar's top edge, below the lip: nothing of a cell stands on it
 	func _draw() -> void:
 		var w: float = plate_w(); var h: float = plate_h(); var ci := get_canvas_item(); var hc: bool = TBTokens.is_hc()
 		var n: int = items.size()
+		var bd := band(); var top: float = bd["top"]; var foot: float = bd["foot"]
 		if hc: TBBz.bar_plate(ci, Rect2(0, 0, w, h), 8.0)
 		elif compact:
 			TBBz.draw_plate(ci, Rect2(0, 0, w, h), 7.0, true)
@@ -910,9 +917,9 @@ class ModeSwitch extends Hit:
 			var px0: float = lerpf(a.position.x, b.position.x, fr); var cw: float = lerpf(a.size.x, b.size.x, fr); var cx0: float = px0 + cw * 0.5
 			if hc: draw_rect(Rect2(px0 + 2.0, h - 6.0, cw - 4.0, 3.0), TBTokens.c("brass_lt"))
 			else:
-				if TBForge.nine(ci, "btn_hot", Rect2(roundf(px0 + 1.0), 3.0 if compact else 9.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)), 2.0, 9.0, 0.8): pass
+				if TBForge.nine(ci, "btn_hot", Rect2(roundf(px0 + 1.0), top, roundf(cw - 2.0), foot - top), 2.0, 9.0, 0.7): pass
 				else:
-					var pr := Rect2(roundf(px0 + 1.0), 3.0 if compact else 8.0, roundf(cw - 2.0), h - (6.0 if compact else 12.0)); var po := TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0)          # a struck plaque that slides from map to map
+					var pr := Rect2(roundf(px0 + 1.0), top, roundf(cw - 2.0), foot - top); var po := TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0)          # a struck plaque that slides from map to map
 					TBBz.shift(ci, pr.position)
 					TBBz.poly_g(ci, po, TBBz.vgrad(po, 0.0, pr.size.y, TBTokens.P_HOVER.lerp(TBTokens.P_BRASS_LO, 0.42), TBTokens.P_RAISED))
 					TBBz.bevel(ci, TBBz.scoop(0, 0, pr.size.x, pr.size.y, 6.0, 0.6), TBTokens.P_BRASS_HI, TBTokens.P_BRASS_LO, 1.3)
@@ -928,10 +935,10 @@ class ModeSwitch extends Hit:
 				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, 15.0), 16.0, gc)
 				TBHudParts.txtl(self, _font(on), cx, h - 7.0, _lab(i), zz, gc, 0.0, 1)
 			else:                                                                    # the emblem of the map over its name, one tone for all: quiet until it is the chosen one
-				var ig: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.55 * ht).lerp(TBTokens.c("brass_lt"), lit); var iy: float = h * 0.5 - 7.0; var ip: float = 32.0 + 2.0 * maxf(ht, lit)
+				var ig: Color = TBTokens.c("smoke").lerp(TBTokens.c("cream"), 0.55 * ht).lerp(TBTokens.c("brass_lt"), lit); var bn := band(); var ly: float = bn["ly"]; var ip: float = float(bn["ic"]) * (0.94 + 0.06 * maxf(ht, lit)); var iy: float = bn["iy"]
 				if TBForge.thing_on(TBEmblem.id_of(TBHudParts.lens_glyph(String(items[i][0])))): ig = TBTokens.P_BONE.darkened(0.16 * (1.0 - maxf(ht, lit)))
 				if not TBEmblem.draw(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig, true): TBGlyph.draw_ic(self, TBHudParts.lens_glyph(String(items[i][0])), Vector2(cx, iy), ip, ig)
-				TBHudParts.txtl(self, _font(on), cx, h - 12.0, _lab(i), zz, gc, 0.0, 1)
+				TBHudParts.txtl(self, _font(on), cx, ly, _lab(i), zz, gc, 0.0, 1)
 		if has_focus(): TBHudParts.focus_box(self, Rect2(0, 0, w, h).grow(3.0))
 
 # ---------------------------------------------------------------- dock / lens / menu icon button

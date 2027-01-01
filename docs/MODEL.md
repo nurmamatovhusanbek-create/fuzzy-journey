@@ -105,7 +105,7 @@ court at a time, one spy party per court.
 (crossed in the same stride, never stopped in), a sea hop from a Port, and between your own Ports any distance (a longer voyage weighs more in the route's choice, but is one stride).
 The order costs one move (the attack price when the target is an enemy next door) and is kept as a standing order in `g.marches` (`{n, at, to, k}`, saved): the army takes its
 first stride at once, then one more at every end of turn (`TBMarch.advance`, before the AI plays) until it stands in the target or fights there. A hand-given move from the same
-province replaces the order; an order whose army or way is gone lapses with a `march_stop` log entry. The map keeps a thin dashed line for each of your standing orders until it arrives.
+province replaces the order; an order whose army or way is gone lapses with a `march_stop` log entry. The map keeps a road of pale links (one for each turn to go, `TBMapArrow.road`) for each of your standing orders until it arrives.
 Rules 0 and neighbour moves keep the old behaviour (they happen at once).
 **Fog of war** (`engine/vision.gd`, view only): your armies always; another nation's armies when it is an ally / marriage / vassal / overlord, friendliness above 80
 (50 at peace, +25 pact, +15 trade deal, +10 no grudge, minus the grudge), a spy report (6 turns after a successful operation), or when they stand next to a province you hold

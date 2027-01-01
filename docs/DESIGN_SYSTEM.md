@@ -138,6 +138,8 @@ Every change goes through `TBLife.follow` / `TBFx`; Effects Off is a plain cut; 
 * A ruler is a cameo (`TBPortrait`): bone on black in the same ring as a flag. What the head wears follows the land and the year (`dress`).
 * Pictures are real: paintings, prints and photographs in the public domain, graded by one hand when they are built (`tools/art/`). Never a drawn stand-in, never a picture without its maker's name.
 * A picture stands in one of four places: behind the globe on the title and the ages, as the head of a window, as the scene of an event or a battle, as the portrait of a ruler. Never behind text one has to read; it ends in the ground colour before the text begins.
+- **Movement**: an attack is a red ribbon; a march is a road of bone links, one for each turn, with a ring at its goal. Brass is never an arrow: it says "yours" on an army's edge and nothing else here.
+- **Names**: a country's name is read whole or not shown. Capitals outrank places, your places outrank foreign ones.
 
 ## 10. Before it ships
 

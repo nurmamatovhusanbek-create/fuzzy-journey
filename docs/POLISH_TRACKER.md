@@ -589,3 +589,12 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Another player's terms of peace show everything a yes would cost.
 - [x] Attacked: orders, rules, saves, network (`docs/SECURITY.md`). New tests: `deep_play`, `rule_holes`, `net_state`, `save_fuzz`.
 - Pictures: `docs/screens/v14/`.
+
+### Round 15: what stands on the map
+- [x] Bar of maps: cells live in the band under the rail (`ModeSwitch.band()`), the bar is 64 units high (more with large text).
+- [x] Army marks (`render/army_mark.gd`): one plate with flag, number and signs, men of the age on it; staggered arrival, quick leave.
+- [x] Country names lie whole in the visible stretch of the country; everyday forms ("Ottomans", "Britain") where the full one does not fit; letters written in.
+- [x] Place names: capitals larger and always named, own brighter than foreign, under the army that stands there, beside a march.
+- [x] Arrows (`render/map_arrow.gd`): an attack is a red ribbon, a march a road with one pale link for each turn. OWNER on the first version (a brass ribbon): "This yellow arrow is not it. Needs rework." Brass is not used for movement any more.
+- [x] New test `map_marks`.
+- Pictures: `docs/screens/v15/`.

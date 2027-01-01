@@ -8,7 +8,7 @@ func _red(img: Image) -> int:
 	for y in range(0, img.get_height(), 2):
 		for x in range(0, img.get_width(), 2):
 			var c := img.get_pixel(x, y)
-			if c.r > 0.82 and c.g < 0.40 and c.b < 0.30: k += 1
+			if c.r > 0.52 and c.g < c.r * 0.56 and c.b < c.r * 0.50: k += 1          # the ribbon's lit and shaded halves
 	return k
 func _init() -> void:
 	var out: String = OS.get_cmdline_user_args()[0]

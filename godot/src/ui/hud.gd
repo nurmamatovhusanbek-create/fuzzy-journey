@@ -232,7 +232,7 @@ static func demo_layout(vp: Vector2, phone: bool) -> Dictionary:
 	if phone: d.merge({"med": 25.0, "gr": 15.0, "gsz": 56.0, "railD": 40.0, "railStep": 49.0, "railX": 12.0, "chr": 38.0, "mmR": 0.0, "tunW": 380.0, "panelX": 60.0, "panelY": 8.0, "panelH": vp.y - 16.0, "alertW": 330.0, "ar": 360.0})
 	else: d.merge({"med": 30.0, "gr": 30.0, "gsz": 84.0, "railD": 52.0, "railStep": 78.0, "railX": 28.0, "chr": 60.0, "mmR": 74.0, "tunW": 560.0, "panelX": 300.0 if TBTokens.is_hc() else 248.0, "panelY": 112.0, "panelH": vp.y - 112.0 - 84.0, "alertW": 400.0, "ar": 560.0})
 	d["axis"] = float(d["m"]) + maxf(float(d["med"]), maxf(float(d["mmR"]), float(d["railD"]) * 0.5))
-	d["top"] = 0.0 if phone else 76.0; d["bot"] = 0.0 if phone else 58.0            # the two margins of the sheet (HeroPlate)
+	d["top"] = 0.0 if phone else 76.0; d["bot"] = 0.0 if phone else 64.0 + minf(10.0, 20.0 * (P.text_scale - 1.0))            # the two margins of the sheet (HeroPlate)
 	return d
 
 var _L: Dictionary = {}
@@ -613,6 +613,8 @@ func _place_legend() -> void:
 	_legend.custom_minimum_size = Vector2(_legend.width, _legend.height_needed())
 	_legend.size = _legend.custom_minimum_size
 	_legend.position = Vector2(_mode.position.x, _mode.position.y - _legend.size.y - 8.0)
+	for o in [_minimap, _zin, _zout]:                                                      # it stands clear of the small globe and the buttons beside it
+		if o != null and (o as Control).visible and Rect2((o as Control).position, (o as Control).size).grow(6.0).intersects(Rect2(_legend.position, _legend.size)): _legend.position.x = (o as Control).position.x + (o as Control).size.x + 12.0
 	_legend.queue_redraw()
 
 func _place_strip() -> void:
