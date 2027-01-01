@@ -624,7 +624,7 @@ static func event_choice(icon: String, title_text: String, chips: Array, cb: Cal
 	var slim: bool = TBKit.narrow(); var rb := K.row_box(10.0 if slim else 14.0, 11.0, cb)
 	rb.fill = TBTokens.BZ_WELL; rb.edge = TBTokens.c("brass") if advised else TBTokens.BZ_WELL_LINE; rb.wash = false
 	var hb := K.hbox(10 if slim else 16); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(hb)
-	var ri: Control = K.ring_icon(icon, 34 if slim else 44); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)
+	if chips.is_empty(): var ri: Control = K.ring_icon(icon, 34 if slim else 44); ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ri)          # what a choice brings has its own signs: a second one before the title only said the first of them twice
 	if slim and not chips.is_empty():                                              # an upright phone: the sign beside the title, what it brings under both, over the whole width
 		rb.remove_child(hb); var stack := K.vbox(6); stack.mouse_filter = Control.MOUSE_FILTER_IGNORE; rb.add_child(stack); stack.add_child(hb); stack.add_child(K.gains(chips, true))
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; col.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(col)

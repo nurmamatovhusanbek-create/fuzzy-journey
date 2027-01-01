@@ -73,6 +73,8 @@ Everything is made of three materials: dark leather (`TBBz.grain`), bronze, and 
 | tray | `TBBz.draw_well` | a place where things lie: a figure, a card, a group. Sunk, in the shade at the top |
 | coin | `TBBz.coin`, `icon_medal` from 30 | what an emblem stands on. One bronze for all, never a colour for each |
 | card | `TBPic.Card`, `TBInfoRow`, `TBProvinceCard` | a choice, a goal, a place: its sign, its name, one line, its button |
+| medal | `TBGoalParts.Medal` (bronze round, silver star, gold rays) | something achieved, or to be achieved (in shadow); nothing else wears one |
+| award | `TBLaurels.card`, `TBLaurels.Notes` | a deed, an ambition, a golden age: one card at a time; a medal of the book: a plate that goes by itself |
 | picture | the head of a window, `TBPic.Head`, `Face`; `TBPic.side` on a card; a branch of the history tree | what the thing is about, or whose land it is. A painting always comes out of the dark (`TBScenes.fade_x`); nothing has a picture pasted on it |
 
 * **A painting marks what shapes the realm, and only that.** A window without one is flat; ten small ones in a grid are noise. A window opens with a painting; the few great choices in it (forms of government, doctrines, ministers, the branches of history) have one that fades into the card, with the words on the dark; everything that is only a line in a list (decrees, works, estates, goals) is a plain card.

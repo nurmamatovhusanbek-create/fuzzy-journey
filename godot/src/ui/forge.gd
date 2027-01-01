@@ -40,6 +40,7 @@ static func tex(id: String, px: float) -> Texture2D:
 	if bin != img.get_width():
 		out = img.duplicate(); out.premultiply_alpha(); out.resize(bin, maxi(1, roundi(float(bin) * img.get_height() / img.get_width())), Image.INTERPOLATE_LANCZOS)
 		_unpremultiply(out)
+	if bin <= 56 and id.begins_with("obj/") and not id.begins_with("obj/ui/"): out = out.duplicate(); out.adjust_bcs(1.14, 1.06, 1.10)          # a small picture of a dark thing on a dark ground: a little more light on it
 	var t := ImageTexture.create_from_image(out)
 	_tex[key] = t
 	return t

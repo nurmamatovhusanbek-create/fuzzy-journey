@@ -598,3 +598,11 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Arrows (`render/map_arrow.gd`): an attack is a red ribbon, a march a road with one pale link for each turn. OWNER on the first version (a brass ribbon): "This yellow arrow is not it. Needs rework." Brass is not used for movement any more.
 - [x] New test `map_marks`.
 - Pictures: `docs/screens/v15/`.
+
+### Round 16: something to play for
+- [x] Researched how other strategy games set goals and reward them; conclusions and rules in `docs/OBJECTIVES.md`.
+- [x] Engine: ambitions, renown, golden ages, 312 deeds of history (`glory.gd`, `deeds.gd`, `tools/deeds`).
+- [x] Goals window rebuilt in three pages; plate on the map; award card and medal notes; the Hall; hooks on the title, the nation card and the last page.
+- [x] Medals modelled in three metals (`tools/forge3d/chrome.py`, parts `medal_1..3`). One not earned yet is its own shape in shadow.
+- [x] New tests: `objectives`, `ui_goals`; ten more pages in `ui_overflow`.
+- Pictures: `docs/screens/v16/`.

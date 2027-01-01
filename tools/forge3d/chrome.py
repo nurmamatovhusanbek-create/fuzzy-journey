@@ -110,17 +110,12 @@ def crest():
             a = -80 + 15.5 * i; x, y = 59 * math.cos(math.radians(a)), 59 * math.sin(math.radians(a))
             for t in (-1, 1): leaf(19 - i * .5, 9, "gold", (s * x, y), (a + 90 + t * 26) if s > 0 else 180 - (a + 90 + t * 26), 4 + t, .16)
     disc(6, [(0, 7), (4, 6), (7, 3), (7.4, 0), (0, 0)], "gold", (0, -58), 5); disc(3, [(0, 4), (2.4, 3.4), (4, 0)], "ruby", (0, -58), 10.5)
-@part(76, 48, .6, 4, 3)
-def crownlet():
-    ext([(U(x), U(y)) for x, y in ((-25, -14), (25, -14), (31, 12), (16, 2), (10, 15), (4.5, 3), (0, 18), (-4.5, 3), (-10, 15), (-16, 2), (-31, 12))], U(6), "gold", (0, 0, 0), U(1.8), res=3); ext(rect(U(-26), U(-19), U(26), U(-12)), U(8), "gold", (0, 0, U(1)), U(2), res=3)
-    for x, y, r in ((-31, 13, 3), (31, 13, 3), (-10, 16.5, 2.8), (10, 16.5, 2.8), (0, 19.5, 3.4)): sph((U(x), U(y), U(2)), U(r), "gold")
-    for x, m in ((-16, "sapphire"), (0, "ruby"), (16, "sapphire")): sph((U(x), U(-15.4), U(5)), U(3.2), m, (1.2, 1, .8))
 @part(190, 190, .7, 6, 4)
 def bezel():
     """round the globe"""
     disc(90, [(73.5, 0), (73.5, 3), (75, 5), (77, 4), (78, 2), (81, 2.6), (84, 6), (88, 6), (90, 3), (90, 0), (73.5, 0)], "bronze"); disc(80, [(72.6, 1), (73, 4), (75, 4.6), (76.4, 3), (76.4, 1)], "gold")
     for a in (0, 90, 180, 270):
-        c = (84 * math.cos(math.radians(a)), 84 * math.sin(math.radians(a))); rosette(9, "gold", c, 5); [leaf(22, 8, "gold", (c[0] + 5 * t * math.cos(math.radians(a + 90)), c[1] + 5 * t * math.sin(math.radians(a + 90))), a + 90 * t, 5, .05, .06 ) for t in (-1, 1)]
+        c = (84 * math.cos(math.radians(a)), 84 * math.sin(math.radians(a))); rosette(9, "gold", c, 5); [leaf(22, 8, "gold", (c[0] + 5 * t * math.cos(math.radians(a + 90)), c[1] + 5 * t * math.sin(math.radians(a + 90))), a + 90 * t, 5, .05, .13 * t) for t in (-1, 1)]
 @part(56, 56, .6, 3, 2)
 def key():
     """a round key: close, back, plus, minus"""

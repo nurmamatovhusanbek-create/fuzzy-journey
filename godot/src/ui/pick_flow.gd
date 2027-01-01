@@ -348,7 +348,7 @@ func _build_card(n: int) -> void:
 	if not own.is_empty() and not compact:                         # what this nation did in this age and can do again
 		var dr := K.hbox(6); _card_v.add_child(dr)
 		for d in own.slice(0, 3): dr.add_child(GP.Medal.new(String(d["i"]), int(d["g"]), true, 34.0))
-		var dl := TBPanel.para(", ".join(own.slice(0, 2).map(func(d): return TBGoalText.deed_name(d))) + ("…" if own.size() > 2 else ""), 14, K.TEXT); dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; dr.add_child(dl)
+		var dl := TBPanel.para(", ".join(own.slice(0, 2).map(func(d): return TBGoalText.deed_name(d))) + ("…" if own.size() > 2 else ""), 14, K.TEXT); dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; dr.add_child(dl)
 	var ag := K.vbox(4)                                            # the label above the control: four cells need the whole width of the card
 	var al := K.label(T.call("aggr_title"), 13, K.DIM)
 	ag.add_child(al)

@@ -161,6 +161,9 @@ In the 26-game sim the old ending was reachable by an AI from turn 90 in six era
 
 **Speed.** Measured on the largest worlds: the AI's trade step asked every court for its verdict (about 470 microseconds each); it now ranks routes by their best possible worth and asks courts in that order, and `loyalty_terms` skips nations at peace. `income()` reads building levels directly and caches each province's distance to its capital (exact float64, never saved). Turn cost fell from about 190 ms to about 110 ms in the modern world with identical results (checked by hashing 80 turns of three eras before and after). The remaining cost is GDScript's per-province loop in `income()` and the AI's frontier scans; a native core would be the next step, only if a phone shows it is needed.
 
+## 10. Ambitions, renown, golden ages, deeds
+See `docs/OBJECTIVES.md`. Only players have them. The blessings are read in one place each (`TBGlory.income_mul`, `levy_mul`, `combat_mul`, `research_mul`, `stab_add`) and the breakdown of a figure names them.
+
 ## 8. Where to look
 
 | thing | code |

@@ -99,7 +99,8 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	var grid := GridContainer.new(); grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8); grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(grid)
-	var icons := {"fortress": "fortify", "armory": "build", "port": "ship", "market": "treasury", "watchtower": "terrain", "supplycamp": "recruit", "library": "annals", "farm": "people", "workshop": "gear"}
+	var icons := {}                                            # each work is its own thing; the old signs below only where it has none
+	for bd in D.BUILDINGS: icons[bd["id"]] = bd["id"]
 	var order: Array = []                                      # the demo shows three tiles: what stands here first, then what can be built next (the Build verb lists them all)
 	for i in D.BUILDINGS.size():
 		if g.bl(p, i + 1) > 0 or g.b_building[p] == i + 1: order.append(i)

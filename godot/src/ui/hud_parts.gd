@@ -226,7 +226,7 @@ static func lens_glyph(lens: String) -> String:
 		"levy": return "swords"
 		"burden": return "swords"
 		"institutions": return "annals"
-		"buildings": return "gear"
+		"buildings": return "develop"
 		"governments": return "crown"
 		"terrain": return "globe"
 	return "globe"

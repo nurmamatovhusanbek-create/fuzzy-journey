@@ -27,6 +27,7 @@ SPEC = {
     "bone": ("CDBB92", "FBF0D2", "57432A", 0, .5, .3, 6), "paper": ("D8BF8C", "FBEBC4", "6E5028", 0, .75, .2, 5), "marble": ("D9D3C6", "FFFFFF", "7C7264", 0, .36, .06, 4), "stone": ("9A9082", "D8D0C0", "453E35", 0, .8, .45, 9),
     "wood": ("62391C", "A8713F", "200F05", 0, .55, .4, 5), "leather": ("57261A", "9A5A3C", "1C0904", 0, .5, .3, 10), "glass": ("BFE0EA", "FFFFFF", "6AA0B4", 0, .05, 0, 4), "black": ("0C0A09", "2A2420", "000000", 0, .5, 0, 5),
     "snow": ("EEF3F8", "FFFFFF", "8FA3BC", 0, .6, .2, 6), "rock": ("6E675E", "B2A894", "2A2622", 0, .85, .6, 6), "straw": ("CE9830", "FFDF88", "5E3A0C", 0, .5, .2, 8), "sea": ("1B4A6E", "5594BC", "08203A", 0, .24, .08, 6), "skin": ("B98862", "E8BE98", "5A3520", 0, .6, .08, 6),
+    "fire": ("F08A1E", "FFE08A", "B8340A", 0, .5, .1, 4), "sand": ("E2B15A", "FFE3A0", "9A6A24", 0, .8, .1, 9), "pane": ("CFE4EA", "FFFFFF", "9FC0CC", 0, .04, 0, 4), "azure": ("1E7FA8", "7ED0EC", "0C3E58", 0, .12, 0, 4), "enamel": ("9C1620", "E0505A", "4A060C", 0, .16, .0, 4),
     "cloth": ("C2B08C", "F2E6C8", "5E4B2E", 0, .85, .25, 9), "emerald": ("0E7A4A", "5CE0A0", "04301C", 0, .08, 0, 4), "ruby": ("B0101C", "FF6A70", "42040A", 0, .08, 0, 4), "sapphire": ("1746B0", "78A8FF", "061A4C", 0, .08, 0, 4),
 }
 def mat(name):
@@ -46,12 +47,15 @@ def mat(name):
     mul = n.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = .75; L.new(mr.outputs["Result"], mul.inputs[0])
     mx = n.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(mul.outputs[0], mx.inputs["Factor"]); L.new(r1.outputs["Color"], mx.inputs[6]); mx.inputs[7].default_value = lin(hi)
     # a slow change of tone over the piece
-    mt = n.new("ShaderNodeMix"); mt.data_type = "RGBA"; mt.blend_type = "MULTIPLY"; mt.inputs["Factor"].default_value = .5
+    mt = n.new("ShaderNodeMix"); mt.data_type = "RGBA"; mt.blend_type = "MULTIPLY"; mt.inputs["Factor"].default_value = .22 if metal else .40
     r2 = n.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].color = (.55, .5, .45, 1); r2.color_ramp.elements[1].color = (1.15, 1.12, 1.05, 1); r2.color_ramp.elements[0].position = .32; r2.color_ramp.elements[1].position = .62
     L.new(noise.outputs["Fac"], r2.inputs["Fac"]); L.new(mx.outputs[2], mt.inputs[6]); L.new(r2.outputs["Color"], mt.inputs[7]); L.new(mt.outputs[2], b.inputs["Base Color"])
     rr = n.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = max(.03, rough - .08); rr.inputs["To Max"].default_value = min(1, rough + .14); L.new(noise.outputs["Fac"], rr.inputs["Value"]); L.new(rr.outputs["Result"], b.inputs["Roughness"])
-    bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .08; L.new(noise.outputs["Fac"], bp.inputs["Height"]); L.new(be.outputs["Normal"], bp.inputs["Normal"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
+    bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump * (.45 if metal else .8); bp.inputs["Distance"].default_value = .08; L.new(noise.outputs["Fac"], bp.inputs["Height"]); L.new(be.outputs["Normal"], bp.inputs["Normal"]); L.new(bp.outputs["Normal"], b.inputs["Normal"])
     if name == "glass": b.inputs["Transmission Weight"].default_value = .8; b.inputs["IOR"].default_value = 1.2
+    if name == "pane": b.inputs["Alpha"].default_value = .13                                                         # glass one sees through: what is inside keeps its colour
+    if name in ("sand", "azure"): L.new(mx.outputs[2], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .45                       # behind glass, lit as if the glass were not there
+    if name == "fire": L.new(mt.outputs[2], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.1
     MATS[name] = m; return m
 
 # ------------------------------------------------------------------ solids

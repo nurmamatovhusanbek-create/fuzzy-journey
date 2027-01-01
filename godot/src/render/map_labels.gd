@@ -1357,7 +1357,7 @@ func _process(delta: float) -> void:
 	var motion := TBKit.motion_ok()
 	if not _order.is_empty() and motion and (bool(_order["dashed"]) or Time.get_ticks_msec() - _order_t0 < int(GROW_MS) + 60): busy = true       # the chevrons walk, the arrow runs out
 	if g != null:
-		if map.routes != null and map.routes.march_sig() != _march_seen: _march_seen = map.routes.march_sig(); queue_redraw()
+		if map != null and map.routes != null and map.routes.march_sig() != _march_seen: _march_seen = map.routes.march_sig(); queue_redraw()
 		var dead: Array = []
 		for p in _pl:
 			var st: Dictionary = _pl[p]

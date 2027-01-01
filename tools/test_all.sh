@@ -49,6 +49,7 @@ run "marching to any reachable province + fog of war" tests/march.gd
 run "capitals stand where the historical capitals were" tests/capitals.gd
 run "districts: slots, job fill, demolish, AI builds" tests/districts.gd
 run "honours" tests/honours.gd
+run "ambitions, renown, golden ages and the deeds of history in every age" tests/objectives.gd
 run "supply / attrition" tests/supply.gd
 run "levy pools, recruits from the pool, work loss" tests/levy.gd
 run "the whole army may go, an army of one moves, the conqueror can go on" tests/send_all.gd
@@ -93,6 +94,7 @@ run "deep play (ancient)" tests/deep_play.gd ancient 14 6 1
 run "deep play (ww2, three players)" tests/deep_play.gd ww2 12 7 3
 echo "== layering: engine stays headless, no layer depends on one it must not (docs/ARCHITECTURE.md)"; node tools/check_layers.mjs || fail=1
 echo "== links: res paths, translation keys, language parity"; python3 tools/audit_links.py || fail=1
+echo "== deeds of history: the data is built from its source"; python3 tools/deeds/build.py --check || fail=1
 echo "== uzbek apostrophes (oʻ gʻ = U+02BB, tutuq = U+02BC)"; python3 tools/uz_normalize.py --check || fail=1
 echo "== multiplayer: server + 2 clients (lockstep of mirrored state)"; tools/test_mp.sh "$GODOT" 2>&1 | tail -3; [ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 [ $fail -eq 0 ] && echo "ALL PASS" || echo "FAILURES"

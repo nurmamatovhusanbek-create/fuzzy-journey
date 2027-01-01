@@ -1,5 +1,12 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Ambitions**: the council puts three goals before you, one steady, one bold, one glorious, drawn from how your realm stands. Choose one; its reward is on the card. Missing its date costs nothing but the chance.
+* **Renown and golden ages**: what you achieve earns renown, and enough of it opens ten turns of a blessing you choose: arms, trade, learning or order.
+* **312 deeds of history**: real events in all 13 ages, from the Library of Alexandria and Ulugh Beg's observatory to the Moon landing. Each is a goal for the nation that did it, or could have, with its date, its story and its painting.
+* **An achievement is a moment**: a card with a painting and a medal struck onto it, with its sound, and from it straight to your next ambition.
+* **Your goal is on the map**: a small plate shows your ambition and the nearest deed with their progress. Press it to open them.
+* **The Hall of Honours**: 62 medals in three metals, nine ranks from Newcomer to Legend, every deed by age, and your records. From the title, "Play this" takes you to the age and nation of a deed.
+* **A deed to try** waits on the title screen, the nation card shows what that nation did, and the last page of a game shows what you achieved.
 * **Armies on the map**: an army is one engraved plate, its flag, its number and its signs, with one to three men of its age standing on it. The edge says whose it is: brass yours, red an enemy, slate an ally. They come up from the middle of the view outward and go quickly.
 * **Country names are whole**: a name slides, shrinks or takes its everyday form so that it lies in the part of the country you can see, never cut by the edge, a window or the dial. Its letters are written in as it comes.
 * **Places read in order**: capitals are larger and always named under their star, your own places are brighter than foreign ones, and every army says where it stands.
