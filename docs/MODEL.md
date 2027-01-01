@@ -178,3 +178,6 @@ See `docs/OBJECTIVES.md`. Only players have them. The blessings are read in one 
 | era starts and playtests | `tests/era_audit.gd`, `tests/playtest.gd`, `docs/PLAYTEST.md` |
 | tests | `tests/districts.gd`, `tests/model.gd`, `tests/victory.gd`, `tests/chron_keys.gd`, `tests/dipview.gd` |
 | balance matrix | `tools/sim.sh`, `docs/SIM_REPORT.md` |
+
+## How often courts write to a player
+See `docs/PACE.md`: the gaps (`ASK_AGAIN`, `OFFER_GAP`, `PEACE_AGAIN`), who may write, and what opens a window.

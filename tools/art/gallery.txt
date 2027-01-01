@@ -88,7 +88,7 @@ ge_cardinal.0|court|2|europe||0.6
 ge_louis.0|court,learn|2|europe||0.5
 ge_louis.1|learn,court|2|europe||0.5
 ge_siam.0|pact,court|3|seasia,china,india,europe||0.65
-ge_sphinx.0|voyage,frontier|2|arab,africa||0.6
+ge_sphinx.0|voyage,frontier|2|arab,africa||0.25
 ge_tulip.0|trade|2|europe|h_gun_south_sea|0.6
 deu_scholar.0|learn,faith|1,2,3|arab,turan||0.45
 os_scholar.2|learn,faith|1,2,3|arab,turan||0.45

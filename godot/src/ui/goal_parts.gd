@@ -50,7 +50,7 @@ static func check(g: TBGame, r: Dictionary, px: float = 15.0) -> Control:
 	var w := TBGoalText.row(g, r); var ok: bool = r["ok"]
 	var h := K.hbox(9); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(Ring.new(float(r["f"]), ok))
-	var l := TBPanel.para(w[0], int(px), K.DIM if ok else K.TEXT); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(l)
+	var l := TBPanel.para(w[0], int(px), K.DIM if ok else K.TEXT); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; h.add_child(l)
 	if w[1] != "" and not ok:
 		var n := K.num(w[1], int(px), TBTokens.c("ink_0")); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(n)
 	TBKit.a11y(h, w[0], "", "%s %s" % [w[1], T.call("gt_done") if ok else T.call("gt_notyet")])

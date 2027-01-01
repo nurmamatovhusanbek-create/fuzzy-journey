@@ -606,3 +606,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Medals modelled in three metals (`tools/forge3d/chrome.py`, parts `medal_1..3`). One not earned yet is its own shape in shadow.
 - [x] New tests: `objectives`, `ui_goals`; ten more pages in `ui_overflow`.
 - Pictures: `docs/screens/v16/`.
+
+### Round 17: the things remodelled, a calmer pace
+- [x] All 57 things and 24 parts modelled and rendered again: no two alike, a thin dark edge, calmer metal. OWNER: "Fix the skull icon": done (the cutters of a solid did not all turn with it).
+- [x] Pace measured and about halved (`docs/PACE.md`): small offers and world news are notices, no repeated questions, one question at a time, one award card a turn.
+- [x] History tree: a thing for each step in each of the three ages (`TBPathView.ICON`), names of branches dark-backed on any painting, a picture for every step.
+- [x] Window heads: the dark of the painting starts above the first line of a title, also when it takes two.
+- [x] A switch with four options is two and two, never three and one.
+- [x] Russian: a country's name always stands in the nominative (put it after a colon, or after "державы / державой"). Keep to this in new strings.
+- [x] New tests: `pace`, `ui_pace`.
+- Pictures: `docs/screens/v17/`.
