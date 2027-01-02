@@ -11,6 +11,7 @@ const AWAY := 0.42; const FULL := 0.16    # how far out the camera is between th
 enum { TOWNS = 1, FORTS = 2, WORKS = 4 }
 static var SHOWS: Dictionary = {"buildings": TOWNS | FORTS | WORKS}      # map mode -> the pictures it is about; any other mode: none. On the political map they only stood in the way of borders, names and armies
 static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe", "woods", "isles"]       # the rows of the pictures
+const OLD_AMERICA := 14                  # a row more in the pictures of 1450-1830: Mexico and Peru before the Spaniards built there
 enum { FORT1 = 5, FORT2, PORT, WORK, FARM }
 
 var map: TBMapView
@@ -49,7 +50,7 @@ func set_game(game: TBGame) -> void:
 static func style(lon: float, lat: float, a: int, year: int = 1800) -> int:
 	if lon < -30.0:                                                                    # the Americas: until settlers build there as at home, as their own peoples do
 		if lon < -125.0 and lat < 30.0: return 13 if a < 3 else 0
-		if lat < 32.5 and not (lat > 24.5 and lon > -98.0): return 13 if a < 2 and lon > -69.0 and lat < 11.0 else 10
+		if lat < 32.5 and not (lat > 24.5 and lon > -98.0): return 13 if a < 2 and lon > -69.0 and lat < 11.0 else (OLD_AMERICA if a == 2 and year < 1521 else 10)
 		if lat > 62.0 or a < 2 or (a == 2 and (lon < -98.0 or year < 1607)): return 12
 		return 0
 	if lat < -11.0 and (lon > 110.0 or lon < -150.0): return 13 if a < 3 else 0         # Australia, New Zealand
@@ -152,7 +153,7 @@ func _draw() -> void:
 	draws += 1; var what := _what(); low.clear(); rects.clear()
 	_sizes()
 	var tex := _atlas; var me: int = g.human_id
-	var then := _atlas_age if g.year >= 1607 else _atlas_age - 10                          # the year the first English town in America stood changes its coast
+	var then := _atlas_age - (0 if g.year >= 1607 else (10 if g.year >= 1521 else 20))                          # the first Spanish and English towns change America
 	if _row_age != then:
 		_row_age = then
 		for p in g.P: _row[p] = style(g.world.vlon[p], g.world.vlat[p], _atlas_age, g.year)

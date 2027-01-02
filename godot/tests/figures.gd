@@ -18,9 +18,9 @@ func _init() -> void:
 		for who in row: ok(TBScenes.MEN.has(who), "the sheet has %s" % who)
 	var C := Vector2i(TBMapTowns.CELL)
 	for a in 6:
-		var t := _sheet("res://data/towns_%d.pic" % a, Vector2i(C.x * 10, C.y * TBMapTowns.STYLES.size()))
-		for r in TBMapTowns.STYLES.size():
-			for c in 10: ok(_full(t, Rect2i(Vector2i(c, r) * C, C)), "age %d, %s: building %d is drawn" % [a, TBMapTowns.STYLES[r], c])
+		var t := _sheet("res://data/towns_%d.pic" % a, Vector2i(C.x * 10, C.y * (TBMapTowns.STYLES.size() + int(a == 2))))
+		for r in TBMapTowns.STYLES.size() + int(a == 2):
+			for c in 10: ok(_full(t, Rect2i(Vector2i(c, r) * C, C)), "age %d, row %d: building %d is drawn" % [a, r, c])
 	var drab: int = TBScenes.MEN.find("helmet"); var seen := {}
 	for era in ["ancient", "roman", "medieval", "mongol", "timurid", "discovery", "gunpowder", "napoleonic", "victorian", "ww1", "ww2", "coldwar", "modern"]:
 		var g := TBGame.new(w, TBWorld.load_era("res://data", era) if era != "modern" else {}, {"seed": 3}); var y0: int = g.year

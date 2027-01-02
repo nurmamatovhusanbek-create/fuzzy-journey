@@ -204,17 +204,17 @@ g Sigurd/Сигурд/Sigurd, Ragnar/Рагнар/Ragnar, Thorkell/Торкел�
 k Hiawatha/Гайавата/Hayavata, Tecumseh/Текумсе/Tekumse, Powhatan/Поухатан/Pouhatan, Pontiac/Понтиак/Pontiak, Massasoit/Массасойт/Massasoyt, Cochise/Кочис/Kochis
 g Osceola/Оцеола/Otseola, Dekanawida/Деганавида/Deganavida, Metacomet/Метакомет/Metakomet, Opechancanough/Опечанканау/Opechankanau, Cornstalk/Корнсталк/Kornstalk, Blue Jacket/Синий Мундир/Koʻk Mundir, Red Cloud/Красное Облако/Qizil Bulut, Black Hawk/Чёрный Ястреб/Qora Qirgʻiy, Little Turtle/Маленькая Черепаха/Kichik Toshbaqa, Tall Oak/Высокий Дуб/Baland Eman
 @mesoamerican
-k Itzcoatl/Ицкоатль/Itskoatl, Ahuitzotl/Ауисотль/Auitsotl, Nezahualcoyotl/Несауалькойотль/Nesaualkoyotl, Pakal/Пакаль/Pakal, Axayacatl/Ашаякатль/Ashayakatl, Zaachila/Саачила/Saachila
-g Tlacaelel/Тлакаэлель/Tlakaelel, Cuauhtlatoa/Куаутлатоа/Kuautlatoa, Xicotencatl/Шикотенкатль/Shikotenkatl, Chimalpopoca/Чимальпопока/Chimalpopoka, Nacon/Након/Nakon, Tezozomoc/Тесосомок/Tesosomok, Hunac Ceel/Хунак Кеэль/Hunak Keel, Cuitlahuac/Куитлауак/Kuitlauak
+k Itzcoatl/Ицкоатль/Itskoatl, Ahuitzotl/Ауисотль/Auitsotl, Nezahualcoyotl/Несауалькойотль/Nesaualkoyotl, Moctezuma/Монтесума/Montesuma, Axayacatl/Ашаякатль/Ashayakatl, Tizoc/Тисок/Tisok
+g Tlacaelel/Тлакаэлель/Tlakaelel, Cuauhtlatoa/Куаутлатоа/Kuautlatoa, Xicotencatl/Шикотенкатль/Shikotenkatl, Chimalpopoca/Чимальпопока/Chimalpopoka, Ixtlilxochitl/Иштлильшочитль/Ishtlilshochitl, Tezozomoc/Тесосомок/Tesosomok, Tlahuicole/Тлауиколе/Tlauikole, Cuitlahuac/Куитлауак/Kuitlauak
 @andean
 k Pachacuti/Пачакутек/Pachakutek, Viracocha/Виракоча/Virakocha, Sinchi Roca/Синчи Рока/Sinchi Roka, Huayna Capac/Уайна Капак/Uayna Kapak, Yupanqui/Юпанки/Yupanki
-g Ollantay/Ольянтай/Olyantay, Apo Mayta/Апо Майта/Apo Mayta, Lautaro/Лаутаро/Lautaro, Caupolican/Кауполикан/Kaupolikan, Titu Cusi/Титу Куси/Titu Kusi, Galvarino/Гальварино/Galvarino, Minchancaman/Минчансаман/Minchansaman, Arariwa/Арарива/Arariva
+g Ollantay/Ольянтай/Olyantay, Apo Mayta/Апо Майта/Apo Mayta, Rumiñahui/Руминьяви/Ruminyavi, Quizquiz/Кискис/Kiskis, Titu Cusi/Титу Куси/Titu Kusi, Atoc/Аток/Atok, Minchancaman/Минчансаман/Minchansaman, Arariwa/Арарива/Arariva
 @amazonian
 k Arariboia/Арарибойя/Araribooya, Tibiriçá/Тибириса/Tibirisa, Cunhambebe/Куньямбебе/Kunyambebe, Sepé/Сепе/Sepe
 g Ajuricaba/Ажурикаба/Ajurikaba, Aimberê/Аймбере/Aymbere, Peri/Пери/Peri, Jaguar/Ягуар/Yaguar, Ubiratã/Убиратан/Ubiratan, Araken/Аракен/Araken, Cauê/Кауэ/Kaue
 @polynesian
-k Kamehameha/Камеамеа/Kameameha, Pomare/Помаре/Pomare, Tāufaʻāhau/Тауфаахау/Taufaahau, Potatau/Потатау/Potatau, Liloa/Лилоа/Liloa
-g Hōne/Хоне/Hone, Rewi/Реви/Revi, Kupe/Купе/Kupe, Tama/Тама/Tama, Kekoa/Кекоа/Kekoa, Maui/Мауи/Maui, Tāne/Тане/Tane, Rongo/Ронго/Rongo, Sione/Сионе/Sione
+k Tāufaʻāhau/Тауфаахау/Taufaahau, Pomare/Помаре/Pomare, Malietoa/Малиетоа/Malietoa, Tuitātui/Туитатуи/Tuitatui, Fatafehi/Фатафехи/Fatafexi
+g Savea/Савеа/Savea, Tupua/Тупуа/Tupua, Maafu/Маафу/Maafu, Tama/Тама/Tama, Fonua/Фонуа/Fonua, Maui/Мауи/Maui, Tāne/Тане/Tane, Tupaia/Тупаиа/Tupaia, Lealiifano/Леалиифано/Lealiifano
 @australian
 k Bungaree/Бангари/Bangari, Bennelong/Беннелонг/Bennelong, Yagan/Йейган/Yagan
 g Pemulwuy/Пемулвуй/Pemulvuy, Windradyne/Виндрадайн/Vindradayn, Jandamarra/Джандамарра/Jandamarra, Dundalli/Дандалли/Dandalli, Multuggerah/Мултуггера/Multuggera, Tunnerminnerwait/Туннерминнервейт/Tunnerminnerveyt, Musquito/Мускито/Muskito
@@ -228,3 +228,40 @@ f Avei/Авеи/Avei, Wari/Вари/Vari, Kaupa/Каупа/Kaupa, Temu/Тему/
 @tibetan
 k Songtsen/Сронцзан/Songtsen, Trisong/Трисонг/Trisong, Jigme/Джигме/Jigme, Ugyen/Угьен/Ugyen
 g Tashi/Таши/Tashi, Dorje/Дордже/Dorje, Tenzin/Тэнцзин/Tenzin, Norbu/Норбу/Norbu, Karma/Карма/Karma, Pema/Пема/Pema, Gyaltsen/Гьялцен/Gyaltsen, Sonam/Сонам/Sonam, Tsering/Церинг/Tsering
+# --- the new worlds, people by people (northamerican above is only kept for its place in the count)
+@iroquoian
+k Hiawatha/Гайавата/Hayavata, Tadodaho/Тадодахо/Tadodaxo, Donnacona/Доннакона/Donnakona, Garakontié/Гараконтье/Garakontye, Canassatego/Канассатего/Kanassatego
+g Deganawida/Деганавида/Deganavida, Cornplanter/Сеятель Маиса/Makka Ekuvchi, Red Jacket/Красный Мундир/Qizil Mundir, Handsome Lake/Красивое Озеро/Goʻzal Koʻl, Skenandoa/Скенандоа/Skenandoa, Teganissorens/Теганиссоренс/Teganissorens, Sayenqueraghta/Сайенкерагта/Sayenkeragta, Otreouti/Отреути/Otreuti
+@algonquian
+k Powhatan/Поухатан/Pouhatan, Massasoit/Массасойт/Massasoyt, Tamanend/Таманенд/Tamanend, Membertou/Мемберту/Membertu, Pontiac/Понтиак/Pontiak, Tecumseh/Текумсе/Tekumse
+g Metacomet/Метакомет/Metakomet, Opechancanough/Опечанканау/Opechankanau, Cornstalk/Корнсталк/Kornstalk, Blue Jacket/Синий Мундир/Koʻk Mundir, Little Turtle/Маленькая Черепаха/Kichik Toshbaqa, Black Hawk/Чёрный Ястреб/Qora Qirgʻiy, Passaconaway/Пассаконауэй/Passakonauey, Samoset/Самосет/Samoset, Miantonomoh/Миантономо/Miantonomo
+@plains
+k Red Cloud/Красное Облако/Qizil Bulut, Sitting Bull/Сидящий Бык/Oʻtirgan Buqa, Petalesharo/Петалешаро/Petalesharo, Satanta/Сатанта/Satanta, Quanah/Куана/Kuana
+g Crazy Horse/Неистовый Конь/Asov Ot, Spotted Tail/Пятнистый Хвост/Xoldor Dum, Black Kettle/Чёрный Котёл/Qora Qozon, Lone Wolf/Одинокий Волк/Yolgʻiz Boʻri, Ten Bears/Десять Медведей/Oʻn Ayiq, Two Strike/Два Удара/Ikki Zarba, White Bear/Белый Медведь/Oq Ayiq, Old Smoke/Старый Дым/Eski Tutun
+@southwest
+k Cochise/Кочис/Kochis, Manuelito/Мануэлито/Manuelito, Popé/Попе/Pope, Ouray/Урай/Uray, Washakie/Вашаки/Vashaki
+g Victorio/Викторио/Viktorio, Barboncito/Барбонсито/Barbonsito, Narbona/Нарбона/Narbona, Naiche/Найче/Nayche, Nana/Нана/Nana, Juh/Ху/Xu, Pocatello/Покателло/Pokatello, Winnemucca/Уиннемакка/Uinnemakka
+@southeast
+k Tuskaloosa/Тускалуса/Tuskalusa, Oconostota/Оконостота/Okonostota, Attakullakulla/Аттакуллакулла/Attakullakulla, Micanopy/Миканопи/Mikanopi
+g Osceola/Оцеола/Otseola, Dragging Canoe/Волочащий Каноэ/Kanoe Tortuvchi, Junaluska/Джуналаска/Junalaska, Menawa/Менава/Menava, Pushmataha/Пушматаха/Pushmataxa, Doublehead/Даблхед/Dablhed, Sequoyah/Секвойя/Sekvoyya
+@northwest
+k Maquinna/Макуинна/Makuinna, Seattle/Сиэтл/Sietl, Wickaninnish/Уиканинниш/Uikaninnish, Kamiakin/Камиакин/Kamiakin, Solano/Солано/Solano
+g Leschi/Леши/Leshi, Looking Glass/Зеркало/Koʻzgu, Concomly/Конкомли/Konkomli, Cuneah/Кунеа/Kunea, Legaic/Легаик/Legaik, Matonabbee/Матонабби/Matonabbi, Akaitcho/Акайчо/Akaycho
+@maya
+k Pakal/Пакаль/Pakal, Yikin/Йикин/Yikin, Jasaw/Хасав/Xasav, Kan Ek/Кан-Эк/Kan-Ek, Tecun Uman/Текун-Уман/Tekun-Uman
+g Hunac Ceel/Хунак Кеэль/Hunak Keel, Nachi Cocom/Начи Коком/Nachi Kokom, Tutul Xiu/Тутуль-Шиу/Tutul-Shiu, Chan Bahlum/Чан-Балам/Chan-Balam, Ah Canul/Ах-Кануль/Ah-Kanul, Kinich/Кинич/Kinich, Itzamnaaj/Ицамнаах/Itsamnax
+@oaxacan
+k Cosijoeza/Косихоэса/Kosixoesa, Zaachila/Саачила/Saachila, Cosijopii/Косихопии/Kosixopii, Eight Deer/Восемь Олень/Sakkiz Bugʻu
+g Nine Wind/Девять Ветер/Toʻqqiz Shamol, Four Jaguar/Четыре Ягуар/Toʻrt Yaguar, Five Crocodile/Пять Крокодил/Besh Timsoh, Two Rain/Два Дождь/Ikki Yomgʻir, Ten Eagle/Десять Орёл/Oʻn Burgut, Six Lizard/Шесть Ящерица/Olti Kaltakesak, Three Flint/Три Кремень/Uch Chaqmoqtosh
+@taino
+k Caonabo/Каонабо/Kaonabo, Guarionex/Гуарионекс/Guarioneks, Hatuey/Атуэй/Atuey, Agüeybaná/Агуэйбана/Agueybana, Guacanagaríx/Гуаканагари/Guakanagari
+g Bohechío/Боэчио/Boechio, Guamá/Гуама/Guama, Cotubanamá/Котубанама/Kotubanama, Urayoán/Урайоан/Urayoan, Mayobanex/Майобанекс/Mayobaneks, Jumacao/Хумакао/Xumakao, Orocobix/Орокобис/Orokobis
+@mapuche
+k Lautaro/Лаутаро/Lautaro, Caupolicán/Кауполикан/Kaupolikan, Colocolo/Колоколо/Kolokolo, Michimalonco/Мичималонко/Michimalonko, Pelantaro/Пелантаро/Pelantaro
+g Galvarino/Гальварино/Galvarino, Tucapel/Тукапель/Tukapel, Rengo/Ренго/Rengo, Paillamacu/Пайльямаку/Paylyamaku, Anganamón/Анганамон/Anganamon, Lientur/Льентур/Lyentur, Quilapán/Килапан/Kilapan
+@maori
+k Potatau/Потатау/Potatau, Tamatea/Таматеа/Tamatea, Te Rauparaha/Те Раупараха/Te Rauparaxa, Hongi/Хонги/Xongi, Toi/Тои/Toi
+g Rewi/Реви/Revi, Kupe/Купе/Kupe, Rongo/Ронго/Rongo, Kawiti/Кавити/Kaviti, Te Rangihaeata/Те Рангихаэата/Te Rangixaeata, Tama/Тама/Tama, Turi/Тури/Turi, Whatonga/Фатонга/Fatonga
+@hawaiian
+k Kamehameha/Камеамеа/Kameameha, Liloa/Лилоа/Liloa, Umi/Уми/Umi, Kahekili/Кахекили/Kahekili, Kalaniopuu/Каланиопуу/Kalaniopuu
+g Kekoa/Кекоа/Kekoa, Keawe/Кеаве/Keave, Keoua/Кеоуа/Keoua, Kaiana/Каиана/Kaiana, Palila/Палила/Palila, Keeaumoku/Кееаумоку/Keeaumoku

@@ -1,5 +1,8 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Pictures that belong**: a province in New Mexico shows the prairie, one in Peru the Andes, one in Bengal the Ganges. About 340 more paintings, prints and photographs, and every event and deed takes its picture from its own part of the world and its own age.
+* **Names that belong**: every ruler and commander bears a name of his own people, 72 of them, with given and family name. Countries and provinces follow one rule in English, Russian and Uzbek, and carry the names of their time: no Spanish names in Mexico before the Spaniards.
+* **The peoples of America and the Pacific** have their own soldiers, villages and temple cities on the map.
 * **Three ways to attack**: advance, storm or raid. The bar shows for each whether you win, what you lose and what he loses, and names the reasons: flanks, tired men, commanders, ground, walls, arms.
 * **Position wins battles**: armies that press the enemy from other sides add strength, slim red strokes on the map show which ones, and an army with no way out surrenders to the last man. An army that attacks again and again in one turn tires.
 * **Commanders with a character**: choose one of three, each with his own gift: one loses fewer men in a storm, one never goes hungry abroad, one lets nobody get away. Two of them are the real commanders of that country and time, 299 in all, from Hannibal and Shah Malik to Davout, Zhukov and Su Yu.

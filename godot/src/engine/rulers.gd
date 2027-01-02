@@ -9,10 +9,13 @@ static var TRAITS: Array = ["none", "conqueror", "builder", "scholar", "merchant
 static var HEREDITARY: Array = [0, 1, 2, 4, 8]         # regime ids that pass power by blood: tribal feudal monarchy empire horde
 const TERM_TURNS := 16                      # elected leaders face replacement every 8 years
 
+## a throne in its own right: a colony's governor is a man sent there, not a king
+static func _crown(g: TBGame, n: int) -> bool: return is_hereditary(g, n) and not TBRegimes.governor(g, n)
+
 ## a name for a new ruler, drawn once: "pk:<people>:<name>" for a crowned head (he is counted: Louis II), "pm:<number>" for a president (given name and family name, TBPeople)
 static func _new_name(g: TBGame, n: int, r: TBRng) -> String:
 	var f := TBPeople.of(g, n)
-	return "pk:%d:%d" % [f, r.randi_n(TBPeople.kings(f))] if is_hereditary(g, n) else "pm:%d" % TBPeople.man(f, r.randi_n(TBPeople.men(f)))
+	return "pk:%d:%d" % [f, r.randi_n(TBPeople.kings(f))] if _crown(g, n) else "pm:%d" % TBPeople.man(f, r.randi_n(TBPeople.men(f)))
 
 static var _hist: Dictionary = {}           # era id -> Array of {nation, name{en,ru}, age, adm, dip, mil, trait}
 static var _hist_loaded := false
@@ -62,7 +65,7 @@ static func roll(g: TBGame, n: int, heir: bool) -> void:
 	g.r_name[n] = _new_name(g, n, r)
 	var ro := r.next()
 	g.r_num[n] = 1 if ro < 0.55 else (2 if ro < 0.85 else 3)
-	if not is_hereditary(g, n) or not TBPeople.numbered(TBPeople.of(g, n)): g.r_num[n] = 1          # presidents are not numbered, nor are the emperors of China
+	if not _crown(g, n) or g.regime[n] == 0 or not TBPeople.numbered(TBPeople.of(g, n)): g.r_num[n] = 1          # presidents, governors and chiefs are not counted, nor are the emperors of China
 	elif prev == g.r_name[n]: g.r_num[n] = mini(9, g.r_num[n] + 1)
 	g.r_born[n] = g.turn - age * 2
 	g.r_since[n] = g.turn
@@ -76,7 +79,7 @@ static func age(g: TBGame, n: int) -> int:
 ## "Henry II" / "Trajan" in the current language
 ## i18n key for the ruler's title: republics call theirs "Consul" until the modern age, then "President"
 ## (a crown of its own kind has its own title: sultan, tsar, shah, shogun, pope; the first ruler of a campaign can carry one in data/rulers.json)
-static var STYLES: Array = [["papal_states", "pope"], ["venice", "doge"], ["ptolemaic", "pharaoh"], ["ottoman", "sultan"], ["sultan", "sultan"], ["seljuk", "sultan"], ["mamluke", "sultan"],
+static var STYLES: Array = [["papal_states", "pope"], ["timurid", "emir"], ["venice", "doge"], ["ptolemaic", "pharaoh"], ["ottoman", "sultan"], ["sultan", "sultan"], ["seljuk", "sultan"], ["mamluke", "sultan"],
 	["morocco", "sultan"], ["oman", "sultan"], ["muscat", "sultan"], ["zanzibar", "sultan"], ["malacca", "sultan"], ["aceh", "sultan"], ["adal", "sultan"], ["bornu", "sultan"], ["brunei", "sultan"], ["malaya", "sultan"],
 	["bengal", "sultan"], ["golkonda", "sultan"], ["songhai", "sultan"], ["darfur", "sultan"], ["funj", "sultan"], ["wadai", "sultan"], ["tuareg", "sultan"], ["caliphate", "caliph"], ["emirate", "emir"], ["nejd", "emir"],
 	["afghanistan", "emir"], ["qatar", "emir"], ["trucial", "emir"], ["shogun", "shogun"], ["persia", "shah"], ["safavid", "shah"], ["iran", "shah"], ["tsardom", "tsar"], ["bulgaria", "tsar"], ["holy_roman", "empire"], ["grand_duchy_of_moscow", "grand_prince"], ["kievan", "grand_prince"], ["principality", "prince"], ["moldova", "prince"],

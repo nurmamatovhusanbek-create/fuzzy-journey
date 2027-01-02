@@ -638,3 +638,95 @@ ukr_luhans_k:C|Voroshilovgrad|Ворошиловград|Voroshilovgrad
 ukr_zaporizhzhya:XC|Zaporozhye|Запорожье|Zaporojye
 ukr_cherkasy:XC|Cherkassy|Черкассы|Cherkassi
 ukr_volyn:X|Łuck|Луцк|Lusk
+# --- the new worlds before the ships came: no Spanish, French or English name stands there yet
+arg_san_juan:ARMGTD|Allentiac Lands|Земли альентиак|Alyentiak yerlari
+arg_san_luis:ARMGTD|Michilingüe Lands|Земли мичилинге|Michilinge yerlari
+arg_la_rioja:ARMGTD|Capayán Lands|Земли капаян|Kapayan yerlari
+arg_santiago_del_estero:ARMGTD|Tonocoté Lands|Земли тонокоте|Tonokote yerlari
+arg_misiones:ARMGTD|Mbyá Lands|Земли мбия|Mbiya yerlari
+aia_blowing_point:ARMGTD|Malliouhana|Мальюхана|Malyuxana
+atg_saint_george:ARMGTD|Wadadli|Вададли|Vadadli
+bhs_north_andros:ARMGTD|Lucayan Islands|Лукайские острова|Lukay orollari
+blm_saint_barth_lemy:ARMGTD|Ouanalao|Уаналао|Uanalao
+bol_la_paz:ARMGTD|Chuquiago|Чукиаго|Chukiago
+bol_santa_cruz:ARMGTD|Chané Lands|Земли чане|Chane yerlari
+bol_tarija:ARMGTD|Chicha Lands|Земли чича|Chicha yerlari
+brb_christ_church:ARMGTD|Ichirouganaim|Ичируганаим|Ichiruganaim
+chl_los_r_os:ARMGTD|Ainil|Айниль|Aynil
+chl_b_o_b_o:ARMGTD|Penco|Пенко|Penko
+chl_los_lagos:ARMGTD|Huilliche Lands|Земли уильиче|Uilyiche yerlari
+col_amazonas:ARMGTD|Ticuna Lands|Земли тикуна|Tikuna yerlari
+col_antioquia:ARMGTD|Catío Lands|Земли катио|Katio yerlari
+col_c_rdoba:ARMGTD|Zenú Lands|Земли сену|Senu yerlari
+col_atl_ntico:ARMGTD|Mokaná Lands|Земли мокана|Mokana yerlari
+col_caldas:ARMGTD|Quimbaya Lands|Земли кимбая|Kimbaya yerlari
+col_huila:ARMGTD|Yalcón Lands|Земли ялькон|Yalkon yerlari
+col_valle_del_cauca:ARMGTD|Calima|Калима|Kalima
+col_bol_var:ARMGTD|Calamari|Каламари|Kalamari
+col_cesar:ARMGTD|Upar|Упар|Upar
+cri_cartago:ARMGTD|Huetar Lands|Земли уэтар|Uetar yerlari
+cri_heredia:ARMGTD|Cubujuquí|Кубухуки|Kubuxuki
+cub_cienfuegos:ARMGTD|Jagua|Хагуа|Xagua
+cub_sancti_sp_ritus:ARMGTD|Magón|Магон|Magon
+cub_holgu_n:ARMGTD|Maniabón|Маниабон|Maniabon
+dma_saint_andrew:ARMGTD|Waitukubuli|Вайтукубули|Vaytukubuli
+dom_santo_domingo:ARMGTD|Ozama|Осама|Osama
+ecu_el_oro:ARMGTD|Machala|Мачала|Machala
+ecu_orellana:ARMGTD|Omagua Lands|Земли омагуа|Omagua yerlari
+grd_saint_andrew:ARMGTD|Camerhogne|Камерон|Kameron
+gtm_baja_verapaz:ARMGTD|Rabinal|Рабиналь|Rabinal
+hnd_atl_ntida:ARMGTD|Pech Lands|Земли печ|Pech yerlari
+hnd_col_n:ARMGTD|Guaimura|Гуаймура|Guaymura
+hnd_gracias_a_dios:ARMGTD|Tawahka Lands|Земли таваха|Tavaxa yerlari
+nic_atl_ntico_norte:ARMGTD|Mayangna Lands|Земли маянгна|Mayangna yerlari
+nic_atl_ntico_sur:ARMGTD|Rama Lands|Земли рама|Rama yerlari
+nic_rivas:ARMGTD|Nicarao Lands|Земли никарао|Nikarao yerlari
+nic_rio_san_juan:ARMGTD|Guatuso Lands|Земли гуатусо|Guatuso yerlari
+nic_le_n:ARMGTD|Subtiava|Субтиава|Subtiava
+hti_grand_anse:ARMGTD|Guacayarima|Гуакаярима|Guakayarima
+hti_nord_ouest:ARMGTD|Marién|Марьен|Maryen
+jam_clarendon:ARMGTD|Xaymaca|Шаймака|Shaymaka
+kna_saint_george_gingerland:ARMGTD|Oualie|Уали|Uali
+lca_anse_la_raye:ARMGTD|Iouanalao|Иуаналао|Iuanalao
+maf_st_martin:ARMGTD|Oualichi|Уаличи|Ualichi
+sxm_sint_maarten:ARMGTD|Soualiga|Суалига|Sualiga
+msr_saint_anthony:ARMGTD|Alliouagana|Альюагана|Alyuagana
+mex_san_luis_potos:ARMGTD|Tangamanga|Тангаманга|Tangamanga
+mex_aguascalientes:ARMGTD|Chichimec Lands|Земли чичимеков|Chichimek yerlari
+pan_col_n:ARMGTD|Cueva Lands|Земли куэва|Kueva yerlari
+per_madre_de_dios:ARMGTD|Amarumayo|Амарумайо|Amarumayo
+per_san_mart_n:ARMGTD|Moyobamba|Мойобамба|Moyobamba
+pry_asunci_n:ARMGTD|Cario Lands|Земли карио|Kario yerlari
+pry_alto_paraguay:ARMGTD|Chamacoco Lands|Земли чамакоко|Chamakoko yerlari
+pry_boquer_n:ARMGTD|Nivaclé Lands|Земли нивакле|Nivakle yerlari
+pry_concepci_n:ARMGTD|Itatín|Итатин|Itatin
+pry_presidente_hayes:ARMGTD|Maká Lands|Земли мака|Maka yerlari
+pry_misiones:ARMGTD|Tebicuary|Тебикуари|Tebikuari
+pry_alto_paran:ARMGTD|Aché Lands|Земли аче|Ache yerlari
+slv_ahuachap_n:ARMGTD|Cuzcatlán|Кускатлан|Kuskatlan
+slv_la_uni_n:ARMGTD|Lenca Lands|Земли ленка|Lenka yerlari
+tto_diego_martin:ARMGTD|Iere|Иере|Iere
+ury_salto:ARMGTD|Arapey|Арапей|Arapey
+ury_soriano:ARMGTD|Bohán Lands|Земли боан|Boan yerlari
+ury_cerro_largo:ARMGTD|Guenoa Lands|Земли геноа|Genoa yerlari
+ury_durazno:ARMGTD|Yaro Lands|Земли яро|Yaro yerlari
+ury_rivera:ARMGTD|Minuán Lands|Земли минуан|Minuan yerlari
+ury_lavalleja:ARMGTD|Arachán Lands|Земли арачан|Arachan yerlari
+ury_canelones:ARMGTD|Charrúa Lands|Земли чарруа|Charrua yerlari
+vct_grenadines:ARMGTD|Hairouna|Хайруна|Xayruna
+vir_saint_croix:ARMGTD|Ay Ay|Ай-Ай|Ay-Ay
+ven_falc_n:ARMGTD|Caquetío Lands|Земли какетио|Kaketio yerlari
+ven_m_rida:ARMGTD|Timoto Lands|Земли тимото|Timoto yerlari
+ven_trujillo:ARMGTD|Cuica Lands|Земли куика|Kuika yerlari
+ven_amazonas:ARMGTD|Piaroa Lands|Земли пиароа|Piaroa yerlari
+ven_bol_var:ARMGTD|Pemón Lands|Земли пемон|Pemon yerlari
+ven_anzo_tegui:ARMGTD|Cumanagoto Lands|Земли куманагото|Kumanagoto yerlari
+ven_monagas:ARMGTD|Chaima Lands|Земли чайма|Chayma yerlari
+ven_delta_amacuro:ARMGTD|Warao Lands|Земли варао|Varao yerlari
+kir_645:ARMGTD|Tungaru|Тунгару|Tungaru
+mhl_ratak_chain:ARMGTD|Ratak|Ратак|Ratak
+ncl_sud:ARMGTD|Drubea|Друбеа|Drubea
+png_central:ARMGTD|Motu Lands|Земли моту|Motu yerlari
+png_milne_bay:ARMGTD|Massim|Массим|Massim
+png_north_solomons:ARMGTD|Buka|Бука|Buka
+col_nari_o:ARMG|Pasto|Пасто|Pasto

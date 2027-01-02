@@ -21,14 +21,14 @@ func _init() -> void:
 	_ck(TBPeople.man_name(TBPeople.MEN + 255 * 256) != "" and TBPeople.king_name(999, 0) == "" and TBRulers.name_of("pk:x:y", 2) != "crash" and TBRulers.name_of("pm:-5", 1) != "", "a broken number does no harm")
 	# ---- who is called how, and when
 	for c in [["napoleonic", "france", "french"], ["napoleonic", "ottoman_empire", "turkish"], ["napoleonic", "qing_empire", "chinese"], ["timurid", "timurid_empire", "turan"], ["ancient", "carthage", "punic"], ["ancient", "ptolemaic_kingdom", "hellenistic"], ["ancient", "xiongnu", "mongol"],
-		["roman", "roman_empire", "roman"], ["medieval", "norway", "norse"], ["medieval", "imperial_japan_fujiwara", "japanese"], ["discovery", "inca_empire", "andean"], ["discovery", "aztec_empire", "mesoamerican"], ["discovery", "iroquois", "northamerican"], ["discovery", "maori", "polynesian"], ["gunpowder", "korea", "korean"],
+		["roman", "roman_empire", "roman"], ["medieval", "norway", "norse"], ["medieval", "imperial_japan_fujiwara", "japanese"], ["discovery", "inca_empire", "andean"], ["discovery", "aztec_empire", "mesoamerican"], ["discovery", "iroquois", "iroquoian"], ["discovery", "maori", "maori"], ["discovery", "mixtec_empire", "oaxacan"], ["discovery", "maya_city_states", "maya"], ["discovery", "navajo", "southwest"], ["discovery", "cherookee", "southeast"], ["discovery", "delaware", "algonquian"], ["gunpowder", "teton", "plains"], ["medieval", "taino", "taino"], ["medieval", "tu_i_tonga_empire", "polynesian"], ["gunpowder", "korea", "korean"],
 		["victorian", "united_states_of_america", "english"], ["victorian", "orange_free_state", "dutch"], ["napoleonic", "zulu", "southafrican"], ["ww1", "austria_hungary", "german"], ["ww1", "abyssinia", "ethiopian"], ["ww2", "finland", "finnic"], ["coldwar", "israel", "hebrew"]]:
 		var g := TBGame.new(w, TBWorld.load_era("res://data", c[0]), {"seed": 3}); var n := g.nat_code.find(c[1])
 		var got := String(TBPeople.folk()[TBPeople.of(g, n)]["id"]) if n > 0 else "?"
 		if got != c[2]: _ck(false, "%s %s: %s, not %s" % [c[0], c[1], c[2], got])
 	# ---- the same land, other lords: New Mexico before and after the settlers; a crown is numbered, the emperors of China are not
 	var nm := w.id.find("usa_new_mexico")
-	_ck(TBPeople.name_of(w, nm, "navajo", 1400, true) == "northamerican" and TBPeople.name_of(w, nm, "usa", 1850, false) == "spanish" or TBPeople.name_of(w, nm, "usa", 1850, false) == "english", "America before and after the settlers")
+	_ck(TBPeople.name_of(w, nm, "navajo", 1400, true) == "southwest" and TBPeople.name_of(w, nm, "usa", 1850, false) == "spanish" or TBPeople.name_of(w, nm, "usa", 1850, false) == "english", "America before and after the settlers")
 	_ck(TBRulers.name_of("pk:%d:0" % TBPeople.index("french"), 3) == "Louis III" and not TBPeople.numbered(TBPeople.index("chinese")) and TBPeople.man_name(TBPeople.man(TBPeople.index("chinese"), 0)).begins_with("Zhang "), "Louis III; Zhang says his family first")
 	# ---- history's own rulers: whole names, three languages, old saves
 	TBI18n.load_lang("uz")

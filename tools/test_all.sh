@@ -82,6 +82,7 @@ run "can(): read-only and in step with apply()" tests/can.gd
 run "regional unification" tests/realms.gd
 run "AI offers to humans" tests/offers.gd
 run "chronicle/advisor texts have no missing keys" tests/chron_keys.gd
+run "names the game invents: right people, whole, three languages" tests/people.gd
 run "Russian nation names" tests/names_ru.gd
 run "Russian place names" tests/places_ru.gd
 run "synth audio" tests/audio.gd
@@ -101,6 +102,7 @@ echo "== layering: engine stays headless, no layer depends on one it must not (d
 echo "== links: res paths, translation keys, language parity"; python3 tools/audit_links.py || fail=1
 echo "== deeds of history: the data is built from its source"; python3 tools/deeds/build.py --check || fail=1
 echo "== commanders of history: the data is built from its source"; python3 tools/commanders/build.py --check || fail=1
+echo "== names of provinces, countries and people: built from their sources, one rule"; python3 tools/names/build.py --check || fail=1; python3 tools/names/nations.py --check || fail=1; python3 tools/people/build.py --check || fail=1
 echo "== uzbek apostrophes (oʻ gʻ = U+02BB, tutuq = U+02BC)"; python3 tools/uz_normalize.py --check || fail=1
 echo "== multiplayer: server + 2 clients (lockstep of mirrored state)"; tools/test_mp.sh "$GODOT" 2>&1 | tail -3; [ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 [ $fail -eq 0 ] && echo "ALL PASS" || echo "FAILURES"

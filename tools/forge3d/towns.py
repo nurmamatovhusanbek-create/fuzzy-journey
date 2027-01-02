@@ -39,14 +39,16 @@ def grade(l):
     """light -> what the eye makes of it: shadows lifted and blue, the sunny side warm"""
     g = np.clip(l, 0, 2.2) ** .58 * 1.05; return (g * np.array([1.06, 1.0, .93]) * 1.0).astype(np.float32)
 
+OLD = len(G.STYLES)          # a row more in the age of 1450-1830: the old cities of Mexico and Peru, which stand until the Spaniards come in 1521 (TBMapTowns.OLD_AMERICA)
+
 def main():
     root = os.environ.get("OUT") or os.path.join(G.os.path.dirname(os.path.dirname(H_)), "godot/data"); ages = [int(a) for a in sys.argv[1:]] or range(G.AGES); rows = [int(r) for r in os.environ["ROWS"].split(",")] if "ROWS" in os.environ else range(len(G.STYLES)); cols = [int(c) for c in os.environ["ONLY"].split(",")] if "ONLY" in os.environ else range(len(G.COLS))
     for a in ages:
-        atlas = np.zeros((G.CH * len(G.STYLES), G.CW * len(G.COLS), 4), np.uint8); had = os.path.join(root, f"towns_{a}.pic")
+        atlas = np.zeros((G.CH * (len(G.STYLES) + (a == 2)), G.CW * len(G.COLS), 4), np.uint8); had = os.path.join(root, f"towns_{a}.pic")
         if "ROWS" in os.environ and os.path.exists(had): o = np.asarray(Image.open(had).convert("RGBA")); atlas[:min(len(o), len(atlas))] = o[:len(atlas)]          # the other rows stay as they are
-        for r in rows:
+        for r in [*rows] + ([OLD] if a == 2 and "ROWS" not in os.environ else []):
             G.HOOK = lambda sc, scale, ground, seed: (sc, scale, ground, seed)
-            row = [G.cell(G.COLS[c], a, G.STYLES[r]) for c in cols]; G.HOOK = None; ls = lights([(q[0], q[1]) for q in row])
+            row = [G.cell(G.COLS[c], *((1, "mesoam") if r == OLD else (a, G.STYLES[r]))) for c in cols]; G.HOOK = None; ls = lights([(q[0], q[1]) for q in row])
             for c, q, l in zip(cols, row, ls): atlas[r * G.CH:(r + 1) * G.CH, c * G.CW:(c + 1) * G.CW] = G.render(*q, light=grade(l))
             print("age", a, "row", r, flush=True)
         p = os.path.join(root, f"towns_{a}.pic"); Image.fromarray(atlas).save(p, "WEBP", quality=90, method=6, exact=True); print(p, os.path.getsize(p) // 1024, "KB", flush=True)

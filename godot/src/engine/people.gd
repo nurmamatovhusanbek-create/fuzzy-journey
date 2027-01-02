@@ -48,7 +48,7 @@ static func numbered(f: int) -> bool: return f < 0 or f >= folk().size() or int(
 ## nations whose people are not the one of the land they sit in: a word of their code -> people
 static var WORDS: Array = [["austrian_empire", "german"], ["habsburg_austria", "german"], ["austria_hungary", "german"], ["georgia_", "georgian"], ["armenia_", "armenian"], ["azerbaijan_", "persian"], ["syunik", "armenian"], ["tashir", "armenian"], ["artsakh", "armenian"], ["khundzi", "georgian"],
 	["polish_", "polish"], ["poland", "polish"], ["prussia_", "german"], ["corsica", "italian"], ["west_african", "westafrican"], ["ghana_", "westafrican"], ["shoa_", "ethiopian"], ["saharan", "punic"], ["mon_khmer", "khmer"], ["thai_", "thai"], ["zulu", "southafrican"], ["xhosa", "southafrican"], ["sotho", "southafrican"],
-	["nguni", "southafrican"], ["ndebele", "southafrican"], ["shona", "southafrican"], ["khoi", "southafrican"], ["malaysian", "malay"], ["islamic_states", "hindustani"], ["hindu", "indian"], ["arakan", "burmese"], ["apache", "northamerican"], ["pomo_", "northamerican"],
+	["nguni", "southafrican"], ["ndebele", "southafrican"], ["shona", "southafrican"], ["khoi", "southafrican"], ["malaysian", "malay"], ["islamic_states", "hindustani"], ["hindu", "indian"], ["arakan", "burmese"], ["apache", "southwest"], ["pomo_", "northwest"], ["shosho", "southwest"], ["paiute", "southwest"], ["comanche", "plains"], ["osage", "plains"], ["iowa", "plains"], ["quapaw", "plains"], ["bison", "plains"], ["shawnee", "algonquian"], ["plateau", "northwest"], ["paleo_inuit", "arctic"], ["shuar", "amazonian"], ["gros_ventre", "plains"], ["desert_hunter", "southwest"], ["caribbean_hunter", "taino"],
 	["ptolemaic", "hellenistic"], ["seleucid", "hellenistic"], ["pergamon", "hellenistic"], ["macedon", "hellenistic"], ["byzantine", "greek"], ["trebizond", "greek"], ["ottoman", "turkish"], ["seljuk", "turkish"], ["beylik", "turkish"], ["emirate_of_the_white_sheep", "turkish"],
 	["mughal", "hindustani"], ["sultanate_of_delhi", "hindustani"], ["ghaznavid", "turan"], ["timurid", "turan"], ["karkhanids", "turan"], ["central_asian_khanates", "turan"], ["chagatai", "turan"], ["bengal", "hindustani"], ["golkonda", "hindustani"], ["ahmadnagar", "hindustani"], ["nizam_s", "hindustani"], ["sindh", "hindustani"], ["soomra", "hindustani"],
 	["ilkhanate", "mongol"], ["mongol", "mongol"], ["golden_horde", "mongol"], ["white_horde", "mongol"], ["xiongnu", "mongol"], ["oirat", "mongol"], ["liao", "mongol"], ["sibir", "kazakh"], ["nogai", "kazakh"], ["cuman", "kazakh"], ["oghuz", "kazakh"], ["bulgar_khanate", "kazakh"], ["volga_bulgars", "kazakh"], ["karakalpaks", "kazakh"],
@@ -89,13 +89,17 @@ static func name_of(w: TBWorld, p: int, code: String, year: int, tribal: bool) -
 	var c := w.id[p].left(3); var lon: float = w.lon[p]; var lat: float = w.lat[p]; var f: String = _land.get(c, "english")
 	# the new worlds: their own peoples, until others settle there and wherever they still live as they did
 	if lon < -30.0 or f in ["polynesian", "papuan"] or c == "aus":
-		var own := "northamerican"; var since := 1607
+		var own := _north(lon, lat, c); var since := 1607
 		if c == "grl" or (lat > 60.0 and lon < -30.0): own = "arctic"; since = 1721
 		elif c == "aus": own = "australian"; since = 1788
-		elif c == "nzl": own = "polynesian"; since = 1840
-		elif f == "papuan" or f == "polynesian" or (c == "usa" and lon < -150.0): own = f if f != "english" else "polynesian"; since = 1898 if c == "usa" else 9999
-		elif c in ["mex", "gtm", "blz", "hnd", "slv", "nic", "cri", "pan"]: own = "mesoamerican"; since = 1521
+		elif c == "nzl": own = "maori"; since = 1840
+		elif f == "papuan" or f == "polynesian" or (c == "usa" and lon < -150.0): own = f if f != "english" else "hawaiian"; since = 1898 if c == "usa" else 9999
+		elif c in ["mex", "gtm", "blz", "hnd", "slv", "nic", "cri", "pan"]:
+			since = 1521
+			own = "southwest" if lat > 24.5 else ("maya" if lon > -93.5 else ("oaxacan" if lat < 18.0 and lon > -98.5 else "mesoamerican"))
+		elif (c == "chl" and lat < -31.0) or (c == "arg" and lat < -35.0): own = "mapuche"; since = 1541 if c == "chl" else 1580
 		elif c in ["per", "bol", "ecu", "chl"] or (c == "arg" and lon < -66.0) or (c == "col" and lon < -72.0): own = "andean"; since = 1533
+		elif _land.get(c, "") != "" and lat > 10.0 and lat < 27.0 and c != "usa" and not c in ["ven", "col", "guy"]: own = "taino"; since = 1493
 		elif lat < 12.5 and lon > -76.0: own = "amazonian"; since = 1533
 		elif lat < 27.0: own = "amazonian"; since = 1493
 		if year < since or (tribal and year < 1950): return own
@@ -153,3 +157,12 @@ static func name_of(w: TBWorld, p: int, code: String, year: int, tribal: bool) -
 		"som", "sol", "dji", "mrt", "com": if year < 900: return "bantu" if c == "com" else "ethiopian"
 		"jpn": if tribal and lat > 41.0: return "arctic"
 	return f
+
+## whose land it was north of Mexico
+static func _north(lon: float, lat: float, c: String) -> String:
+	if lon < -117.0 or (lon < -110.0 and lat > 43.0): return "northwest"
+	if c == "can": return "algonquian"
+	if lon < -103.0 and lat < 41.5: return "southwest"
+	if lon < -95.5: return "plains"
+	if lat < 36.0: return "southeast"
+	return "iroquoian" if lon > -79.5 and lon < -73.5 and lat > 41.0 else "algonquian"

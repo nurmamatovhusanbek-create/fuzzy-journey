@@ -294,7 +294,7 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 
 ### H4 · The world a campaign starts in
 * **Capitals** (`data/capitals.json`, `tools/capital_provinces.py`): each capital names its province, so a seat no longer lands in the neighbour's district because its centre is nearer.
-* **City names** (`data/cities.json`, built by `tools/hist/build_cities.py` from `tools/hist/cities.txt`): a city has the name of the year; from 1992 the modern one.
+* **City names** (`data/cities.json`, built by `tools/names/build.py` from `tools/hist/cities.txt`): a city has the name of the year; from 1992 the modern one.
 * **Governments** (`regimes.gd`, `FORMS`): a table for each era. A state that is in no table is a monarchy before 1914 and a republic after; before, it was drawn from a hash of its name.
 * **Titles** (`rulers.gd`, `STYLES`): queen, sultan, caliph, emir, shogun, shah, tsar, pope, doge, prime minister, governor, stadtholder and more, in three languages. Elected leaders carry no number.
 * **Old advances** (`institutions.gd`, `CENTRES`): 27 world cities with the year each advance arrived. A state whose capital has had an advance for 60 years starts with it.
@@ -514,7 +514,7 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Relief tiles** (`src/render/relief_tiles.gd`, `data/relief_hi.bin`, `globe.gdshader` `hi_ground()`): light and snow of the ETOPO 2022 elevation (NOAA, public domain) as 32 x 16 tiles, WebP, 3.6 MB. Decoded on a worker thread into 24 layers when the view is close (`DPP` 0.066) on Medium and High with the painted map. Low, Plain, Parchment and High contrast do not use them. A still screen still draws nothing. Rebuild: `python3 tools/gen_relief_tiles.py <ETOPO_2022_v1_60s_surface GeoTIFF>` (about 1 minute).
 * **Cost**: one full redraw on this container's software renderer, 1280 x 720: Medium 61 to 68 ms at zoom 9, High 88 to 96 ms; at country view the same as before within noise.
 * **War front** (`globe.gdshader`): the glow is measured in screen pixels. **Targets**: `tgt_edge()` draws the dashes round the reachable land and round foreign land in it only.
-* **Names** (`tools/hist/part8_early.py`; `TBI18n.place_short`, `_old_div`, `place_year`): `build_hist_names.py` now runs `build_cities.py` itself, since run alone it dropped the capitals' translations.
+* **Names** (`tools/hist/part8_early.py`; `TBI18n.place_short`, `_old_div`, `place_year`): all of it is now one builder, `tools/names/build.py` (round 22).
 * **Anchors** (`tools/bake_anchors.py`, `data/anchors.json`, `world.vlon/vlat`): for drawing and tapping only. The rules keep `lon/lat`, so games play out the same (`TBSave.digest` after 30 turns is unchanged for 1804, medieval, WW2, cold war).
 * **Battle** (`main.gd`, `modals.battle_report`): the ring closes, the clash plays 1.1 s, then the report. No defenders: march, banner, toast `walked_in`.
 * **Notices** (`alert_ticker.gd`, `hud.gd`): `tk_threat_bare` above 10 to 1; the leaving toast is gone in 0.1 s; the change figure is one sum under its cell (`hud_parts.gd` `_floats`).
@@ -654,3 +654,16 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Found on the way: a realm could end a turn with one commander more than it may have (a new ruler came after the count). The count is now last.
 - [x] New tests `tactics`, `terms`, `ui_battle`.
 - Pictures: `docs/screens/v21/`.
+
+### Round 22: pictures and names that belong
+- [x] OWNER: "this drawing looks arab, what does it have to do with France in north america", "namings are inconsistent and don't even make sense", both about everything of the kind.
+- [x] **Pictures**: about 340 more public-domain ones. The world has its own parts now (North America, Mexico, the Andes and Brazil, the Maghreb, the Arab east, Persia, Turan, the steppe, India, China, Korea, Japan, south-east Asia, Africa, the Pacific, the Arctic, Russia, Europe); a province, an event or a deed takes its picture from its own part and age, never from another one (`TBScenes`, `TBDeedPics`, `tools/art/gallery.txt`). Credits: `docs/ART_CREDITS.md`.
+- [x] **On the map**: soldiers and villages for the woodland peoples and the Pacific; the cities of Mexico and Peru keep their temples until 1521 (`TBMapTowns.OLD_AMERICA`).
+- [x] **People**: rulers and commanders whom history does not supply are named after their own people: 72 peoples, three languages, given and family name, the family first where it is (`tools/people/people.txt`, `TBPeople`). Commanders of history: full name, no rank. A governor or a chief is not counted like a king ("Henry", not "Henry II").
+- [x] **Countries**: `tools/names/nations.txt` gives every country of every start a name in English, Russian and Uzbek; descriptions of the source map ("minor states", "Plateau fichers and hunter gatherers") are gone.
+- [x] **Provinces**: one rule (`tools/names/build.py`): a short atlas name, no brackets, no office words, no two alike in one age; no Spanish, French or English name in the new worlds before the ships came.
+- [x] 1804: New Mexico is Spanish, New Brunswick and Newfoundland British (the source map gave them to France).
+- [x] Uzbek: case endings are joined to the name ("Parijdagi").
+- [x] New test `people`; `figures`, `scenes`, `places_ru`, `hist_names`, `realism`, `rulers` extended; each builder has `--check` in `tools/test_all.sh`.
+- Known: the source map gives China to the Mongol state in 1400, where the Ming ruled. That is a fact of the map and was left.
+- Pictures: `docs/screens/v22/`.
