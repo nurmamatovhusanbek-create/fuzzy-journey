@@ -680,3 +680,14 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] **Icon and start picture** from the game's own globe (`tests/icon_globe.gd`, `tools/icon/build.py`).
 - [x] New tests `ages`, `boot`, `title_names`; `title_front`, `title_seamless`, `era_ring` and `advisor_note` rewritten for the new way in.
 - Pictures: `docs/screens/v23/`.
+
+### Round 24: flags on the land, names on the ground
+- [x] OWNER: "instead of circle flags what if we fill country border with country flags", then: "we need to work on name displaying heavily. See how they float [...] in menu and in-game. Not only countries but also cities and anything globe and map related."
+- [x] **Flags on the land** (`src/render/flag_land.gd`, `globe.gdshader`): each connected piece of a country carries its flag, placed and sized once; drawn on the title, in the ring of ages and in the nation pick. Sheets from `tools/flags/sheets.py` (`data/medals/<age>.land.pic`, 3.1 MB in all). High contrast keeps plain colours and the round arms.
+- [x] **Names on the ground** (`src/render/ground_names.gd`): every letter has a place, a direction and a size on the globe. The camera changes none of them; a name only fades in and out by its size on the screen. The form, size and spacing are chosen so that the letters stand on the country's own land, clear of the star of its capital. Great realms repeat their name small for the near view.
+- [x] **Seas** (38 names in three languages), **towns** (each with the nearness from which it is written, worked out once), and one changeover between countries and towns with no empty moment.
+- [x] The old layer, which placed the names on the screen anew for every view, is gone from `map_labels.gd`.
+- [x] Found on the way: with the colour-vision signs on, a country at peace got an empty dark disc beside its name; now only a relation that says something has a sign.
+- [x] Measured with `label_stability` (phone size, the globe turning): blinks 24 -> 0 at the country view; the worst jump 35.8 -> 0.2 px. Cost of a draw on the test machine's processor: 2.9 -> 3.6 ms at the country view, 1.3 -> 2.1 ms at the town view (the towns written there are 97 -> 175). The names are worked out in slices of 4 ms while the picture goes on.
+- [x] New tests `ground_names`, `flag_land`. `title_names` is retired: it tested names and medals on one globe, which are never drawn together any more.
+- Pictures: `docs/screens/v24/`.

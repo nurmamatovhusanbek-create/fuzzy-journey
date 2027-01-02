@@ -1,5 +1,9 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Countries wear their flags**: on the title, in the ring of ages and while you choose a nation, the land of every country is filled with its own flag, in all 13 ages.
+* **Names lie on the land**: the name of a country is written once on its own ground, along its own shape. It turns, tilts and narrows with the globe and never slides, jumps or changes its size over the land. Small countries have names too: some 230 of today's are written, where before only those with room were.
+* **Seas and oceans have names**, in italics on the water, in English, Russian and Uzbek.
+* **Towns lie on the ground** under their star. Each appears at its own nearness, capitals first, and as you come near, the towns come while the countries go, so the map is never without names.
 * **A new front door**: one title with everything on it, and today's world beside the menu: some 250 countries, every border, their flags and names. You can turn the globe with the mouse or a finger.
 * **The ring of ages**: press New game and the globe moves into the middle of a ring of thirteen years. Each age comes over the globe with its own borders, arms and names, and a country pressed on the globe is the one you play.
 * **Every country is open**: the list beside the globe holds the great powers and, by part of the world, every other country of the age; before, it showed a handful.
@@ -33,7 +37,6 @@
 * **The Hall of Honours**: 62 medals in three metals, nine ranks from Newcomer to Legend, every deed by age, and your records. From the title, "Play this" takes you to the age and nation of a deed.
 * **A deed to try** waits on the title screen, the nation card shows what that nation did, and the last page of a game shows what you achieved.
 * **Armies on the map**: an army is one engraved plate, its flag, its number and its signs, with one to three men of its age standing on it. The edge says whose it is: brass yours, red an enemy, slate an ally. They come up from the middle of the view outward and go quickly.
-* **Country names are whole**: a name slides, shrinks or takes its everyday form so that it lies in the part of the country you can see, never cut by the edge, a window or the dial. Its letters are written in as it comes.
 * **Places read in order**: capitals are larger and always named under their star, your own places are brighter than foreign ones, and every army says where it stands.
 * **A march is a road you can count**: one pale link for each turn, the head at the last one, a ring at the goal and the turns beside it. Names step aside for it.
 * **An attack is a red ribbon** that widens to its head; it runs out from the army when you weigh it and draws back when you drop it. The army itself walks to its goal, and it is never shown in two places.

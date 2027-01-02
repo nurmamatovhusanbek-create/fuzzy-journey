@@ -351,7 +351,7 @@ var _flag_k := 0.0
 var names_from := 0.0                      # over flags names are written only from this zoom on (the title and the ring of ages: never; the nation pick: once a part of the world is looked at)
 var _flag_age := ""                        # the age whose flags stand on the map
 var _flag_g: TBGame
-func names_off() -> bool: return mode == 0 and zoom < names_from and flags_on_land()
+func names_off() -> bool: return mode == 0 and zoom < names_from and flags != null and flags.shown and g != null and g.human_id == 0
 func flags_on_land() -> bool: return flags != null and flags.shown and g != null and g.human_id == 0 and relief_look()
 func _flag_step(delta: float) -> bool:
 	var want: bool = flags_on_land() and _age.is_empty() and not flags.hold

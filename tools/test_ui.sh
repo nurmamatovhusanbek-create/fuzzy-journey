@@ -109,10 +109,10 @@ for sz in "1280 720" "844 390"; do
   out=$(TB_NOANIM= timeout 120 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/boot.gd -- $sz 2>&1)
   echo "$out" | grep -q "BOOT OK" && echo "ok: boot $sz" || { echo "FAIL: boot $sz"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 done
-# names and arms on the turning globe never lie on one another
-for v in "1600 900 en" "1688 780 uz" "1280 720 ru"; do
-  out=$(TB_NOANIM= timeout 150 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/title_names.gd -- $v 2>&1)
-  echo "$out" | grep -q "TITLE_NAMES OK" && echo "ok: title_names $v" || { echo "FAIL: title_names $v"; echo "$out" | grep -E "looks|SCRIPT|^\[\"" | head -5; fail=1; }
+# the names of the map lie on the ground (one place each, on their own land, none over another), and the countries of the title's globe are filled with their flags
+for t in ground_names flag_land; do
+  out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 60 -s tests/$t.gd 2>&1)
+  echo "$out" | grep -qx "PASS" && ! echo "$out" | grep -q "SCRIPT ERROR" && echo "ok: $t" || { echo "FAIL: $t"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 done
 out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/title_seamless.gd -- 1280 720 2>&1)
 echo "$out" | grep -q "TITLE_SEAMLESS OK" && echo "ok: title_seamless" || { echo "FAIL: title_seamless"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }

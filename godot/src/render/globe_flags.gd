@@ -111,20 +111,6 @@ func _process(dt: float) -> void:
 	_old = _old.filter(func(o: Array) -> bool: return float(o[4]) > 0.0 and motion)
 	if not still: queue_redraw()
 
-var _wall_h := 0
-var _names_h := 0
-## the names have been laid out: the small medals look for their places once more if that moved any name
-func names_laid() -> void:
-	if not shown or hold: return
-	var h := hash(map.labels._nl_rects)
-	if h != _names_h: _names_h = h; queue_redraw.call_deferred()
-## the room the greatest powers' medals take: the names on the map go round them
-func wall() -> Array:
-	var out: Array = []
-	for i in mini(_spots.size(), 14):
-		var r: float = float(_spots[i][2]) + 1.0; out.append(Rect2((_spots[i][1] as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
-	return out
-
 ## the medal under a place of the map, or 0
 func at(pos: Vector2) -> int:
 	if not shown or hold: return 0
@@ -145,7 +131,7 @@ func _draw() -> void:
 	for o in _old:
 		var q := _proj(o[2], cam, c, r)
 		if q.z > 0.2: _medal(o[0], o[1], Vector2(q.x, q.y), float(o[3]), float(o[4]) * _edge(q.z), false)
-	if hold or not shown or map.flags_on_land(): return                     # (the land itself is the flag)
+	if hold or not shown or map.flags_on_land() or not map.names_off(): return                     # (the land itself is the flag; where names are written they say it)
 	var vs := map.size; var used := 0; var tex := sheet(g.era_id)
 	for i in _rank.size():
 		if used >= most: break
@@ -157,14 +143,9 @@ func _draw() -> void:
 		for s in _spots:
 			var need: float = (float(s[2]) + d * 0.5) * room + 3.0 + keep
 			if (s[1] as Vector2).distance_squared_to(at_c) < need * need: free = false; break
-		if free and used >= 14:                                                # the small ones leave the written names alone
-			for nr in map.labels._nl_rects:
-				if (nr as Rect2).grow(d * (0.44 if _a.has(n) else 0.5)).has_point(at_c): free = false; break
 		if not free and n != chosen and n != hot: continue
 		_spots.append([n, at_c, d * 0.5, q.z]); used += 1
 		if not _a.has(n): _a[n] = 0.0 if TBKit.motion_ok() else 1.0
-	var wh := hash(wall())                                                   # names and medals agree in one round: the great medals stand first, the names go round them, the small medals keep off the names
-	if wh != _wall_h: _wall_h = wh; map.labels.queue_redraw.call_deferred()
 	for j in range(_spots.size() - 1, -1, -1):
 		var s: Array = _spots[j]; var n: int = s[0]; var al: float = _a.get(n, 0.0)
 		if al <= 0.0: continue

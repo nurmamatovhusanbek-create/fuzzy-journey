@@ -11,9 +11,6 @@ var max_labels := 90
 var _unit := PackedVector3Array()
 var _fx: Array = []          # {kind, from, to, col, t0, dur}
 var hidden_while_dragging := false
-var _tracked: Font
-var _tracked_own: Font
-var _tracked_for := -1       # readable-fonts state the cached faces were built for
 
 # ---------------------------------------------------------------- order arrow (set by TBOrderFlow)
 var _order := {}             # {from, to, attack, dashed, label, hover}
@@ -109,106 +106,28 @@ func attach(m: TBMapView) -> void:
 	map = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	names = NamesLayer.new(); names.owner_labels = self; names.show_behind_parent = true
+	names = TBGroundNames.new(); names.L = self; names.map = m
 	add_child(names)
 
-## The names (nations and districts) are drawn by their own layer, every frame the camera moves, from anchors worked out by the (throttled) layout: a name follows the map exactly instead of
-## trailing it in steps. The layout decides which names show and where; it keeps what it decided last time while that still fits (a name does not hop between two places as the map turns),
-## and a name that stops fitting fades out instead of blinking.
-class NamesLayer extends Control:
-	var owner_labels: TBMapLabels
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-	func _draw() -> void:
-		if owner_labels != null: owner_labels._draw_names(self)
-	func _process(delta: float) -> void:
-		if owner_labels != null and owner_labels._step_names(delta): queue_redraw()
-
-var names: NamesLayer
-var _nc := {}                      # nation -> a placed name {v: anchor (unit vector), lines, font, fs, lh, w, gw, atlas, ha, mine, rel, a: alpha, t: target alpha}
-var _pc := {}                      # province -> a placed district name {p, txt, ff, fs, tw, ha, a, t}
-var _nstate := {}                  # nation -> {ci, vi, fs}: the place, wording and size chosen last time (tried first next time)
-const FADE_PER_S := 6.0
-## the zoom where country names give way to province names: zooming out, the province names leave early (they were still crowding the map at country level)
+## The names of countries, seas and places lie on the ground in a layer of their own under everything drawn here
+var names: TBGroundNames
+## the zoom where country names give way to province names
 const NAME_SWITCH_GLOBE := 5.2
 const NAME_SWITCH_FLAT := 6.9
 func name_switch() -> float: return NAME_SWITCH_GLOBE if map.mode == 0 else NAME_SWITCH_FLAT
-
 ## redraw the names at the camera's current place (cheap: no layout)
 func refresh_names() -> void:
-	if names != null and (not _nc.is_empty() or not _pc.is_empty()): names.queue_redraw()
-
-const GRACE_FRAMES := 12           # a name whose place is blocked for a moment keeps it this long before it fades (a passing collision is not a reason to blink)
-func _grace() -> int: return 2 if map != null and map.flags != null and map.flags.shown else GRACE_FRAMES            # (beside its arms a country is known without its name)
-func _fade_unseen(cache: Dictionary, seen: Dictionary, grace: bool = true) -> void:
-	var now := Engine.get_process_frames()
-	for k in cache:
-		if seen.has(k): continue
-		var e: Dictionary = cache[k]
-		if grace and float(e["t"]) > 0.5 and TBKit.motion_ok():
-			if not e.has("miss"): e["miss"] = now
-			if now - int(e["miss"]) < _grace(): continue
-		e["t"] = 0.0
-
-## alphas toward their targets; true while any is still moving (the layer keeps redrawing)
-func _step_names(delta: float) -> bool:
-	_refresh_keepout()                                          # a card or a window that opened since the last layout is covered from this frame on
-	var moving := false
-	var motion := TBKit.motion_ok()
-	for cache in [_nc, _pc]:
-		var dead: Array = []
-		for k in cache:
-			var e: Dictionary = cache[k]
-			var t: float = e["t"]
-			var a: float = e["a"]
-			if t > 0.0 and e.has("miss"):                                                 # its grace runs out here too: when the camera has stopped, no further layout would ever end it
-				if Engine.get_process_frames() - int(e["miss"]) >= _grace(): t = 0.0; e["t"] = 0.0
-				else: moving = true
-			if t > 0.0 and cache == _nc and _name_hidden_now(e): t = 0.0                  # between two layouts a name that the camera has carried under the HUD or to the globe's edge fades out at once
-			if a != t:
-				a = move_toward(a, t, delta * (FADE_PER_S if t <= 0.0 or not e.has("cv") else 3.2)) if motion else t
-				e["a"] = a
-				moving = true
-			if e.has("qo") and float(e["qo"]) != 0.0:
-				e["qo"] = float(e["qo"]) * (exp(-delta * 7.0) if motion else 0.0) if absf(float(e["qo"])) > 0.004 else 0.0; moving = true
-			if e.has("so") and (float(e["so"]) != 0.0 or float(e["lo"]) != 0.0):
-				var kk: float = exp(-delta * 7.0) if motion else 0.0
-				e["so"] = float(e["so"]) * kk if absf(float(e["so"])) > 0.0004 else 0.0
-				e["lo"] = float(e["lo"]) * kk if absf(float(e["lo"])) > 0.0004 else 0.0
-				moving = true
-			if e.has("off"):
-				var o: Vector2 = e["off"]
-				if o != Vector2.ZERO:
-					o *= exp(-delta * 11.0) if motion else 0.0
-					e["off"] = o if o.length() > 0.5 else Vector2.ZERO
-					moving = true
-			if a <= 0.0 and float(e["t"]) <= 0.0: dead.append(k)
-		for k in dead: cache.erase(k)
-	return moving
-
-## where a nation name stands this frame is under a HUD part, or so near the globe's edge that it is squeezed to a sliver
-func _name_hidden_now(e: Dictionary) -> bool:
-	var pr := _proj_vec(e["v"])
-	if e.has("cv"): return map.mode == 0 and pr.z < 0.30
-	if map.mode == 0 and pr.z < 0.45: return true
-	var pos := Vector2(pr.x, pr.y) + (e["off"] as Vector2 if e.has("off") else Vector2.ZERO)
-	var lines: Array = e["lines"]
-	var r := Rect2(pos - Vector2((float(e["w"]) + float(e["gw"])) * 0.5, float(e["lh"]) * lines.size() * 0.5), Vector2(float(e["w"]) + float(e["gw"]), float(e["lh"]) * lines.size()))
-	return _blocked(r)
+	if names != null: names.queue_redraw()
 
 ## another age comes over the globe (TBMapView.turn_age): the old names fade where they stand, the new ones wait for `hold` to end
 var hold := false
 func turn_game(game: TBGame) -> void:
-	var gone := {}
-	for k in _nc:
-		var e: Dictionary = _nc[k]
-		if float(e["a"]) > 0.02: e["t"] = 0.0; e.erase("miss"); gone["x%d_%s" % [game.get_instance_id(), str(k)]] = e
-	set_game(game)
-	_nc = gone
+	set_game(game, true)
 
-func set_game(game: TBGame) -> void:
+func set_game(game: TBGame, turning: bool = false) -> void:
 	g = game
+	if names != null: if turning: names.turn_game(game)
+	else: names.set_game(game)
 	var w := g.world
 	_unit.resize(g.P)
 	for p in g.P:
@@ -217,7 +136,6 @@ func set_game(game: TBGame) -> void:
 		_unit[p] = Vector3(cl * sin(lon), sin(lat), cl * cos(lon))   # x east, y north, z toward lon=0
 	_order = {}; _ghost = {}; _coming.clear()
 	_core_sig = -1
-	_nc.clear(); _pc.clear(); _nstate.clear()
 	queue_redraw()
 
 ## C3: the clash marker over a province where a battle was just fought: a pill with crossed swords and the losses, a short shake on arrival (Full / Light; nothing with Effects Off)
@@ -308,6 +226,7 @@ func amk() -> float: return mk() * _shrink
 
 
 var _core_sig := -1
+var _body := PackedInt32Array()          # province -> the body of land it belongs to (see _bodies)
 var _core_v := PackedVector3Array()
 var _core_n := PackedInt32Array()
 var _ax_dir := PackedVector3Array()      # unit tangent along each nation's long axis at its core
@@ -377,7 +296,7 @@ func _rebuild_cores() -> void:
 	var sig: int = hash(g.owner)                         # native: one pass over the owner array, not a GDScript loop over every province
 	if sig == _core_sig and _core_n.size() == g.N1: return
 	_core_sig = sig
-	var body := _bodies()
+	var body := _bodies(); _body = body
 	var n1 := _b_n.size()
 	var sum := PackedVector3Array(); sum.resize(n1)
 	for p in g.P:
@@ -563,55 +482,6 @@ func _on_curve(cv: Dictionary, s: float, lift: float = 0.0) -> Vector3:
 	var x: float = s / float(cv["k"])
 	return ((cv["o"] as Vector3) + (cv["x"] as Vector3) * (float(cv["m"]) + s) + (cv["y"] as Vector3) * (lift + float(cv["a"]) + float(cv["b"]) * x + float(cv["c"]) * x * x)).normalized()
 
-const BIG_MIN := 13.0; const BIG_MAX := 62.0
-## how a name lies along its body's line right now: {fs: size on screen, w: its length on screen, sp: extra space between letters, R}; empty when it would be too small to read
-func _span(cv: Dictionary, em: float, letters: int) -> Dictionary:
-	var R: float = map.radius_px() if map.mode == 0 else map.flat_local()
-	var tall: float = R
-	var hs: float = minf(float(cv["h"]), 0.35)
-	var pa := _proj_vec(_on_curve(cv, -hs)); var pb := _proj_vec(_on_curve(cv, hs))            # as the land lies on the screen: toward the globe's edge it is squeezed
-	if map.mode == 0:
-		var pm := _proj_vec(_on_curve(cv, 0.0)); var pu := _proj_vec(_on_curve(cv, 0.0, float(cv["t"])))
-		var full: float = R
-		R = Vector2(pa.x, pa.y).distance_to(Vector2(pb.x, pb.y)) / (2.0 * hs)
-		var along := Vector2(pb.x - pa.x, pb.y - pa.y).normalized()
-		tall = absf(along.cross(Vector2(pu.x - pm.x, pu.y - pm.y))) / maxf(float(cv["t"]), 1e-5)
-		if R < full * 0.42 or tall < full * 0.38 or pb.x < pa.x: return {}
-	var len_px: float = float(cv["h"]) * 2.0 * R; var tk_px: float = float(cv["t"]) * 2.0 * tall
-	var ts: float = TBKit.text_scale
-	var lo: float = maxf(BIG_MIN * ts, float(TBKit.min_font())); var hi: float = (BIG_MAX if map.size.y > 560.0 else 34.0) * ts
-	var fs: float = minf(len_px * 0.80 / em, tk_px * 0.62)
-	if fs < lo:
-		if len_px * 0.96 < lo * em: return {}
-		fs = lo
-	fs = minf(fs, hi)
-	var w: float = fs * em
-	var want: float = clampf(len_px * 0.74, w, w * 1.0 + fs * 0.95 * float(maxi(0, letters - 1)))          # the letters stand apart to span the land, never by more than their own width
-	return {"fs": fs, "w": want, "sp": (want - w) / float(maxi(1, letters - 1)), "R": R}
-
-## small boxes along the name, for keeping names, markers and windows apart: how many, and the i-th one (a box beyond the globe's edge stands at -9999)
-## the longest stretch of a body's line that is on the screen and not under a window (from, to: radians along the line from its middle)
-func _in_view(cv: Dictionary) -> Vector2:
-	var h: float = cv["h"]; var n := 24; var best := Vector2.ZERO; var from := -1
-	for i in n + 2:
-		var ok := false
-		if i <= n:
-			var pr := _proj_vec(_on_curve(cv, lerpf(-h, h, float(i) / float(n))))
-			ok = (map.mode != 0 or pr.z >= 0.30) and pr.x > 26.0 and pr.y > 46.0 and pr.x < map.size.x - 26.0 and pr.y < map.size.y - 26.0 and not _blocked(Rect2(pr.x - 7.0, pr.y - 7.0, 14.0, 14.0))
-		if ok and from < 0: from = i
-		elif not ok and from >= 0:
-			if float(i - 1 - from) > (best.y - best.x) * float(n) / maxf(2.0 * h, 1e-6): best = Vector2(lerpf(-h, h, float(from) / float(n)), lerpf(-h, h, float(i - 1) / float(n)))
-			from = -1
-	return best
-func _chip_count(sp: Dictionary) -> int: return clampi(int(ceilf(float(sp["w"]) / (float(sp["fs"]) * 1.6))), 2, 12)
-
-## how far (px, on the globe) the middle of a body may lie outside the view with any of its name still inside: the line's half length, its bend and its thickness, and a letter
-func _reach(cv: Dictionary) -> float: return _cam_v[4] * (float(cv["h"]) + float(cv["t"]) + absf(float(cv["b"])) + absf(float(cv["c"]))) + BIG_MAX * TBKit.text_scale * 1.6 + 8.0
-func _out_of_view(at: Vector3, reach: float) -> bool:
-	return at.x < -reach or at.y < -reach or at.x > map.size.x + reach or at.y > map.size.y + reach
-
-var _nl_rects: Array = []     # nation label rects drawn this frame (province names keep out of them)
-
 ## screen position + depth of a unit vector for the current camera
 var _cam_v := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 ## the camera's sines and cosines and the globe's radius, worked out once per layout (a name tries a dozen places, each one a projection)
@@ -640,9 +510,6 @@ static func label_font() -> Font:
 static var force_cost_ms := 0.0          # tests: pretend a layout costs this much (a slow phone: the map throttles relayouts while the camera moves)
 static var tracing := false
 static var trace: Array = []
-var phone := false
-var ring_c := Vector2(-999.0, -999.0)      # the chosen province (screen px), else far away
-
 ## text widths are shaped once per (font, text, size): get_string_size is called dozens of times per name per layout
 var _wcache := {}
 func _sw(font: Font, s: String, fs: int) -> float:
@@ -674,30 +541,6 @@ func _nation_px(n: int, cnt: int) -> float:
 func half_height_px(n: int) -> float:
 	var ext := _ax_ext[n] if n >= 0 and n < _ax_ext.size() else 0.0
 	return ext * 0.8 * (map.radius_px() if map.mode == 0 else map.flat_local())
-
-## a name does not stand on the mark of the chosen province (the card itself is kept clear of by map.keepout_fn)
-func pos_hidden_by_ring(core: Vector3) -> bool:
-	var pr := _proj_vec(core)
-	return Vector2(pr.x, pr.y).distance_to(ring_c) < 26.0
-
-func _label_fonts() -> void:
-	var rf := (1 if TBKit.readable_fonts else 0) + (2 if TBKit.serif else 0) + (4 if TBFrame.bezel else 0)
-	if _tracked != null and _tracked_for == rf: return
-	_tracked_for = rf
-	if TBKit.readable_fonts:
-		_tracked = TBKit.heavy(); _tracked_own = TBKit.heavy()
-	elif TBFrame.bezel:
-		_tracked = TBKit.tracked(TBKit.map_face(), 2); _tracked_own = TBKit.tracked(TBKit.map_face(), 2)
-	else:
-		_tracked = TBKit.tracked(TBKit.heavy(), 1); _tracked_own = TBKit.tracked(TBKit.heavy(), 1)
-
-## halo alpha chosen from the land under the label: pale land gets the full halo, dark land a lighter one (CON-006). Opaque in high contrast.
-func _halo_alpha(pos: Vector2) -> float:
-	if TBTokens.is_hc(): return 1.0
-	var p := map.pick_at(pos)
-	if p < 0 or map.lenses == null: return 0.9
-	var l := TBLenses.lum(map.lenses.color(p))
-	return lerpf(0.78, 1.0, smoothstep(0.08, 0.4, l))
 
 const GENERIC_FIRST := ["Kingdom", "Republic", "Empire", "United", "Grand", "Holy", "Duchy", "Sultanate", "Emirate", "Khanate", "Principality", "Confederation", "Democratic", "Central", "South", "North", "West", "East", "Federal", "Islamic", "People's", "Federated", "Commonwealth", "State", "Free", "New", "Papal", "Sacred"]
 const NAME_PREFIXES := ["People's Republic of ", "Islamic Republic of ", "Federal Republic of ", "United Republic of ", "Kingdom of the ", "Kingdom of ", "Republic of the ", "Republic of ", "Empire of ", "Grand Duchy of ", "Duchy of ", "Sultanate of ", "Emirate of ", "Principality of ", "Confederation of "]
@@ -792,124 +635,6 @@ func _sees(p: int, me: int) -> bool:
 	if m == 1: return true
 	return p < TBVision._mask.size() and TBVision._mask[p] != 0
 
-var _chip_n: Array = []            # the boxes of the curved names placed so far
-## Write a name along its land. The whole name if it fits at a readable size, else a shorter form; it may run a little off the screen or under a window, but it keeps off other names.
-func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, prev: Dictionary, mine: bool, rel: int, seen: Dictionary) -> bool:
-	var cv: Dictionary = _cv[bd]; var arms: bool = map.flags != null and map.flags.shown
-	var mid := _proj_vec(_on_curve(cv, 0.0))
-	if map.mode == 0 and (mid.z < 0.42 or _out_of_view(mid, _reach(cv))): return false             # a name wholly off the screen: no place along its line can bring it in
-	var tries: Array = []
-	for vi in variants.size():
-		if (variants[vi] as Array).size() == 1: tries.append(vi)
-	var pv: int = int(prev.get("cvi", -1))
-	if pv >= 0 and tries.has(pv): tries.erase(pv); tries.push_front(pv)
-	var psh: float = float(prev.get("csh", 0.0)); var plf: float = float(prev.get("clf", 0.0)); var pq: float = float(prev.get("cq", 1.0))
-	var see := _in_view(cv)                                                              # the stretch of its line that the player can see (radians from the middle)
-	if see.y <= see.x: return false
-	var whole: bool = see.x <= -float(cv["h"]) + 0.0001 and see.y >= float(cv["h"]) - 0.0001
-	if whole and tries.size() > 1:                                                         # all of the country is in view: the full name, unless a shorter one can stand there much larger ("AUSTRIA")
-		var fs_of: Array = [0.0, 0.0]
-		for j in 2:
-			var tj: String = variants[tries.max() if j == 1 else 0][0]; var sj := _span(cv, _sw(font, tj, 100) / 100.0, tj.length())
-			if not sj.is_empty(): fs_of[j] = sj["fs"]
-		var full_first: bool = float(fs_of[0]) >= float(fs_of[1]) * (0.62 if pv == 0 else 0.80)
-		tries.sort(); if not full_first: tries.reverse()
-	var plan: Array = []                                                                 # [form, scale]: whole and full size, then a shorter form, then a little smaller
-	for q in [1.0, 0.8, 0.64]:
-		for vi in tries: plan.append([vi, q])
-	if pv >= 0 and pq < 1.0 and tries.has(pv): plan.push_front([pv, pq])
-	for step in plan:
-		var vi: int = step[0]; var q_s: float = step[1]
-		var tx: String = variants[vi][0]
-		var em: float = _sw(font, tx, 100) / 100.0
-		var sp := _span(cv, em, tx.length())
-		if sp.is_empty() or (vi == 0 and tries.size() > 1 and float(sp["fs"]) <= BIG_MIN * TBKit.text_scale + 0.01 and pv != 0): continue
-		if q_s < 1.0:
-			if whole or float(sp["fs"]) * q_s < maxf(BIG_MIN + 3.0, float(TBKit.min_font())) * TBKit.text_scale: continue          # smaller only where the land is cut by the edge of the view
-			sp["fs"] = float(sp["fs"]) * q_s; sp["w"] = float(sp["w"]) * q_s
-		var half_a: float = float(sp["w"]) / float(sp["R"]) * 0.5
-		if (see.y - see.x) < half_a * 2.0: continue                                             # it does not fit into what can be seen
-		var room: float = maxf(0.0, float(cv["h"]) - float(sp["w"]) / float(sp["R"]) * 0.5)
-		var up: float = clampf(float(cv["t"]) - float(sp["fs"]) * 0.5 / float(sp["R"]), 0.0, float(sp["fs"]) * 1.5 / float(sp["R"]))
-		var s_lo: float = maxf(-room, see.x + half_a); var s_hi: float = minf(room, see.y - half_a)
-		if s_hi < s_lo: continue
-		var places: Array = [[clampf(psh, s_lo, s_hi), plf]] if pv == vi else []               # where it stood, as long as that is in view; then it is carried along with the edge
-		var mid_s: float = clampf(0.0, s_lo, s_hi)
-		for sh in [mid_s, clampf(room * 0.45, s_lo, s_hi), clampf(-room * 0.45, s_lo, s_hi), s_hi * 0.95 + s_lo * 0.05, s_lo * 0.95 + s_hi * 0.05]:
-			for lf in [0.0, up * 0.6, -up * 0.6, up, -up]: places.append([sh, lf])
-		var n: int = _chip_count(sp); var fsz: float = sp["fs"]; var cw: float = float(sp["w"]) / float(n); var w_ang: float = float(sp["w"]) / float(sp["R"])
-		var o: Vector3 = cv["o"]; var ax: Vector3 = cv["x"]; var ay: Vector3 = cv["y"]; var cm: float = cv["m"]; var ck: float = cv["k"]; var ca: float = cv["a"]; var cb: float = cv["b"]; var cc: float = cv["c"]
-		var globe: bool = map.mode == 0; var vw: float = map.size.x - 24.0; var vh: float = map.size.y - 24.0
-		var c0: float = _cam_v[0]; var s0: float = _cam_v[1]; var cl: float = _cam_v[2]; var sl: float = _cam_v[3]; var gr: float = _cam_v[4]; var gx: float = _cam_v[5]; var gy: float = _cam_v[6]
-		var full: Array = []                                                             # the boxes of each place, kept for the second round
-		full.resize(places.size())
-		for strict in [true, false]:                                                     # first a place clear of every marker, then one that a marker may touch
-			for pi in places.size():
-				var pl: Array = places[pi]
-				var sh: float = pl[0]; var lf: float = pl[1]
-				if absf(sh) > room + 0.0001 or absf(lf) > float(cv["t"]): continue
-				if full[pi] is bool: continue                                              # the first round found it off the screen or on another name: a marker has nothing to do with it
-				var chips: Array = []
-				var bad := 0; var hid := 0; var clash := false
-				if full[pi] != null: chips = full[pi]
-				else:
-					for i in n:                                                            # (_on_curve and _project_v written out: this is the hottest loop of the map)
-						var ds: float = sh + (float(i) + 0.5 - float(n) * 0.5) / float(n) * w_ang
-						var qx: float = ds / ck
-						var v: Vector3 = (o + ax * (cm + ds) + ay * (lf + ca + cb * qx + cc * qx * qx)).normalized()
-						var r: Rect2
-						if globe:
-							var z0: float = v.x * sl + v.z * cl
-							if v.y * s0 + z0 * c0 < 0.30: r = Rect2(-9999, -9999, 1, 1)
-							else: r = Rect2(gx + gr * (v.x * cl - v.z * sl) - cw * 0.5, gy - gr * (v.y * c0 - z0 * s0) - fsz * 0.52, cw, fsz * 1.04)
-						else:
-							var pr := _proj_vec(v); r = Rect2(pr.x - cw * 0.5, pr.y - fsz * 0.52, cw, fsz * 1.04)
-						chips.append(r)
-						for sq in _stem: if (sq as Rect2).intersects(r): clash = true
-						if clash: break
-						if arms and i > 0 and r.position.distance_squared_to((chips[i - 1] as Rect2).position) < cw * cw * 0.72: clash = true; break          # so near the edge of the globe that its letters would run together
-						if r.position.x < -9000.0: hid += 1
-						elif r.end.x < 24.0 or r.position.x > vw or r.end.y < 40.0 or r.position.y > vh or _blocked(r): hid += 1
-						if hid > 0: clash = true; break                                       # a name is read whole: no letter off the screen or under a window
-					if not clash:
-						for c in chips:
-							var r2: Rect2 = c
-							if r2.position.x < -9000.0: continue
-							if _hits_order(r2): clash = true; break
-							for q in _chip_n:
-								if (q as Rect2).intersects(r2): clash = true; break
-							if not clash:
-								for q in _nl_rects:
-									if (q as Rect2).intersects(r2): clash = true; break
-							if not clash:
-								for q in mark_rects:
-									if (q["rect"] as Rect2).intersects(r2): clash = true; break
-							if clash: break
-					full[pi] = false if clash else chips
-					if clash: continue
-				var lim: int = 0 if strict else n
-				for c in chips:
-					var r3: Rect2 = c
-					if r3.position.x < -9000.0: continue
-					if _hits_marker(r3.grow_individual(-r3.size.x * 0.12, -r3.size.y * 0.16, -r3.size.x * 0.12, -r3.size.y * 0.16)):
-						bad += 1
-						if bad * 4 > lim: break
-				if bad * 4 > lim: continue
-				for c in chips:
-					if (c as Rect2).position.x > -9000.0: _chip_n.append((c as Rect2).grow(2.0)); _nl_rects.append((c as Rect2).grow(2.0))
-				var old: Dictionary = _nc.get(key, {})
-				var same: bool = old.has("cv") and String(old.get("tx", "")) == tx
-				var a0: float = float(old.get("a", 0.0)) if TBKit.motion_ok() else 1.0
-				if not old.is_empty() and not same and a0 > 0.05 and TBKit.motion_ok():               # another form of the name: one fades into the other
-					var ghost: Dictionary = old.duplicate(); ghost["t"] = 0.0; ghost.erase("miss"); _nc["g%d" % key] = ghost; a0 = 0.0
-				var o0: float = float(old["sh"]) + float(old.get("so", 0.0)) - sh if same and TBKit.motion_ok() else 0.0            # it slides along its line to a new place
-				var l0: float = float(old["lf"]) + float(old.get("lo", 0.0)) - lf if same and TBKit.motion_ok() else 0.0
-				_nc[key] = {"cv": cv, "tx": tx, "em": em, "sh": sh, "so": o0, "lf": lf, "lo": l0, "q": q_s, "qo": (float(old.get("q", 1.0)) + float(old.get("qo", 0.0)) - q_s) if same and TBKit.motion_ok() else 0.0, "v": _on_curve(cv, sh, lf), "font": font, "mine": mine, "rel": rel, "a": a0, "t": 1.0}
-				_nstate[key] = {"cvi": vi, "csh": sh, "clf": lf, "cq": q_s}
-				seen[key] = true
-				return true
-	return false
-
 ## the letters of a curved name, each standing on the line: their middles in ems from the start (kerned), worked out once per name
 var _lcache := {}
 func _letters(font: Font, tx: String) -> PackedFloat32Array:
@@ -939,207 +664,6 @@ func _glyphs(font: Font, ch: String, fs: int) -> Array:
 	_gcache[k] = out
 	return out
 
-const RASTER := [14, 18, 23, 30, 38, 48, 62, 80, 104, 134]          # letters are cut at these sizes and scaled between them: the size may glide with the zoom
-func _draw_curved(c: CanvasItem, key: Variant, e: Dictionary, al: float) -> void:
-	var cv: Dictionary = e["cv"]; var tx: String = e["tx"]; var font: Font = e["font"]
-	var sp := _span(cv, float(e["em"]), tx.length())
-	if sp.is_empty(): return
-	var qf: float = float(e.get("q", 1.0)) + float(e.get("qo", 0.0)); var coming: bool = float(e["t"]) > 0.0 and al < 1.0
-	sp["fs"] = float(sp["fs"]) * qf; sp["sp"] = float(sp["sp"]) * qf; sp["w"] = float(sp["w"]) * qf
-	if not coming and al < 1.0:                                                              # leaving: the letters drift a little apart as they fade
-		var ex: float = (1.0 - al) * float(sp["fs"]) * 0.12
-		sp["sp"] = float(sp["sp"]) + ex; sp["w"] = float(sp["w"]) + ex * float(maxi(0, tx.length() - 1))
-	var R: float = sp["R"]; var fs: float = sp["fs"]; var gap: float = sp["sp"]; var sh: float = float(e["sh"]) + float(e["so"]); var lf: float = float(e["lf"]) + float(e["lo"])
-	var mids := _letters(font, tx)
-	var rs: int = RASTER[RASTER.size() - 1]
-	for q in RASTER:
-		if float(q) >= fs * 0.98: rs = q; break
-	var k: float = fs / float(rs)
-	var asc: float = float(rs) * 0.345                                                  # half of a capital's height: the letters straddle the line
-	var n: int = tx.length(); var x0: float = -float(sp["w"]) * 0.5
-	var pos := PackedVector2Array(); var ang := PackedFloat32Array(); var lit := PackedFloat32Array(); var half := PackedFloat32Array()
-	for i in n:
-		var s: float = sh + (x0 + mids[i] * fs + gap * float(i)) / R
-		var pr := _proj_vec(_on_curve(cv, s, lf)); var p2 := _proj_vec(_on_curve(cv, s + 0.004, lf))
-		pos.append(Vector2(pr.x, pr.y)); ang.append(atan2(p2.y - pr.y, p2.x - pr.x)); lit.append(clampf((pr.z - 0.22) * 6.0, 0.0, 1.0) if map.mode == 0 else 1.0)
-		half.append(_sw(font, tx[i], rs) * 0.5)
-	if tracing: trace.append([Engine.get_frames_drawn(), "n", str(key), pos[n / 2], fs, al])
-	if coming:                                                                               # arriving: written from the first letter to the last
-		for i in n: lit[i] *= smoothstep(0.0, 1.0, clampf(al * 1.9 - 0.9 * float(i) / float(maxi(1, n - 1)), 0.0, 1.0))
-		al = 1.0
-	var big: float = clampf((fs - 16.0) / 34.0, 0.0, 1.0)                                      # large names sit in the land, small ones on it
-	var face: Color = Color(TBTokens.c("cream"), al * lerpf(0.98, 0.80, big)) if not bool(e["mine"]) else Color(TBTokens.c("cream").lerp(TBTokens.c("brass_lt"), 0.35), al * lerpf(1.0, 0.90, big))
-	var ink := TBTokens.c("bar_0")
-	var ci := c.get_canvas_item(); var ts := TextServerManager.get_primary_interface()
-	var see: Array = []                                                                        # the letters in view: index, glyph runs, where the letter starts
-	for i in n:
-		if tx[i] == " " or lit[i] <= 0.01: continue
-		if pos[i].x < -40.0 or pos[i].y < -40.0 or pos[i].x > map.size.x + 40.0 or pos[i].y > map.size.y + 40.0: continue
-		see.append([i, _glyphs(font, tx[i], rs), Transform2D(ang[i], Vector2(k, k), 0.0, pos[i])])
-	var o0: int = int(9.0 / k); var o1: int = int(maxf(3.0, 3.6 / k))
-	for pass_i in 3:
-		for q in see:
-			var i: int = q[0]; var at := Vector2(-half[i], asc)
-			RenderingServer.canvas_item_add_set_transform(ci, q[2])
-			for gl in q[1]:
-				if pass_i == 0: ts.font_draw_glyph_outline(gl[0], ci, rs, o0, at + Vector2(0, 1.5 / k) + gl[2], gl[1], Color(ink, 0.22 * al * lit[i]))
-				elif pass_i == 1: ts.font_draw_glyph_outline(gl[0], ci, rs, o1, at + gl[2], gl[1], Color(ink, 0.80 * al * lit[i]))
-				else: ts.font_draw_glyph(gl[0], ci, rs, at + gl[2], gl[1], Color(face, face.a * lit[i]))
-	c.draw_set_transform(Vector2.ZERO)
-
-var _near := {}                    # place -> every place, the nearest first (places: 11 steps along the long axis x 3 across it)
-func _places_from(ci: int, steps: Array) -> Array:
-	if not _near.has(ci):
-		var l: Array = range(steps.size() * 3)
-		var off: Array = [0.0, 0.35, -0.35]
-		var here := Vector2(float(steps[ci / 3]), float(off[ci % 3]))
-		l.sort_custom(func(a, b):
-			var da: float = here.distance_squared_to(Vector2(float(steps[a / 3]), float(off[a % 3]))); var db: float = here.distance_squared_to(Vector2(float(steps[b / 3]), float(off[b % 3])))
-			return da < db if not is_equal_approx(da, db) else a < b)
-		_near[ci] = l
-	return _near[ci]
-
-func _place_nation_names() -> void:
-	_cam_update()
-	_nl_rects.clear()
-	if hold or map.names_off(): _fade_unseen(_nc, {}, false); return
-	phone = map.size.y < 560.0
-	ring_c = Vector2(-999.0, -999.0)
-	if map.selected >= 0 and g.human_id != 0:
-		var rp := map.project(g.world.vlon[map.selected], g.world.vlat[map.selected])
-		if rp.z > 0.0: ring_c = Vector2(rp.x, rp.y)
-	var seen := {}
-	if map.zoom > name_switch(): _fade_unseen(_nc, seen, false); return
-	_label_fonts()
-	var N1 := g.N1
-	_rebuild_cores()
-	var order: Array = []                                                  # of bodies: homes and the lands abroad, the largest first
-	var routes_only := _routes_lens() and g.human_id != 0
-	var cnt := _b_cnt
-	var hn: int = g.human_id
-	for b in range(1, _b_n.size()):
-		var bn: int = _b_n[b]
-		if cnt[b] >= 3 and g.alive[bn] != 0 and bn != g.rebel and (not routes_only or _on_a_route(bn)): order.append(b)
-	order.sort_custom(func(a, b):                                                # your own realm is placed first; a home before a land abroad of the same size
-		var ha: bool = _b_n[a] == hn; var hb: bool = _b_n[b] == hn
-		if ha != hb: return ha
-		if cnt[a] != cnt[b]: return cnt[a] > cnt[b]
-		return _b_key[a] < _b_key[b])
-	var shown := 0
-	var lens_wars: bool = map.lenses.mode == "wars"
-	var tsc := TBKit.text_scale
-	var mnx := 16.0
-	var strong_on := strong()
-	var steps := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6]
-	var all_ci: Array = range(steps.size() * 3)
-	var curved: bool = map.relief_look() and not strong_on
-	var arms: bool = map.flags != null and map.flags.shown                  # the globe of the title and of the ages: a country is known by its arms, so a name stands on its own land or not at all
-	_chip_n.clear()
-	for bd in order:
-		if shown >= 70: break
-		var n: int = _b_n[bd]; var key: int = _b_key[bd]
-		var core: Vector3 = _core_v[bd]
-		if core == Vector3.ZERO: continue
-		var prev: Dictionary = _nstate.get(key, {})
-		var fs := int(clampf(8.0 + sqrt(float(cnt[bd])) * 0.9 * minf(map.zoom, 2.2), 12.0, 20.0) * tsc)
-		fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
-		var mine: bool = n == g.human_id
-		var font: Font = _tracked_own if mine else _tracked
-		var txt: String = g.dname(n)
-		if lens_wars and map.lenses.war_bloc.size() > n and map.lenses.war_bloc[n] >= 0: txt += " " + char(65 + map.lenses.war_bloc[n] % 26)
-		var rel := -1 if mine else g.get_rel(g.human_id, n)
-		var atlas: bool = map.atlas_look() and not TBKit.readable_fonts
-		var variants: Array = _name_variants(txt, atlas)                     # the ways a name can be written: whole, on two lines, without its "Kingdom of", its first word (worked out once per name)
-		if atlas:                                                           # Bezel: Cinzel 500, uppercase, +2.4 tracking, #CFC4A6 over a 4 wide #06080c stroke, .92
-			font = label_font()
-			var px_w := _nation_px(bd, cnt[bd])
-			if px_w < (50.0 if phone else 70.0): continue                   # the demo hides a name once its nation is narrower than 70 units on screen
-			fs = int(clampf(px_w / (txt.length() * 0.7), 10.0, 15.0 if phone else (34.0 if map.relief_look() and px_w > 620.0 else 23.0)) * tsc)        # a country larger than the view is written large, wherever its name has to stand
-			fs = clampi(maxi(fs, TBKit.min_font()), TBKit.min_font(), 44)
-			if ring_c.x > -900.0 and pos_hidden_by_ring(core): continue
-			if curved and _cv[bd] != null and _place_curved(bd, key, txt, variants, font, prev, mine, rel, seen): shown += 1; continue
-		if prev.has("fs") and absi(fs - int(prev["fs"])) <= 1: fs = int(prev["fs"])     # the size follows the nation's size on screen, but a point either way is not worth a change
-		var vinfo: Array = []                                               # what does not depend on where the name goes: measured once per name, not once per try
-		for vr in variants:
-			var vlines: Array = vr
-			var vw := 0.0
-			for ln in vlines: vw = maxf(vw, _sw(font, ln, fs))
-			vinfo.append([vlines, font.get_height(fs), vw, float(fs) + 4.0 if (strong_on and (mine or rel >= 1)) else 0.0])
-		var placed_ok := false
-		var ext := _ax_ext[bd]
-		var perp := core.cross(_ax_dir[bd]).normalized() if _ax_dir[bd] != Vector3.ZERO else Vector3.ZERO
-		var cis: Array = all_ci
-		if map.mode == 0 and _out_of_view(_proj_vec(core), _cam_v[4] * 0.36): continue       # no place for it lies further than .22 along and .12 across from here
-		var pref_ci := int(prev.get("ci", -1))
-		if pref_ci >= 0:                                                    # where it stood and how it was written come first: it stays while it still fits
-			cis = _places_from(pref_ci, steps)                                # and when it has to step aside it takes the nearest free place, not the first of a fixed list
-		var vorder: Array = range(vinfo.size())
-		var pref_vi := int(prev.get("vi", -1))
-		if atlas and fs > 23 * tsc and vinfo.size() > 1 and (variants[-1] as Array).size() == 1: vorder.erase(vinfo.size() - 1); vorder.push_front(vinfo.size() - 1)          # a country larger than the view: its everyday name, as it stands along the land when all of it is seen
-		if pref_vi >= 2 and pref_vi < vinfo.size(): vorder.erase(pref_vi); vorder.push_front(pref_vi)          # a shortened form it was written in stays
-		if vinfo.size() > 1 and (vinfo[1][0] as Array).size() == 2:                                            # a long name goes on two lines when one line is wider than its country shows on screen
-			var limit: float = _nation_px(bd, cnt[bd]) * (0.75 if pref_vi == 1 else 0.9)                         # (and returns to one line only once there is clear room: no flicker at the edge)
-			if float(vinfo[0][2]) > limit: vorder.erase(1); vorder.push_front(1)
-		var roomy: bool = atlas and _nation_px(bd, cnt[bd]) > float(vinfo[vorder[0]][2]) * 1.3
-		for at_i in cis.size() * (2 if roomy and not arms else 1):                       # a country with room for its name: first a place where both its ends lie on its own land
-			if placed_ok: break
-			var ci: int = cis[at_i % cis.size()]; var strict: bool = (roomy or arms) and at_i < cis.size()
-			var st: float = steps[ci / 3]
-			var ps: float = [0.0, 0.35, -0.35][ci % 3]
-			if (st != 0.0 or ps != 0.0) and (ext <= 0.001 or _ax_dir[bd] == Vector3.ZERO): continue
-			var a: float = clampf(st * ext, -0.22, 0.22)               # never drift far from the body of the nation
-			var v := core
-			if st != 0.0 or ps != 0.0:
-				v = (core * cos(a) + _ax_dir[bd] * sin(a)).normalized()
-				v = (v * cos(clampf(ps * ext, -0.12, 0.12)) + perp * sin(clampf(ps * ext, -0.12, 0.12))).normalized()
-			var pr := _proj_vec(v)
-			if map.mode == 0 and pr.z < 0.5: continue                      # near the globe's edge a name is squeezed to a sliver and faint: not worth drawing
-			if ci != 0:                                                     # a name that has to step aside stays on its own land
-				var ow := _owner_at(v)
-				if ow != n and (ow > 0 or arms): continue
-			if strict:
-				var hx: float = float(vinfo[vorder[0]][2]) * 0.36; var ends := true
-				var east: Vector3 = Vector3(_cam_v[2], 0.0, -_cam_v[3]) * (hx / maxf(_cam_v[4], 1.0)) if map.mode == 0 else Vector3(v.z, 0.0, -v.x) * (hx / maxf(map.flat_scale(), 1.0))
-				for sg in [-1.0, 1.0]:
-					var oe := _owner_at((v + east * float(sg)).normalized())
-					if oe > 0 and oe != n: ends = false
-					elif arms and oe != n and ci != 0: ends = false
-				if not ends: continue
-			var pos := Vector2(pr.x, pr.y)
-			for vi in vorder:
-				var vv: Array = vinfo[vi]
-				var lines: Array = vv[0]
-				var lh: float = vv[1]
-				var w: float = vv[2]
-				var gw: float = vv[3]
-				var rect := Rect2(pos - Vector2((w + gw) * 0.5, lh * lines.size() * 0.5), Vector2(w + gw, lh * lines.size())).grow(3.0)
-				if rect.position.x < mnx or rect.position.y < 56.0 or rect.end.x > map.size.x - mnx or rect.end.y > map.size.y - mnx: continue
-				if _blocked(rect) or _hits_marker(rect) or _hits_order(rect): continue
-				var clash := false
-				for r in _nl_rects:
-					if (r as Rect2).intersects(rect): clash = true; break
-				if clash: continue
-				_nl_rects.append(rect); shown += 1; placed_ok = true
-				var old: Dictionary = _nc.get(key, {})
-				var off: Vector2 = old.get("off", Vector2.ZERO)                     # a glide still running carries on
-				var a0: float = float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0))
-				if old.has("cv") and a0 > 0.05 and TBKit.motion_ok():
-					var gh: Dictionary = old.duplicate(); gh["t"] = 0.0; gh.erase("miss"); _nc["g%d" % key] = gh; a0 = 0.0
-				elif not old.is_empty() and a0 > 0.05 and TBKit.motion_ok() and ((old["v"] as Vector3).distance_to(v) > 0.0005 or int((old["lines"] as Array).size()) != lines.size()):
-					var op := _proj_vec(old["v"])                                   # where the name stood a moment ago
-					var d := Vector2(op.x, op.y) - pos
-					if d.length() > 70.0:                                           # a long way: the old name fades out where it stood while the new one fades in
-						var ghost: Dictionary = old.duplicate(); ghost["t"] = 0.0; ghost.erase("miss")
-						_nc["g%d" % key] = ghost
-						a0 = 0.0; off = Vector2.ZERO
-					else: off = d + off                                             # a short way: it slides there
-				_nc[key] = {"v": v, "lines": lines, "font": font, "fs": fs, "lh": lh, "w": w, "gw": gw, "atlas": atlas, "ha": _halo_alpha(pos), "mine": mine, "rel": rel,
-					"a": a0, "t": 1.0, "off": off}
-				_nstate[key] = {"ci": ci, "vi": vi, "fs": fs}
-				seen[key] = true
-				break
-	_fade_unseen(_nc, seen)
-
 ## this frame's marker rectangles in a coarse grid: a name's try meets only the few markers near it (it was every marker, for every try of every name)
 var _mgrid := {}
 var _mgrid_n := -1
@@ -1161,9 +685,6 @@ func _hits_marker(r: Rect2) -> bool:
 				if (q as Rect2).intersects(r): return true
 	return false
 
-func _hits_order(r: Rect2) -> bool:
-	return not _order_box.size.is_zero_approx() and _order_box.intersects(r)
-
 ## relation glyph beside a nation name in colour-vision / high-contrast modes: swords (war), linked rings (ally), hourglass (truce), ring + square (own)
 func _rel_glyph(c: Vector2, rel: int, mine: bool, fs: int, ha: float, ci: CanvasItem = null) -> void:
 	var cv: CanvasItem = ci if ci != null else self
@@ -1175,74 +696,6 @@ func _rel_glyph(c: Vector2, rel: int, mine: bool, fs: int, ha: float, ci: Canvas
 	elif rel == 1: TBGlyph.draw(cv, "swords", c, sz * 0.9, tk("neg_bar"), 1.6)
 	elif rel == 3 or rel == 4: TBGlyph.draw(cv, "link", c, sz * 0.9, tk("info_bar"), 1.6)
 	elif rel == 2: TBGlyph.draw(cv, "hourglass", c, sz * 0.9, tk("cream"), 1.5)
-
-## province names when zoomed in far enough to read them (Alegreya 500 12+, cream, halo; no overlaps, capitals in Alegreya 700)
-func _place_province_names() -> void:
-	var seen := {}
-	if map.zoom < name_switch(): _fade_unseen(_pc, seen, false); return
-	var f: Font = TBKit.body()
-	var fb: Font = TBKit.body_b()
-	var fs0 := TBKit.fs(12.0); var fs1 := TBKit.fs(14.0)
-	var ways: Array = map.routes.march_lines() if map.routes != null else []
-	var placed: Array = _frame_rects.duplicate()     # markers claim their space first
-	placed.append_array(_nl_rects)
-	var shown := 0
-	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
-	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
-	var unit_a := _unit
-	var tagged := {}                                   # a province with a price on it carries its name under the price
-	for mr in mark_rects: tagged[int(mr["p"])] = mr["rect"]
-	var towns_low: Dictionary = map.feet(); var town_rects: Array = map.stood_on()
-	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
-	var first := {}
-	for p in _stars:                                   # a capital's star always has its name by it
-		if float(_stars[p]["t"]) > 0.5: order.append(p); first[p] = true
-	for p in _pc:
-		if float((_pc[p] as Dictionary)["t"]) > 0.5 and not first.has(p): order.append(p); first[p] = true
-	for p in g.P:
-		if not first.has(p): order.append(p)
-	for p in order:
-		if shown >= 70: break
-		var pos: Vector2
-		if map.mode == 0:                                              # the globe's projection inline (the same sums as _project_v)
-			var u: Vector3 = unit_a[p]
-			var z0 := u.x * sl + u.z * cl
-			if u.y * s0 + z0 * c0 < 0.3: continue
-			pos = Vector2(cx + R * (u.x * cl - u.z * sl), cy - R * (u.y * c0 - z0 * s0))
-		else:
-			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
-			pos = Vector2(pt.x, pt.y)
-		if pos.x < 20 or pos.y < 70 or pos.x > map.size.x - 20 or pos.y > map.size.y - 20: continue
-		var txt: String = TBI18n.place(g.pname(p))
-		var cap := g.capital[p] != 0
-		var ff: Font = fb if cap else f; var fs := fs1 if cap else fs0       # a capital's name is the larger
-		var tw := Vector2(_sw(ff, txt, fs), ff.get_height(fs))
-		var off := Vector2(0, 8)
-		if tagged.has(p):
-			var tr: Rect2 = tagged[p]; off = Vector2(tr.get_center().x, tr.end.y + 4.0) - pos
-		elif towns_low.has(p): off.y = maxf(8.0, float(towns_low[p]))          # a name stands under its town,
-		if _stars.has(p) and float(_stars[p]["t"]) > 0.5: off.y = maxf(off.y, 10.5)                          # its capital star
-		if _pl.has(p) and float(_pl[p]["t"]) > 0.5 and not tagged.has(p): off.y = maxf(off.y, float(_pl[p].get("foot", 0.0)) + 2.5)          # and the army before it
-		var rect := Rect2(pos + off + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
-		if not ways.is_empty() and _on_a_way(ways, rect):                       # an army's way runs through it: the name steps to one side of the arrow
-			var was: float = float((_pc[p]["under"] as Vector2).x) if _pc.has(p) else 0.0; var hit := true
-			for sx in ([1.0, -1.0] if was >= 0.0 else [-1.0, 1.0]):
-				var o2 := Vector2(float(sx) * (tw.x * 0.5 + 11.0), -tw.y * 0.5); var r2 := Rect2(pos + o2 + Vector2(-tw.x * 0.5, 0), tw).grow(2.0)
-				if not _on_a_way(ways, r2): off = o2; rect = r2; hit = false; break
-			if hit: continue
-		var clash := _blocked(rect) or _hits_order(rect)
-		for r in placed:
-			if clash: break
-			if r.intersects(rect): clash = true
-		for q in town_rects:
-			if clash: break
-			if int(q[0]) != p and (q[1] as Rect2).intersects(rect): clash = true
-		if clash: continue
-		placed.append(rect); shown += 1
-		var old: Dictionary = _pc.get(p, {})
-		_pc[p] = {"p": p, "under": off, "txt": txt, "ff": ff, "fs": fs, "own": g.owner[p] == g.human_id, "tw": tw, "ha": float(old["ha"]) if old.has("ha") else _halo_alpha(pos), "a": float(old.get("a", 0.0 if TBKit.motion_ok() else 1.0)), "t": 1.0}
-		seen[p] = true
-	_fade_unseen(_pc, seen)
 
 ## does a standing order's arrow cross this box?
 func _on_a_way(ways: Array, r: Rect2) -> bool:
@@ -1256,76 +709,6 @@ func _on_a_way(ways: Array, r: Rect2) -> bool:
 			for k in n + 1:
 				if b.has_point(a.lerp(z, float(k) / n)): return true
 	return false
-
-## every name, at the camera's place right now (called by the names layer each time it redraws)
-static var names_us := 0.0                  # tests: average cost of drawing the names (microseconds)
-static var names_draws := 0
-func _draw_names(c: CanvasItem) -> void:
-	if map == null or g == null: return
-	var t0 := Time.get_ticks_usec()
-	_draw_names_now(c)
-	names_us += float(Time.get_ticks_usec() - t0); names_draws += 1
-
-func _draw_names_now(c: CanvasItem) -> void:
-	_cam_update()
-	var cream := tk("cream"); var halo := tk("table")
-	var hc := TBTokens.is_hc()
-	var hsz := 5 if hc else 3
-	var rl: bool = map.relief_look()
-	var mnx := 16.0
-	for n in _nc:
-		var e: Dictionary = _nc[n]
-		var al: float = e["a"]
-		if al <= 0.01: continue
-		if e.has("cv"): _draw_curved(c, n, e, al); continue
-		var pr := _proj_vec(e["v"])
-		if map.mode == 0 and pr.z < 0.2: continue
-		var pos := Vector2(pr.x, pr.y) + (e["off"] as Vector2 if e.has("off") else Vector2.ZERO)
-		var lines: Array = e["lines"]; var font: Font = e["font"]; var fs: int = e["fs"]
-		var lh: float = e["lh"]; var w: float = e["w"]; var gw: float = e["gw"]
-		var rect := Rect2(pos - Vector2((w + gw) * 0.5, lh * lines.size() * 0.5), Vector2(w + gw, lh * lines.size())).grow(3.0)
-		if rect.position.x < mnx - 8.0 or rect.position.y < 48.0 or rect.end.x > map.size.x - mnx + 8.0 or rect.end.y > map.size.y - mnx + 8.0: continue
-		var ha: float = float(e["ha"]) * al
-		var tx := rect.position.x + 3.0 + gw
-		for li in lines.size():
-			var ln: String = lines[li]
-			var lw := _sw(font, ln, fs)
-			var bp := Vector2(roundf(tx + (w - lw) * 0.5), roundf(rect.position.y + 3.0 + lh * li + font.get_ascent(fs)))
-			if tracing: trace.append([Engine.get_frames_drawn(), "n", "%s:%d" % [str(n), li], bp, fs, al])
-			if bool(e["atlas"]):
-				if rl:                                                                  # over hills and lighter ground: a soft wide shade, a firm rim and brighter letters
-					c.draw_string_outline(font, bp + Vector2(0, 1), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(0.0235, 0.0314, 0.0471, 0.26 * al))
-				c.draw_string_outline(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.0235, 0.0314, 0.0471, 0.92 * al))
-				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.945, 0.910, 0.812, al) if rl else Color(0.812, 0.769, 0.651, 0.92 * al))
-			else:
-				c.draw_string_outline(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, hsz, _a(halo, ha))
-				c.draw_string(font, bp, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream, al))
-		if gw > 0.0: _rel_glyph(Vector2(rect.position.x + 3.0 + float(fs) * 0.5, rect.get_center().y), int(e["rel"]), bool(e["mine"]), fs, ha, c)
-	if _pc.is_empty(): return
-	var R := map.radius_px(); var cx := map.view_centre().x; var cy := map.view_centre().y
-	var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
-	var unit_a := _unit
-	var abroad := cream.lerp(tk("table"), 0.16)               # your own places read first
-	for p in _pc:
-		var e: Dictionary = _pc[p]
-		var al: float = e["a"]
-		if al <= 0.01: continue
-		var pos: Vector2
-		if map.mode == 0:
-			var u: Vector3 = unit_a[p]
-			var z0 := u.x * sl + u.z * cl
-			if u.y * s0 + z0 * c0 < 0.25: continue
-			pos = Vector2(cx + R * (u.x * cl - u.z * sl), cy - R * (u.y * c0 - z0 * s0))
-		else:
-			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
-			pos = Vector2(pt.x, pt.y)
-		if pos.x < 12 or pos.y < 62 or pos.x > map.size.x - 12 or pos.y > map.size.y - 12: continue
-		var ff: Font = e["ff"]; var fs: int = e["fs"]; var tw: Vector2 = e["tw"]
-		var off: Vector2 = e["under"]; if al < 1.0: off.y += (1.0 - al) * 4.0
-		var bp := Vector2(roundf(pos.x + off.x - tw.x * 0.5), roundf(pos.y + off.y + ff.get_ascent(fs)))
-		if tracing: trace.append([Engine.get_frames_drawn(), "p", str(p), bp, fs, al])
-		c.draw_string_outline(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, hsz, _a(tk("table"), float(e["ha"]) * al))
-		c.draw_string(ff, bp, String(e["txt"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _a(cream if hc or bool(e["own"]) or p == map.selected else abroad, al))
 
 ## true when r overlaps nothing placed so far (and records it)
 func _claim(grid: Dictionary, r: Rect2) -> bool:
@@ -1450,17 +833,13 @@ func _draw() -> void:
 	last_cost_ms = force_cost_ms if force_cost_ms > 0.0 else lerpf(last_cost_ms, float(Time.get_ticks_usec() - t0) / 1000.0, 0.4)
 
 func _draw_layout() -> void:
-	if names != null: names.visible = not hidden_while_dragging
 	if map == null or g == null or hidden_while_dragging: return
 	_refresh_keepout()
 	_cam_update()
 	_shrink = map.army_scale()
-	_nl_rects.clear()
 	if g.human_id == 0:                 # nation-pick screen: names only
 		_frame_rects.clear(); _order_box = Rect2()
-		_place_nation_names()
-		names.queue_redraw()
-		if map.flags != null: map.flags.names_laid()
+		names.sync(); names.queue_redraw()
 		return
 	var me := g.human_id
 	var psz := prov_px()
@@ -1625,9 +1004,7 @@ func _draw_layout() -> void:
 	_draw_order_label()
 	_draw_marks(c0, s0, sl, cl, R, cx, cy)
 	_draw_focus()
-	_place_nation_names()
-	_place_province_names()
-	names.queue_redraw()
+	names.sync(); names.lay_places(); names.queue_redraw()
 	_draw_fx()
 
 ## screen areas covered by the interface (dock, seal, ribbon, command card): labels keep out of them. Callable -> Array[Rect2] in global coordinates
@@ -1636,7 +1013,6 @@ var _ko: Array = []
 var _stem: Array = []
 func _refresh_keepout() -> void:
 	_ko.clear(); _stem.clear()
-	if map.flags != null and map.flags.shown: _ko.append_array(map.flags.wall())               # a name goes round the arms of the great powers
 	if map.stem_fn.is_valid(): for q in map.stem_fn.call(): _stem.append(Rect2((q as Rect2).position - get_global_rect().position, (q as Rect2).size))
 	if not map.keepout_fn.is_valid(): return
 	var o := get_global_rect().position

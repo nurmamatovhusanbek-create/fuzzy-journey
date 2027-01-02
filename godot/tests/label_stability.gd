@@ -25,14 +25,14 @@ func _init() -> void:
 	for i in 40: await process_frame
 	if OS.get_environment("TB_COST") != "": TBMapLabels.force_cost_ms = float(OS.get_environment("TB_COST"))
 	print("zoom now ", map.zoom, " (asked ", zoom, ")")
-	TBMapLabels.names_us = 0.0; TBMapLabels.names_draws = 0
+	TBGroundNames.draw_us = 0.0; TBGroundNames.draws = 0
 	TBMapLabels.trace.clear(); TBMapLabels.tracing = true
 	var frames := 150
 	for i in frames:
 		map.lon0 += deg_to_rad(float(OS.get_environment("TB_STEP")) if OS.get_environment("TB_STEP") != "" else 0.12); map._push_view()
 		await process_frame
 	TBMapLabels.tracing = false
-	print("names drawn %d times, %.2f ms each" % [TBMapLabels.names_draws, TBMapLabels.names_us / maxf(1.0, float(TBMapLabels.names_draws)) / 1000.0])
+	print("names drawn %d times, %.2f ms each" % [TBGroundNames.draws, TBGroundNames.draw_us / maxf(1.0, float(TBGroundNames.draws)) / 1000.0])
 	# the frames a layout was drawn on (any name); a name missing from a layout it should be in blinks; between layouts the picture stays as drawn (what the player sees)
 	var layout_frames := {}
 	var seen_trace: Array = []
