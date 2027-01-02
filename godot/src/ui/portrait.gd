@@ -26,7 +26,7 @@ static func _card(g: TBGame, n: int) -> Dictionary:
 		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/portraits.json"))
 		_who = j if j is Dictionary and not (j as Dictionary).is_empty() else {"": {}}
 	var d: Dictionary = _who.get("%s/%s" % [g.era_id, g.nat_code[n].to_lower()], _who.get("%s/%s" % [g.era_id, g.nat_name[n].to_lower()], {}))
-	return d if not d.is_empty() and String(g.r_name[n]).begins_with(String(d["n"]) + "|") else {}
+	return d if not d.is_empty() and TBRulers.is_he(String(g.r_name[n]), String(d["n"])) else {}
 
 ## the portrait of the one who rules `n` now; null when there is none
 static func likeness(g: TBGame, n: int) -> Texture2D:
@@ -71,23 +71,24 @@ func setup(g: TBGame, n: int, px: float = 48.0) -> TBPortrait:
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(String(g.r_name[n]) + str(g.r_num[n]) + str(n))
 	_beard = rng.randi() % 3
 	var cap: int = maxi(0, g.capital_of[n])
-	var land: String = TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[cap], g.world.vlat[cap], TBMapTowns.age_of(g.year))]
+	var land := TBScenes.land(g.world, cap, g.year)
+	if TBScenes.SETTLED.has(land) and not (g.year < int(TBScenes.SETTLED[land]) or TBScenes.free_people(g, n)): land = "europe"          # settlers dress as at home
 	dress(land, g.year, g.regime[n])
 	return self
 
 ## what is worn in a land at a time under a government
 func dress(land: String, year: int, regime: int) -> void:
-	_suit = year >= 1840 and not (land in ["steppe", "mesoam"] and year < 1920)
+	_suit = year >= 1840 and not (land in ["steppe", "mesoam", "samerica", "namerica", "farwest", "oceania", "polar"] and year < 1920)
 	if year >= 1900:
-		_wear = SCARF if land == "arab" and regime in [1, 2] else (CAP if regime in [6, 7] else BARE)
+		_wear = SCARF if land in ["arab", "egypt", "maghreb"] and regime in [1, 2] else (CAP if regime in [6, 7] else BARE)
 	else:
 		match land:
-			"arab", "turan", "india": _wear = TURBAN if year >= 640 else (SPIRE if land == "india" else CROWN)
-			"steppe", "rus": _wear = FUR if year < 1700 or land == "steppe" else (BARE if year >= 1830 else QUEUE)
-			"china": _wear = FUR if year >= 1200 and year < 1368 else TALL
+			"arab", "egypt", "maghreb", "persia", "turan", "india": _wear = TURBAN if year >= 640 else (SPIRE if land == "india" else CROWN)
+			"steppe", "rus", "polar": _wear = FUR if year < 1700 or land != "rus" else (BARE if year >= 1830 else QUEUE)
+			"china", "korea": _wear = FUR if year >= 1200 and year < 1368 else TALL
 			"japan": _wear = TALL if year < 1868 else BARE
 			"seasia": _wear = SPIRE
-			"mesoam", "africa": _wear = PLUMES
+			"mesoam", "samerica", "namerica", "farwest", "oceania", "africa": _wear = PLUMES
 			_:
 				if year < 500: _wear = LAUREL
 				elif year < 1550: _wear = LAUREL if regime == 3 else CROWN

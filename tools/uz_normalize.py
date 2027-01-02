@@ -1,7 +1,7 @@
 """Uzbek (Latin) apostrophes, one way: oʻ and gʻ use U+02BB, the tutuq belgisi (maʼno, eʼlon, qalʼa) uses U+02BC. Any of ' ‘ ’ ` ´ ʻ ʼ in the Uzbek files of godot/data/i18n is rewritten by that rule.
 Usage: python3 tools/uz_normalize.py [--check]   (--check only reports; exit 1 when something would change)"""
 import json, re, sys
-FILES = ['godot/data/i18n/%s.json' % f for f in ('uz', 'names_uz', 'hist_uz', 'places_uz')]
+FILES = ['godot/data/i18n/%s.json' % f for f in ('uz', 'names_uz', 'hist_uz')]
 Q = "'‘’`´ʻʼ"
 def fix(v: str) -> str:
     out = []

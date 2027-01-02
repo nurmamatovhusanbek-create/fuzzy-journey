@@ -1,0 +1,640 @@
+# What a province was called earlier: how the tables in tools/hist are put into one form. Brackets are always dropped, "X lands" is always "X Lands"; this file settles the rest.
+# the name in the tables (whole, or without its brackets) | English | Russian | Uzbek.   "=" : the name of today (modern.txt).   A line that starts with a province id and eras ("usa_iowa:UN") speaks of that province only.
+# --- provinces that shared one name
+eth_amhara:MGTD|Amhara|Амхара|Amhara
+Abyssinia (Tigray)|Tigray|Тигре|Tigray
+Abyssinia (Gondar)|Gondar|Гондэр|Gondar
+Acadia (New Brunswick)|Acadia|Акадия|Akadiya
+Acadia (Nova Scotia)|Port Royal|Пор-Руаяль|Por-Ruayal
+Alta California (Great Basin)|Great Basin|Большой Бассейн|Katta Havza
+Alta California (New Spain)|California|Калифорния|Kaliforniya
+Aotearoa (Tāmaki)|Tāmaki|Тамаки|Tamaki
+Aotearoa (Waitaha)|Waitaha|Уаитаха|Vaitaxa
+Aotearoa (Ngāi Tahu)|Ngāi Tahu|Нгаи-Таху|Ngai Taxu
+Aotearoa (Te Whanganui-a-Tara)|Te Whanganui|Те-Уонгануи|Te Vonganui
+irq_dihok:AR|Zakho|Захо|Zoxo
+irq_ninawa:AR|Nineveh|Ниневия|Nineviya
+chl_antofagasta:UNVW|Antofagasta|Антофагаста|Antofagasta
+irn_west_azarbaijan:MGTDUNVW|Urmia|Урмия|Urmiya
+irn_east_azarbaijan:MGTDUNVW|Tabriz|Тебриз|Tabriz
+irn_west_azarbaijan:AR|Urmia|Урмия|Urmiya
+irq_an_najaf:AR|Babylonia|Вавилония|Bobil
+irq_karbala:A|Borsippa|Борсиппа|Borsippa
+irq_al_muthannia:AR|Chaldea|Халдея|Xaldeya
+irq_al_qadisiyah:AR|Nippur|Ниппур|Nippur
+irq_diyala:AR|Sittacene|Ситтакена|Sittakena
+irq_al_anbar:AR|Anbar|Анбар|Anbor
+tjk_khatlon:AR|Khuttal|Хутталь|Xuttalon
+uzb_surkhandarya:AR|Termez|Термез|Termiz
+lby_al_marj:MGTDUNVWX|Barqa|Барка|Barqa
+lby_al_jabal_al_akhdar:MGTDUNVWX|Derna|Дерна|Darna
+bwa_central:VWX|Ngwato Lands|Земли нгвато|Ngvato yerlari
+sdn_red_sea:ARMGTD|Suakin|Суакин|Savakin
+sdn_kassala:ARMGTD|Beja Lands|Земли беджа|Beja yerlari
+bgd_dhaka:MGTD|Sonargaon|Сонаргаон|Sonargaon
+ind_west_bengal:MGTD|Gauda|Гауда|Gauda
+bih_tuzla:MGTD|Soli|Соли|Soli
+svn_velenje:MGTD|Lower Styria|Нижняя Штирия|Quyi Shtiriya
+vnm_l_m_ng:MGT|Da Lat Highlands|Далатское нагорье|Dalat togʻlari
+khm_k_mp_ng_thum:ARM|Sambor|Самбор|Sambor
+chn_hunan:A|Changsha|Чанша|Chansha
+tur_adana:AR|Adana|Адана|Adana
+tur_mersin:MGT|Cilicia|Киликия|Kilikiya
+tur_adana:MGT|Sis|Сис|Sis
+rus_karachay_cherkess:ARMGTDU|Alania|Алания|Alaniya
+lva_dobele:UNVW|Doblen|Доблен|Doblen
+arg_san_juan:UN|San Juan|Сан-Хуан|San-Xuan
+lby_al_marj:AR|Barca|Барка|Barka
+lby_al_jabal_al_akhdar:AR|Cyrene|Кирена|Kirena
+lby_ajdabiya:AR|Corniclanum|Корникланум|Korniklanum
+rou_dolj:AR|Pelendava|Пелендава|Pelendava
+rou_olt:AR|Romula|Ромула|Romula
+rou_alba:AR|Apulum|Апулум|Apulum
+ben_atlantique:UNV|Ouidah|Вида|Vida
+vnm_qu_ng_ninh:MGT|Van Don|Вандон|Vandon
+vnm_ng_b_c:MGT|Dai Viet|Дайвьет|Dayvet
+afg_farah:AR|Phra|Фра|Fra
+afg_hilmand:AR|Drangiana|Дрангиана|Drangiana
+afg_nimroz:AR|Zarang|Заранг|Zarang
+irn_sistan_and_baluchestan:AR|Gedrosia|Гедросия|Gedrosiya
+tha_kanchanaburi:ARM|Three Pagodas|Три Пагоды|Uch Pagoda
+tha_lop_buri:ARM|Lavo|Лаво|Lavo
+kgz_osh:AR|Uzgen|Узген|Oʻzgan
+uzb_andijon:AR|Dayuan|Давань|Davan
+uzb_ferghana:AR|Parkana|Паркана|Parkana
+twn_hsinchu_city:ARMGTD|Taokas Lands|Земли таокас|Taokas yerlari
+sdn_blue_nile:UN|Fazughli|Фазугли|Fazugli
+sdn_khartoum:UN|Halfaya|Хальфая|Halfaya
+sdn_gezira:UN|Gezira|Гезира|Jazira
+sdn_sennar:UN|Sennar|Сеннар|Sennar
+prt_bragan_a:AR|Bracara|Бракара|Brakara
+nam_karas:W|Lüderitz|Людериц|Lyuderits
+nam_khomas:W|Windhoek|Виндхук|Vindxuk
+nam_erongo:W|Swakopmund|Свакопмунд|Svakopmund
+mng_dornogovi:ARMGTDUNVW|East Gobi|Восточная Гоби|Sharqiy Gobi
+mng_mn_govi:ARMGTDUNVW|South Gobi|Южная Гоби|Janubiy Gobi
+gha_central:WXC|Cape Coast|Кейп-Кост|Keyp-Kost
+gha_eastern:WXC|Koforidua|Кофоридуа|Koforidua
+gha_western:WXC|Sekondi|Секонди|Sekondi
+bra_amazonas:UN|Rio Negro|Риу-Негру|Riu-Negru
+yem_shabwah:AR|Shabwa|Шабва|Shabva
+nga_abia:ARMGTDUN|Arochukwu|Арочукву|Arochukvu
+nga_anambra:ARMGTDUN|Nri|Нри|Nri
+pry_itap_a:UN|Itapúa|Итапуа|Itapua
+ind_jammu_and_kashmir:MGTD|Jammu|Джамму|Jammu
+kas_kashmir:MGTDUNV|Ladakh|Ладакх|Ladakx
+pak_azad_kashmir:MGTDUNV|Muzaffarabad|Музаффарабад|Muzaffarobod
+khm_b_nt_ay_m_anchey:MGT|Angkor|Ангкор|Angkor
+tha_buri_ram:MGT|Phimai|Пхимай|Phimay
+tha_si_sa_ket:MGT|Preah Vihear|Преахвихеа|Preaxvihea
+irn_south_khorasan:MGTDUNVW|Quhistan|Кухистан|Quhiston
+irn_razavi_khorasan:MGTDUNVW|Nishapur|Нишапур|Nishopur
+irn_north_khorasan:MGTDUNVW|Khorasan|Хорасан|Xuroson
+tza_mtwara:MGTD|Mikindani|Микиндани|Mikindani
+ago_zaire:DUN|Mbanza Kongo|Мбанза-Конго|Mbanza-Kongo
+cod_bas_congo:DUN|Nsundi|Нсунди|Nsundi
+cod_kinshasa_city:DUN|Mpumbu|Мпумбу|Mpumbu
+ago_u_ge:DUN|Kongo|Конго|Kongo
+irn_kordestan:MGTDUNVW|Ardalan|Ардалан|Ardalon
+irq_dihok:MGTDUNVW|Bahdinan|Бахдинан|Bahdinon
+irq_as_sulaymaniyah:MGTDUNVW|Baban|Бабан|Bobon
+sdn_khartoum:AR|Alwa|Алва|Alva
+sdn_river_nile:AR|Meroë|Мероэ|Meroe
+sdn_northern:AR|Napata|Напата|Napata
+mli_sikasso:V|Sikasso|Сикасо|Sikaso
+bfa_houet:V|Bobo-Dioulasso|Бобо-Диуласо|Bobo-Diulaso
+tha_chiang_rai:MGTDUN|Chiang Saen|Чиангсэн|Chiangsen
+tha_lampang:MGTDUN|Lan Na|Ланна|Lanna
+fra_aude:MGTD|Narbonne|Нарбонна|Narbonna
+mex_baja_california:UN|Lower California|Нижняя Калифорния|Quyi Kaliforniya
+mex_baja_california_sur:UN|Loreto|Лорето|Loreto
+usa_montana:UN|Upper Missouri|Верхняя Миссури|Yuqori Missuri
+usa_north_dakota:UN|Mandan Lands|Земли манданов|Mandan yerlari
+usa_south_dakota:UN|Lakota Lands|Земли лакота|Lakota yerlari
+usa_wyoming:UN|Shoshone Lands|Земли шошонов|Shoshon yerlari
+usa_idaho:UN|Nez Perce Lands|Земли не-персе|Ne-Perse yerlari
+usa_idaho:ARMGTD|Shoshone Lands|Земли шошонов|Shoshon yerlari
+usa_arkansas:UN|Arkansas Post|Арканзас-Пост|Arkanzas-Post
+usa_iowa:UN|Ioway Lands|Земли айова|Ayova yerlari
+usa_kansas:UN|Kansa Lands|Земли канза|Kanza yerlari
+usa_nebraska:UN|Platte|Платт|Platt
+usa_oklahoma:UN|Wichita Lands|Земли уичита|Vichita yerlari
+usa_colorado:UN|Ute Lands|Земли юта|Yuta yerlari
+usa_utah:UN|Goshute Lands|Земли гошютов|Goshyut yerlari
+usa_arizona:UN|Pimería|Пимерия|Pimeriya
+usa_minnesota:UN|Dakota Lands|Земли дакота|Dakota yerlari
+usa_missouri:U|Illinois Country|Страна Иллинойс|Illinoys oʻlkasi
+usa_illinois:U|Cahokia|Кахокия|Kaxokiya
+ago_lunda_sul:DUNV|Mwant Yav|Мвант-Яв|Mvant-Yav
+ago_lunda_norte:DUNV|Lunda|Лунда|Lunda
+prt_set_bal:A|Cetobriga|Цетобрига|Setobriga
+grc_kentriki_makedonia:AR|Thessalonica|Фессалоника|Fessalonika
+mli_koulikoro:MGT|Niani|Ниани|Niani
+mli_kayes:MGT|Manden|Манден|Manden
+mli_mopti:MGT|Djenné|Дженне|Jenne
+mli_timbuktu:GT|Timbuktu|Томбукту|Timbuktu
+mli_timbuktu:D|Timbuktu|Томбукту|Timbuktu
+bfa_oudalan:D|Oudalan|Удалан|Udalan
+ner_tillab_ri:D|Tillabéri|Тиллабери|Tillaberi
+chn_jilin:ARMGTDUNVW|Jilin|Гирин|Girin
+chn_heilongjiang:ARMGTDUNVW|Amur Manchuria|Амурская Маньчжурия|Amur Manjuriyasi
+mwi_chikwawa:UN|Lundu|Лунду|Lundu
+gtm_huehuetenango:ARMGTD|Mam Lands|Земли мам|Mam yerlari
+gtm_pet_n:ARMGTD|Petén|Петен|Peten
+hnd_cort_s:ARMGTD|Copán|Копан|Kopan
+mex_yucat_n:ARMGTD|Mayapan|Майяпан|Mayyapan
+mex_campeche:ARMGTD|Campeche|Кампече|Kampeche
+mex_chiapas:ARMGTD|Chiapas|Чьяпас|Chyapas
+mex_quintana_roo:ARMGTD|Cozumel|Косумель|Kosumel
+irn_esfahan:A|Gabae|Габы|Gaba
+irn_kermanshah:AR|Kermanshah|Керманшах|Kirmonshoh
+bgr_montana:AR|Montana of Moesia|Монтана Мёзийская|Montana
+rou_suceava:MGTD|Suceava|Сучава|Suchava
+hnd_atl_ntida:UNV|La Ceiba|Ла-Сейба|La-Seyba
+hnd_col_n:UNV|Trujillo|Трухильо|Truxilyo
+hnd_gracias_a_dios:UNV|Mosquito Coast|Берег Москитов|Moskito qirgʻogʻi
+nic_atl_ntico_sur:UNV|Bluefields|Блуфилдс|Blufilds
+nic_atl_ntico_norte:UNV|Miskito Lands|Земли мискито|Miskito yerlari
+col_boyac:ARMGTD|Hunza|Хунса|Xunsa
+col_cundinamarca:ARMGTD|Bacatá|Баката|Bakata
+zwe_mashonaland_central:MGTD|Mutapa|Мутапа|Mutapa
+zwe_mashonaland_west:MGTD|Chidema|Чидема|Chidema
+jpn_fukushima:ARMGTDUNV|Iwaki|Иваки|Ivaki
+jpn_miyagi:ARMGTDUNV|Sendai|Сендай|Senday
+isr_hadarom:AR|Negev|Негев|Negev
+sau_tabuk:AR|Hegra|Хегра|Hijr
+idn_papua_barat:ARMGTDUNV|Bird's Head|Чендравасих|Chendravasix
+idn_papua:ARMGTDUNV|Papua|Папуа|Papua
+png_east_sepik:ARMGTDUNV|Sepik|Сепик|Sepik
+aus_new_south_wales:ARMGTDU|Eora Lands|Земли эора|Eora yerlari
+aus_western_australia:ARMGTDU|Noongar Lands|Земли нунгар|Nungar yerlari
+aus_south_australia:ARMGTDUN|Kaurna Lands|Земли каурна|Kaurna yerlari
+aus_victoria:ARMGTDUN|Kulin Lands|Земли кулин|Kulin yerlari
+aus_queensland:ARMGTDUN|Turrbal Lands|Земли туррбал|Turrbal yerlari
+aus_tasmania:ARMGTDU|Palawa Lands|Земли палава|Palava yerlari
+can_yukon:UNV|Yukon|Юкон|Yukon
+can_northwest_territories:UNV|Mackenzie|Маккензи|Makkenzi
+can_manitoba:UNV|Red River|Ред-Ривер|Red-River
+can_saskatchewan:UNV|Rupert's Land|Земля Руперта|Rupert yeri
+can_alberta:UNV|Siksika Lands|Земли сиксика|Siksika yerlari
+can_nunavut:UNV|Inuit Lands|Земли инуитов|Inuit yerlari
+can_british_columbia:UN|Columbia District|Округ Колумбия|Kolumbiya oʻlkasi
+zmb_copperbelt:WXC|Copperbelt|Медный пояс|Mis kamari
+zmb_lusaka:WXC|Lusaka|Лусака|Lusaka
+rus_altay:ARMGTDU|Teleut Lands|Земли телеутов|Teleut yerlari
+rus_gorno_altay:ARMGTDU|Altai|Алтай|Oltoy
+usa_washington:UN|Puget Sound|Пьюджет-Саунд|Pyujet-Saund
+usa_oregon:UN|Oregon Country|Орегонская земля|Oregon yeri
+caf_ouham:WXC|Ouham|Уам|Uam
+caf_bangui:WXC|Bangui|Банги|Bangi
+hun_vas:AR|Savaria|Савария|Savariya
+hun_baranya:AR|Sopianae|Сопианы|Sopiana
+srb_ju_no_backi:AR|Sirmium|Сирмий|Sirmiy
+irn_razavi_khorasan:AR|Tus|Тус|Tus
+arg_santa_cruz:UNV|Tehuelche Lands|Земли теуэльче|Teuelche yerlari
+arg_chubut:UNV|Patagonia|Патагония|Patagoniya
+arg_r_o_negro:UNV|Carmen|Кармен|Karmen
+can_ontario:U|Pays d'en Haut|Верхние земли|Yuqori yerlar
+usa_wisconsin:U|Green Bay|Грин-Бей|Grin-Bey
+ind_punjab:MGTD|Sirhind|Сирхинд|Sirhind
+pak_punjab:MGTDUNVWXC|Lahore|Лахор|Lohur
+ind_punjab:AR|Kathaia|Катайя|Katayya
+pak_punjab:AR|Sagala|Сагала|Sagala
+hti_grand_anse:UN|Grand'Anse|Гранд-Анс|Grand-Ans
+hti_nord_ouest:UN|Saint-Domingue|Сан-Доминго|San-Domingo
+ltu_taurages:MGTD|Tauragė|Таураге|Taurage
+cpv_tarrafal:D|Cape Verde|Кабо-Верде|Kabo-Verde
+dom_santiago:UN|Cibao|Сибао|Sibao
+dom_santiago:D|Cibao|Сибао|Sibao
+egy_shamal_sina:AR|Pelusium|Пелузий|Peluziy
+sur_sipaliwini:UN|Maroon Lands|Земли маронов|Maron yerlari
+bgr_sliven:AR|Kabyle|Кабиле|Kabile
+bgr_pazardzhik:AR|Pistiros|Пистирос|Pistiros
+bgr_burgas:AR|Anchialos|Анхиал|Anxial
+grc_anatoliki_makedonia_kai_thraki:AR|Thrace|Фракия|Frakiya
+zaf_mpumalanga:V|Lydenburg|Лиденбург|Lidenburg
+zaf_limpopo:V|Zoutpansberg|Соутпансберг|Soutpansberg
+rou_brasov:MGTD|Kronstadt|Кронштадт Трансильванский|Kronshtadt
+rou_sibiu:MGTD|Hermannstadt|Германштадт|Germanshtadt
+tun_tataouine:AR|Tillibari|Тиллибари|Tillibari
+lby_misratah:AR|Tubactis|Тубактис|Tubaktis
+mng_h_vsg_l:ARMGTDUNVW|Khövsgöl|Хубсугул|Xubsugul
+mng_uvs:ARMGTDUNVW|Uvs|Убсу-Нур|Ubsu-Nur
+rus_tuva:ARMGTDUNVW|Tannu Uriankhai|Танну-Урянхай|Tannu-Uryanxay
+usa_west_virginia:NV|Trans-Allegheny|Трансаллегейни|Transallegeyni
+rus_kaluga:ARMGTD|Kaluga|Калуга|Kaluga
+rus_moskovsskaya:ARM|Vyatichi Lands|Земли вятичей|Vyatichi yerlari
+rus_tula:ARMGTD|Kulikovo Field|Куликово поле|Kulikovo dalasi
+rus_udmurt:ARMGTD|Udmurt Lands|Земли удмуртов|Udmurt yerlari
+dza_tindouf:ARMGTDUNV|Tindouf|Тиндуф|Tinduf
+mar_la_youne_boujdour_sakia_el_hamra:ARMGTDUNVW|Saguia el-Hamra|Сегиет-эль-Хамра|Sagiya al-Hamra
+sah_western_sahara:ARMGTDUNVW|Río de Oro|Рио-де-Оро|Rio-de-Oro
+rus_yamal_nenets:ARMGTDUNVW|Nenets Lands|Земли ненцев|Nenes yerlari
+mrt_adrar:MGTD|Chinguetti|Шингетти|Shinqit
+ury_salto:UNV|Salto|Сальто|Salto
+ury_paysand:UNV|Paysandú|Пайсанду|Paysandu
+ury_canelones:U|Montevideo|Монтевидео|Montevideo
+mda_briceni:MGTDU|Khotyn|Хотин|Xotin
+mda_b_l_i:MGTDU|Soroca|Сороки|Soroka
+ukr_mykolayiv:ARMGTDU|Ochakiv|Очаков|Ochakov
+ukr_odessa:ARMGTD|Khadjibey|Хаджибей|Xojibey
+ukr_kherson:ARMGTDU|Oleshky|Олешки|Oleshki
+fra_c_tes_d_armor:MGTD|Saint-Brieuc|Сен-Бриё|Sen-Briyo
+fra_finist_re:MGTD|Brittany|Бретань|Bretan
+fra_ille_et_vilaine:GTD|Rennes|Ренн|Renn
+tkm_tashauz:AR|Dahistan|Дахистан|Dahiston
+tkm_tashauz:UNVW|Kunya-Urgench|Куня-Ургенч|Koʻhna Urganch
+jpn_aomori:ARMGTDUNV|Mutsu|Муцу|Mutsu
+fra_calvados:MGTD|Caen|Кан|Kan
+fra_eure:MGTD|Évreux|Эврё|Evryo
+fra_manche:MGTD|Cotentin|Котантен|Kotanten
+mex_chihuahua:UN|Chihuahua|Чиуауа|Chiuaua
+mex_durango:UN|New Biscay|Новая Бискайя|Yangi Biskayya
+mex_sinaloa:UN|Sinaloa|Синалоа|Sinaloa
+mex_sonora:UN|Sonora|Сонора|Sonora
+nam_omusati:UNV|Ombalantu|Омбаланту|Ombalantu
+nam_ohangwena:UNV|Oukwanyama|Оукваньяма|Oukvanyama
+rus_lipetsk:ARMGTD|Upper Don|Верхний Дон|Yuqori Don
+rus_belgorod:ARMGTD|Seversky Donets|Северский Донец|Seversk Doneti
+rus_tambov:ARMGTD|Tsna Forest|Цнинский лес|Sna oʻrmoni
+rus_voronezh:ARMGTD|Don Bend|Донская излучина|Don burilishi
+rus_kalmyk:ARMGTD|Sarpa Steppe|Сарпинская степь|Sarpa dashti
+ukr_kirovohrad:ARMGTDU|Ingul Steppe|Ингульская степь|Ingul dashti
+ukr_dnipropetrovs_k:ARMGTDU|Dnieper Rapids|Днепровские пороги|Dnepr ostonalari
+ukr_donets_k:ARMGTDU|Kalmius|Кальмиус|Kalmius
+ukr_luhans_k:ARMGTDU|Donets Steppe|Донецкая степь|Donets dashti
+ukr_zaporizhzhya:ARMGTD|Khortytsia|Хортица|Xortitsa
+rus_kostroma:ARM|Galich Land|Галичская земля|Galich yeri
+rus_yaroslavl:ARM|Merya Lands|Земли мери|Merya yerlari
+rus_kursk:ARM|Kursk|Курск|Kursk
+rus_orel:ARM|Bryansk Forest|Брянский лес|Bryansk oʻrmoni
+rus_ingush:ARMGTD|Ghalghai Lands|Земли галгаев|Galgay yerlari
+rus_chechnya:ARMGTD|Nakh Lands|Земли нахов|Nax yerlari
+rus_chuvash:ARM|Suvar|Сувар|Suvar
+rus_tatarstan:ARM|Volga Bulgaria|Волжская Булгария|Volga Bulgʻoriyasi
+rus_samara:ARMGTD|Samara Bend|Самарская Лука|Samara burilishi
+rus_saratov:ARMGTD|Uvek|Увек|Uvek
+tjk_leninabad:AR|Ustrushana|Уструшана|Ustrushona
+uzb_bukhoro:AR|Bukhara|Бухара|Buxoro
+uzb_navoi:AR|Karmana|Кармана|Karmana
+uzb_kashkadarya:AR|Nautaca|Наутака|Nautaka
+sdn_southern_darfur:UNV|Nyala|Ньяла|Nyala
+sdn_eastern_darfur:UNV|Rizeigat Lands|Земли ризейгат|Rizeygat yerlari
+sdn_western_darfur:UNV|Masalit Lands|Земли масалит|Masalit yerlari
+sdn_central_darfur:UNV|Jebel Marra|Джебель-Марра|Jabal Marra
+sdn_north_darfur:UNV|Darfur|Дарфур|Dorfur
+deu_bayern:AR|Raetia|Реция|Retsiya
+ita_bozen:AR|Tridentum|Тридент|Trident
+usa_delaware:ARMGTD|Nanticoke Lands|Земли нантикоков|Nantikok yerlari
+png_madang:VW|Madang|Маданг|Madang
+png_morobe:VW|Kaiser-Wilhelmsland|Земля Вильгельма|Vilgelm yeri
+png_east_new_britain:ARMGTDUN|Tolai Lands|Земли толаи|Tolai yerlari
+png_west_new_britain:ARMGTDUN|New Britain|Новая Британия|Yangi Britaniya
+zwe_matabeleland_south:V|Bulawayo|Булавайо|Bulavayo
+zwe_matabeleland_north:V|Hwange|Хванге|Xvange
+nam_karas:XC|Keetmanshoop|Китмансхуп|Kitmansxup
+nam_khomas:XC|Windhoek|Виндхук|Vindxuk
+yem_al_jawf:MGTDUNVWXC|Jawf|Эль-Джауф|Javf
+usg_guantanamo_bay_usnb:UNV|Guantánamo Bay|Залив Гуантанамо|Guantanamo qoʻltigʻi
+ind_rajasthan:AR|Matsya|Матсья|Matsya
+# --- names that were an explanation, a state or a foreign form
+Santa Fe de Nuevo México|New Mexico|Нью-Мексико|Nyu-Meksiko
+Nuevo México|New Mexico|Нью-Мексико|Nyu-Meksiko
+Nueva Galicia|New Galicia|Новая Галисия|Yangi Galisiya
+Nueva Vizcaya|New Biscay|Новая Бискайя|Yangi Biskayya
+Nuevo Santander|New Santander|Новый Сантандер|Yangi Santander
+Nuevo Reino de León|New León|Новый Леон|Yangi Leon
+Nueva Extremadura|Coahuila|Коауила|Koauila
+Nueva Andalucía|Cumaná|Кумана|Kumana
+Nueva Barcelona|New Barcelona|Новая Барселона|Yangi Barselona
+Tejas|Texas|Техас|Texas
+Louisiane|Louisiana|Луизиана|Luiziana
+Louisiana and Dakota lands|Dakota Lands|Земли дакота|Dakota yerlari
+Louisiana and New Mexico|Ute Lands|Земли юта|Yuta yerlari
+Upper Louisiana|Illinois Country|Страна Иллинойс|Illinoys oʻlkasi
+Orleans Territory|New Orleans|Новый Орлеан|Yangi Orlean
+Neu Mecklenburg|New Mecklenburg|Новый Мекленбург|Yangi Meklenburg
+Neu Pommern|New Pomerania|Новая Померания|Yangi Pomeraniya
+Elsass-Lothringen|Alsace-Lorraine|Эльзас-Лотарингия|Elzas-Lotaringiya
+Kentucke|Kentucky|Кентукки|Kentukki
+Roma|Rome|Рим|Rim
+Torino|Turin|Турин|Turin
+Halab|Aleppo|Алеппо|Halab
+Qosqo|Cusco|Куско|Kusko
+Cuzco|Cusco|Куско|Kusko
+La Habana|Havana|Гавана|Gavana
+San Cristóbal de La Habana|Havana|Гавана|Gavana
+La Florida|Florida|Флорида|Florida
+Al-Jaza'ir|Algiers|Алжир|Jazoir
+Alger|Algiers|Алжир|Jazoir
+Antakya|Antioch|Антиохия|Antioxiya
+Eko|Lagos|Лагос|Lagos
+Edirne|Edirne|Эдирне|Adirna
+Peking|Beijing|Пекин|Pekin
+Beiping|Beijing|Пекин|Pekin
+Chekiang|Zhejiang|Чжэцзян|Chjetszyan
+Fukien|Fujian|Фуцзянь|Futszyan
+Honan|Henan|Хэнань|Xenan
+Hupeh|Hubei|Хубэй|Xubey
+Kansu|Gansu|Ганьсу|Gansu
+Kiangsi|Jiangxi|Цзянси|Tszyansi
+Kiangsu|Jiangsu|Цзянсу|Tszyansu
+Kweichow|Guizhou|Гуйчжоу|Guychjou
+Ningsia|Ningxia|Нинся|Ninsya
+Shansi|Shanxi|Шаньси|Shansi
+Shantung|Shandong|Шаньдун|Shandun
+Shensi|Shaanxi|Шэньси|Shensi
+Szechwan|Sichuan|Сычуань|Sichuan
+Chungking|Chongqing|Чунцин|Chuntsin
+Huating|Shanghai|Шанхай|Shanxay
+Vladimir-Suzdal Rus|Vladimir|Владимир|Vladimir
+Vladimir-Suzdal lands|Vladimir|Владимир|Vladimir
+Novgorod Land|Novgorod|Новгород|Novgorod
+Novgorod Republic|Novgorod|Новгород|Novgorod
+Pskov Republic|Pskov|Псков|Pskov
+Ryazan Principality|Ryazan|Рязань|Ryazan
+Grand Duchy of Moscow|Moscow|Москва|Moskva
+Tsardom of Muscovy|Moscow|Москва|Moskva
+Moscow Governorate|Moscow|Москва|Moskva
+Grand Duchy of Lithuania|Lithuania|Литва|Litva
+Lithuanian Smolensk|Smolensk|Смоленск|Smolensk
+Golden Horde|Sarai|Сарай|Saroy
+Khazaria|Khazaria|Хазария|Xazariya
+Astrakhan Khanate|Astrakhan|Астрахань|Astraxan
+Kazan Khanate|Kazan|Казань|Qozon
+Crimean Khanate|Crimea|Крым|Qrim
+Khanate of Sibir|Sibir|Сибирь|Sibir
+Khanate of Kalat|Kalat|Калат|Kalot
+Hajji Tarkhan|Astrakhan|Астрахань|Astraxan
+Bashkir ASSR|Bashkiria|Башкирия|Boshqirdiston
+Buryat-Mongol ASSR|Buryatia|Бурятия|Buryatiya
+Chuvash ASSR|Chuvashia|Чувашия|Chuvashiston
+Kalmyk ASSR|Kalmykia|Калмыкия|Qalmoqiston
+Komi ASSR|Komi|Коми|Komi
+Tatar ASSR|Tataria|Татария|Tatariston
+Karelo-Finnish SSR|Karelia|Карелия|Kareliya
+Tuva People's Republic|Tuva|Тува|Tuva
+Kamchatka Oblast|Kamchatka|Камчатка|Kamchatka
+Aceh Sultanate|Aceh|Ачех|Acheh
+Adal Sultanate|Adal|Адаль|Adal
+Adamawa Emirate|Adamawa|Адамава|Adamava
+Ahom Kingdom|Ahom|Ахом|Ahom
+Ajuran Sultanate|Ajuran|Аджуран|Ajuran
+Aksumite Empire|Aksum|Аксум|Aksum
+Aksumite lands|Adulis|Адулис|Adulis
+Ashanti Empire|Ashanti|Ашанти|Ashanti
+Audiencia of Quito|Quito|Кито|Kito
+Aydin Beylik|Aydın|Айдын|Aydin
+Baguirmi Sultanate|Baguirmi|Багирми|Bagirmi
+Bambara Empire|Ségou|Сегу|Segu
+Benin Empire|Benin|Бенин|Benin
+Beylik of Oran|Oran|Оран|Vahron
+Boina Kingdom|Boina|Буина|Boina
+Borgu Kingdoms|Borgu|Боргу|Borgu
+Captaincy of São Vicente|São Vicente|Сан-Висенти|San-Visenti
+Caprivi Strip|Caprivi|Каприви|Kaprivi
+Champasak Kingdom|Champasak|Тямпасак|Champasak
+Colony of Virginia|Virginia|Виргиния|Virjiniya
+County of Barcelona|Barcelona|Барселона|Barselona
+County of Flanders|Flanders|Фландрия|Flandriya
+County of Portugal|Portucale|Портукале|Portukale
+County of Savoy|Savoy|Савойя|Savoyya
+Duchy of Savoy|Savoy|Савойя|Savoyya
+Duchy of Burgundy|Burgundy|Бургундия|Burgundiya
+District of Maine|Maine|Мэн|Men
+Don Cossack Host|Don Cossacks|Донские казаки|Don kazaklari
+Emirate of Adrar and Tagant|Tagant|Тагант|Tagant
+Emirate of Brakna|Brakna|Бракна|Brakna
+Emirate of Granada|Granada|Гранада|Granada
+Emirate of Trarza|Trarza|Трарза|Trarza
+Fante Confederacy|Fante Lands|Земли фанти|Fanti yerlari
+Funj Sultanate|Sennar|Сеннар|Sennar
+Germiyan Beylik|Germiyan|Гермиян|Germiyon
+Gujarat Sultanate|Gujarat|Гуджарат|Gujarot
+Gyaman Kingdom|Gyaman|Гьяман|Gyaman
+Habsburg Banat|Banat|Банат|Banat
+Isaaq Sultanate|Isaaq Lands|Земли исаак|Isoq yerlari
+Jammu and Kashmir Princely State|Jammu|Джамму|Jammu
+Jiaozhi Circuit|Jiaozhi|Цзяочжи|Tszyaochji
+Johor Sultanate|Johor|Джохор|Johor
+Kanem Empire|Kanem|Канем|Kanem
+Kanem-Bornu Empire|Bornu|Борну|Bornu
+Kano Emirate|Kano|Кано|Kano
+Kebbi Kingdom|Kebbi|Кебби|Kebbi
+Khmer Empire|Angkor|Ангкор|Angkor
+Kilwa Sultanate|Kilwa|Килва|Kilva
+Kingdom of Asturias-León|Asturias|Астурия|Asturiya
+Kingdom of Croatia|Croatia|Хорватия|Xorvatiya
+Kingdom of Hawaii|Hawaii|Гавайи|Gavayi
+Kingdom of Hungary|Hungary|Венгрия|Vengriya
+Kingdom of Kazembe|Kazembe|Казембе|Kazembe
+Kingdom of Kongo|Kongo|Конго|Kongo
+Kingdom of Loango|Loango|Лоанго|Loango
+Kingdom of Ngoyo|Ngoyo|Нгойо|Ngoyo
+Kingdom of Wuli|Wuli|Вули|Vuli
+Luba Empire|Luba|Луба|Luba
+Lunda Empire|Lunda|Лунда|Lunda
+Madras Presidency|Madras|Мадрас|Madras
+Maguindanao Sultanate|Maguindanao|Магинданао|Magindanao
+Mali Empire|Mali|Мали|Mali
+Mataram Sultanate|Mataram|Матарам|Mataram
+Melaka Sultanate|Malacca|Малакка|Malakka
+Menabe Kingdom|Menabe|Менабе|Menabe
+Merina Kingdom|Imerina|Имерина|Imerina
+Moreton Bay District|Moreton Bay|Мортон-Бей|Morton-Bey
+Mosquito Kingdom|Mosquito Coast|Берег Москитов|Moskito qirgʻogʻi
+Muisca Confederation|Muisca Lands|Земли муисков|Muiska yerlari
+Nan Kingdom|Nan|Нан|Nan
+Ndebele Kingdom|Bulawayo|Булавайо|Bulavayo
+Ngazidja Sultanates|Ngazidja|Нгазиджа|Ngazija
+Oyo Empire|Oyo|Ойо|Oyo
+Oyo-Ile|Oyo|Ойо|Oyo
+Ovambo kingdoms|Ovambo Lands|Земли овамбо|Ovambo yerlari
+Perak Sultanate|Perak|Перак|Perak
+Port Phillip District|Port Phillip|Порт-Филлип|Port-Fillip
+Province of Massachusetts Bay|Massachusetts|Массачусетс|Massachusets
+Province of New York|New York|Нью-Йорк|Nyu-York
+Province of Pennsylvania|Pennsylvania|Пенсильвания|Pensilvaniya
+Republic of Genoa|Genoa|Генуя|Genuya
+Rustchuk Vilayet|Ruse|Рущук|Rushchuk
+Saloum Kingdom|Saloum|Салум|Salum
+Sanjak of Alexandretta|Alexandretta|Александретта|Iskandarun
+Shilluk Kingdom|Shilluk Lands|Земли шиллуков|Shilluk yerlari
+Sokoto Caliphate|Sokoto|Сокото|Sokoto
+Songhai Empire|Gao|Гао|Gao
+South African Republic|Transvaal|Трансвааль|Transvaal
+Sultanate of Aïr|Aïr|Аир|Air
+Sultanate of Darfur|Darfur|Дарфур|Dorfur
+Sultanate of Majeerteen|Majeerteen|Маджертин|Majerten
+Swan River Colony|Swan River|Суон-Ривер|Suon-River
+Swazi Kingdom|Swazi Lands|Земли свази|Svazi yerlari
+Taifa of Almería|Almería|Альмерия|Almeriya
+Teke Kingdom|Teke Lands|Земли теке|Teke yerlari
+Transvaal and Bechuana lands|Transvaal|Трансвааль|Transvaal
+Vancouver Island Colony|Vancouver Island|Остров Ванкувер|Vankuver oroli
+Wadai Sultanate|Wadai|Вадаи|Vadai
+Wassoulou Empire|Wassoulou|Васулу|Vasulu
+Zulu Kingdom|Zululand|Зулуленд|Zululend
+Deseret|Deseret|Дезерет|Dezeret
+Zaporozhian Sich|Zaporizhian Sich|Запорожская Сечь|Zaporojye Sechi
+Central Steppe|Ulytau|Улытау|Ulitov
+Great Steppe|Balkhash|Балхаш|Balxash
+Western steppe|Emba Steppe|Эмбинская степь|Emba dashti
+Western Regions|Turfan|Турфан|Turfon
+Western oases|Siwa|Сива|Siva
+Southern lands|Kerma|Керма|Kerma
+Central Provinces|Nagpur|Нагпур|Nagpur
+Highlands|Scottish Highlands|Шотландское нагорье|Shotlandiya togʻlari
+Mongol homeland|Onon|Онон|Onon
+Mongol steppe|Kherlen|Керулен|Kerulen
+Livonia border|Dünaburg|Динабург|Dinaburg
+Ewe and Ashanti border|Ewe Lands|Земли эве|Eve yerlari
+Stanleyville region|Stanleyville|Стэнливиль|Stenlivil
+Karonga region|Karonga|Каронга|Karonga
+Little Horde lands|Little Horde|Младший жуз|Kichik Yuz
+Teotihuacan and Tenochtitlan|Teotihuacan|Теотиуакан|Teotiuakan
+Hereroland and Namaqualand|Hereroland|Герероленд|Gererolend
+Totonac and Olmec lands|Totonac Lands|Земли тотонаков|Totonak yerlari
+Zapotec and Mixtec lands|Zapotec Lands|Земли сапотеков|Sapotek yerlari
+Sicán and Chimú lands|Chimú Lands|Земли чиму|Chimu yerlari
+Moche and Chimú|Moche|Моче|Moche
+Taíno and Guanahatabey lands|Taíno Lands|Земли таино|Taino yerlari
+Dagomba and Gonja|Dagomba|Дагомба|Dagomba
+Dinka and Nuer lands|Nuer Lands|Земли нуэр|Nuer yerlari
+Chewa and Ngoni lands|Chewa Lands|Земли чева|Cheva yerlari
+Luo and Luhya lands|Luo Lands|Земли луо|Luo yerlari
+Maasai and Kalenjin lands|Maasai Lands|Земли масаев|Masay yerlari
+Mali and Senufo lands|Senufo Lands|Земли сенуфо|Senufo yerlari
+Mande and Kpelle lands|Kpelle Lands|Земли кпелле|Kpelle yerlari
+Kuba and Luba lands|Kuba Lands|Земли куба|Kuba yerlari
+Luba and Lunda empires|Luba|Луба|Luba
+Mordovian and Bulgar lands|Mordovian Lands|Земли мордвы|Mordva yerlari
+Karenni and Karen lands|Karen Lands|Земли каренов|Karen yerlari
+Huron and Haudenosaunee lands|Huron Lands|Земли гуронов|Guron yerlari
+Overhill Cherokee lands|Cherokee Lands|Земли чероки|Cheroki yerlari
+Magadha and Kosala|Kosala|Кошала|Koshala
+Matsya and Marwar|Marwar|Марвар|Marvar
+Makran and Turan|Makran|Мекран|Mekron
+Sistan and Makran|Makran|Мекран|Mekron
+Malabar and Travancore|Travancore|Траванкор|Travankor
+Golconda and Carnatic|Golconda|Голконда|Golkonda
+Kamarupa and Ahom|Kamarupa|Камарупа|Kamarupa
+Kumaon and Garhwal|Garhwal|Гархвал|Garxval
+Gorkha and Lamjung|Gorkha|Горкха|Gorkxa
+Nobatia and Alodia|Nobatia|Нобатия|Nobatiya
+Nanzhao and Dali|Dali|Дали|Dali
+Shu and Ba|Shu|Шу|Shu
+Zhongyuan|Zhongyuan|Чжунъюань|Chjunyuan
+Dzungaria and Altishahr|Altishahr|Алтышар|Oltishahar
+Buda and Pest|Buda|Буда|Buda
+Massawa and Dahlak|Massawa|Массауа|Massaua
+Hissar and Karategin|Hissar|Гиссар|Hisor
+Hobyo and Galkayo|Hobyo|Хобьо|Hobyo
+Natal and Zululand|Natal|Наталь|Natal
+Kilwa and Cabo Delgado|Cabo Delgado|Кабу-Делгаду|Kabu-Delgadu
+Koya and Temne|Temne Lands|Земли темне|Temne yerlari
+Toro and Bwamba|Toro|Торо|Toro
+Bailundo and Viye|Bailundo|Байлундо|Baylundo
+Valdivia and Chiloé|Valdivia|Вальдивия|Valdiviya
+Bundu and Boundou|Bundu|Бунду|Bundu
+Kaga and Noto|Kaga|Кага|Kaga
+Kazusa and Shimōsa|Kazusa|Кадзуса|Kadzusa
+Owari and Mikawa|Owari|Овари|Ovari
+Settsu and Harima|Harima|Харима|Xarima
+Bizen and Bitchū|Bizen|Бидзен|Bidzen
+Kutai and Berau|Kutai|Кутай|Kutay
+Pontianak and Sambas|Pontianak|Понтианак|Pontianak
+Gowa and Luwu|Gowa|Гова|Gova
+Ternate and Tidore|Ternate|Тернате|Ternate
+Sulu and Zamboanga|Sulu|Сулу|Sulu
+Tondo and Manila|Tondo|Тондо|Tondo
+Batavia and Priangan|Batavia|Батавия|Bataviya
+Andaman and Nicobar Islands|Andaman Islands|Андаманские острова|Andaman orollari
+Saint-Louis du Sénégal|Saint-Louis|Сен-Луи|Sen-Lui
+Santa Cruz de la Sierra|Chiquitos|Чикитос|Chikitos
+San Miguel de Tucumán|Tucumán|Тукуман|Tukuman
+Córdoba del Tucumán|Córdoba de Tucumán|Кордова-де-Тукуман|Kordova-de-Tukuman
+Cartagena de Indias|Cartagena|Картахена|Kartaxena
+São Filipe de Benguela|Benguela|Бенгела|Bengela
+Rio Grande de São Pedro|Rio Grande|Риу-Гранди|Riu-Grandi
+San Juan Bautista|San Juan|Сан-Хуан-де-Пуэрто-Рико|San-Xuan
+Laodicea ad Mare|Laodicea|Лаодикея|Laodikeya
+Amul on the Oxus|Amul|Амуль|Omul
+Khmer Mekong delta|Mekong Delta|Дельта Меконга|Mekong deltasi
+Persian Gulf coast|Siraf|Сираф|Sirof
+Natal|Natal|Наталь|Natal
+Novonikolayevsk|Novonikolayevsk|Новониколаевск|Novonikolayevsk
+German South West Africa|Windhoek|Виндхук|Vindxuk
+South West Africa|Windhoek|Виндхук|Vindxuk
+Oubangui-Chari|Oubangui|Убанги|Ubangi
+Netherlands New Guinea|Dutch New Guinea|Голландская Новая Гвинея|Gollandiya Yangi Gvineyasi
+Subcarpathian Rus|Carpathian Ruthenia|Подкарпатская Русь|Karpatorti Rusi
+# --- what was left double after all that
+eri_debub:AR|Qohaito|Кохайто|Qohayto
+mng_bayan_lgiy:ARMGTDU|Bayan-Ölgii|Баян-Улгий|Bayan-Oʻlgiy
+idn_jawa_barat:UN|Priangan|Прианган|Priangan
+guy_mahaica_berbice:UN|Mahaica|Махайка|Maxayka
+ltu_panevezio:UNV|Ponevezh|Поневеж|Ponevej
+bfa_oudalan:MGT|Oudalan|Удалан|Udalan
+pak_baluchistan:AR|Oritis|Оритида|Oritida
+pak_baluchistan:MGTD|Quetta|Кветта|Kvetta
+cod_kasa_oriental:DUN|Kasai|Касаи|Kasai
+bra_rio_grande_do_norte:V|Rio Grande do Norte|Риу-Гранди-ду-Норти|Riu-Grandi-du-Norti
+pri_puerto_rico:UNV|Puerto Rico|Пуэрто-Рико|Puerto-Riko
+cub_pinar_del_r_o:ARMGTD|Guanahatabey Lands|Земли гуанахатабеев|Guanaxatabey yerlari
+zaf_north_west:V|Potchefstroom|Почефструм|Pochefstrum
+uzb_jizzakh:AR|Dizak|Дизак|Jizzax
+chl_los_lagos:UN|Chiloé|Чилоэ|Chiloe
+usa_west_virginia:U|Shawnee Lands|Земли шауни|Shouni yerlari
+rus_ivanovo:ARMGTD|Suzdal|Суздаль|Suzdal
+vnm_ti_n_giang:WXC|Mỹ Tho|Митхо|Mitxo
+tha_phitsanulok:DTU|Phitsanulok|Пхитсанулок|Phitsanulok
+rus_bryansk:ARM|Desna Lands|Подесенье|Desna boʻyi
+rus_penza:ARMGTD|Sura Steppe|Сурская степь|Sura dashti
+rus_ul_yanovsk:ARMGTD|Burtas Lands|Земли буртасов|Burtas yerlari
+vnm_thanh_h_a:ARM|Cửu Chân|Кыутян|Kyuchan
+ken_coast:MGTDWXC|Mombasa|Момбаса|Mombasa
+tza_tanga:MGTD|Tanga|Танга|Tanga
+moz_cabo_delgado:MGTD|Cabo Delgado|Кабу-Делгаду|Kabu-Delgadu
+rus_nizhegorod:ARM|Mordovian Forests|Мордовские леса|Mordva oʻrmonlari
+rus_mordovia:ARMGTD|Mordvin Lands|Земли мордвы|Mordva yerlari
+sau_ash_sharqiyah:ARMGTDUNV|Al-Hasa|Эль-Хаса|Al-Hasa
+pry_alto_paran:UN|Guaraní Lands|Земли гуарани|Guarani yerlari
+Galla lands|Oromo Lands|Земли оромо|Oromo yerlari
+Cheremis lands|Mari Lands|Земли марийцев|Mari yerlari
+Votyak lands|Udmurt Lands|Земли удмуртов|Udmurt yerlari
+Samoyed tundra|Nenets Tundra|Ненецкая тундра|Nenes tundrasi
+# --- Soviet names of 1939 and 1947 that the tables leave out because the map's own labels once stood there
+tjk_leninabad:XC|Leninabad|Ленинабад|Leninobod
+tjk_khatlon:XC|Kulyab|Куляб|Koʻlob
+tjk_tadzhikistan_territories:XC|Stalinabad|Сталинабад|Stalinobod
+rus_sverdlovsk:XC|Sverdlovsk|Свердловск|Sverdlovsk
+kaz_almaty:XC|Alma-Ata|Алма-Ата|Olma-Ota
+kaz_zhambyl:XC|Dzhambul|Джамбул|Jambul
+kaz_north_kazakhstan:XC|Petropavlovsk|Петропавловск|Petropavlovsk
+kaz_aqmola:XC|Akmolinsk|Акмолинск|Oqmola
+kaz_atyrau:XC|Guryev|Гурьев|Guryev
+kaz_aqt_be:XC|Aktyubinsk|Актюбинск|Oqtoʻba
+kaz_qostanay:XC|Kustanay|Кустанай|Qustanay
+kaz_west_kazakhstan:XC|Uralsk|Уральск|Uralsk
+kaz_east_kazakhstan:XC|Ust-Kamenogorsk|Усть-Каменогорск|Ust-Kamenogorsk
+kaz_south_kazakhstan:XC|Chimkent|Чимкент|Chimkent
+kaz_qyzylorda:XC|Kzyl-Orda|Кзыл-Орда|Qizilorda
+kgz_bishkek:XC|Frunze|Фрунзе|Frunze
+tkm_balkan:XC|Krasnovodsk|Красноводск|Krasnovodsk
+tkm_ahal:WXC|Ashkhabad|Ашхабад|Ashxobod
+tkm_tashauz:XC|Tashauz|Ташауз|Toshhovuz
+tkm_chardzhou:XC|Chardzhou|Чарджоу|Chorjoʻy
+tkm_mary:XC|Mary|Мары|Mari
+uzb_surkhandarya:XC|Termez|Термез|Termiz
+uzb_kashkadarya:XC|Karshi|Карши|Qarshi
+ukr_chernivtsi:X|Cernăuți|Черновицы|Chernovsi
+ukr_chernivtsi:C|Chernovtsy|Черновцы|Chernovsi
+ukr_ternopil:X|Tarnopol|Тарнополь|Tarnopol
+ukr_ternopil:C|Ternopol|Тернополь|Ternopol
+ukr_transcarpathia:XC|Uzhgorod|Ужгород|Ujgorod
+ukr_kirovohrad:C|Kirovograd|Кировоград|Kirovograd
+ukr_luhans_k:C|Voroshilovgrad|Ворошиловград|Voroshilovgrad
+ukr_zaporizhzhya:XC|Zaporozhye|Запорожье|Zaporojye
+ukr_cherkasy:XC|Cherkassy|Черкассы|Cherkassi
+ukr_volyn:X|Łuck|Луцк|Lusk

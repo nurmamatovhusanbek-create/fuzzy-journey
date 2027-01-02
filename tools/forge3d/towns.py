@@ -42,7 +42,8 @@ def grade(l):
 def main():
     root = os.environ.get("OUT") or os.path.join(G.os.path.dirname(os.path.dirname(H_)), "godot/data"); ages = [int(a) for a in sys.argv[1:]] or range(G.AGES); rows = [int(r) for r in os.environ["ROWS"].split(",")] if "ROWS" in os.environ else range(len(G.STYLES)); cols = [int(c) for c in os.environ["ONLY"].split(",")] if "ONLY" in os.environ else range(len(G.COLS))
     for a in ages:
-        atlas = np.zeros((G.CH * len(G.STYLES), G.CW * len(G.COLS), 4), np.uint8)
+        atlas = np.zeros((G.CH * len(G.STYLES), G.CW * len(G.COLS), 4), np.uint8); had = os.path.join(root, f"towns_{a}.pic")
+        if "ROWS" in os.environ and os.path.exists(had): o = np.asarray(Image.open(had).convert("RGBA")); atlas[:min(len(o), len(atlas))] = o[:len(atlas)]          # the other rows stay as they are
         for r in rows:
             G.HOOK = lambda sc, scale, ground, seed: (sc, scale, ground, seed)
             row = [G.cell(G.COLS[c], a, G.STYLES[r]) for c in cols]; G.HOOK = None; ls = lights([(q[0], q[1]) for q in row])

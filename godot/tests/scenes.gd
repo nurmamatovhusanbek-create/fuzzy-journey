@@ -11,10 +11,35 @@ func _init() -> void:
 	for k in ["war", "ruin", "triumph", "pact", "trade", "court"]: kinds[k] = true
 	for k in kinds:
 		for a in 6:
-			for w in TBMapTowns.STYLES: _check(TBScenes.choose(k, a, w) != "", "%s, age %d, %s" % [k, a, w])
+			for l in TBScenes.LANDS:
+				for salt in 3:
+					var key := TBScenes.choose(k, a, l, salt); _check(key != "", "%s, age %d, %s" % [k, a, l])
+					if key != "": _check(TBScenes.fits(TBScenes.gallery()[key]["w"], l) > 0, "%s, age %d: %s shows another land than %s" % [k, a, key, l])
+					if key != "" and k in ["war", "court", "trade", "harvest", "faith"]:
+						var far := 9
+						for y in TBScenes.gallery()[key]["a"]: far = mini(far, absi(int(y) - a))
+						_check(far <= 1, "%s, age %d, %s: %s is of a wholly other time" % [k, a, l, key])
+	for k in TBScenes.gallery():
+		for l in TBScenes.gallery()[k]["w"]: _check(l == "*" or TBScenes.LANDS.has(l), "%s: no land is called %s" % [k, l])
+	# provinces lie in the land people would say, and in the one it was then
+	var world := TBWorld.load_from("res://data"); var at := func(lon: float, lat: float) -> int:
+		var best := -1; var d0 := 1e9
+		for p in world.id.size():
+			var d := Vector2((world.vlon[p] - lon) * cos(deg_to_rad(lat)), world.vlat[p] - lat).length_squared()
+			if d < d0: d0 = d; best = p
+		return best
+	for q in [["Santa Fe", -105.9, 35.7, 1804, "farwest"], ["New York", -74.5, 41.5, 1804, "namerica"], ["Mexico City", -99.1, 19.4, 1500, "mesoam"], ["Cuzco", -72.0, -13.5, 1500, "samerica"], ["Paris", 2.35, 48.85, 1804, "europe"], ["Rome", 12.5, 41.9, 117, "med"],
+		["Ankara", 32.8, 39.9, 1000, "med"], ["Ankara", 32.8, 39.9, 1402, "arab"], ["Cairo", 31.2, 30.0, 1400, "egypt"], ["Fez", -5.0, 34.0, 1200, "maghreb"], ["Isfahan", 51.7, 32.6, 1600, "persia"], ["Samarkand", 66.97, 39.65, 1400, "turan"], ["Karakorum", 102.8, 47.2, 1250, "steppe"],
+		["Delhi", 77.2, 28.6, 1600, "india"], ["Beijing", 116.4, 39.9, 1400, "china"], ["Seoul", 127.0, 37.5, 1600, "korea"], ["Kyoto", 135.8, 35.0, 1600, "japan"], ["Angkor", 103.9, 13.4, 1200, "seasia"], ["Timbuktu", -3.0, 16.8, 1400, "africa"], ["Sydney", 150.9, -33.8, 1800, "oceania"], ["Nuuk", -51.0, 64.5, 1800, "polar"], ["Moscow", 37.6, 55.75, 1700, "rus"]]:
+		var got := TBScenes.land(world, at.call(q[1], q[2]), q[3]); _check(got == q[4], "%s in %d lies in %s, not %s" % [q[0], q[3], q[4], got])
+	# every deed of history has its place, and its picture comes from there
+	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/deeds.json"))["deeds"]:
+		var l := TBDeedPics.place(d["id"]); var key := TBDeedPics.key(d, null)
+		_check(l != "*" or String(d["id"]) in ["magellan", "bojador"], "the place of the deed " + d["id"]); _check(TBScenes.gallery().has(key), "the picture of the deed " + d["id"])
+		if l != "*" and TBScenes.gallery().has(key): _check(TBScenes.fits(TBScenes.gallery()[key]["w"], l) > 0, "the deed %s is of %s, its picture %s is not" % [d["id"], l, key])
 	for a in 6: _check(FileAccess.file_exists("res://data/towns_%d.pic" % a), "the towns of age %d" % a)
 	for q in [["Samarkand", 66.97, 39.65, 1, "turan"], ["Kyiv", 30.5, 50.45, 1, "rus"], ["Beijing", 116.4, 39.9, 1, "china"], ["Kyoto", 135.8, 35.0, 1, "japan"], ["Delhi", 77.2, 28.6, 1, "india"], ["Cairo", 31.2, 30.0, 1, "arab"], ["Rome", 12.5, 41.9, 0, "med"], ["London", -0.1, 51.5, 1, "europe"], ["Tenochtitlan", -99.1, 19.4, 1, "mesoam"], ["Karakorum", 102.8, 47.2, 1, "steppe"],
-		["Timbuktu", -3.0, 16.8, 1, "africa"], ["Angkor", 103.9, 13.4, 1, "seasia"], ["Istanbul", 29.0, 41.0, 2, "arab"], ["Moscow", 37.6, 55.75, 3, "rus"], ["Tehran", 51.4, 35.7, 2, "turan"], ["New York", -74.0, 40.7, 3, "europe"], ["Tunis", 10.2, 36.8, 1, "arab"], ["Madrid", -3.7, 40.4, 2, "med"], ["Berlin", 13.4, 52.5, 3, "europe"], ["Seoul", 127.0, 37.5, 1, "china"]]:
+		["Timbuktu", -3.0, 16.8, 1, "africa"], ["Angkor", 103.9, 13.4, 1, "seasia"], ["Istanbul", 29.0, 41.0, 2, "arab"], ["Moscow", 37.6, 55.75, 3, "rus"], ["Tehran", 51.4, 35.7, 2, "turan"], ["New York", -74.0, 40.7, 3, "europe"], ["Manhattan", -74.0, 40.7, 1, "woods"], ["Cahokia", -90.0, 38.6, 0, "woods"], ["Santa Fe", -105.9, 36.5, 2, "woods"], ["Tahiti", -149.5, -17.6, 1, "isles"], ["Nuuk", -51.7, 64.2, 2, "woods"], ["Sydney", 151.2, -33.9, 3, "europe"], ["Tunis", 10.2, 36.8, 1, "arab"], ["Madrid", -3.7, 40.4, 2, "med"], ["Berlin", 13.4, 52.5, 3, "europe"], ["Seoul", 127.0, 37.5, 1, "china"]]:
 		var st: String = TBMapTowns.STYLES[TBMapTowns.style(q[1], q[2], q[3])]; _check(st == q[4], "%s is built like %s, not %s" % [q[0], q[4], st])
 	for id in TBScenes.ERA_ART: _check(TBScenes.of_era(id) != null, "age picture " + id)
 	for id in ["ancient", "roman", "medieval", "mongol", "timurid", "discovery", "gunpowder", "napoleonic", "victorian", "ww1", "ww2", "coldwar", "modern"]: _check(TBScenes.ERA_ART.has(id), "a painting announces " + id)

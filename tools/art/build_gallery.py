@@ -75,14 +75,20 @@ def small(k):                                    # the same for the cards of a w
 
 def main():
     cache = sys.argv[1]; check = '--check' in sys.argv; S = json.load(open(os.path.join(HERE, 'sources.json'), encoding='utf-8')); T = list(table())
-    bad = [k for k, *_ in T if k not in S or not re.search(r'public domain|cc0|\bpd\b|no restrictions', S[k]['lic'], re.I)]
+    bad = [k for k, *_ in T if k not in S or not re.search(r'public domain|cc0|\bpd\b|no (known )?restrictions', S[k]['lic'], re.I)]
     assert not bad, 'no source or not free: %s' % bad
     if check:
         miss = [k for k, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic')) or not os.path.exists(os.path.join(OUT, 's', k + '.pic'))]; print('missing', miss); sys.exit(bool(miss))
     os.makedirs(OUT, exist_ok=True); os.makedirs(cache, exist_ok=True)
-    for k, kinds, *_ in T:
-        p = os.path.join(cache, k + '.img')
-        if not os.path.exists(p) and not os.path.exists(os.path.join(OUT, k + '.pic')): fetch(address(S[k], kinds), p); print(k, flush=True); time.sleep(0.4)
+    want = [(address(S[k], kinds), os.path.join(cache, k + '.img')) for k, kinds, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic'))]
+    want = [w for w in want if not os.path.exists(w[1])]
+    def lane(jobs):                              # one request at a time to each archive
+        for u, p in jobs:
+            try: fetch(u, p); print(os.path.basename(p)[:-4], flush=True); time.sleep(0.4)
+            except Exception as e: print('no picture', u[:120], e, flush=True)
+    by = {}
+    for w in want: by.setdefault(w[0].split('/')[2], []).append(w)
+    with cf.ThreadPoolExecutor(8) as ex: list(ex.map(lane, by.values()))
     with cf.ProcessPoolExecutor(3) as ex: size = dict(ex.map(make, [(k, kinds, fy, S[k], cache) for k, kinds, _, _, _, fy in T]))
     J = {k: {'k': kinds, 'a': ages, 'w': lands, 'e': ev, 'y': fy, 't': S[k]['title'], 'by': S[k]['artist'], 'on': S[k]['year']} for k, kinds, ages, lands, ev, fy in T}
     json.dump(J, open(os.path.join(ROOT, 'godot/data/art.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

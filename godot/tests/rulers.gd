@@ -8,7 +8,7 @@ func _init() -> void:
 		var g := TBGame.new(w, TBWorld.load_era("res://data", era_id), {"seed": 4})
 		var hist := 0
 		for n in range(1, g.N1):
-			if g.r_name[n] != "" and not g.r_name[n].begins_with("rn:"): hist += 1
+			if g.r_name[n] != "" and g.r_name[n].contains("|"): hist += 1
 		print("%s: %d/%d nations have a ruler, %d historical" % [era_id, _count(g), g.N, hist])
 		if hist == 0: fails += 1; print("  FAIL no historical rulers")
 	var g := TBGame.new(w, TBWorld.load_era("res://data", "gunpowder"), {"seed": 9})

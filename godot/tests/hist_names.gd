@@ -14,12 +14,12 @@ func _init() -> void:
 	_check(TBHistNames.names_for(w, 1914)[idx["rus_leningrad"]] == "Petrograd", "1914: Petrograd")
 	_check(TBHistNames.names_for(w, 1492)[idx["tur_istanbul"]] == "Constantinople", "1492: Constantinople")
 	_check(TBHistNames.names_for(w, 1947)[idx["tur_istanbul"]] == "Istanbul", "1947: Istanbul (the modern name)")
-	_check(TBHistNames.names_for(w, 1947)[idx["usa_texas"]] == w.name[idx["usa_texas"]], "a province with no rule keeps its name")
+	_check(TBHistNames.names_for(w, 1947)[idx["usa_texas"]] == "Texas", "Texas is Texas")
 	# every historical name is localised
 	var names := {}
 	for era in TBHistNames.ERA_CODES:
 		var arr := TBHistNames.names_for(w, int(era))
-		for i in w.P: if arr[i] != w.name[i]: names[arr[i]] = true
+		for i in w.P: names[arr[i]] = true
 	var ru = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/hist_ru.json"))
 	var uz = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/hist_uz.json"))
 	var miss := 0

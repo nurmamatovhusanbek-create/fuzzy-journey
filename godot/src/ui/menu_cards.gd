@@ -87,7 +87,7 @@ static func save_card(o: Dictionary) -> TBBzParts.RowBox:
 	row.add_child(SlotMark.new(flag_of(meta) if full else null, String(o.get("number", "")), "clock" if auto else "", not cb.is_valid()))
 	var col := K.vbox(2); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.size_flags_vertical = Control.SIZE_SHRINK_CENTER; col.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(col)
 	var top := K.hbox(10); top.mouse_filter = Control.MOUSE_FILTER_IGNORE; col.add_child(top)
-	var name_: String = TBI18n.nation(String(meta.get("nation", ""))) if full else String(o["slot"])
+	var name_: String = TBI18n.nation(String(meta.get("nation", "")), String(meta.get("era", ""))) if full else String(o["slot"])
 	var t := K.title(name_, 17, TBTokens.c("ink_0") if full else K.DIM); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.custom_minimum_size.x = 40
 	top.add_child(t)
 	if full:

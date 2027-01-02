@@ -361,8 +361,33 @@ def modern():
     c = Clay(True); c.path([(.130, 1.70, .03), (.100, 1.60, .08), (.02, 1.565, .11)], .010, k=.005); c.mesh("rubber", .0085)
     arm(-1, (-.42, 1.15, .02), (-.16, 1.06, .29), "coat", "rubber"); arm(1, (.41, 1.17, .05), (.20, 1.22, .34), "coat", "rubber"); box((-.325, 1.33, .03), (.012, .085, .085), "linen", .004, (0, 0, -12)) if 0 else None
     o = [box((0, 0, 0), (.34, .070, .046), "rubber", .012), box((-.25, -.012, 0), (.17, .060, .036), "rubber", .014), box((.27, .005, 0), (.26, .052, .048), "rubber", .012), pole((.38, .006, 0), (.56, .006, 0), .011, "iron"), box((-.055, -.085, 0), (.038, .12, .034), "rubber", .010, (0, 0, -18)), box((.055, -.105, 0), (.050, .17, .030), "rubber", .010, (0, 0, 10)), box((.02, .062, 0), (.16, .030, .030), "rubber", .010), cyl((.03, .088, 0), .024, .13, "rubber", "X", .006, 24), cyl((.57, .006, 0), .017, .06, "iron", "X", .004, 20)]; group(o, (.0, 1.13, .345), (0, 12, 36))
+@fig
+def woodland():
+    legs("buff", "buff", .10, (.098, .080, .060)); torso("coat"); skirt("coat", .74, 1.04, .20, .262, 9, .016); belt("hide", 1.03, .214, None, .034); strap((.17, 1.47, .06), (-.17, 1.05, .12), "hide", .020, .15)
+    for i in range(15): a = math.radians(-82 + 11.7 * i); c = Clay(); x, z = .262 * math.sin(a), .215 * math.cos(a); c.path([(x, .775, z), (x * 1.04, .69, z * 1.05)], [.012, .006], k=.01); c.mesh("buff", .0085)          # the fringe of the shirt
+    for s in (-1, 1):
+        for i in range(8): y = .34 + .068 * i; c = Clay(); x = s * (.185 + .012 * i / 2); c.path([(x, y, .01), (x + s * .05, y - .045, .0)], [.010, .004], k=.01, flat=("z", .4)); c.mesh("buff", .008)
+    face("face2"); c = Clay(); c.ell((0, 1.80, -.03), (.108, .075, .115)); c.mesh("lacq", .009)
+    for i in range(9): a = math.radians(-18 + 17 * i); y = math.sin(math.radians(70) + (a - .6) * 0 ) ; c = Clay(); z = .11 - .030 * i; h0 = 1.845 + .026 * math.sin(math.pi * i / 8); c.path([(0, h0 - .03, z), (0, h0 + .055 + .030 * math.sin(math.pi * i / 8), z - .012)], [.022, .010], k=.01, flat=("x", .5)); c.mesh("scarlet", .0085)          # the roach
+    for s, l in ((-.05, .17), (.03, .21)): c = Clay(); c.path([(s * .4, 1.86, -.10), (s * 1.6, 1.86 + l * .55, -.19), (s * 3.0, 1.86 + l, -.26)], [.008, .027, .008], k=.02, flat=("z", .30)); c.mesh("linen", .0085); sph((s * 3.0, 1.855 + l, -.26), .014, "lacq", (1, 1.5, .6))
+    for i in range(9): a = math.radians(-64 + 16 * i); sph((.115 * math.sin(a), 1.475 - .035 * math.cos(a), .02 + .118 * math.cos(a)), .016, ("bone", "scarlet")[i % 3 == 1], (1, 1.5, 1))
+    quiver((-.17, 1.10, -.14), "hide", 20, 6)
+    arm(-1, (-.41, 1.16, .02), (-.45, 1.14, .27), "coat", "face2", cuff="buff"); bow((-.45, 1.14, .27), 1.02, "wood", 8, .17); arm(1, (.40, 1.15, .04), (.36, 1.02, .25), "coat", "face2", cuff="buff")
+    a, b = np.array((.36, .86, .24)), np.array((.40, 1.42, .30)); pole(tuple(a), tuple(b), .013); c = Clay(); c.path([(.40, 1.37, .30), (.48, 1.375, .315), (.555, 1.36, .33)], [.020, .032, .052], k=.01, flat=("z", .28)); c.mesh("steel", .0085); sph((.37, 1.37, .295), .024, "steel"); c = Clay(); c.path([(.36, .90, .245), (.35, .80, .255), (.36, .70, .25)], [.010, .020, .005], k=.01, flat=("z", .4)); c.mesh("scarlet", .0085)
+@fig
+def pacific():
+    legs("face2", "face2", .14, warp=None); torso("face2", 1.03, None); skirt("coat", .58, 1.03, .20, .29, 14, .026); belt("bone", 1.02, .213, None, .030); cloak("coat", .62, .33, None); face("face2", hair="lacq")
+    c = Clay(); c.ell((0, 1.80, -.01), (.138, .095, .155)); c.ell((0, 1.60, .10), (.3, .125, .3), cut=True, k=.02); c.mesh("gold", .0085)
+    c = Clay(); c.path([(0, 1.80, .155), (0, 1.915, .115), (0, 1.965, .0), (0, 1.915, -.13), (0, 1.79, -.19)], [.030, .038, .042, .038, .026], k=.03, flat=("x", .55)); c.mesh("scarlet", .0085)          # the crested helmet of feathers
+    c = Clay(); c.path([(-.14, 1.47, .06), (-.08, 1.37, .15), (0, 1.335, .175), (.08, 1.37, .15), (.14, 1.47, .06)], [.020, .030, .036, .030, .020], k=.02, flat=("z", .55)); c.mesh("bone", .0085); point((0, 1.30, .195), (0, -1, 0), .075, .022, "bone")
+    for s in (-1, 1):
+        for i in range(2): torus((s * (.345 + .012 * i), 1.285 - .035 * i, .01), .074, .008, "lacq", (64, 0, s * 30))
+        for i in range(7): a = math.radians(-60 + 20 * i); c = Clay(); x, z = s * .115 + .085 * math.sin(a), .01 + .085 * math.cos(a); c.path([(x, .37, z), (x * 1.06, .27, z * 1.2)], [.018, .010], k=.01); c.mesh("buff", .0085)
+    arm(-1, (-.41, 1.17, .02), (-.45, 1.20, .25), "face2", "face2", bare=True, r=(.084, .066, .046)); spear((-.45, 1.20, .25), 2.15, L=.30, w=.034, m="wood"); arm(1, (.41, 1.16, .05), (.37, 1.04, .27), "face2", "face2", bare=True, r=(.084, .066, .046))
+    c = Clay(); c.path([(.36, .80, .25), (.37, 1.04, .27), (.395, 1.26, .30), (.42, 1.44, .33), (.43, 1.52, .34)], [.020, .019, .030, .062, .046], k=.03, flat=("z", .42)); c.mesh("wood", .0085)
+    for i in range(3): box((.405 + .010 * i, 1.33 + .065 * i, .355), (.085, .012, .010), "bone", .003, (0, 0, -8))
 for f in (tanks.renault_ft, tanks.t34, tanks.sherman, tanks.tiger, tanks.abrams, tanks.t90, tanks.leopard): FIG[f.__name__] = f
-ORDER = ["legionary", "celt", "parthian", "han", "african", "indian", "jaguar", "knight", "rus", "sipahi", "mongol", "ming", "samurai", "musketeer", "pikeman", "strelets", "janissary", "grenadier", "rifleman", "fezman", "helmet", "modern", "renault_ft", "t34", "sherman", "tiger", "abrams", "t90", "leopard"]
+ORDER = ["legionary", "celt", "parthian", "han", "african", "indian", "jaguar", "knight", "rus", "sipahi", "mongol", "ming", "samurai", "musketeer", "pikeman", "strelets", "janissary", "grenadier", "rifleman", "fezman", "helmet", "modern", "renault_ft", "t34", "sherman", "tiger", "abrams", "t90", "leopard", "woodland", "pacific"]
 
 def render(out, names):
     for n in names:

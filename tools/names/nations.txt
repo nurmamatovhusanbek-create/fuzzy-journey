@@ -1,0 +1,301 @@
+# What a country is called on the screen, where the name in the era files would not do.   python3 tools/names/nations.py writes godot/data/i18n/names_{en,ru,uz}.json
+# The rule: the short name history knows it by. A people stands in the plural (Scythians), a state by its land or house (Chola Empire); no "minor", no owner in brackets, no diggers' labels where a people or a land can be named.
+# name in the era file [@era] ; English ; Russian ; Uzbek          ("=" keeps what is there; @era: only in that start, where the same id meant something else)
+# ---- peoples and lands that were described instead of named
+minor states ; Anatolia and Atropatene ; Анатолия и Атропатена ; Anatoliya va Atropatena
+? ; Unknown land ; Неизвестная земля ; Nomaʼlum yer
+Pampas cultures ; Peoples of the Pampas ; Народы пампы ; Pampa xalqlari
+Patagonian shellfish and marine mammal hunters ; Peoples of Patagonia ; Народы Патагонии ; Patagoniya xalqlari
+Andean hunter-gatherers ; Peoples of Cuyo ; Народы Куйо ; Kuyo xalqlari
+Savanna hunter-gatherers ; Peoples of the Chaco ; Народы Чако ; Chako xalqlari
+Tasmanian hunter-gatherers ; Tasmanians ; Тасманийцы ; Tasmaniyaliklar
+Aboriginal Tasmanians ; Tasmanians ; Тасманийцы ; Tasmaniyaliklar
+Australian aboriginal hunter-gatherers ; Aboriginal Australians ; Аборигены Австралии ; Avstraliya aborigenlari
+West African cereal farmers ; Peoples of the Sudan ; Народы Судана ; Sudan oʻlkasi xalqlari
+Saharan Pastoral Nomads ; Garamantes ; Гараманты ; Garamantlar
+Khoiasan ; Khoisan ; Койсанцы ; Koysanlar
+Brushed Pottery culture ; Balts ; Балты ; Boltiqlar
+Milograd culture ; Neuri ; Невры ; Nevrlar
+Plain-Pottery culture ; Androphagi ; Андрофаги ; Androfaglar
+Maya chiefdoms and states ; Maya Kingdoms ; Царства майя ; Mayya podsholiklari
+Maya city-states ; Maya Cities ; Города майя ; Mayya shaharlari
+Manioc farmers ; Arawaks of the Orinoco ; Араваки Ориноко ; Orinoko aravaklari
+Arawaks ; Arawaks ; Араваки ; Aravaklar
+Amazon hunter-gatherers ; Peoples of the Amazon ; Народы Амазонии ; Amazoniya xalqlari
+Shellfish gatherers ; Sambaqui People ; Народ самбаки ; Sambaki xalqi
+Subarctic forest hunter-gatherers ; Cree ; Кри ; Krilar
+Subarctic forest hunter-gatherers@gunpowder ; Dene ; Дене ; Denelar
+Cree ; Cree ; Кри ; Krilar
+Plateau fichers and hunter gatherers ; Shoshone ; Шошоны ; Shoshonlar
+Plateau fichers and hunter gatherers@ancient ; Salish ; Салиши ; Salishlar
+Plateau fichers and hunter gatherers@roman ; Salish ; Салиши ; Salishlar
+Arctic marine mammal hunters ; Inuit ; Инуиты ; Inuitlar
+Arctic marine mammal hunters@ancient ; Paleo-Inuit ; Палеоинуиты ; Paleoinuitlar
+Paleo-Inuit ; Dorset People ; Дорсетцы ; Dorset xalqi
+Eastern North Amercian hunter-gatherers ; Mississippians ; Миссисипцы ; Missisipiliklar
+Eastern North Amercian hunter-gatherers@ancient ; Woodland Peoples ; Народы восточных лесов ; Sharqiy oʻrmon xalqlari
+Caribbean hunter-gatherers ; Caribs ; Карибы ; Kariblar
+Iron Age chieftainships ; Tamil Chiefs ; Тамильские вожди ; Tamil sardorlari
+Finno-Ugric taiga hunter-gatherers ; Finno-Ugrians ; Финно-угры ; Fin-ugorlar
+Desert hunter-gatherers ; Peoples of the Desert ; Народы пустыни ; Choʻl xalqlari
+Desert hunter-gatherers@medieval ; Paiute ; Пайюты ; Payutlar
+Desert hunter-gatherers@mongol ; Paiute ; Пайюты ; Payutlar
+Desert hunter-gatherers@timurid ; Paiute ; Пайюты ; Payutlar
+Desert hunter-gatherers@discovery ; Paiute ; Пайюты ; Payutlar
+Maize farmers ; Peoples of Mexico ; Народы Мексики ; Meksika xalqlari
+Paleo-Siberian hunter-gatherers ; Siberians ; Сибирские народы ; Sibir xalqlari
+Siberians ; Siberians ; Сибирские народы ; Sibir xalqlari
+Plain bison hunters ; Plains Peoples ; Народы равнин ; Tekislik xalqlari
+Western Masurian culture ; Galindians ; Галинды ; Galindlar
+Pomeranian culture  ; Pomeranians ; Поморцы ; Pomeraniyaliklar
+Bell-shaped burials culture ; Lugii ; Лугии ; Lugiylar
+Eastern Masurian culture ; Sudovians ; Судавы ; Sudavlar
+Sambian-Nothangian culture ; Aesti ; Эстии ; Estiylar
+Laurel complex ; Laurel People ; Народ лорел ; Lorel xalqi
+Adena Culture ; Adena ; Адена ; Adena
+Hopewell Culture ; Hopewell ; Хоупвелл ; Xoupvell
+Marksville Culture ; Marksville ; Марксвилл ; Marksvill
+Swift Creek Culture ; Swift Creek ; Суифт-Крик ; Svift-Krik
+Goodall Focus ; Goodall ; Гудолл ; Gudoll
+Thai ; Tai Peoples ; Тайские народы ; Tay xalqlari
+Mon-Khmer ; Mon and Khmer ; Моны и кхмеры ; Mon va xmerlar
+Papuan ; Papuans ; Папуасы ; Papuaslar
+Simhala ; Sinhalese ; Сингалы ; Singallar
+Norsemen ; Norsemen ; Скандинавы ; Skandinavlar
+Celts ; Celts ; Кельты ; Keltlar
+# ---- states by their own name
+Bulgar Khanate ; Bulgaria ; Болгария ; Bolgariya
+Khundzi ; Avars ; Аварцы ; Avarlar
+Maskat ; Maskut ; Маскут ; Masqut
+Arran ; Arran ; Арран ; Arron
+Palas ; Pala Empire ; Империя Пала ; Pala imperiyasi
+Senas ; Sena Kingdom ; Царство Сена ; Sena podsholigi
+Chauhans ; Chauhan Kingdom ; Царство Чаухан ; Chauhan podsholigi
+Cholas ; Chola Empire ; Империя Чола ; Chola imperiyasi
+Chola ; Chola Kingdom ; Царство Чола ; Chola podsholigi
+Chandellas ; Chandela Kingdom ; Царство Чандела ; Chandela podsholigi
+Pratiharas ; Pratihara Kingdom ; Царство Пратихара ; Pratihara podsholigi
+Solankis ; Solanki Kingdom ; Царство Соланки ; Solanki podsholigi
+Western Chalukyas ; Chalukya Empire ; Империя Чалукья ; Chalukya imperiyasi
+Satavahanihara ; Satavahana Empire ; Империя Сатавахана ; Satavahana imperiyasi
+Pandya state ; Pandya Kingdom ; Царство Пандья ; Pandya podsholigi
+Pyu state ; Pyu Cities ; Города пью ; Pyu shaharlari
+Mon state ; Mon Kingdom ; Царство монов ; Mon podsholigi
+Shan states ; Shan States ; Шанские княжества ; Shan knyazliklari
+minor Hindu and Buddhist states ; Malay Kingdoms ; Малайские царства ; Malay podsholiklari
+minor Hindu and Buddhist kingdoms ; Borneo and Celebes ; Борнео и Целебес ; Borneo va Selebes
+minor Hindu kingdoms ; Eastern Ganga ; Восточные Ганги ; Sharqiy Ganga
+Malaysian Islamic states ; Malay Sultanates ; Малайские султанаты ; Malay sultonliklari
+Hindu Kingdoms@medieval ; Hindu Shahi ; Хинду-шахи ; Hindu Shohiylar
+Hindu Kingdoms@gunpowder ; Nayak Kingdoms ; Государства наяков ; Nayaklar davlatlari
+Islamic states ; Indian Sultanates ; Индийские султанаты ; Hind sultonliklari
+Islamic city-states ; Swahili Cities ; Города суахили ; Suahili shaharlari
+Burmese kingdoms ; Ava ; Ава ; Ava
+Sinhalese kingdom ; Ceylon ; Цейлон ; Seylon
+Sinhalese kingdoms ; Ceylon ; Цейлон ; Seylon
+Laotian states ; Lan Xang ; Лансанг ; Lansang
+Lan Na ; Lanna ; Ланна ; Lanna
+Xixia ; Western Xia ; Западное Ся ; Gʻarbiy Sya
+Nan Chao ; Nanzhao ; Наньчжао ; Nanchjao
+Min-Yue ; Minyue ; Миньюэ ; Minyue
+Nan-Yue ; Nanyue ; Наньюэ ; Nanyue
+Liao ; Liao Empire ; Империя Ляо ; Lyao imperiyasi
+Han ; Han Empire ; Империя Хань ; Xan imperiyasi
+Paekche ; Baekje ; Пэкче ; Pekche
+Koguryo ; Goguryeo ; Когурё ; Koguryo
+Khanate of the Golden Horde ; Golden Horde ; Золотая Орда ; Oltin Oʻrda
+Mongol Empire@timurid ; Northern Yuan ; Северная Юань ; Shimoliy Yuan
+Khanate of Sibir ; Khanate of Sibir ; Сибирское ханство ; Sibir xonligi
+Cuman-Kipchak confederation ; Kipchaks ; Половцы ; Qipchoqlar
+Karkhanids ; Karakhanids ; Караханиды ; Qoraxoniylar
+Oghuz ; Oghuz ; Огузы ; Oʻgʻuzlar
+Bokhara Khanate ; Emirate of Bukhara ; Бухарский эмират ; Buxoro amirligi
+Central Asian khanates ; Uzbek Khanates ; Узбекские ханства ; Oʻzbek xonliklari
+Central Asian khanates@gunpowder ; Khanate of Bukhara ; Бухарское ханство ; Buxoro xonligi
+Central Asian khanates@victorian ; Khanate of Kokand ; Кокандское ханство ; Qoʻqon xonligi
+Khiva Khanate ; Khanate of Khiva ; Хивинское ханство ; Xiva xonligi
+Aq Qoyunlu ; Aq Qoyunlu ; Ак-Коюнлу ; Oqqoʻyunlilar
+Seljuk Sultanate ; Sultanate of Rum ; Румский султанат ; Rum sultonligi
+Seljuk Sultanate@timurid ; Karamanids ; Караманиды ; Qoramonlilar
+Ottoman Empire ; = ; = ; Usmonlilar imperiyasi
+Almoravid dynasty ; Almoravids ; Альморавиды ; Murobitlar
+Zayyanid Caliphate ; Zayyanids ; Зайяниды ; Zayyoniylar
+Hafsid Caliphate ; Hafsids ; Хафсиды ; Hafsiylar
+Wattasid Caliphate ; Morocco ; Марокко ; Marokash
+Mamluke Sultanate ; Mamluk Sultanate ; Мамлюкский султанат ; Mamluklar sultonligi
+Arabia (Nejd) ; Nejd ; Неджд ; Najd
+Arabia ; Nejd ; Неджд ; Najd
+Trucial Oman ; Trucial States ; Договорный Оман ; Sulh amirliklari
+Shoa ; Ifat ; Ифат ; Ifat
+Awsa ; Aussa ; Аусса ; Avsa
+Kakheti-Hereti ; Kakheti ; Кахетия ; Kaxetiya
+Kingdom of Georgia ; Georgia ; Грузия ; Gruziya
+Raška ; Serbia ; Сербия ; Serbiya
+Makuria ; = ; Мукурра ; Makuriya
+Prussians ; Old Prussians ; Пруссы ; Pruslar
+Samis ; Sámi ; Саамы ; Saamilar
+Saami ; Sámi ; Саамы ; Saamilar
+Ainus ; Ainu ; Айны ; Aynlar
+Ainu ; = ; = ; Aynlar
+Sweden–Norway ; Sweden-Norway ; = ; =
+Dumonii ; Dumnonii ; Думнонии ; Dumnoniylar
+Boihaenum ; Marcomanni ; Маркоманны ; Markomannlar
+Heruli ; Heruli ; Герулы ; Gerullar
+Principality of Polotsk ; Polotsk ; Полоцк ; Polotsk
+Principality of Wallachia ; Wallachia ; Валахия ; Valaxiya
+Grand Duchy of Moscow ; Muscovy ; Московское княжество ; Moskva knyazligi
+Tsardom of Muscovy ; Tsardom of Russia ; Русское царство ; Rus podsholigi
+Duchy of Benevento ; Norman Italy ; Норманнская Италия ; Normanlar Italiyasi
+Celtic kingdoms ; Wales and Ireland ; Уэльс и Ирландия ; Uels va Irlandiya
+Imperial Japan (Fujiwara) ; Japan ; Япония ; Yaponiya
+Empire of Japan ; = ; Японская империя ; Yaponiya imperiyasi
+Kingdom of Sukhothai ; Sukhothai ; Сукхотай ; Sukxotay
+Khmer Empire ; = ; Кхмерская империя ; Xmer imperiyasi
+Tiahuanaco Empire ; Tiwanaku ; Тиуанако ; Tiuanako
+Huari Empire ; Wari Empire ; Империя Уари ; Uari imperiyasi
+Chimú Empire ; Chimor ; Чимор ; Chimor
+Andean states and chiefdoms ; Killke and Chanka ; Кильке и чанка ; Kilke va Chanka
+Aymara kingdoms ; Aymara Kingdoms ; Царства аймара ; Aymara podsholiklari
+Mesoamerican city-states and chiefdoms ; Cities of the Gulf ; Города Мексиканского залива ; Koʻrfaz shaharlari
+Zapotec Empire ; Zapotecs ; Сапотеки ; Sapoteklar
+Mixtec Empire ; Mixtecs ; Миштеки ; Mishteklar
+Toltec Empire ; Toltecs ; Тольтеки ; Tolteklar
+Guanahatabeyes ; Guanahatabey ; Гуанахатабеи ; Guanaxatabeylar
+Beothuk ; = ; Беотуки ; Beotuklar
+Athabaskan ; Dene ; Дене ; Denelar
+Athabascan ; Carrier ; Такулли ; Takullilar
+T'atsaot'ine ; Yellowknives ; Йеллоунайфы ; Yellounayflar
+Pomo ; Yuma ; Юма ; Yumalar
+Obiwa ; Ojibwe ; Оджибве ; Ojibvelar
+Yankontai ; Yanktonai ; Янктонаи ; Yanktonaylar
+Shoshoni ; Shoshone ; Шошоны ; Shoshonlar
+Teton ; Lakota ; Лакота ; Lakotalar
+Illinois ; Illiniwek ; Иллиниваки ; Illinivaklar
+Quapaw ; = ; Куапо ; Kuapolar
+Delaware ; Lenape ; Ленапе ; Lenapelar
+Hopi ; = ; Хопи ; Xopilar
+Calusa ; = ; Калуса ; Kalusalar
+Navajo ; = ; Навахо ; Navaxolar
+Apache ; = ; Апачи ; Apachilar
+Cherokee ; = ; Чероки ; Cherokilar
+Comanche ; = ; Команчи ; Komanchilar
+Iowa ; = ; Айова ; Ayovalar
+Kiowa ; = ; Кайова ; Kayovalar
+Pawnee ; = ; Пауни ; Paunilar
+Shawnee ; = ; Шауни ; Shaunilar
+Potawatomi ; = ; Потаватоми ; Potavatomilar
+Mescalero ; = ; Мескалеро ; Meskalerolar
+Yavapai ; = ; Явапаи ; Yavapaylar
+Gros Ventre ; = ; Гровантры ; Grovantrlar
+Shuar ; = ; Шуары ; Shuarlar
+Taino ; Taíno ; Таино ; Tainolar
+Kalinago ; = ; Калинаго ; Kalinagolar
+Wawula ; Wajarri ; Ваджарри ; Vajarrilar
+# ---- crowns and colonies
+Habsburg Austria ; Austrian Netherlands ; Австрийские Нидерланды ; Avstriya Niderlandiyasi
+Netherlands@napoleonic ; Dutch Colonies ; Нидерландские колонии ; Niderlandiya mustamlakalari
+Denmark-Norway@discovery ; Svalbard ; Шпицберген ; Shpitsbergen
+Swabia ; = ; Швабия ; Shvabiya
+Nizam's Dominions ; Hyderabad ; Хайдарабад ; Haydarobod
+Circars ; Northern Circars ; Северные Сиркары ; Shimoliy Sirkarlar
+Kingdom of the Two Sicilies ; Two Sicilies ; Обе Сицилии ; Ikki Sitsiliya
+Viceroyalty of the Río de la Plata ; Río de la Plata ; Рио-де-ла-Плата ; Rio-de-la-Plata
+Acadian Peninsula (UK) ; Nova Scotia ; Новая Шотландия ; Yangi Shotlandiya
+New South Wales (UK) ; New South Wales ; Новый Южный Уэльс ; Yangi Janubiy Uels
+Northern Territory (UK) ; Northern Territory ; Северная территория ; Shimoliy hudud
+Western Australia (UK) ; Western Australia ; Западная Австралия ; Gʻarbiy Avstraliya
+South Australia (UK) ; South Australia ; Южная Австралия ; Janubiy Avstraliya
+Victoria (UK) ; Victoria ; Виктория ; Viktoriya
+Queensland (UK) ; Queensland ; Квинсленд ; Kvinslend
+Papua New Guinea@discovery ; Papuans ; Папуасы ; Papuaslar
+Papua New Guinea@napoleonic ; Papuans ; Папуасы ; Papuaslar
+Papua New Guinea@victorian ; Papuans ; Папуасы ; Papuaslar
+Papua New Guinea@ww1 ; New Guinea ; Новая Гвинея ; Yangi Gvineya
+Rift Valley States ; Great Lakes Kingdoms ; Царства Великих озёр ; Buyuk koʻllar podsholiklari
+Kong Empire ; = ; Империя Конг ; Kong imperiyasi
+Air ; Aïr ; Аир ; Air
+Kokatha ; = ; Коката ; Kokatalar
+Imerina ; Merina Kingdom ; Королевство Мерина ; Merina qirolligi
+Kingdom of Merina ; Merina Kingdom ; Королевство Мерина ; Merina qirolligi
+Rabih az-Zubayr ; Dar al-Kuti ; Дар-эль-Кути ; Dor al-Kuti
+Sultanate of Utetera ; Utetera ; Утетера ; Utetera
+Mirambo Unyanyembe Ukimbu ; Unyamwezi ; Уньямвези ; Unyamvezi
+Ato trading confederacy ; Aro Confederacy ; Конфедерация Аро ; Aro ittifoqi
+Ibadan ; = ; Ибадан ; Ibadan
+Cotonou ; Porto-Novo ; Порто-Ново ; Porto-Novo
+Tukular Caliphate ; Toucouleur Empire ; Тукулёрская империя ; Tukuler imperiyasi
+Wadai Empire ; Wadai ; Вадаи ; Vaday
+Wadai ; = ; Вадаи ; Vaday
+Sultanate of Damagaram ; Damagaram ; Дамагарам ; Damagaram
+Calabar ; Kamerun Coast ; Берег Камеруна ; Kamerun sohili
+Kuba ; = ; Бакуба ; Bakuba
+Barotse ; = ; Бароце ; Barotse
+Ivory Coast@victorian ; Ivory Coast ; Берег Слоновой Кости ; Fil suyagi sohili
+Songhai ; = ; Сонгай ; Songay
+Aceh ; = ; Ачех ; Acheh
+Swiss Confederation ; = ; = ; Shveytsariya konfederatsiyasi
+Colombia@victorian ; New Granada ; Новая Гранада ; Yangi Granada
+Belize@victorian ; British Honduras ; Британский Гондурас ; Britaniya Gondurasi
+Belize@ww1 ; British Honduras ; Британский Гондурас ; Britaniya Gondurasi
+Belize@ww2 ; British Honduras ; Британский Гондурас ; Britaniya Gondurasi
+Belize@coldwar ; British Honduras ; Британский Гондурас ; Britaniya Gondurasi
+Guyana@ww1 ; British Guiana ; Британская Гвиана ; Britaniya Gvianasi
+Guyana@ww2 ; British Guiana ; Британская Гвиана ; Britaniya Gvianasi
+Suriname@ww1 ; Dutch Guiana ; Нидерландская Гвиана ; Niderlandiya Gvianasi
+Suriname@ww2 ; Dutch Guiana ; Нидерландская Гвиана ; Niderlandiya Gvianasi
+Dutch Guiana ; = ; Нидерландская Гвиана ; Niderlandiya Gvianasi
+Netherlands Indies ; Dutch East Indies ; Нидерландская Ост-Индия ; Niderlandiya Hindistoni
+Dutch East Indies ; = ; Нидерландская Ост-Индия ; Niderlandiya Hindistoni
+Lesotho@ww1 ; Basutoland ; Басутоленд ; Basutolend
+Equatorial Guinea@ww1 ; Spanish Guinea ; Испанская Гвинея ; Ispaniya Gvineyasi
+Equatorial Guinea@coldwar ; Spanish Guinea ; Испанская Гвинея ; Ispaniya Gvineyasi
+Togoland ; = ; Того ; Togo
+Togo@ww2 ; French Togoland ; Французское Того ; Fransuz Togosi
+Togo@coldwar ; French Togoland ; Французское Того ; Fransuz Togosi
+The Gambia ; Gambia ; Гамбия ; Gambiya
+Guinea-Bissau@ww2 ; Portuguese Guinea ; Португальская Гвинея ; Portugaliya Gvineyasi
+Malawi@ww2 ; Nyasaland ; Ньясаленд ; Nyasalend
+Israel@ww2 ; Palestine ; Палестина ; Falastin
+Dominion of Newfoundland ; Newfoundland ; Ньюфаундленд ; Nyufaundlend
+German South-West Africa ; = ; Германская Юго-Западная Африка ; Germaniya Janubi-Gʻarbiy Afrikasi
+Rio De Oro ; Río de Oro ; Рио-де-Оро ; Rio-de-Oro
+Zaire@coldwar ; Belgian Congo ; Бельгийское Конго ; Belgiya Kongosi
+Congo@coldwar ; French Congo ; Французское Конго ; Fransuz Kongosi
+Benin@coldwar ; Dahomey ; Дагомея ; Dagomeya
+Burkina Faso@coldwar ; Upper Volta ; Верхняя Вольта ; Yuqori Volta
+Central African Republic@coldwar ; Ubangi-Shari ; Убанги-Шари ; Ubangi-Shari
+Bangladesh@coldwar ; East Bengal ; Восточная Бенгалия ; Sharqiy Bengaliya
+Sri Lanka@coldwar ; Ceylon ; Цейлон ; Seylon
+Malaysia@coldwar ; Malaya ; Малайя ; Malayya
+Malaya ; = ; Малайя ; Malayya
+United Arab Emirates@coldwar ; Trucial States ; Договорный Оман ; Sulh amirliklari
+Western Sahara@coldwar ; Spanish Sahara ; Испанская Сахара ; Ispaniya Sahroyi Kabiri
+Djibouti@coldwar ; French Somaliland ; Французское Сомали ; Fransuz Somalisi
+Namibia@coldwar ; South West Africa ; Юго-Западная Африка ; Janubi-Gʻarbiy Afrika
+Western Sahara ; = ; = ; Gʻarbiy Sahroyi Kabir
+# ---- today
+S. Sudan ; South Sudan ; Южный Судан ; Janubiy Sudan
+Republic of Serbia ; Serbia ; Сербия ; Serbiya
+Macedonia ; North Macedonia ; Северная Македония ; Shimoliy Makedoniya
+Swaziland ; = ; Свазиленд ; Svazilend
+Swaziland@modern ; Eswatini ; Эсватини ; Esvatini
+United Republic of Tanzania ; Tanzania ; Танзания ; Tanzaniya
+Hong Kong S.A.R. ; Hong Kong ; Гонконг ; Gonkong
+Macau S.A.R ; Macau ; Макао ; Makao
+Guinea Bissau ; Guinea-Bissau ; Гвинея-Бисау ; Gvineya-Bisau
+Federated States of Micronesia ; Micronesia ; Микронезия ; Mikroneziya
+Spratly Is. ; Spratly Islands ; Острова Спратли ; Spratli orollari
+Aland ; Åland ; Аландские острова ; Aland orollari
+Akrotiri Sovereign Base Area ; Akrotiri ; Акротири ; Akrotiri
+Dhekelia Sovereign Base Area ; Dhekelia ; Декелия ; Dekeliya
+US Naval Base Guantanamo Bay ; Guantanamo Bay ; Гуантанамо ; Guantanamo
+Baykonur Cosmodrome ; Baikonur ; Байконур ; Boyqoʻngʻir
+Saint Barthelemy ; Saint Barthélemy ; = ; =
+Sao Tome and Principe ; São Tomé and Príncipe ; = ; =
+South Georgia and the Islands ; South Georgia ; Южная Георгия ; Janubiy Georgiya
+United States Virgin Islands ; US Virgin Islands ; = ; =
+The Bahamas ; Bahamas ; Багамы ; Bagama orollari
+USA ; United States ; США ; AQSh
+UK ; United Kingdom ; Великобритания ; Buyuk Britaniya
+United States of America ; United States ; США ; AQSh
+United States ; = ; США ; AQSh

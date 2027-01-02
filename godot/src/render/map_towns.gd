@@ -10,7 +10,7 @@ const FOOT := 0.77                       # where a model stands in its cell, fro
 const AWAY := 0.42; const FULL := 0.16    # how far out the camera is between the closest view (0) and the view of countries (1) where the towns are gone, and where they are all there
 enum { TOWNS = 1, FORTS = 2, WORKS = 4 }
 static var SHOWS: Dictionary = {"buildings": TOWNS | FORTS | WORKS}      # map mode -> the pictures it is about; any other mode: none. On the political map they only stood in the way of borders, names and armies
-static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe"]       # the rows of the pictures
+static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe", "woods", "isles"]       # the rows of the pictures
 enum { FORT1 = 5, FORT2, PORT, WORK, FARM }
 
 var map: TBMapView
@@ -46,12 +46,14 @@ func set_game(game: TBGame) -> void:
 	queue_redraw()
 
 ## how people build in a place and age: an index into STYLES
-static func style(lon: float, lat: float, a: int) -> int:
-	if lon < -30.0:                                                                    # the Americas
-		if lat < 32.5 and not (lat > 24.5 and lon > -98.0): return 10
-		if lat > 62.0 or a < 2 or (a == 2 and lon < -98.0): return 11
+static func style(lon: float, lat: float, a: int, year: int = 1800) -> int:
+	if lon < -30.0:                                                                    # the Americas: until settlers build there as at home, as their own peoples do
+		if lon < -125.0 and lat < 30.0: return 13 if a < 3 else 0
+		if lat < 32.5 and not (lat > 24.5 and lon > -98.0): return 13 if a < 2 and lon > -69.0 and lat < 11.0 else 10
+		if lat > 62.0 or a < 2 or (a == 2 and (lon < -98.0 or year < 1607)): return 12
 		return 0
-	if lon > 110.0 and lat < -11.0: return 11 if a < 3 else 0                            # Australia, New Zealand
+	if lat < -11.0 and (lon > 110.0 or lon < -150.0): return 13 if a < 3 else 0         # Australia, New Zealand
+	if (lon > 128.5 and lat < 2.0) or (lon > 142.0 and lat < 24.0): return 13                # the islands of the Pacific
 	if lon > 129.4 and lat > 29.0 and lat < 46.0 and not (lat > 37.6 and lon < 136.0) and not (lat > 42.5 and lon < 139.5): return 7
 	if (lon > 92.3 and lat < 20.6) or (lon > 92.3 and lon < 98.6 and lat < 27.0): return 8
 	if lon > 97.0: return (11 if lat > 42.0 and lon < 119.0 and lat < 53.0 else (6 if lat < 50.0 else (11 if a < 2 else 2)))
@@ -150,9 +152,10 @@ func _draw() -> void:
 	draws += 1; var what := _what(); low.clear(); rects.clear()
 	_sizes()
 	var tex := _atlas; var me: int = g.human_id
-	if _row_age != _atlas_age:
-		_row_age = _atlas_age
-		for p in g.P: _row[p] = style(g.world.vlon[p], g.world.vlat[p], _row_age)
+	var then := _atlas_age if g.year >= 1607 else _atlas_age - 10                          # the year the first English town in America stood changes its coast
+	if _row_age != then:
+		_row_age = then
+		for p in g.P: _row[p] = style(g.world.vlon[p], g.world.vlat[p], _atlas_age, g.year)
 	TBVision.sync(g)
 	var R := map.radius_px(); var c := map.view_centre(); var c0 := cos(map.lat0); var s0 := sin(map.lat0); var cl := cos(map.lon0); var sl := sin(map.lon0)
 	var flat: bool = map.mode != 0; var fl: float = map.flat_local() if flat else 0.0

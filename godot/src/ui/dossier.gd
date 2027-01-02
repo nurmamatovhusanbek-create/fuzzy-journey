@@ -140,7 +140,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		for it in [["econ", g.econ[p]], ["dev", g.dev[p]]]:                                    # the level, and how far the next one has come
 			var gb := TBIns.Bar.new("", T.call(String(it[0])), str(it[1]), float(ip[it[0]])); gb.tooltip_text = "%s: %s" % [T.call("invest_" + String(it[0])), T.call("invest_pct", {"n": int(roundf(float(ip[it[0]]) * 100.0))})]; pair.add_child(gb)
 	if g.occupier[p] != 0 and g.siege[p] == 0: col.add_child(TBIns.Bar.new("warn", T.call("resistance"), "%d / 100" % g.unrest[p], g.unrest[p] / 100.0, TBIns.red()))
-	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]]), 0, "terrain"]]
+	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call(TBScenes.terrain_key(g, p)), 0, "terrain"]]
 	if g.owner[p] != me: facts.append_array([[T.call("dev"), str(g.dev[p]), 0, "develop"], [T.call("econ"), str(g.econ[p]), 0, "coins"]])          # your own stand in the bars above, with what they are growing to
 	if g.attrition(p) > 0: facts.append([T.call("attrition"), str(g.attrition(p)), -1, "grave"])
 	if g.gen[p] != 0: facts.append([T.call("general"), TBCommanderSheet.line(g, p), 0, "general"])

@@ -133,14 +133,14 @@ func _facts() -> Array:                          # [figure, what it is, trend, s
 		[w, TBI18n.T("card_worth"), g.worth_trend(subject), "coins", g.province_value(subject) / _best, TBIns.gold()]]
 ## the line under the name: the land, and that it is a capital
 func _about() -> String:
-	var s: String = TBI18n.T("t_" + String(TBData.TERRAIN_ID[g.terrain[subject]]))
+	var s: String = TBI18n.T(TBScenes.terrain_key(g, subject))
 	return "%s · %s" % [TBI18n.T("capital"), s.to_lower()] if g.owner[subject] != 0 and g.capital_of[g.owner[subject]] == subject else s
 func _painted() -> bool: return _pic != null and not _small() and size.y >= 700.0 and not TBTokens.is_hc()
 func _fig_x() -> float: return 0.0 if _small() else 38.0          # the sign stands before figure and name
 
 func _z(px: float) -> int: return P.fs(px * (0.84 if _small() else 1.0))
 func _pad() -> float: return 11.0 if _small() else 16.0
-func _name() -> String: return TBI18n.place_short(g.pname(subject))
+func _name() -> String: return TBI18n.place(g.pname(subject))
 
 ## the size of the card, and its parts from its own corner: {size, head, facts_y, cells}
 func _measure() -> Dictionary:

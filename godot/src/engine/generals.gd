@@ -1,6 +1,6 @@
 ## Generals: a named commander at the head of one army stack. rules >= 1 only.
 ## gen[p] packs  skill (bits 0-3, 1..5) | name index (bits 4-10) | victories toward the next star (bits 11-13) | character (bits 14-17, 0 = none: a commander from an old save)
-##   | the rest of the name index (bits 18-27). Names below REAL are the rn_ names of his country; from REAL on he is a man of history (data/commanders.json, in the order of that file).
+##   | the rest of the name index (bits 18-27). Names below REAL are the single names of old saves (rn_); from REAL on he is a man of history (data/commanders.json, in the order of that file); from TBPeople.MEN on an invented man of his people.
 ## Rolls derive from a hash of (seed, nation, province, turn), so the main RNG stream is untouched.
 class_name TBGenerals
 extends RefCounted
@@ -48,6 +48,7 @@ static func men() -> Array:
 	return _men
 static func name_text(idx: int) -> String:
 	if idx < REAL: return TBI18n.T("rn_%d" % idx)
+	if idx >= TBPeople.MEN: return TBPeople.man_name(idx)
 	var l := men()
 	if idx - REAL >= l.size(): return TBI18n.T("general")
 	return String((l[idx - REAL]["n"] as Array)[maxi(0, ["en", "ru", "uz"].find(TBI18n.lang))])
@@ -104,10 +105,10 @@ static func candidates(g: TBGame, n: int) -> Array:
 		if gifts.has(int(m["t"])): continue
 		gifts[int(m["t"])] = true
 		out.append({"skill": int(m["s"]), "name": REAL + i, "tr": int(m["t"])})
-	var pool: Array = TBRulers.SPHERE_NAMES[TBRulers.sphere_of(g, n)]
+	var f := TBPeople.of(g, n); var pool := TBPeople.men(f)
 	for k in 80:
 		if out.size() >= CHOICES: break
-		var sk := 1 + r.randi_n(3 if out.is_empty() or int(out[0]["name"]) < REAL else 2); var nm: int = int(pool[r.randi_n(pool.size())]); var tr := 1 + r.randi_n(TRAITS)
+		var sk := 1 + r.randi_n(3 if out.is_empty() or int(out[0]["name"]) >= TBPeople.MEN else 2); var nm := TBPeople.man(f, r.randi_n(pool)); var tr := 1 + r.randi_n(TRAITS)
 		if g.r_name[n] != "" and g.r_mil[n] >= 4 and sk < MAX_SKILL: sk += 1       # a martial ruler draws better men; a new man does not outshine the marshals beside him
 		if gifts.has(tr) or (k < 60 and used.has(nm)): continue                     # a small pool of names may run out: then two men share one
 		used[nm] = true; gifts[tr] = true

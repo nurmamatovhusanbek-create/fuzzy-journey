@@ -40,7 +40,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	var cn: Dictionary = g.can({"cmd": "appoint", "p": p})
 	var vs: Vector2 = parent.size if parent.size.x > 1.0 else parent.get_viewport_rect().size
 	var side: bool = vs.x >= 760.0 and K.text_scale < 1.6                            # three abreast; where that is too tight, one under the other
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("com_title"), "general", {"classic": true, "w": 760.0 if side else 480.0, "sub": T.call("com_sub", {"p": TBI18n.place_short(g.pname(p)), "m": K.fmt(float(g.army[p]))})})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("com_title"), "general", {"classic": true, "w": 760.0 if side else 480.0, "sub": T.call("com_sub", {"p": TBI18n.place(g.pname(p)), "m": K.fmt(float(g.army[p]))})})
 	var row := BoxContainer.new(); row.vertical = not side; row.add_theme_constant_override("separation", 10); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(row)
 	var list: Array = TBGenerals.candidates(g, me)
 	var ok: bool = bool(cn["ok"])

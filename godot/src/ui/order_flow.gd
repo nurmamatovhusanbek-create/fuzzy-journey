@@ -359,7 +359,7 @@ func _show_preview() -> void:
 	if not open_ways.is_empty() and not bool(open_ways[way]["ok"]): way = TBTactics.STEADY              # the target changed under the order
 	if c["kind"] == "attack": info = _pv(tgt)
 	var cost := g.can(order_cmd())
-	_chip.setup(TBI18n.place_short(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src), open_ways, way)
+	_chip.setup(TBI18n.place(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src), open_ways, way)
 	_chip.sync_picker(g.army[src] - g.keep(), troops_for(src))
 	_chip.visible = true
 	_place_chip()

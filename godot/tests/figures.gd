@@ -13,8 +13,8 @@ func _init() -> void:
 	var men := _sheet("res://data/soldiers.pic", Vector2i(1536, 2048)); var M := Vector2i(TBScenes.MAN)
 	for c in TBScenes.MEN.size():
 		for part in 2: ok(_full(men, Rect2i(Vector2i(c % 8, (c / 8) * 2 + part) * M, M)), "figure %s has its %s" % [TBScenes.MEN[c], ["body", "coat"][part]])
-	for row in TBScenes.FIGHTS:
-		ok(row.size() == TBMapTowns.STYLES.size(), "a fighter for every part of the world")
+	for l in TBScenes.LANDS:
+		var row: Array = TBScenes.FIGHTS.get(l, []); ok(row.size() == 4, "fighters for every age of " + l)
 		for who in row: ok(TBScenes.MEN.has(who), "the sheet has %s" % who)
 	var C := Vector2i(TBMapTowns.CELL)
 	for a in 6:
@@ -30,8 +30,8 @@ func _init() -> void:
 			for n in range(1, g.nat_code.size()):
 				if g.alive[n] == 0: continue
 				var c := TBScenes.man_of(g, n); var t := TBScenes.tank_of(g, n); seen[c] = true; seen[t] = true
-				ok(c >= 0 and c < TBScenes.TANKS, "%s %d %s: a man" % [era, y, g.nat_code[n]]); ok((c >= drab) == (y >= 1915), "%s %d: the uniform of the time" % [era, y])
-				ok(t == -1 if y < 1917 else t >= TBScenes.TANKS and t < TBScenes.MEN.size(), "%s %d %s: a tank in its time" % [era, y, g.nat_code[n]])
+				ok(c >= 0 and not TBScenes.is_tank(c), "%s %d %s: a man" % [era, y, g.nat_code[n]]); ok((c in [drab, drab + 1]) == (y >= 1915), "%s %d: the uniform of the time" % [era, y])
+				ok(t == -1 if y < 1917 else TBScenes.is_tank(t), "%s %d %s: a tank in its time" % [era, y, g.nat_code[n]])
 				if y >= 1980 and t >= 0: ok(TBScenes.MEN[t] in ["abrams", "t90", "leopard"], "a tank of today")
 		if era == "modern":
 			TBFlags.cur_era = load("res://src/ui/main.gd").g_era(g)

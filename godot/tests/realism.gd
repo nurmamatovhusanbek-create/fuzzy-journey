@@ -270,17 +270,17 @@ func _init() -> void:
 	_ok(TBDiplo.ally_room(gold3, 1, 2) == "", "rules 2 has no cap")
 	print("-- thrones are given names of their own country (rules 3)")
 	var gn := TBGame.new(w, {}, {"seed": 2})
-	var want := {"Russia": "slavic", "India": "india", "Japan": "japan", "Brazil": "iberia", "United States": "west", "China": "china", "Mongolia": "steppe", "Turkey": "turkic", "Iran": "turkic",
-		"Nigeria": "africa", "Indonesia": "sea", "Poland": "slavic", "Spain": "iberia", "Greece": "greek", "Saudi Arabia": "arab", "Egypt": "arab", "Kazakhstan": "steppe", "France": "west", "Ethiopia": "africa"}
+	var want := {"Russia": "russian", "India": "indian", "Japan": "japanese", "Brazil": "portuguese", "Mexico": "spanish", "United States": "english", "China": "chinese", "Mongolia": "mongol", "Turkey": "turkish", "Iran": "persian", "Uzbekistan": "turan",
+		"Nigeria": "westafrican", "Indonesia": "malay", "Poland": "polish", "Spain": "spanish", "Greece": "greek", "Saudi Arabia": "arab", "Egypt": "arab", "Kazakhstan": "kazakh", "France": "french", "Germany": "german", "South Korea": "korean", "Vietnam": "viet", "Ethiopia": "ethiopian"}
 	var seen := 0; var wrong := ""
 	for n in range(1, gn.N1):
 		var nm: String = gn.dname(n)
 		if want.has(nm):
 			seen += 1
-			var got: String = TBRulers.sphere_of(gn, n)
+			var got := String(TBPeople.folk()[TBPeople.of(gn, n)]["id"])
 			if got != String(want[nm]): wrong += " %s=%s(want %s)" % [nm, got, want[nm]]
-	_ok(seen >= 12 and wrong == "", "capitals fall into the right name sphere (%d checked)%s" % [seen, wrong])
-	var capw := {"China": [116.4, 39.9], "France": [2.35, 48.86], "India": [77.2, 28.6], "Russia": [37.6, 55.75], "Japan": [139.7, 35.7], "United States of America": [-77.0, 38.9], "Brazil": [-47.9, -15.8],
+	_ok(seen == want.size() and wrong == "", "every country calls its people by names of its own (%d checked)%s" % [seen, wrong])
+	var capw := {"China": [116.4, 39.9], "France": [2.35, 48.86], "India": [77.2, 28.6], "Russia": [37.6, 55.75], "Japan": [139.7, 35.7], "United States": [-77.0, 38.9], "Brazil": [-47.9, -15.8],
 		"Egypt": [31.2, 30.0], "Germany": [13.4, 52.5], "Turkey": [32.9, 39.9], "Nigeria": [7.5, 9.1], "Australia": [149.1, -35.3], "Canada": [-75.7, 45.4]}
 	var capbad := ""; var capn := 0
 	for n in range(1, gn.N1):
@@ -293,14 +293,14 @@ func _init() -> void:
 	_ok(capn >= 10 and capbad == "", "modern capitals stand near the real ones (%d checked)%s" % [capn, capbad])
 	var stray := 0; var named := 0
 	for n in range(1, gn.N1):
-		if gn.alive[n] == 0 or n == gn.rebel or not String(gn.r_name[n]).begins_with("rn:"): continue
+		if gn.alive[n] == 0 or n == gn.rebel: continue
 		named += 1
-		var pool: Array = TBRulers.SPHERE_NAMES[TBRulers.sphere_of(gn, n)]
-		if not pool.has(int(String(gn.r_name[n]).substr(3))): stray += 1
-	_ok(named > 50 and stray == 0, "every drawn name belongs to its sphere (%d drawn, %d strays)" % [named, stray])
+		var rn := String(gn.r_name[n]); var f := TBPeople.of(gn, n)
+		if not ((rn.begins_with("pk:") and int(rn.get_slice(":", 1)) == f) or (rn.begins_with("pm:") and (int(rn.substr(3)) - TBPeople.MEN) / 256 == f)): stray += 1; print("  stray ", gn.dname(n), " ", rn)
+	_ok(named > 50 and stray == 0, "every drawn name belongs to its people (%d drawn, %d strays)" % [named, stray])
 	var ru_ok := true
 	for i in TBRulers.NAME_POOL: if not TBI18n.has_key("rn_%d" % i): ru_ok = false
-	_ok(ru_ok, "all %d first names exist in every language file" % TBRulers.NAME_POOL)
+	_ok(ru_ok, "the %d names of old saves still exist" % TBRulers.NAME_POOL)
 	var g2n := TBGame.new(w, {}, {"seed": 2})
 	var old_ok := true
 	for n in range(1, g2n.N1):

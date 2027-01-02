@@ -811,10 +811,10 @@ static func deal_chips(g: TBGame, e: Dictionary) -> Array:
 	var d: Dictionary = e.get("deal", {})
 	var out: Array = [[T.call("deal_war_over"), "flag", "pos", "peace"]]
 	var lost: Array = d.get("provs", [])
-	if g != null and lost.size() == 1: out.append([T.call("ev_yield_lost", {"p": TBI18n.place_short(g.pname(int(lost[0])))}), "tri_down", "neg", "flag"])
+	if g != null and lost.size() == 1: out.append([T.call("ev_yield_lost", {"p": TBI18n.place(g.pname(int(lost[0])))}), "tri_down", "neg", "flag"])
 	elif g != null and lost.size() > 1:
 		var names: Array = []
-		for p in lost.slice(0, 3): names.append(TBI18n.place_short(g.pname(int(p))))
+		for p in lost.slice(0, 3): names.append(TBI18n.place(g.pname(int(p))))
 		out.append([T.call("deal_lose_n", {"k": lost.size(), "p": ", ".join(names) + ("…" if lost.size() > 3 else "")}), "tri_down", "neg", "flag"])
 	if int(e.get("gold", 0)) > 0: out.append([T.call("deal_gold", {"g": K.fmt(float(e["gold"]))}), "coin", "neg", "gold"])
 	if int(d.get("vassal", 0)) != 0: out.append([T.call("deal_vassal"), "crown", "neg", "crown"])
@@ -852,7 +852,7 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		var from_name: String = g.dname(from_n) if g != null else ""
 		kicker = "%s · %s" % [T.call("ev_ultimatum") if ult else T.call("ev_proposal"), from_name]
 		title = T.call("prop_ult_title" if ult else "prop_title", {"a": from_name})
-		var place: String = TBI18n.place_short(g.pname(int(e["p"]))) if ult and g != null else ""
+		var place: String = TBI18n.place(g.pname(int(e["p"]))) if ult and g != null else ""
 		var deal: Dictionary = e.get("deal", {})
 		flavor = T.call("prop_white" if e["id"] == "peace" and not deal.is_empty() else "prop_" + String(e["id"]), {"a": from_name, "p": place, "k": TBDiplo.access_turns(int(deal.get("turns", 6)))})
 		icon = "warn" if ult else ("flag" if e["id"] in ["peace", "deal"] else "pact")

@@ -378,7 +378,7 @@ func _first_ports() -> void:
 			if bl(at, D.B_PORT) == 0 and b_used(at) < b_slots(at): set_bl(at, D.B_PORT, 1)
 
 ## nation name for display (localised)
-func dname(n: int) -> String: return TBI18n.nation(nat_name[n])
+func dname(n: int) -> String: return TBI18n.nation(nat_name[n], era_id)
 
 ## one turn of a nation's income after its costs (at least a quarter of the gross, so that a state that opens at war is not left with nothing)
 func purse(n: int) -> float:
@@ -493,7 +493,7 @@ var _pn_year := -999999
 func pname(p: int) -> String:
 	var yr: int = start_year if start_year != 0 else year
 	if _pn_year != yr or _pn.size() != P:
-		_pn = TBHistNames.names_for(world, yr); _pn_year = yr; TBI18n.place_year = yr
+		_pn = TBHistNames.names_for(world, yr); _pn_year = yr
 	return _pn[p] if p >= 0 and p < P else ""
 
 func own_count(n: int) -> int:

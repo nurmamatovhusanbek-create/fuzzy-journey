@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the towns on the map: godot/data/towns_<age>.pic, one atlas of small 3-D models for each age, lit from the north-west like the hills.
-Columns: five sizes of town, fort, great fort, harbour, workshop, farm. Rows: the twelve ways of building (STYLES). Ages: ancient, medieval, early modern, industrial, mid-century, present day.
+Columns: five sizes of town, fort, great fort, harbour, workshop, farm. Rows: the fourteen ways of building (STYLES). Ages: ancient, medieval, early modern, industrial, mid-century, present day.
 The game loads only the atlas of its own age. tools/gen_scenes.py builds its pictures from the same models.
 Usage: python3 tools/gen_towns.py [ages, e.g. 1 2]            (needs numpy and Pillow; everything here is made by this script, no outside pictures)"""
 import math, os, random, sys
@@ -11,7 +11,7 @@ CW, CH, SS = 176, 132, 4                  # one cell, and how much finer it is d
 EL = math.radians(38)                    # how far the eye looks down
 FOOT = 0.77                              # where in a cell the middle of a town stands, from the top (TBMapTowns.FOOT)
 COLS = ["t1", "t2", "t3", "t4", "t5", "fort1", "fort2", "port", "work", "farm"]
-STYLES = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe"]      # the order is the game's (TBMapTowns.STYLES)
+STYLES = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe", "woods", "isles"]      # woods: the peoples of North America and the Arctic, isles: of the Pacific and the Amazon, both until settlers build there. The order is the game's (TBMapTowns.STYLES)
 AGES = 6
 L = np.array([-0.55, -0.35, 0.76]); L = L / np.linalg.norm(L)          # toward the light: x right, y toward the eye, z up
 # what a surface is made of: drawn point by point by surface()
@@ -139,7 +139,7 @@ STONE, MUD, PLASTER, BRICK = h("b9ab90"), h("c9a877"), h("e0d3b6"), h("a5684c")
 TILE, SLATE, THATCH, JADE, GREY = h("b4573a"), h("5d6a78"), h("a88a4e"), h("4f7f74"), h("5a5550")
 GOLD, WHITE, WOOD, GLASS = h("e0b860"), h("ece5d6"), h("7a5a3c"), h("7fa4b8")
 TURQ, LAPIS, BAKED, SANDS, LOG = h("2fa3a6"), h("2c5f93"), h("c79a68"), h("b9694a"), h("80603f")
-EARTHS = {"europe": h("8a7a54"), "med": h("a68f62"), "rus": h("7d7050"), "arab": h("bfa06c"), "turan": h("b59660"), "india": h("a98454"), "china": h("94845c"), "japan": h("7f7a56"), "seasia": h("8a7648"), "africa": h("b0804c"), "mesoam": h("a09468"), "steppe": h("8f8850")}
+EARTHS = {"europe": h("8a7a54"), "med": h("a68f62"), "rus": h("7d7050"), "arab": h("bfa06c"), "turan": h("b59660"), "india": h("a98454"), "china": h("94845c"), "japan": h("7f7a56"), "seasia": h("8a7648"), "africa": h("b0804c"), "mesoam": h("a09468"), "steppe": h("8f8850"), "woods": h("7c7a4e"), "isles": h("9c9058")}
 
 def vary(rng, c, k=0.09): f = 1 + rng.uniform(-k, k); return tuple(min(1, x * f) for x in c)
 
@@ -152,6 +152,8 @@ def house(sc, rng, x, y, w, d, hh, age, st):
             wall = {"arab": (WHITE, PLASTER, h("d8c09a")), "turan": (PLASTER, h("d9c49c"), h("cdb48c")), "rus": (h("c9bda6"), h("b0a898"), h("c08a70")), "india": (h("e0c8a0"), h("d79a78"), WHITE), "africa": (h("d8b888"), h("c89a68"), WHITE)}.get(st, (PLASTER, h("c8bda8"), h("b7836a")))
             sc.prism(x, y, w, d, 0, hh * (1.25 if age == 4 else 1.45), pick(*wall), vary(rng, h("8c8a86")), rot * 0.3, FLOORS if R() < 0.6 else WALL); return
         age = 3
+    if st == "woods": (tipi(sc, rng, x, y, w * 0.56) if R() < 0.5 else longhouse(sc, rng, x, y, w * 1.25, d * 0.85, hh * 1.1, rot * 0.5)); return
+    if st == "isles": fale(sc, rng, x, y, w * 1.05, d * 0.95, hh * 1.15, rot); return
     if st == "steppe":
         if age < 3 or R() < 0.35: yurt(sc, rng, x, y, w * 0.55); return
         st = "rus"
@@ -193,6 +195,31 @@ def house(sc, rng, x, y, w, d, hh, age, st):
     wall, roof = [(h("a58a62"), THATCH), (PLASTER, rng.choice([THATCH, TILE, h("8c5a3c")])), (rng.choice([PLASTER, WHITE, h("d9b98a")]), rng.choice([TILE, TILE, SLATE])), (rng.choice([BRICK, h("b98a6a"), PLASTER]), rng.choice([SLATE, h("7a4a3a"), TILE]))][age]
     sc.prism(x, y, w, d, 0, hh, vary(rng, wall), None, rot, WALL); sc.gable(x, y, w, d, hh, hh * 0.85, vary(rng, roof), rot, vary(rng, wall), 0.08, THATCHED if roof is THATCH else TILES)
     if age >= 1 and R() < 0.5: c, s = math.cos(rot), math.sin(rot); sc.prism(x + c * w * 0.28, y + s * w * 0.28, 0.11, 0.11, hh * 1.2, hh * 0.85, BRICK)
+
+def tipi(sc, rng, x, y, r, col=None):                              # hides over a cone of poles that cross above the smoke hole; a painted band at the foot
+    c = vary(rng, col or rng.choice([h("e0d2ae"), h("d2bd92"), h("c8ac7c")]), 0.05); H = r * 2.35; b = rng.choice([h("a8452f"), h("35607a"), h("8a5a34")])
+    sc.turn(x, y, [(r, 0), (r * 0.80, H * 0.20)], b, 12); sc.turn(x, y, [(r * 0.80, H * 0.20), (r * 0.10, H * 0.90), (0, H * 0.90)], c, 12)
+    for i in range(6):
+        a = i * 1.047 + 0.3; u, v = math.cos(a), math.sin(a); sc.quad((x - u * r * 0.06 - 0.015, y - v * r * 0.06, H * 0.86), (x - u * r * 0.06 + 0.015, y - v * r * 0.06, H * 0.86), (x + u * r * 0.26 + 0.012, y + v * r * 0.26, H * 1.16), (x + u * r * 0.26 - 0.012, y + v * r * 0.26, H * 1.16), h("6a4a2e"))
+    sc.tri((x - r * 0.24, y + r * 1.0, 0), (x + r * 0.24, y + r * 1.0, 0), (x, y + r * 0.62, H * 0.38), h("3a281c"))
+def longhouse(sc, rng, x, y, w, d, hh, rot):                       # bent poles under sheets of elm bark: a round roof, doors at the ends, smoke holes along the ridge
+    c = vary(rng, rng.choice([h("8a6a48"), h("7a5c3e"), h("96774f")])); ca, sa = math.cos(rot), math.sin(rot); n = 8
+    T = lambda u, v, z: (x + u * ca - v * sa, y + u * sa + v * ca, z); P = [(-d / 2, 0.0)] + [(-d / 2 * math.cos(math.pi * i / n), hh * (0.45 + 0.75 * math.sin(math.pi * i / n))) for i in range(n + 1)] + [(d / 2, 0.0)]
+    m = max(2, int(w / 0.30))
+    for j in range(m):
+        a, b = -w / 2 + w * j / m, -w / 2 + w * (j + 1) / m; cc = vary(rng, c, 0.07)
+        for (v0, z0), (v1, z1) in zip(P, P[1:]): sc.quad(T(a, v0, z0), T(b, v0, z0), T(b, v1, z1), T(a, v1, z1), cc, 0.0, THATCHED)
+    for s in (-1, 1):
+        for (v0, z0), (v1, z1) in zip(P, P[1:]): sc.tri(T(s * w / 2, v0, z0), T(s * w / 2, v1, z1), T(s * w / 2, 0, 0), vary(rng, h("6b4e34")))
+    sc.quad(T(-0.09, d / 2 + .01, 0), T(0.09, d / 2 + .01, 0), T(0.09, d / 2 + .01, hh * 0.5), T(-0.09, d / 2 + .01, hh * 0.5), h("2a1c12"))
+    for j in range(max(1, int(w / 0.7))): u = (j + 0.5) / max(1, int(w / 0.7)) * w - w / 2; q = T(u, 0, 0); sc.prism(q[0], q[1], 0.16, 0.12, hh * 1.17, 0.05, h("3a281c"), None, rot)
+def fale(sc, rng, x, y, w, d, hh, rot):                            # an open house: a ring of posts on a floor of stones, a tall thatch rounded at its ends
+    sc.prism(x, y, w * 1.08, d * 1.08, 0, 0.07, h("a89f88"), None, rot, MASON); ca, sa = math.cos(rot), math.sin(rot)
+    for i in range(10): a = i * math.pi / 5; u, v = w * 0.44 * math.cos(a), d * 0.44 * math.sin(a); sc.prism(x + u * ca - v * sa, y + u * sa + v * ca, 0.05, 0.05, 0.05, hh * 0.52, WOOD)
+    sc.prism(x, y, w * 0.55, d * 0.5, 0.06, hh * 0.42, h("7c5a38"), None, rot, WALL); R = []
+    for k, z in ((1.16, 0.42), (1.0, 0.78), (0.74, 1.16), (0.42, 1.44), (0.16, 1.52)):
+        R.append([(x + u * ca - v * sa, y + u * sa + v * ca, hh * z) for u, v in ((math.copysign(abs(math.cos(a)) ** 0.7, math.cos(a)) * w * 0.5 * (k * 0.62 + 0.38), math.sin(a) * d * 0.5 * k) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False))])
+    loft(sc, R, vary(rng, rng.choice([THATCH, h("a98c50"), h("8f7440")])), THATCHED)
 
 def yurt(sc, rng, x, y, r, col=None, band=None):
     c = vary(rng, col or rng.choice([WHITE, h("d8cdb4"), h("cfc2a4")]), 0.05); sc.turn(x, y, [(r, 0), (r * 1.02, r * 0.72)], c, 14, EARTH); sc.turn(x, y, [(r * 1.03, r * 0.70), (r * 1.03, r * 0.84)], band or h("a8452f"), 14); sc.turn(x, y, [(r * 1.04, r * 0.84), (r * 0.62, r * 1.18), (r * 0.16, r * 1.40), (0, r * 1.42)], c, 14)
@@ -278,6 +305,17 @@ def landmark(sc, rng, x, y, k, age, st):
         for i in range(n): sc.taper(x, y, (2.3 - i * 0.38) * k, (2.0 - i * 0.33) * k, i * 0.36 * k, 0.36 * k, 0.90, vary(rng, h("cbbd98"), 0.03), 0, MASON)
         sc.quad((x - 0.26 * k, y + 1.12 * k, 0), (x + 0.26 * k, y + 1.12 * k, 0), (x + 0.20 * k, y + 0.34 * k, n * 0.36 * k), (x - 0.20 * k, y + 0.34 * k, n * 0.36 * k), h("e2d6ba"), 0.0, TILES)
         P(0, 0, 0.62, 0.46, n * 0.36, 0.42, h("b8553c"), None, WALL); P(0, 0, 0.5, 0.2, n * 0.36 + 0.42, 0.34, h("d8a04a")); return
+    if st == "woods":                                            # the council house, on a mound of earth where the river peoples raised them
+        z = 0.0
+        if old < 2: sc.taper(x, y, 2.9 * k, 2.0 * k, 0, 0.52 * k, 0.74, h("8a8a52"), 0, EARTH); sc.quad((x - .2 * k, y + 1.12 * k, 0), (x + .2 * k, y + 1.12 * k, 0), (x + .16 * k, y + .74 * k, .52 * k), (x - .16 * k, y + .74 * k, .52 * k), h("b89a6c")); z = 0.52 * k
+        up = Scene(); longhouse(up, rng, x, y, 2.0 * k, 0.85 * k, 0.80 * k, 0.0); q = np.array([0, 0, z]); sc.t += [(a + q, b + q, c + q, cl, gl, m) for a, b, c, cl, gl, m in up.t]
+        for s in (-1, 1): sc.prism(x + s * 1.2 * k, y + .55 * k, .06 * k, .06 * k, 0, 1.9 * k, h("6a4a2e")); [sc.tri((x + s * 1.2 * k, y + .56 * k, (1.84 - .13 * i) * k), (x + s * 1.2 * k, y + .56 * k, (1.76 - .13 * i) * k), (x + (s * 1.2 + .26) * k, y + .56 * k, (1.74 - .13 * i) * k), (h("ece5d6"), h("a8452f"))[i % 2], .05) for i in range(4)]
+        [tipi(sc, rng, x + dx * k, y + 0.75 * k, 0.40 * k, h("ece2c8")) for dx in (-1.75, 1.75)]; return
+    if st == "isles":                                            # the meeting house on a terrace of fitted stones, two carved posts before it
+        for i in range(2): sc.taper(x, y, (2.7 - .5 * i) * k, (1.9 - .35 * i) * k, i * .22 * k, .22 * k, .94, h("958f80"), 0, MASON)
+        up = Scene(); fale(up, rng, x, y, 1.8 * k, 1.2 * k, 1.05 * k, 0.0); q = np.array([0, 0, .44 * k]); sc.t += [(a + q, b + q, c + q, cl, gl, m) for a, b, c, cl, gl, m in up.t]
+        for s in (-1, 1): sc.prism(x + s * 1.2 * k, y + .95 * k, .17 * k, .15 * k, 0, 1.0 * k, h("7a4a30")); sc.prism(x + s * 1.2 * k, y + .96 * k, .24 * k, .20 * k, .66 * k, .34 * k, h("8a5636")); sc.prism(x + s * 1.2 * k, y + 1.07 * k, .15 * k, .02, .80 * k, .05 * k, h("2a1a12"))
+        return
     if st == "steppe":
         yurt(sc, rng, x, y, 0.95 * k, h("efe6d0"), h("c9a03c")); [yurt(sc, rng, x + dx * k, y + 0.35 * k, 0.5 * k) for dx in (-1.45, 1.45)]
         for dx in (-0.75, 0.75): P(dx, 1.05, 0.05, 0.05, 0, 1.9, WOOD); sc.quad((x + dx * k, y + 1.05 * k, 1.85 * k), (x + (dx + 0.5) * k, y + 1.05 * k, 1.78 * k), (x + (dx + 0.5) * k, y + 1.05 * k, 1.42 * k), (x + dx * k, y + 1.05 * k, 1.4 * k), h("2f7a94"), 0.1)
@@ -308,11 +346,11 @@ def smokestack(sc, x, y, k): sc.turn(x, y, [(0.17 * k, 0), (0.11 * k, 2.6 * k), 
 
 def garden(sc, rng, x, y, k, st):                                 # a tree between the houses
     if st in ("turan", "rus", "med") and rng.random() < 0.7: sc.turn(x, y, [(0.02, 0.1 * k), (0.13 * k, 0.4 * k), (0.12 * k, 0.9 * k), (0, 1.35 * k)], vary(rng, h("55703a") if st != "med" else h("3f5a36")), 7); return
-    if st in ("arab", "seasia", "africa", "india") and rng.random() < 0.6:
+    if st in ("arab", "seasia", "africa", "india", "isles") and rng.random() < 0.6:
         sc.prism(x, y, 0.05 * k, 0.05 * k, 0, 0.75 * k, WOOD)
         for i in range(6): a = i * 1.05 + rng.random(); sc.tri((x, y, 0.80 * k), (x + 0.34 * k * math.cos(a), y + 0.34 * k * math.sin(a), 0.62 * k), (x + 0.30 * k * math.cos(a + 0.5), y + 0.30 * k * math.sin(a + 0.5), 0.72 * k), vary(rng, h("5f7d3a")))
         return
-    if st in ("japan", "steppe") and rng.random() < 0.6: sc.cone(x, y, 0.22 * k, 0.12 * k, 0.85 * k, vary(rng, h("3f5f3c"))); return
+    if st in ("japan", "steppe", "woods") and rng.random() < 0.6: sc.cone(x, y, 0.22 * k, 0.12 * k, 0.85 * k, vary(rng, h("3f5f3c"))); return
     sc.dome(x, y, 0.24 * k, 0.14 * k, vary(rng, h("5a7238")), 1.3)
 
 def wall_ring(sc, rx, ry, hh, col, n=9, tw=0.34, square=False, roof=None, m=MASON):
@@ -328,7 +366,7 @@ def wall_ring(sc, rx, ry, hh, col, n=9, tw=0.34, square=False, roof=None, m=MASO
 def town_model(size, age, st, seed="7"):
     rng = random.Random(f"{size}{age}{st}{seed}"); sc = Scene(); nomad = st == "steppe" and age < 3
     n = [5, 11, 22, 38, 60][size]; rx = [1.5, 2.3, 3.3, 4.4, 5.6][size]; ry = rx * 0.66; spots = []
-    if nomad: n = int(n * 0.55)
+    if nomad or st in ("woods", "isles"): n = int(n * 0.62)
     if size >= 1: k = [0, 0.78, 1.0, 1.25, 1.5][size]; landmark(sc, rng, -0.2 if size > 1 else 0.3, -ry * 0.10, k, age, st); spots.append((-0.1, -ry * 0.1, 1.05 + 1.75 * k))
     if size >= 3: landmark(sc, rng, rx * 0.56, ry * 0.22, 0.72, age, st); spots.append((rx * 0.56, ry * 0.22, 2.1))
     if size >= 4: landmark(sc, rng, -rx * 0.56, ry * 0.26, 0.64, age, st); spots.append((-rx * 0.56, ry * 0.26, 1.9))
@@ -349,8 +387,8 @@ def town_model(size, age, st, seed="7"):
         for _ in range(20):
             t = rng.uniform(0, 2 * math.pi); q = rng.uniform(0.3, 1.18); x, y = rx * q * math.cos(t), ry * q * math.sin(t)
             if not any(math.hypot(x - a, (y - b) * 1.15) < c * 0.5 + 0.12 for a, b, c in spots): garden(sc, rng, x, y, 0.9, st); spots.append((x, y, 0.2)); break
-    if age in (0, 1) and size >= 2 and not nomad and st not in ("seasia", "mesoam"):
-        c = {"arab": h("cdb182"), "turan": MUD, "africa": h("bf8a52"), "china": h("8f8a7c") if age else MUD, "rus": LOG if age == 0 else WHITE, "europe": LOG if age == 0 else STONE, "india": SANDS}.get(st, STONE)
+    if age in (0, 1) and size >= 2 and not nomad and st not in ("seasia", "mesoam", "isles"):
+        c = {"arab": h("cdb182"), "turan": MUD, "africa": h("bf8a52"), "china": h("8f8a7c") if age else MUD, "rus": LOG if age == 0 else WHITE, "europe": LOG if age == 0 else STONE, "india": SANDS, "woods": LOG}.get(st, STONE)
         wall_ring(sc, rx * 1.14, ry * 1.22, 0.5 if st != "turan" else 0.62, c, 9 + size * 2, 0.34 if st != "turan" else 0.42, st == "china", None, EARTH if c in (MUD, h("bf8a52")) else MASON)
     return sc
 SCALE = [13.0, 11.2, 9.6, 8.4, 7.3]
@@ -358,8 +396,16 @@ def town(size, age, st): rx = [1.5, 2.3, 3.3, 4.4, 5.6][size]; return render(tow
 
 def fort_model(level, age, st):
     rng = random.Random(f"f{level}{age}{st}"); sc = Scene(); k = 1.0 + 0.25 * level
-    s1 = {"turan": MUD, "arab": h("cdb182"), "africa": h("bf8a52"), "india": SANDS, "rus": LOG if age < 1 else WHITE, "europe": LOG if age == 0 else STONE, "steppe": LOG, "china": h("8f8a7c") if age else MUD, "japan": h("8f8a80")}.get(st, STONE); mt = EARTH if st in ("turan", "arab", "africa") else MASON
-    if age <= 1 or (age == 2 and st in ("china", "japan", "turan", "india", "africa", "steppe", "arab")):
+    s1 = {"turan": MUD, "arab": h("cdb182"), "africa": h("bf8a52"), "india": SANDS, "rus": LOG if age < 1 else WHITE, "europe": LOG if age == 0 else STONE, "steppe": LOG, "woods": LOG, "isles": h("958f80"), "china": h("8f8a7c") if age else MUD, "japan": h("8f8a80")}.get(st, STONE); mt = EARTH if st in ("turan", "arab", "africa") else MASON
+    if age <= 1 or (age == 2 and st in ("china", "japan", "turan", "india", "africa", "steppe", "arab", "woods", "isles")):
+        if st in ("woods", "isles"):                              # a palisade round the chief's house; in the isles on terraces cut into a hill
+            z = 0.0
+            if st == "isles": [sc.taper(0, -.1, (3.5 - .9 * i) * k, (2.5 - .7 * i) * k, i * .34 * k, .34 * k, .90, h("7f8a50"), 0, EARTH) for i in range(2)]; z = .68 * k
+            a_, b_ = (2.0, 1.35) if not z else (1.1, .72); n_ = int(44 * k) if not z else 30; up = Scene()
+            for i in range(n_): a = 2 * math.pi * i / n_; up.turn(a_ * k * math.cos(a), b_ * k * math.sin(a), [(.085, 0), (.075, rng.uniform(.72, .88)), (0, 1.0)], vary(rng, LOG), 6)
+            (longhouse(up, rng, 0, -.1, 1.7 * k, .7 * k, .9 * k, 0) if not z else fale(up, rng, 0, -.1, 1.1 * k, .8 * k, 1.0 * k, 0)); q = np.array([0, -.1 if z else 0, z]); sc.t += [(a + q, b + q, c + q, cl, gl, m) for a, b, c, cl, gl, m in up.t]
+            for s in (-1, 1): sc.prism(s * (a_ + .18) * k, .25, .10, .10, z * .5, 1.7 * k, WOOD); sc.prism(s * (a_ + .18) * k, .25, .46, .36, z * .5 + 1.3 * k, .07, h("8a6238")); sc.hip(s * (a_ + .18) * k, .25, .46, .36, z * .5 + 1.7 * k, .26, THATCH, 0, .1, 0.0, THATCHED)
+            return sc
         if st == "japan": landmark(sc, rng, 0, -0.1, 0.95 * k, 2, "japan"); wall_ring(sc, 2.1 * k, 1.45 * k, 0.5, WHITE, 6, 0.4, True, h("4f6660"))
         elif st == "china": wall_ring(sc, 2.1 * k, 1.4 * k, 0.9, s1, 8, 0.5, True); sc.taper(0, 0.1, 1.5 * k, 1.0 * k, 0, 1.0 * k, 0.86, s1, 0, MASON); sc.prism(0, 0.1, 1.05 * k, 0.65 * k, 1.0 * k, 0.45 * k, h("a8432f"), None, 0, WALL); sc.swoop(0, 0.1, 1.05 * k, 0.65 * k, 1.45 * k, 0.5 * k, GREY)
         elif st == "turan":                                       # an ark: a hill of brick with leaning walls and a gate between two drums
@@ -416,8 +462,22 @@ def loft(sc, rings, col, m=0, close=True):                          # skin over 
         n = len(A)
         for i in range(n if close else n - 1): j = (i + 1) % n; sc.quad(A[i], A[j], B[j], B[i], col, 0.0, m)
 
+def canoe(sc, x, y, k, st):                                        # birch bark with paddlers; in the isles two hulls under a claw of matting
+    T3 = lambda a, b, c: (x + a * k, y + b * k, c * k); N = 11; bark = h("c8a06a") if st == "woods" else h("7a5233")
+    def hull(off, w, L):
+        lo, hi = [], []
+        for i in range(N): t = i / (N - 1); a = (t - .5) * 2 * L; f = (1 - abs(2 * t - 1) ** 2.6); z = .24 + .26 * abs(2 * t - 1) ** 3; lo.append((a * .94, w * .45 * f, 0)); hi.append((a, w * max(f, .03), z))
+        for s in (1, -1): loft(sc, [[T3(a, off + s * b, c) for a, b, c in r] for r in (lo, hi)], bark, 0, False); loft(sc, [[T3(a, off + s * b, c + d) for a, b, c in hi] for d in (0, .035)], h("5e3e26"), 0, False)
+        for p, q in zip(hi, hi[1:]): sc.quad(T3(p[0], off + p[1] * .9, p[2] - .06), T3(q[0], off + q[1] * .9, q[2] - .06), T3(q[0], off - q[1] * .9, q[2] - .06), T3(p[0], off - p[1] * .9, p[2] - .06), h("4a3222"))
+    men = lambda off: [(sc.turn(x + a * k, y + off * k, [(.07 * k, .18 * k), (.085 * k, .36 * k), (.05 * k, .44 * k), (0, .46 * k)], h("8a5636"), 8), sc.dome(x + a * k, y + off * k, .052 * k, .47 * k, h("3a2418"), 1.3), sc.quad(T3(a + .05, off + .10, .46), T3(a + .08, off + .10, .46), T3(a - .06, off + .36, .04), T3(a - .11, off + .36, .04), h("d0aa74"))) for a in (-.62, -.22, .22, .62)]
+    if st == "woods": hull(0, .22, 1.2); men(0); return
+    hull(-.24, .13, 1.2); hull(.24, .13, 1.2); sc.prism(x, y, 1.1 * k, .52 * k, .30 * k, .05 * k, h("b08a58"), None, 0, TILES); sc.cyl(x - .05 * k, y, .026 * k, .3 * k, 1.35 * k, h("6a4a2e"))
+    G = [T3(-.35, .05, .42), T3(.35, .10, .95), T3(.62, .05, 1.85), T3(.12, .14, 1.40), T3(-.48, .05, 1.70)]; [sc.tri(G[0], G[i], G[i + 1], (h("d8bd84"), h("cbae72"), h("d8bd84"))[i - 1], .05) for i in (1, 2, 3)]
+    for a in (-.75, .78): sc.turn(x + a * k, y + .24 * k, [(.07 * k, .18 * k), (.085 * k, .36 * k), (.05 * k, .44 * k), (0, .46 * k)], h("8a5636"), 8); sc.dome(x + a * k, y + .24 * k, .052 * k, .47 * k, h("3a2418"), 1.3)
+
 def ship(sc, x, y, k, age, st):
     """a hull with a sheer and a deck, its rig or its engines true to the age; the bow points east"""
+    if st in ("woods", "isles") and age < 3: canoe(sc, x, y, k, st); return
     east = st in ("china", "japan", "seasia"); lateen = st in ("arab", "turan", "india", "africa"); iron = age >= 3
     wood = h("7a5233") if not iron else (h("3e434c") if age == 3 else h("4b5661") if age == 4 else h("8e3a30")); rail = h("a87c4c") if not iron else h("d9d5c8"); deck = h("c09a66") if not iron else h("8a7f70")
     T3 = lambda a, b, c: (x + a * k, y + b * k, c * k); N = 13; keel, side, top = [], [], []
@@ -502,7 +562,9 @@ def port(age, st):
     else:                                                        # a wooden treadwheel crane and a light
         up.prism(.52, -1.22, .10, .10, 0, .95, WOOD); up.quad((.49, -1.25, .85), (.55, -1.25, .85), (1.02, -.55, 1.30), (.96, -.55, 1.30), h("8a6238")); up.prism(.99, -.56, .016, .016, .55, .72, h("3a2c20")); up.prism(.99, -.56, .16, .14, .44, .14, h("b48a55"))
     lx = 2.25; white = {"turan": BAKED, "africa": BAKED, "india": SANDS}.get(st, h("e6ddca") if age > 1 or st == "arab" else STONE); cap = {"turan": TURQ, "china": GREY, "japan": GREY, "arab": h("5f8f8a")}.get(st, h("b0503a"))
-    up.turn(lx, -1.62, [(.30, 0), (.27, .28), (.235, .30), (.17, 1.55), (.235, 1.58), (.235, 1.66), (.13, 1.66)], white, 16, MASON); up.turn(lx, -1.62, [(.12, 1.66), (.12, 1.90)], h("ffd98a"), 12); up.turn(lx, -1.62, [(.19, 1.88), (.10, 2.04), (0, 2.16)], cap, 14)
+    if st in ("woods", "isles"): [up.prism(lx + a, -1.62 + b, .06, .06, 0, 1.0, WOOD) for a in (-.16, .16) for b in (-.14, .14)]; up.prism(lx, -1.62, .50, .42, 1.0, .06, h("8a6238")); up.turn(lx, -1.62, [(.12, 1.06), (.05, 1.28), (0, 1.34)], h("ffb04a"), 8)          # a fire on a platform
+    else:
+        up.turn(lx, -1.62, [(.30, 0), (.27, .28), (.235, .30), (.17, 1.55), (.235, 1.58), (.235, 1.66), (.13, 1.66)], white, 16, MASON); up.turn(lx, -1.62, [(.12, 1.66), (.12, 1.90)], h("ffd98a"), 12); up.turn(lx, -1.62, [(.19, 1.88), (.10, 2.04), (0, 2.16)], cap, 14)
     if new: up.turn(lx, -1.62, [(.222, .55), (.196, .92)], h("b0503a"), 16)
     goods(up, rng, -1.0, -1.28, 0, 5); goods(up, rng, 1.4, -1.28, 0, 4, .35)
     for a, b, c, cl, gl, m in up.t: q = np.array([0, 0, z]); sc.t.append((a + q, b + q, c + q, cl, gl, m))
@@ -520,9 +582,9 @@ def rowboat(sc, x, y, k, col):
 def work_model(age, st):
     rng = random.Random(f"w{age}{st}"); sc = Scene(); s2 = st if st != "steppe" else "rus"
     if age < 3:                                                  # a yard of craftsmen: a long house, a furnace, an open forge, a saw pit, a cart
-        brick = BAKED if st in ("turan", "arab", "africa", "india") else BRICK if age else MUD; roof = {"turan": h("b58a58"), "arab": h("c0a070"), "africa": THATCH, "mesoam": THATCH, "seasia": THATCH, "china": GREY, "japan": h("5a5f66"), "rus": h("6d5a48"), "steppe": h("6d5a48")}.get(st, TILE if age else THATCH); rm = THATCHED if roof == THATCH else TILES
+        brick = BAKED if st in ("turan", "arab", "africa", "india") else BRICK if age else MUD; roof = {"turan": h("b58a58"), "arab": h("c0a070"), "africa": THATCH, "mesoam": THATCH, "seasia": THATCH, "woods": h("7a5c3e"), "isles": THATCH, "china": GREY, "japan": h("5a5f66"), "rus": h("6d5a48"), "steppe": h("6d5a48")}.get(st, TILE if age else THATCH); rm = THATCHED if roof == THATCH else TILES
         house(sc, rng, -1.45, -.75, 1.75, 1.05, .82, age, s2); house(sc, rng, 1.75, -.85, 1.15, .90, .66, age, s2)
-        sc.taper(.28, -.80, .74, .70, 0, .72, .62, brick, 0, MASON); sc.turn(.28, -.80, [(.22, .70), (.15, 1.95), (.20, 1.98), (.20, 2.08), (.0, 2.08)], brick, 14, MASON); sc.arch(.28, -.38, .32, 0, .36, h("2a1a14")); sc.arch(.28, -.37, .20, .02, .22, h("ff9a3c")); sc.t[-5:] = [(*t[:4], .25, 0) for t in sc.t[-5:]]          # the fire in its mouth
+        sc.taper(.28, -.80, .74, .70, 0, .72, .62, brick, 0, MASON); sc.turn(.28, -.80, [(.22, .70), (.15, 1.95), (.20, 1.98), (.20, 2.08), (.0, 2.08)] if st not in ("woods", "isles") else [(.24, .70), (.13, .92), (.0, .92)], brick, 14, MASON); sc.arch(.28, -.38, .32, 0, .36, h("2a1a14")); sc.arch(.28, -.37, .20, .02, .22, h("ff9a3c")); sc.t[-5:] = [(*t[:4], .25, 0) for t in sc.t[-5:]]          # the fire in its mouth
         for a in (-1.55, -.45):
             for b in (.28, .98): sc.cyl(a, b, .05, 0, .62 if b < .5 else .50, WOOD)
         sc.quad((-1.72, 1.08, .48), (-.28, 1.08, .48), (-.28, .16, .70), (-1.72, .16, .70), roof, 0, rm); sc.quad((-1.72, 1.08, .44), (-.28, 1.08, .44), (-.28, 1.08, .49), (-1.72, 1.08, .49), WOOD)
@@ -569,7 +631,7 @@ def lying(x, y, r, z, l, col, n=12):                             # a drum on its
 def work(age, st): return render(work_model(age, st), 13.0, (3.3, 2.5, EARTHS[st]), 3)
 
 def farm(age, st):
-    rng = random.Random(f"a{age}{st}"); sc = Scene(); wet = st in ("china", "japan", "seasia"); dry = st in ("arab", "turan", "africa", "mesoam"); s2 = st if st != "steppe" else "rus"
+    rng = random.Random(f"a{age}{st}"); sc = Scene(); wet = st in ("china", "japan", "seasia"); dry = st in ("arab", "turan", "africa", "mesoam", "woods"); s2 = st if st != "steppe" else "rus"
     if st == "steppe" and age < 3:                                # herds, not fields
         for x, y, r in ((-1.5, -.85, .56), (-.1, -1.15, .50), (1.0, -.75, .44)): yurt(sc, rng, x, y, r)
         for i in range(9): a = i * .36 - .1; sc.cyl(1.75 + .78 * math.cos(a * 2), .35 + .55 * math.sin(a * 2), .03, 0, .24, WOOD)
@@ -630,6 +692,7 @@ def farm(age, st):
     return render(sc, 12.6)
 
 def cell(c, age, st):
+    if age >= 3 and st in ("woods", "isles"): st = "europe"      # by then the towns there are the settlers' (the game does not ask for these)
     if c[0] == "t": return town(int(c[1]) - 1, age, st)
     if c.startswith("fort"): return fort(int(c[4]) - 1, age, st)
     return {"port": port, "work": work, "farm": farm}[c](age, st)

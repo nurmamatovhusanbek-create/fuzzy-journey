@@ -464,7 +464,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	if has_save:
 		var yr: int = int(am.get("year", 0))
 		var era_id: String = String(am.get("era", ""))
-		var sub := "%s · %s %d%s" % [TBI18n.nation(String(am.get("nation", ""))), T.call("turn"), int(am.get("turn", 0)), (" · " + TBI18n.year(yr)) if yr != 0 else ""]
+		var sub := "%s · %s %d%s" % [TBI18n.nation(String(am.get("nation", "")), String(am.get("era", ""))), T.call("turn"), int(am.get("turn", 0)), (" · " + TBI18n.year(yr)) if yr != 0 else ""]
 		var flag_tex: Texture2D = null
 		if am.has("code"): flag_tex = TBFlags.medal(String(am["code"]), era_id) if TBFlags.medal(String(am["code"]), era_id) != null else TBFlags.texture(String(am["code"]), int(am.get("color", 0x808080)), era_id)
 		card = TP_.CardBtn.new(T.call("continue"), sub, flag_tex, "globe", u, flash.call(_title_continue))
@@ -515,7 +515,7 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 		var l2: Array = ["%s %d" % [T.call("turn"), int(am.get("turn", 0))]]
 		if yr2 != 0: l2.append(TBI18n.year(yr2))
 		if era_id2 != "" and TBI18n.has_key("era_" + era_id2): l2.append(T.call("era_" + era_id2))
-		var cp := TP_.Campaign.new(u, ft, TBI18n.nation(String(am.get("nation", ""))), rname if rname != "" else String(l2.pop_front()), " · ".join(l2), T.call("title_campaign"), TBMenuCards.figures(am))
+		var cp := TP_.Campaign.new(u, ft, TBI18n.nation(String(am.get("nation", "")), String(am.get("era", ""))), rname if rname != "" else String(l2.pop_front()), " · ".join(l2), T.call("title_campaign"), TBMenuCards.figures(am))
 		cp.size = cp.custom_minimum_size; cp.position = Vector2(vs.x - cp.size.x - 40.0 * u, vs.y * 0.5 - cp.size.y * 0.5)
 		_overlay.add_child(cp)
 	# tools row: Honours n/19, Settings, How to play, EN | RU | UZ (small text buttons, wraps in portrait)
@@ -1516,7 +1516,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		sfx.play("recruit")
 		var rp: int = int(cmd.get("p", -1))
 		if rp >= 0 and rp < g.P:
-			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place_short(g.pname(rp))}), false, "recruit")
+			hud.toast(T.call("recruit_done", {"k": int(cmd.get("amount", 15)), "p": TBI18n.place(g.pname(rp))}), false, "recruit")
 			map.labels.add_fx("cap", rp, rp, TBTokens.c("pos_bar")); map.fx.play("recruit", rp, -1, g.human_id)
 	elif String(cmd.get("cmd", "")) == "spread":
 		sfx.play("march")
@@ -1526,7 +1526,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}), false, "muster")
 	elif String(cmd.get("cmd", "")) == "settle":
 		sfx.play("build")
-		hud.toast(T.call("settle_done", {"p": TBI18n.place_short(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
+		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
 	elif String(cmd.get("cmd", "")) == "release":
 		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}), false, "release")
 	elif String(cmd.get("cmd", "")) == "embassy":
@@ -1606,7 +1606,7 @@ func _do_move(from: int, to: int) -> void:
 			_raid_fx(from, to)
 			map.labels.add_clash(to, false, "−%s" % K.fmt(float(maxi(0, d0 - g.army[to]))))
 			TBAudio.cue(TBAudio.clash_of(g.year))
-			hud.toast(T.call("raid_done", {"p": TBI18n.place_short(g.pname(to)), "a": K.fmt(float(maxi(0, a0 - g.army[from]))), "d": K.fmt(float(maxi(0, d0 - g.army[to])))}), false, "torch")
+			hud.toast(T.call("raid_done", {"p": TBI18n.place(g.pname(to)), "a": K.fmt(float(maxi(0, a0 - g.army[from]))), "d": K.fmt(float(maxi(0, d0 - g.army[to])))}), false, "torch")
 			_select(from)
 			_after_change(false)
 			return
@@ -1616,14 +1616,14 @@ func _do_move(from: int, to: int) -> void:
 				map.labels.add_fx("march", from, to, TBTokens.c("brass_lt"))
 				map.labels.add_glide(from, to, g.human_id, maxi(1, g.army[to]))
 				sfx.play("march"); map.fx.play("march", to, from); map.fx.play("banner", to, -1, g.human_id, 0.7)
-				hud.toast(T.call("walked_in", {"p": TBI18n.place_short(g.pname(to))}), false, "flag")
+				hud.toast(T.call("walked_in", {"p": TBI18n.place(g.pname(to))}), false, "flag")
 				_select(to); _after_change(false)
 				return
 			map.labels.add_fx("atk", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"))
 			map.labels.add_fx("cap", from, to, TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"), 450)
 			_battle_fx(from, to, win, g.human_id, foe_n)
 			var send: int = maxi(1, mini(tr if tr != 0 else a0 - 1, a0 - 1))
-			var rep := {"win": win, "name": TBI18n.place_short(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
+			var rep := {"win": win, "name": TBI18n.place(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
 				"my_loss": maxi(0, send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
 				"my0": send, "foe0": d0, "me_n": g.human_id, "foe_n": foe_n, "g": g, "caught": _caught_at(to)}
 			TBAudio.cue(TBAudio.clash_of(g.year))

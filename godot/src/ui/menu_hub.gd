@@ -69,7 +69,7 @@ static func _saved_at(slot: String) -> String:
 static func _meta_line(meta: Dictionary) -> String:
 	var y: int = int(meta.get("year", 0))
 	var ys: String = TBI18n.year(y)
-	return "%s · %s %d%s" % [TBI18n.nation(String(meta.get("nation", ""))), T.call("turn"), int(meta.get("turn", 0)), (" · " + ys) if y != 0 else ""]
+	return "%s · %s %d%s" % [TBI18n.nation(String(meta.get("nation", "")), String(meta.get("era", ""))), T.call("turn"), int(meta.get("turn", 0)), (" · " + ys) if y != 0 else ""]
 
 static func _saves(h: TBPanel.Handle, ctx: Dictionary, parent: Control, in_game: bool) -> void:
 	var v: VBoxContainer = h.body

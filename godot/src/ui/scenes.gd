@@ -7,19 +7,71 @@ extends RefCounted
 
 const KEEP := 6
 static var _have: Dictionary = {}                  # name -> texture, oldest first
-static var PART: Dictionary = {"arab": "middle", "turan": "middle", "india": "middle", "africa": "middle", "steppe": "middle", "china": "east", "japan": "east", "seasia": "east"}       # way of building -> part of the world; the others are the west
 
 static func age(year: int) -> int: return TBMapTowns.age_of(year)
 
-## the way of building at a nation's capital
+# ---------------------------------------------------------------------------------------------------------------- the lands
+## A picture belongs to a land and is shown in no other (but for its near neighbours, see NEAR). Every province lies in one of them, by the country of today it is part of and by the year:
+## the steppe north of the Black Sea is the nomads' until Russia has it, Roman Africa is Mediterranean, Anatolia is Greek before the Turks come.
+static var LANDS: Array = ["europe", "med", "rus", "arab", "egypt", "maghreb", "persia", "turan", "steppe", "india", "china", "korea", "japan", "seasia", "africa", "namerica", "farwest", "mesoam", "samerica", "oceania", "polar"]
+static var NEAR: Dictionary = {"europe": ["med"], "med": ["europe"], "rus": [], "arab": ["egypt"], "egypt": ["arab"], "maghreb": ["arab"], "persia": ["turan"], "turan": ["persia"], "steppe": [], "india": [], "china": [], "korea": ["china"], "japan": [], "seasia": [],
+	"africa": [], "namerica": ["farwest"], "farwest": ["namerica"], "mesoam": ["samerica"], "samerica": ["mesoam"], "oceania": [], "polar": []}
+static var BY_COUNTRY: Dictionary = {"europe": "aut bel blr che cze deu dnk est fin fra fro gbr ggy hun imn irl isl jey lie ltu lux lva mda nld nor pol rou svk swe ald gib mco", "med": "alb and bgr bih cyn cyp esb esp grc hrv ita kos mkd mlt mne prt smr srb svn vat wsb arm geo",
+	"rus": "rus ukr", "arab": "are bhr irq isr jor kwt lbn omn psx qat sau syr tur yem", "egypt": "egy", "maghreb": "dza lby mar sah tun", "persia": "irn aze", "turan": "afg kgz tjk tkm uzb", "steppe": "kaz kab mng", "india": "bgd btn ind kas lka mdv npl pak iot",
+	"china": "chn hkg mac twn", "korea": "kor prk", "japan": "jpn", "seasia": "brn idn khm lao mmr mys phl sgp tha tls vnm pga", "africa": "ago bdi ben bfa bwa caf civ cmr cod cog com cpv dji eri eth gab gha gin gmb gnb gnq ken lbr lso mdg mli moz mrt mus mwi nam ner nga rwa sds sdn sen shn sle sol som stp swz syc tcd tgo tza uga zaf zmb zwe",
+	"namerica": "usa can bmu spm", "mesoam": "abw aia atg bhs blm blz brb cri csi cub cuw cym dma dom gtm grd hnd hti jam kna lca maf mex msr nic pan pri slv sxm tca tto usg vct vgb vir clp", "samerica": "arg bol bra chl col ecu flk guy per pry sur ury ven sgs",
+	"oceania": "asm atc aus cok fji fsm gum kir mhl mnp ncl nfk niu nru nzl pcn plw png pyf slb ton tuv umi vut wlf wsm hmd ioa", "polar": "ata atf grl"}
+static var _country: Dictionary = {}
+static func land(w: TBWorld, p: int, year: int) -> String:
+	if p < 0 or p >= w.id.size(): return "europe"
+	if _country.is_empty():
+		var t := {}
+		for l in BY_COUNTRY: for c in String(BY_COUNTRY[l]).split(" "): t[c] = l
+		_country = t
+	var id: String = w.id[p]; var c := id.left(3); var lon: float = w.vlon[p]; var lat: float = w.vlat[p]; var s: String = _country.get(c, "europe")
+	match c:
+		"usa":
+			if lon < -150.0 and lat < 30.0: return "oceania"
+			return "polar" if lat > 62.0 else ("farwest" if lon < -95.5 else "namerica")
+		"can": return "polar" if lat > 61.0 else ("farwest" if lon < -96.0 else "namerica")
+		"fra": return ("samerica" if lon < -30.0 else ("africa" if lat < 0.0 else "europe"))
+		"nld": return "mesoam" if lon < -30.0 else "europe"
+		"rus":
+			if lat > 66.5 or (lat > 61.5 and lon > 60.0): return "polar"
+			if lon < 23.0: return "europe"
+			if (lon > 60.0 and year < 1600) or (lat < 52.0 and lon > 38.0 and year < 1556): return "steppe"
+		"ukr":
+			if lon < 26.0: return "europe" if year >= 1350 and year < 1939 else "rus"
+			if lat < 48.8 and lon > 29.5 and year < 1770: return "steppe"
+		"blr": return "rus" if year < 1386 or year >= 1772 else "europe"
+		"tur": return "med" if year < 1075 else "arab"
+		"arm", "geo": return "rus" if year >= 1801 and year < 1991 else "med"
+		"aze": return "rus" if year >= 1813 and year < 1991 else "persia"
+		"dza", "lby", "mar", "tun": return "med" if year < 640 and lat > 30.0 else "maghreb"
+		"chn": return "turan" if lon < 92.0 and lat > 36.5 else ("steppe" if lat > 41.5 and lon > 97.0 and lon < 118.0 else "china")
+		"idn": return "oceania" if lon > 131.0 else "seasia"
+		"nor", "swe", "fin": return "polar" if lat > 69.5 else "europe"
+	return s
+
+## the years before the ships came: in the new worlds the peoples of the land live as they did, whatever the calendar says; and where they still rule themselves, later too
+static var SETTLED: Dictionary = {"namerica": 1607, "farwest": 1700, "mesoam": 1521, "samerica": 1533, "oceania": 1788}
+static func age_in(l: String, year: int, free: bool = false) -> int:
+	var a := age(year)
+	return 1 if a >= 2 and SETTLED.has(l) and (year < int(SETTLED[l]) or (free and year < 1890)) else a
+## does nation n keep the old life of the new worlds? (a tribe, or nobody at all)
+static func free_people(g: TBGame, n: int) -> bool: return n <= 0 or (n < g.regime.size() and g.regime[n] == 0)
+
+## the land a nation's capital lies in
 static func way(g: TBGame, n: int) -> String:
 	if g == null or n <= 0 or n >= g.N1: return "europe"
 	var p: int = g.capital_of[n]
-	if p <= 0 or p >= g.world.lon.size(): return "europe"
-	return TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], age(g.year))]
+	return land(g.world, p, g.year) if p > 0 and p < g.world.lon.size() else "europe"
+static func age_at(g: TBGame, n: int) -> int: return age_in(way(g, n), g.year, free_people(g, n))
 
 static func pic(kind: String, g: TBGame, n: int = -1) -> Texture2D:
-	return named(kind, age(g.year) if g != null else 2, way(g, n if n > 0 else (g.human_id if g != null else 0)), g.turn if g != null else 0)
+	if g == null: return named(kind, 2)
+	var m: int = n if n > 0 else g.human_id
+	return named(kind, age_at(g, m), way(g, m), g.turn)
 
 # ---------------------------------------------------------------------------------------------------------------- the gallery
 static var _art: Dictionary = {}                   # key -> {k kinds, a ages, w lands, e dated events, y the height that stays in view, t title, by, on}
@@ -33,21 +85,37 @@ static func gallery() -> Dictionary:
 			for id in (_art[k] as Dictionary).get("e", []): _of[id] = k
 	return _art
 
-static func part(w: String) -> String: return PART.get(w, "west")
+## what stands in for a kind of picture a land has none of: the nearest thing that is painted there
+static var ELSE: Dictionary = {"war": ["triumph", "frontier"], "ruin": ["war", "plague", "drought", "frontier"], "burn": ["war", "ruin", "unrest"], "unrest": ["war", "court", "triumph"], "triumph": ["court", "war", "faith"], "court": ["triumph", "pact", "learn", "faith", "trade"],
+	"pact": ["court", "trade", "triumph"], "learn": ["faith", "court", "industry"], "faith": ["court", "learn", "triumph", "ruin"], "trade": ["voyage", "harvest", "court"], "voyage": ["trade", "storm", "frontier"], "industry": ["trade", "learn", "harvest"],
+	"harvest": ["trade", "frontier"], "drought": ["ruin", "frontier", "harvest"], "plague": ["ruin", "drought", "faith"], "storm": ["voyage", "frontier"], "frontier": ["harvest", "voyage", "storm"]}
 
-## the picture of a kind that fits an age and a land best; `salt` picks among those that fit equally well. "" when none really fits
-static func choose(kind: String, a: int, w: String, salt: int = 0, not_these: Dictionary = {}) -> String:
-	var best: Array = []; var top := 3.4
+## how well a picture's land serves another: its own 3, a near one 2, one that shows no land at all 1, any other 0 (never shown)
+static func fits(ws: Array, l: String) -> int:
+	if ws.has(l): return 3
+	for x in NEAR.get(l, []): if ws.has(x): return 2
+	return 1 if ws.has("*") else 0
+
+## the picture of a kind that fits an age and a land best; `salt` picks among those that fit equally well. The land comes before all else: a picture of another land is never taken. Where a land has none of
+## that kind and age, first a neutral one (a sea, a storm, a machine), then the nearest kind painted there, then the same kind of an age before or after; "" only when nothing at all is left
+static func choose(kind: String, a: int, l: String, salt: int = 0, not_these: Dictionary = {}) -> String:
+	var best: Array = []; var top := 0.0; var subs: Array = ELSE.get(kind, [])
 	for k in gallery():
 		var d: Dictionary = _art[k]; var ks: Array = d.get("k", [])
-		if not ks.has(kind) or not_these.has(k): continue
-		var ws: Array = d["w"]; var s := 0.0
-		if ws.has(w): s = 4.0
-		elif ws.has("*"): s = 2.6
-		elif ws.any(func(x) -> bool: return part(x) == part(w)): s = 2.4
-		var far := 9.0
-		for y in d["a"]: far = minf(far, absf(float(y) - a))
-		s += (3.0 if far < 0.5 else 1.0 - 2.0 * far) + (0.5 if ks[0] == kind else 0.0)
+		if ks.is_empty() or not_these.has(k): continue
+		var f := fits(d["w"], l)
+		if f == 0: continue
+		var far := 9
+		for y in d["a"]: far = mini(far, absi(int(y) - a))
+		var s := 0.0
+		if ks.has(kind): s = ([0.0, 9.2, 9.6, 10.0][f] + (0.3 if ks[0] == kind else 0.0)) if far == 0 else ([0.0, 4.0, 5.2, 6.0][f] if far == 1 else 0.0)
+		elif far == 0 and f > 1:
+			for i in subs.size(): if ks.has(subs[i]): s = 8.0 - 0.4 * i - (0.5 if f == 2 else 0.0); break
+			if s == 0.0: s = 3.0 if f == 3 else 2.6                                             # anything of this land and age
+		elif far == 1 and f == 3: s = 2.0
+		elif far == 0: s = 1.0 if (ks.has("storm") or ks.has("voyage")) else 0.0
+		elif f == 3: s = 0.5 / far
+		if s <= 0.0: continue
 		if s > top + 0.01: top = s; best = [k]
 		elif absf(s - top) <= 0.01: best.append(k)
 	return "" if best.is_empty() else String(best[absi(hash(salt * 7919 + kind.hash())) % best.size()])
@@ -64,7 +132,7 @@ static func art(key: String) -> Texture2D:
 static var _small: Dictionary = {}                 # key -> texture, oldest first
 static func cards(kinds: Array, g: TBGame, salt: int = 0) -> Array:
 	if g == null or TBTokens.is_hc() or TBKit.text_scale >= 1.4: return []
-	var out: Array = []; var used := {}; var a := age(g.year); var w := way(g, g.human_id)
+	var out: Array = []; var used := {}; var a := age_at(g, g.human_id); var w := way(g, g.human_id)
 	for kind in kinds:
 		var key := choose(String(kind), a, w, salt, used); used[key] = true
 		out.append(small(key))
@@ -118,7 +186,7 @@ static func cover_shape(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex
 ## the picture at the head of a window: its kind in the land and the age of the game. Each window asks with its own number, so that two windows of one kind show two pictures
 static func head(kind: String, g: TBGame, salt: int = 0) -> Texture2D:
 	if g == null or TBTokens.is_hc(): return null
-	var key := choose(kind, age(g.year), way(g, g.human_id), salt)
+	var key := choose(kind, age_at(g, g.human_id), way(g, g.human_id), salt)
 	return art(key) if key != "" else null
 
 ## the picture of a province: a court in a capital, ships on a coast, a frontier in the mountains, fields elsewhere; painted for the land it lies in
@@ -127,23 +195,30 @@ static func of_province(g: TBGame, p: int) -> Texture2D:
 	return art(key) if key != "" else null
 static func province_key(g: TBGame, p: int) -> String:
 	if g == null or p < 0 or p >= g.P or TBTokens.is_hc(): return ""
-	var a := age(g.year); var kind := "harvest"
+	var kind := "harvest"; var l := land(g.world, p, g.year)
 	if g.owner[p] != 0 and g.capital_of[g.owner[p]] == p: kind = "court"
 	elif p < g.world.geo.size() and g.world.geo[p] & 1: kind = "voyage" if p % 3 == 0 else "trade"
 	elif p < g.world.terr.size() and g.world.terr[p] == 2: kind = "frontier"
-	return choose(kind, a, TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], a)], p)
+	return choose(kind, age_in(l, g.year, free_people(g, g.owner[p])), l, p)
+
+## what open grass is called there (a prairie in America, a steppe in Asia): the string of a province's terrain
+static var GRASS: Dictionary = {"namerica": "t_prairie", "farwest": "t_prairie", "samerica": "t_pampas", "mesoam": "t_savanna", "africa": "t_savanna", "oceania": "t_savanna", "india": "t_savanna", "seasia": "t_savanna"}
+static func terrain_key(g: TBGame, p: int) -> String:
+	var id: String = TBData.TERRAIN_ID[g.terrain[p]]
+	return "t_" + id if id != "steppe" else String(GRASS.get(land(g.world, p, g.year), "t_steppe"))
 
 ## the sheet of soldiers (data/soldiers.pic, modelled by tools/forge3d/soldiers.py): eight columns; for each row of figures two rows of cells, the whole man and then only his coat in grey
 const MAN := Vector2(192, 256)
 const MEN_DRAB := Vector2i(20, 21)          # helmet, modern
-const TANKS := 22                            # from this column on
-static var MEN: Array = ["legionary", "celt", "parthian", "han", "african", "indian", "jaguar", "knight", "rus", "sipahi", "mongol", "ming", "samurai", "musketeer", "pikeman", "strelets", "janissary", "grenadier", "rifleman", "fezman", "helmet", "modern", "renault_ft", "t34", "sherman", "tiger", "abrams", "t90", "leopard"]
-## who fights for a land, by age; the columns are TBMapTowns.STYLES: europe med rus arab turan india china japan seasia africa mesoam steppe
-static var FIGHTS: Array = [
-	["celt", "legionary", "celt", "parthian", "parthian", "indian", "han", "han", "han", "african", "jaguar", "parthian"],
-	["knight", "knight", "rus", "sipahi", "sipahi", "indian", "ming", "samurai", "ming", "african", "jaguar", "mongol"],
-	["musketeer", "musketeer", "strelets", "janissary", "sipahi", "indian", "ming", "samurai", "ming", "african", "musketeer", "mongol"],
-	["rifleman", "rifleman", "rifleman", "fezman", "fezman", "fezman", "rifleman", "rifleman", "rifleman", "fezman", "rifleman", "rifleman"]]
+const TANKS := 22                            # seven of them from this place on
+static var MEN: Array = ["legionary", "celt", "parthian", "han", "african", "indian", "jaguar", "knight", "rus", "sipahi", "mongol", "ming", "samurai", "musketeer", "pikeman", "strelets", "janissary", "grenadier", "rifleman", "fezman", "helmet", "modern", "renault_ft", "t34", "sherman", "tiger", "abrams", "t90", "leopard", "woodland", "pacific"]
+static func is_tank(c: int) -> bool: return c >= TANKS and c <= TANKS + 6
+## who fights for a land, by age (up to 450, 1450, 1830, 1915)
+static var FIGHTS: Dictionary = {"europe": ["celt", "knight", "musketeer", "rifleman"], "med": ["legionary", "knight", "musketeer", "rifleman"], "rus": ["celt", "rus", "strelets", "rifleman"], "arab": ["parthian", "sipahi", "janissary", "fezman"], "egypt": ["legionary", "sipahi", "janissary", "fezman"],
+	"maghreb": ["legionary", "sipahi", "janissary", "fezman"], "persia": ["parthian", "sipahi", "sipahi", "fezman"], "turan": ["parthian", "sipahi", "sipahi", "fezman"], "steppe": ["parthian", "mongol", "mongol", "rifleman"], "india": ["indian", "indian", "indian", "fezman"],
+	"china": ["han", "ming", "ming", "rifleman"], "korea": ["han", "ming", "ming", "rifleman"], "japan": ["han", "samurai", "samurai", "rifleman"], "seasia": ["indian", "indian", "indian", "rifleman"], "africa": ["african", "african", "african", "fezman"],
+	"namerica": ["woodland", "woodland", "musketeer", "rifleman"], "farwest": ["woodland", "woodland", "musketeer", "rifleman"], "mesoam": ["jaguar", "jaguar", "musketeer", "rifleman"], "samerica": ["jaguar", "jaguar", "musketeer", "rifleman"], "oceania": ["pacific", "pacific", "musketeer", "rifleman"],
+	"polar": ["woodland", "woodland", "woodland", "rifleman"]}
 static var _men: Texture2D; static var _men_none := false
 static func men() -> Texture2D:
 	if _men == null and not _men_none:
@@ -152,13 +227,12 @@ static func men() -> Texture2D:
 		img.convert(Image.FORMAT_RGBA8); img.generate_mipmaps(); _men = ImageTexture.create_from_image(img)
 	return _men
 static func man_of(g: TBGame, o: int) -> int:
-	var w: int = maxi(0, TBMapTowns.STYLES.find(way(g, o))); var y: int = g.year; var a: int = age(y)
+	var l := way(g, o); var y: int = g.year
 	if y >= 1980: return MEN.find("modern")
 	if y >= 1915: return MEN.find("helmet")
-	var who: String = FIGHTS[mini(a, 3)][w]
-	if a == 2:
-		if who == "musketeer" and y < 1550 and w == 10: who = "jaguar"
-		elif who == "musketeer" and y < 1620: who = "pikeman"
+	var who: String = (FIGHTS[l] as Array)[mini(age_at(g, o), 3)]
+	if age(y) == 2:
+		if who == "musketeer" and y < 1620: who = "pikeman"
 		elif who == "strelets" and y >= 1700: who = "musketeer"
 		if who == "musketeer" and y >= 1790: who = "grenadier"
 	return MEN.find(who)
@@ -170,9 +244,9 @@ static func tank_of(g: TBGame, o: int) -> int:
 	var p: int = g.capital_of[o]; var lon: float = g.world.vlon[p] if p > 0 and p < g.world.vlon.size() else 0.0; var w: String = way(g, o)
 	var west: bool = lon < -30.0 or (lon < 5.5 and lon > -20.0) or (lon > 110.0 and g.world.vlat[p] < -11.0)
 	if y < 1980:
-		if west or w == "japan": return MEN.find("sherman")
+		if west or w in ["japan", "korea"] or (w == "maghreb" and y >= 1942): return MEN.find("sherman")
 		return MEN.find("tiger") if y < 1950 and w in ["europe", "med"] and lon < 17.0 else MEN.find("t34")
-	if lon < -30.0 and g.world.vlat[p] > 24.0 or (west and lon > 110.0) or w == "arab": return MEN.find("abrams")
+	if lon < -30.0 and g.world.vlat[p] > 24.0 or (west and lon > 110.0) or w in ["arab", "egypt", "korea"]: return MEN.find("abrams")
 	return MEN.find("leopard") if w in ["europe", "med", "japan"] else MEN.find("t90")
 ## one figure in a rectangle (three wide to four high), its coat in the country's colour
 static func draw_man(ci: CanvasItem, r: Rect2, c: int, coat: Color, tone: Color = Color.WHITE) -> void:
@@ -271,25 +345,36 @@ static func of_event(e: Dictionary) -> String:
 		if en.contains(String(kv[0])): return kv[1]
 	return ICON.get(String(e.get("icon", "")), "court")
 
-## words in the title of a dated event that say where it happens; without one it is the player's own land
-static var WHERE: Array = [["great wall", "china"], ["kaifeng", "china"], ["ming", "china"], ["qing", "china"], ["qin ", "china"], ["han ", "china"], ["treasure fleets", "china"], ["boxer", "china"], ["taiping", "china"], ["opium", "china"], ["movable type", "china"],
-	["baghdad", "arab"], ["jerusalem", "arab"], ["mahdi", "arab"], ["suez", "arab"], ["red sea", "arab"], ["ctesiphon", "arab"], ["templars", "europe"], ["timbuktu", "africa"], ["samarkand", "turan"], ["timur", "turan"], ["kurultai", "steppe"], ["mughal", "india"], ["sepoy", "india"], ["panipat", "india"], ["battle of diu", "india"],
-	["black ships", "japan"], ["meiji", "japan"], ["sekigahara", "japan"], ["pearl harbor", "seasia"], ["midway", "seasia"], ["hadrian", "europe"], ["berlin", "europe"], ["verdun", "europe"], ["runnymede", "europe"], ["reformation", "europe"], ["battle of britain", "europe"], ["stalingrad", "rus"], ["serfs", "rus"], ["russian", "rus"],
-	["cannae", "med"], ["trasimene", "med"], ["pantheon", "med"], ["carthago", "med"], ["clermont", "med"], ["tordesillas", "med"], ["world's desire", "med"], ["second of may", "med"], ["duce", "med"]]
+## where a dated event without a picture of its own happens; one that is not here happens in the player's own land (tests/scenes.gd knows which may)
+static var WHERE: Dictionary = {"china": "h_anc_great_wall h_anc_burning_books h_anc_chen_sheng h_anc_han_founding h_cold_china h_dis_ming_wokou h_med_jurchen h_med_kaifeng h_mon_red_turbans h_rom_embassy_han h_rom_eunuchs h_rom_yellow_turbans tim_ming_treasure h_tim_ming_fleets",
+	"steppe": "h_anc_modu h_anc_baideng h_med_kurultai mon_khan_succession",
+	"turan": "h_rom_han_xiyu",
+	"persia": "h_anc_antiochus_east h_cold_iran h_gun_afghans h_rom_parthia_war h_mon_ilkhan_end",
+	"india": "h_anc_shunga h_cold_india dis_dagama_india h_gun_nader h_vic_mutiny",
+	"med": "h_anc_hasdrubal h_anc_macedon h_anc_magnesia h_rom_tour dis_tordesillas h_med_myriokephalon h_tim_constantinople h_vic_garibaldi h_ww1_italy h_ww2_axis_spain h_ww2_italy_armistice",
+	"rus": "h_gun_petersburg h_ww2_stalingrad h_ww2_pact",
+	"seasia": "h_cold_bandung",
+	"africa": "h_rom_axum h_mon_hajj h_tim_timbuktu",
+	"arab": "h_dis_chaldiran h_med_second_crusade mon_ottoman_beylik h_rom_euphrates h_tim_ottoman_civil h_ww1_gallipoli h_ww2_turkey",
+	"namerica": "h_dis_cabot h_nap_1812 crisis_2008 h_ww1_wilson h_ww1_zimmermann h_ww2_atom mod_reshoring_2035",
+	"europe": "cw_marshall_1948 h_cold_tito h_cold_wall dis_reformation h_dis_charles med_great_schism h_med_charter med_concordat_worms h_med_anarchy h_med_barbarossa h_med_magna_carta h_mon_courtrai h_mon_estates h_mon_templars h_mon_bannockburn h_mon_golden_bull h_mon_louis_hungary h_mon_peasants rom_hadrian_wall h_tim_hussites tim_printing h_tim_roses h_tim_belgrade ww1_outbreak_1914 h_ww1_versailles ww2_poland_1939"}
+static var _where: Dictionary = {}
+static func where(id: String) -> String:
+	if _where.is_empty():
+		for l in WHERE: for e in String(WHERE[l]).split(" "): _where[e] = l
+	return _where.get(id, "")
 static func for_event(e: Dictionary, g: TBGame) -> Texture2D:
 	gallery()
 	if _of.has(String(e.get("id", ""))):
 		var own := art(_of[String(e["id"])])
 		if own != null: return own
-	var t = e.get("title", {}); var en := (String((t as Dictionary).get("en", "")) if t is Dictionary else String(t)).to_lower()
-	if g != null and e.get("kind", "") != "rand":
-		for kv in WHERE:
-			if en.contains(String(kv[0])): return named(of_event(e), age(g.year), kv[1], g.turn)
+	var l := where(String(e.get("id", ""))) if g != null else ""
+	if l != "": return named(of_event(e), age_in(l, g.year), l, g.turn)
 	return pic(of_event(e), g)
 
 # ---------------------------------------------------------------------------------------------------------------- the ages of the New Game screen
 ## the painting an age is announced with: whole behind the globe on the New Game screen, small in its dialog
-static var ERA_ART: Dictionary = {"title": "an_carthage2.0", "ancient": "an_alps.0", "roman": "an_syracuse.0", "medieval": "me_devol.0", "mongol": "va_igor.0", "timurid": "ve_beggar.1", "discovery": "cl_embark.0",
+static var ERA_ART: Dictionary = {"title": "an_carthage2.0", "ancient": "an_alps.0", "roman": "an_syracuse.0", "medieval": "me_devol.0", "mongol": "va_igor.0", "timurid": "ve_beggar.1", "discovery": "van.0",
 	"gunpowder": "ko_poltava.0", "napoleonic": "gr_eylau.0", "victorian": "tu_rain.0", "ww1": "na_nash.2", "ww2": "h_dunkirk", "coldwar": "us_control", "modern": "us_night"}
 static func backdrop(id: String) -> Texture2D: return art(ERA_ART[id]) if ERA_ART.has(id) and not TBTokens.is_hc() else null
 static func of_era(id: String) -> Texture2D: return art(ERA_ART.get(id, "title"))

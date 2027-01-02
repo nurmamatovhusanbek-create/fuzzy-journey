@@ -472,7 +472,7 @@ func describe(p: int) -> String:
 			for e in g.b_list(p): names.append(T.call("b_" + D.BUILDINGS[int(e[0]) - 1]["id"]) + (" %d" % int(e[1]) if int(e[1]) > 1 else ""))
 			return "%s: %s %s" % [T.call("lens_buildings"), swatch_letter("buildings", g.building[p] - 1), " · ".join(names)]
 		"governments": return "%s: %s %s" % [T.call("lens_governments"), swatch_letter("governments", g.regime[o]), T.call("g_" + D.REGIME_ID[g.regime[o]])] if o != 0 else ""
-		"terrain": return "%s: %s %s" % [T.call("lens_terrain"), swatch_letter("terrain", g.terrain[p]), T.call("t_" + D.TERRAIN_ID[g.terrain[p]])]
+		"terrain": return "%s: %s %s" % [T.call("lens_terrain"), swatch_letter("terrain", g.terrain[p]), T.call(TBScenes.terrain_key(g, p))]
 		"wars":
 			if o == 0 or war_bloc.size() <= o or war_bloc[o] < 0: return ""
 			return "%s: %s" % [T.call("lens_wars"), char(65 + war_bloc[o] % 26)]

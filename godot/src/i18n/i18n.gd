@@ -21,9 +21,9 @@ static func _read(l: String) -> Dictionary:
 static var _names: Dictionary = {}
 static var _names_lang := ""
 
-## display name of a nation / polity: Russian atlas names when the language is Russian (state keeps the English id name)
-static func nation(name: String) -> String:
-	if lang == "en": return name
+## what a country is called on the screen (data/i18n/names_<lang>.json, written by tools/names/nations.py); the state keeps the name of the era file.
+## `era`: the start the game began in, for the few names that mean another country there
+static func nation(name: String, era: String = "") -> String:
 	if _names_lang != lang:
 		_names_lang = lang
 		var path := "res://data/i18n/names_%s.json" % lang
@@ -31,43 +31,23 @@ static func nation(name: String) -> String:
 		if FileAccess.file_exists(path):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if d is Dictionary: _names = d
+	if era != "" and _names.has(name + "@" + era): return String(_names[name + "@" + era])
 	return String(_names.get(name, name))
 
 static var _places: Dictionary = {}
 static var _places_lang := ""
 
-## localised province / region name (Russian atlas forms); unknown names stay as they are
-## on the map and in the ring a name stands without its explanation: "Balkh (Mother of Cities)" is Balkh
-static func place_short(name: String) -> String:
-	var s := place(name); var i := s.find(" (")
-	return s.left(i) if i > 2 else s
-
+## localised province name (data/i18n/hist_<lang>.json, written with every name of every age by tools/names/build.py); an unknown name stays as it is
 static func place(name: String) -> String:
 	if lang == "en": return name
 	if _places_lang != lang:
 		_places_lang = lang
-		var path := "res://data/i18n/places_%s.json" % lang
 		_places = {}
+		var path := "res://data/i18n/hist_%s.json" % lang
 		if FileAccess.file_exists(path):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if d is Dictionary: _places = d
-		var hpath := "res://data/i18n/hist_%s.json" % lang                        # the names the provinces had in earlier eras (tools/hist)
-		if FileAccess.file_exists(hpath):
-			var hd = JSON.parse_string(FileAccess.get_file_as_string(hpath))
-			if hd is Dictionary: for k in hd: if not _places.has(k): _places[k] = hd[k]
-	var out := String(_places.get(name, name))
-	return _old_div(out) if lang == "ru" and place_year < 1917 else out
-
-## the start year of the game on screen (TBGame.pname sets it): a Soviet "область" is a губерния under the tsars and simply a land before them
-static var place_year := 2000
-const ASIAN := ["Нарынская", "Баткенская", "Ошская", "Джалал-Абадская", "Самаркандская", "Джизакская", "Павлодарская", "Мангистауская"]
-static func _old_div(s: String) -> String:
-	if s == "Республика Коми": return "Земля Коми"
-	if s.ends_with("ский край"): s = s.trim_suffix("ский край") + "ская область"
-	if not s.ends_with("кая область"): return s
-	var adj := s.trim_suffix(" область")
-	if adj in ASIAN: return s if place_year >= 1868 else adj + " земля"
-	return adj + (" губерния" if place_year >= 1708 else " земля")
+	return String(_places.get(name, name))
 
 static func T(key: String, vars: Dictionary = {}) -> String:
 	var s: String = _dicts.get(lang, {}).get(key, _dicts.get("en", {}).get(key, key))

@@ -194,7 +194,7 @@ func _show() -> void:
 	_turn.text = T.call("rp_turn", {"n": int(fr["t"][at])})
 	var cnt: PackedInt32Array = fr["n"][at]
 	for i in powers.size():
-		(_keys[i] as LegendKey).put(g.dname(int(powers[i]["n"])) if not _renames else TBI18n.nation(ghost.nat_name[int(powers[i]["n"])]), cnt[int(powers[i]["n"])])
+		(_keys[i] as LegendKey).put(g.dname(int(powers[i]["n"])) if not _renames else TBI18n.nation(ghost.nat_name[int(powers[i]["n"])], g.era_id), cnt[int(powers[i]["n"])])
 	var f := at                                                    # the last thing that happened stays until the next one
 	while f > 0 and not _lines.has(f): f -= 1
 	_line.text = "%s: %s" % [TBChron.date(g, int(fr["t"][f])), _lines[f]] if _lines.has(f) else T.call("rp_begins", {"a": g.dname(g.human_id)})

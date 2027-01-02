@@ -1,4 +1,4 @@
-"""Historical province names: the tables are written here by country and era, build_hist_names.py turns them into godot/data/hist_names.json and the ru / uz name files.
+"""Historical province names: the tables are written here by country and era, tools/names/build.py puts them into one form and writes godot/data/hist_names.json and the ru / uz name files.
 Era codes (the year the game starts in): A -218 ancient, R 117 roman, M 1096 medieval, G 1300 mongol, T 1400 timurid, D 1492 discovery, U 1700 gunpowder,
 N 1804 napoleonic, V 1850 victorian, W 1914 first world war, X 1939 second world war, C 1947 cold war. A province keeps its modern name in every era no rule names."""
 ALL = "ARMGTDUNVWXC"

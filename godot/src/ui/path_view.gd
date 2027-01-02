@@ -407,7 +407,7 @@ static func lanes(g: TBGame, n: int) -> Array:
 	if g == null or TBTokens.is_hc(): return []
 	var out: Array = []; var used := {}
 	for r in ROWS + ["legacy"]:
-		var key := TBScenes.choose(PIC[r], TBScenes.age(g.year), TBScenes.way(g, n), 3, used); used[key] = true; out.append(key)
+		var key := TBScenes.choose(PIC[r], TBScenes.age_at(g, n), TBScenes.way(g, n), 3, used); used[key] = true; out.append(key)
 	return out
 
 static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer:
@@ -425,7 +425,7 @@ static func detail(g: TBGame, n: int, i: int, on_cmd: Callable) -> VBoxContainer
 		var used := {}
 		for k in lanes(g, n): used[k] = true
 		for kk in [kind, "triumph", "court", "industry", "voyage", "learn"]:                     # an age with few paintings of this kind takes a near one rather than none
-			var key := TBScenes.choose(kk, TBScenes.age(g.year), TBScenes.way(g, n), i * 13 + 5, used)
+			var key := TBScenes.choose(kk, TBScenes.age_at(g, n), TBScenes.way(g, n), i * 13 + 5, used)
 			if key != "": pics = [TBScenes.small(key)]; break
 	if pics.is_empty() or pics[0] == null: top.add_child(md); top.add_child(t); v.add_child(top)
 	else:

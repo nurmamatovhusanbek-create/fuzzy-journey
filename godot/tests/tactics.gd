@@ -126,7 +126,7 @@ func _init() -> void:
 	var g8 := TBGame.new(w, TBWorld.load_era("res://data", "napoleonic"), {"seed": 5}); g8.set_human(a); g8.gold[a] = 1e7
 	var c1 := TBGenerals.candidates(g8, a)
 	_ck(c1.size() == 3 and c1[0]["tr"] != c1[1]["tr"] and c1[1]["tr"] != c1[2]["tr"] and c1[0]["tr"] != c1[2]["tr"], "three men, three gifts")
-	_ck(int(c1[0]["name"]) >= TBGenerals.REAL and int(c1[1]["name"]) >= TBGenerals.REAL and int(c1[2]["name"]) < TBGenerals.REAL, "two of them are the marshals of France (%s, %s, %s)" % [TBGenerals.name_text(c1[0]["name"]), TBGenerals.name_text(c1[1]["name"]), TBGenerals.name_text(c1[2]["name"])])
+	_ck(int(c1[0]["name"]) >= TBGenerals.REAL and int(c1[1]["name"]) >= TBGenerals.REAL and int(c1[2]["name"]) >= TBPeople.MEN and TBGenerals.name_text(c1[2]["name"]).contains(" "), "two of them are the marshals of France (%s, %s, %s)" % [TBGenerals.name_text(c1[0]["name"]), TBGenerals.name_text(c1[1]["name"]), TBGenerals.name_text(c1[2]["name"])])
 	_ck(str(c1) == str(TBGenerals.candidates(g8, a)), "asking again changes nothing")
 	var big := -1
 	for p in g8.owned(a): if big < 0 or g8.army[p] > g8.army[big]: big = p

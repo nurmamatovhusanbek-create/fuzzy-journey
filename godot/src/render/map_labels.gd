@@ -726,8 +726,8 @@ func _on_a_route(n: int) -> bool:
 var _var_cache := {}
 ## the everyday name of a realm whose full name begins with an adjective: "Russia" where "Russian Empire" has no room, never "Russian"
 static var SHORT: Dictionary = {"Austrian Empire": ["Austria", "Австрия", "Avstriya"], "British Empire": ["Britain", "Британия", "Britaniya"], "Russian Empire": ["Russia", "Россия", "Rossiya"], "Russian Federation": ["Russia", "Россия", "Rossiya"],
-	"Ottoman Empire": ["Ottomans", "Османы", "Usmoniylar"], "German Empire": ["Germany", "Германия", "Germaniya"], "German Confederation": ["Germany", "Германия", "Germaniya"], "Byzantine Empire": ["Byzantium", "Византия", "Vizantiya"],
-	"Roman Empire": ["Rome", "Рим", "Rim"], "Parthian Empire": ["Parthia", "Парфия", "Parfiya"], "Mongol Empire": ["Mongols", "Монголы", "Mongʻollar"], "Ptolemaic Kingdom": ["Egypt", "Египет", "Misr"], "Nabatean Kingdom": ["Nabatea", "Набатея", "Nabateya"],
+	"Ottoman Empire": ["Ottomans", "Османы", "Usmonlilar"], "German Empire": ["Germany", "Германия", "Germaniya"], "German Confederation": ["Germany", "Германия", "Germaniya"], "Byzantine Empire": ["Byzantium", "Византия", "Vizantiya"],
+	"Roman Empire": ["Rome", "Рим", "Rim"], "Parthian Empire": ["Parthia", "Парфия", "Parfiya"], "Mongol Empire": ["Mongols", "Монголы", "Moʻgʻullar"], "Ptolemaic Kingdom": ["Egypt", "Египет", "Misr"], "Nabatean Kingdom": ["Nabatea", "Набатея", "Nabateya"],
 	"Dutch Republic": ["Netherlands", "Нидерланды", "Niderlandiya"], "Batavian Republic": ["Batavia", "Батавия", "Bataviya"], "Helvetic Republic": ["Helvetia", "Гельвеция", "Gelvetsiya"], "Icelandic Commonwealth": ["Iceland", "Исландия", "Islandiya"],
 	"Mauryan Empire": ["Maurya", "Маурьи", "Maurya"], "Teutonic Knights": ["Teutons", "Тевтоны", "Tevtonlar"], "Austria-Hungary": ["Austria", "Австрия", "Avstriya"],
 	"United Kingdom": ["Britain", "Британия", "Britaniya"], "United States of America": ["United States", "США", "AQSh"], "Central Asian Khanates": ["Khanates", "Ханства", "Xonliklar"],
@@ -1198,7 +1198,7 @@ func _place_province_names() -> void:
 			var pt := map.project(g.world.vlon[p], g.world.vlat[p])
 			pos = Vector2(pt.x, pt.y)
 		if pos.x < 20 or pos.y < 70 or pos.x > map.size.x - 20 or pos.y > map.size.y - 20: continue
-		var txt: String = TBI18n.place_short(g.pname(p))
+		var txt: String = TBI18n.place(g.pname(p))
 		var cap := g.capital[p] != 0
 		var ff: Font = fb if cap else f; var fs := fs1 if cap else fs0       # a capital's name is the larger
 		var tw := Vector2(_sw(ff, txt, fs), ff.get_height(fs))

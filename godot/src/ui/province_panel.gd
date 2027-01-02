@@ -241,7 +241,7 @@ func rebuild() -> void:
 	var hdr := TBInspector.Header.new()
 	var o: int = int(cs["o"])
 	hdr.tex = TBFlags.texture(g.nat_code[o], g.color[o]) if o != 0 else null
-	hdr.title = TBI18n.place_short(g.pname(subj))
+	hdr.title = TBI18n.place(g.pname(subj))
 	var tg := _tag_for(cs)
 	var oname: String = g.dname(o) if o != 0 else T.call("cc_tag_unclaimed")
 	hdr.subtitle = oname if int(cs["kind"]) == 5 else ("%s · %s" % [oname, String(tg[1])])
@@ -330,7 +330,7 @@ func _build_stats(s: int, cs: Dictionary) -> Control:
 		{"label": T.call("stability"), "value": "%d%%" % stab, "col": scol, "bar": stab / 100.0, "tip": TBBreakdown.stability(g, s)},
 		{"label": T.call("happiness"), "value": "%d%%" % hap, "col": hcol, "bar": hap / 100.0, "tip": T.call("happiness")},
 		{"label": T.call("econ"), "value": str(g.econ[s]), "tip": T.call("econ")},
-		{"label": T.call("terrain"), "value": T.call("t_" + D.TERRAIN_ID[g.terrain[s]]), "tip": T.call("terrain")},
+		{"label": T.call("terrain"), "value": T.call(TBScenes.terrain_key(g, s)), "tip": T.call("terrain")},
 	]
 	var bname: String = _bnames(s, T.call("ins_none"), true)
 	var btip: String = "%s: %s" % [T.call("building"), T.call("bp_slots", {"u": g.b_used(s), "s": g.b_slots(s)})]
@@ -455,7 +455,7 @@ func _build_chips(s: int, cs: Dictionary) -> HBoxContainer:
 				if ex > 0: list.append(CC.InfoChip.new("hourglass", "", T.call("cc_pact_left", {"n": ex}), "", T.call("cc_pact_left", {"n": ex})))
 		4:
 			var src := _source_for(cs)
-			if src >= 0: list.append(CC.InfoChip.new("men", "", T.call("cc_from", {"p": TBI18n.place_short(g.pname(src)), "n": TBKit.fmt(g.army[src])}), "", T.call("cc_from_tip")))
+			if src >= 0: list.append(CC.InfoChip.new("men", "", T.call("cc_from", {"p": TBI18n.place(g.pname(src)), "n": TBKit.fmt(g.army[src])}), "", T.call("cc_from_tip")))
 			var en: int = cs["enemy"]
 			list.append(CC.InfoChip.new("swords", T.call("war_score"), "%d" % g.war_score[me * g.N1 + en]))
 			if cs["retake"] and g.occupier[s] != 0:
@@ -1183,7 +1183,7 @@ func _build_drawer(s: int, cs: Dictionary) -> Control:
 	grid.add_child(_ledger_row(T.call("happiness"), "%d" % g.happy[s], CC.Meter.new(g.happy[s])))
 	grid.add_child(_ledger_row(T.call("econ"), "%d/5" % g.econ[s], CC.Pips.new(g.econ[s])))
 	grid.add_child(_ledger_row(T.call("supply"), sup, null))
-	grid.add_child(_ledger_row(T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[s]]), null))
+	grid.add_child(_ledger_row(T.call("terrain"), T.call(TBScenes.terrain_key(g, s)), null))
 	grid.add_child(_ledger_row(T.call("general"), gen_txt, null))
 	grid.add_child(_ledger_row(T.call("building"), bname, null))
 	grid.add_child(_ledger_row(T.call("cc_occupation"), occ, null))

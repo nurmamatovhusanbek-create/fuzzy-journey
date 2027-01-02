@@ -1,0 +1,916 @@
+# What a province is called when no older name fits its age. One rule: its short atlas name. No brackets, no office words (region, province, district), the English form where English has one,
+# the land's or the chief town's own name where the office name says only "Central" or "Northern".
+# country | name in the world file | English | Russian | Uzbek (left out: made from the Russian by build.py)
+afg|Hirat|Herat|Герат|Hirot
+afg|Hilmand|Helmand|Гильменд|Hilmand
+afg|Bamyan|Bamiyan|Бамиан|Bomiyon
+afg|Sari Pul|Sar-e Pol|Сари-Пуль|Saripul
+ago|Lunda Norte|North Lunda|Северная Лунда
+ago|Lunda Sul|South Lunda|Южная Лунда
+ago|Cuanza Norte|North Cuanza|Северная Кванза
+ago|Cuanza Sul|South Cuanza|Южная Кванза
+ago|Zaire|Soyo|Сойо
+aia|Blowing Point|Anguilla|Ангилья
+ald|Kökar|Åland|Аландские острова
+and|Andorra la Vella|Andorra|Андорра
+are|Ras Al Khaymah|Ras al-Khaimah|Рас-эль-Хайма
+asm|Swain's Island|Samoa Islands|Восточное Самоа
+ata|?|South Pole|Южный полюс|Janubiy qutb
+atc|Ashmore and Cartier Islands|Ashmore Islands|Острова Ашмор
+atf|Archipel des Kerguelen|Kerguelen|Кергелен
+atg|Saint George|Antigua|Антигуа
+aus|Northern Territory|Arnhem Land|Арнемленд
+aut|Tirol|Tyrol|Тироль
+aut|Niederösterreich|Lower Austria|Нижняя Австрия
+aut|Steiermark|Styria|Штирия
+aut|Kärnten|Carinthia|Каринтия
+aut|Oberösterreich|Upper Austria|Верхняя Австрия
+aze|Daşkəsən|Dashkasan|Дашкесан|Dashkasan
+aze|Mingəçevir|Mingachevir|Мингечевир|Mingachevir
+aze|Bakı|Baku|Баку|Boku
+aze|Cəbrayıl|Jabrayil|Джебраил|Jabroyil
+aze|Dəvəçi|Shabran|Шабран|Shobron
+aze|Balakən|Balakan|Белоканы|Balakan
+aze|Sədərək|Nakhchivan|Нахичевань|Naxchivon
+bdi|Cankuzo|Burundi|Бурунди
+bel|Hainaut|Hainaut|Эно
+bfa|Houet|Bobo-Dioulasso|Бобо-Диуласо
+bfa|Balé|Boromo|Боромо
+bfa|Soum|Djibo|Джибо
+bgr|Grad Sofiya|Sofia|София
+bhr|Al Janūbīyah|Bahrain|Бахрейн|Bahrayn
+bhs|North Andros|Bahamas|Багамы
+bih|West Bosnia|Livno|Ливно
+bih|Central Bosnia|Travnik|Травник
+blm|Saint Barthélemy|Saint Barthélemy|Сен-Бартелеми
+blr|Brest|Brest|Брест
+blr|Gomel|Gomel|Гомель
+blr|Mogilev|Mogilev|Могилёв
+blr|Vitebsk|Vitebsk|Витебск
+blr|Grodno|Grodno|Гродно
+blr|Minsk|Minsk|Минск
+bmu|City of Hamilton|Bermuda|Бермуды
+bol|El Beni|Beni|Бени
+bol|Santa Cruz|Chiquitos|Чикитос
+bra|Distrito Federal|Brasília|Бразилиа
+bra|Mato Grosso do Sul|Campo Grande|Кампу-Гранди
+bra|Rio Grande do Sul|Rio Grande|Риу-Гранди
+bra|Rio Grande do Norte|Natal|Натал
+bra|Amazonas|Rio Negro|Риу-Негру
+brb|Christ Church|Barbados|Барбадос
+brn|Belait|Brunei|Бруней
+btn|Chhukha|Thimphu|Тхимпху
+bwa|North-West|Ngamiland|Нгамиленд
+bwa|Central|Serowe|Серове
+bwa|Southern|Kanye|Канье
+bwa|North-East|Francistown|Фрэнсистаун
+caf|Ouham-Pendé|Bozoum|Бозум
+caf|Nana-Mambéré|Bouar|Буар
+caf|Mambéré-Kadéï|Berbérati|Берберати
+caf|Sangha-Mbaéré|Nola|Нола
+caf|Nana-Grébizi|Kaga-Bandoro|Кага-Бандоро
+caf|Bamingui-Bangoran|Ndélé|Нделе
+caf|Basse-Kotto|Mobaye|Мобайе
+caf|Haute-Kotto|Bria|Бриа
+caf|Haut-Mbomou|Obo|Обо
+caf|Mbomou|Bangassou|Бангасу
+caf|Ouham|Bossangoa|Босангоа
+caf|Ouaka|Bambari|Бамбари
+caf|Kémo|Sibut|Сибю
+caf|Vakaga|Birao|Бирао
+can|Newfoundland and Labrador|Newfoundland|Ньюфаундленд
+can|Northwest Territories|Mackenzie|Маккензи
+can|Québec|Quebec|Квебек
+che|Appenzell Ausserrhoden|Appenzell|Аппенцелль
+chl|Aisén del General Carlos Ibáñez del Campo|Aysén|Айсен
+chl|Magallanes y Antártica Chilena|Magallanes|Магальянес
+chl|Arica y Parinacota|Arica|Арика
+chl|Región Metropolitana de Santiago|Santiago|Сантьяго
+chl|La Araucanía|Araucanía|Араукания
+chl|Los Ríos|Valdivia|Вальдивия
+chl|Bío-Bío|Concepción|Консепсьон
+chl|Libertador General Bernardo O'Higgins|Rancagua|Ранкагуа
+chl|Los Lagos|Puerto Montt|Пуэрто-Монт
+chn|Xizang|Tibet|Тибет
+chn|Ningxia|Ningxia|Нинся
+chn|Inner Mongol|Inner Mongolia|Внутренняя Монголия|Ichki Mongoliya
+civ|Savanes|Korhogo|Корого
+civ|Denguélé|Odienné|Одьенне
+civ|Bafing|Touba|Туба
+civ|Worodougou|Séguéla|Сегела
+civ|Marahoué|Bouaflé|Буафле
+civ|Fromager|Gagnoa|Ганьоа
+civ|Bas-Sassandra|San-Pédro|Сан-Педро
+civ|Zanzan|Bondoukou|Бондуку
+civ|Vallée du Bandama|Bouaké|Буаке
+civ|Agnéby|Agboville|Агбовиль
+civ|N'zi-Comoé|Dimbokro|Димбокро
+civ|Cavally|Guiglo|Гигло
+civ|Comoe|Abengourou|Абенгуру
+civ|Sud-Comoé|Aboisso|Абуасо
+cmr|Extrême-Nord|Maroua|Маруа
+cmr|Littoral|Douala|Дуала
+cmr|Nord-Ouest|Bamenda|Баменда
+cmr|Centre|Yaoundé|Яунде
+cmr|Est|Bertoua|Бертуа
+cmr|Adamaoua|Adamawa|Адамава
+cmr|Nord|Garoua|Гаруа
+cmr|Sud-Ouest|Buea|Буэа
+cmr|Sud|Ebolowa|Эболова
+cod|Équateur|Mbandaka|Мбандака
+cod|Orientale|Kisangani|Кисангани
+cod|Kasaï-Occidental|West Kasai|Западное Касаи
+cod|Kasaï-Oriental|East Kasai|Восточное Касаи
+cod|Bas-Congo|Matadi|Матади
+cod|Kinshasa City|Kinshasa|Киншаса
+cod|Sud-Kivu|South Kivu|Южное Киву
+cod|Nord-Kivu|North Kivu|Северное Киву
+cog|Cuvette-Ouest|Ewo|Эво
+cog|Cuvette|Owando|Овандо
+cog|Pool|Brazzaville|Браззавиль
+cog|Plateaux|Djambala|Джамбала
+col|Amazonas|Leticia|Летисия
+col|La Guajira|Guajira|Гуахира
+col|Atlántico|Barranquilla|Барранкилья
+col|Córdoba|Montería|Монтерия
+col|Norte de Santander|Cúcuta|Кукута
+col|Valle del Cauca|Cali|Кали
+col|Bolívar|Cartagena|Картахена
+col|Huila|Neiva|Нейва
+com|Andjazîdja|Comoros|Коморы
+cpv|Tarrafal|Cape Verde|Кабо-Верде
+csi|Coral Sea Islands|Coral Sea|Коралловое море|Marjon dengizi
+cub|Ciudad de la Habana|Havana|Гавана
+cub|Granma|Bayamo|Баямо
+cym|Cayman Islands|Cayman|Каймановы острова
+cyn|Northern Cyprus|Kyrenia|Кирения
+cze|Ústecký|Ústí|Усти
+cze|Plzeňský|Plzeň|Пльзень
+cze|Jihomoravský|Brno|Брно
+cze|Zlínský|Zlín|Злин
+cze|Pardubický|Pardubice|Пардубице
+cze|Jihočeský|South Bohemia|Южная Чехия
+deu|Nordrhein-Westfalen|Westphalia|Вестфалия
+deu|Baden-Württemberg|Württemberg|Вюртемберг
+deu|Hessen|Hesse|Гессен
+deu|Thüringen|Thuringia|Тюрингия
+deu|Rheinland-Pfalz|Palatinate|Пфальц
+deu|Bayern|Bavaria|Бавария
+deu|Sachsen-Anhalt|Magdeburg|Магдебург
+deu|Sachsen|Saxony|Саксония
+deu|Mecklenburg-Vorpommern|Mecklenburg|Мекленбург
+dji|Ali Sabieh|Djibouti|Джибути
+dma|Saint Andrew|Dominica|Доминика
+dnk|Midtjylland|Aarhus|Орхус
+dnk|Syddanmark|Odense|Оденсе
+dnk|Hovedstaden|Copenhagen|Копенгаген
+dom|Santiago|Cibao|Сибао
+dza|Alger|Algiers|Алжир|Jazoir
+ecu|Bolivar|Guaranda|Гуаранда
+ecu|Azuay|Azuay|Асуай
+ecu|Galápagos|Galápagos|Галапагосские острова
+ecu|Morona Santiago|Macas|Макас
+ecu|Guayas|Guayaquil|Гуаякиль
+ecu|Pichincha|Quito|Кито
+ecu|Tungurahua|Ambato|Амбато
+egy|Al Gharbiyah|Gharbia|Гарбия|Gʻarbiya
+egy|Al Isma`iliyah|Ismailia|Исмаилия
+egy|Matruh|Matruh|Матрух
+egy|Al Buhayrah|Beheira|Бухейра|Buhayra
+egy|Al Fayyum|Faiyum|Фаюм|Fayyum
+egy|Al Jizah|Giza|Гиза|Giza
+egy|Al Wadi at Jadid|New Valley|Новая Долина|Yangi vodiy
+egy|Al Bahr al Ahmar|Hurghada|Хургада
+egy|Janub Sina'|South Sinai|Южный Синай
+egy|Shamal Sina'|North Sinai|Северный Синай
+eri|Semenawi Keyih Bahri|Massawa|Массауа
+eri|Debubawi Keyih Bahri|Assab|Асэб
+eri|Debub|Mendefera|Мэндэфэра
+eri|Gash Barka|Barentu|Барэнту
+esb|Dhekelia|Dhekelia|Декелия
+esp|Baleares|Balearic Islands|Балеарские острова
+esp|La Coruña|A Coruña|Ла-Корунья
+esp|Lérida|Lleida|Льейда
+est|Harju|Tallinn|Таллин|Tallin
+est|Ida-Viru|Narva|Нарва
+eth|Southern Nations, Nationalities and Peoples|Sidama|Сидамо
+eth|Gambela Peoples|Gambela|Гамбела
+eth|Oromiya|Oromia|Оромия
+eth|Benshangul-Gumaz|Asosa|Асоса
+eth|Somali|Ogaden|Огаден
+fin|Central Finland|Jyväskylä|Ювяскюля
+fin|Northern Savonia|Kuopio|Куопио
+fin|Northern Ostrobothnia|Oulu|Оулу
+fin|Central Ostrobothnia|Kokkola|Коккола
+fin|Ostrobothnia|Vaasa|Вааса
+fin|Päijät-Häme|Lahti|Лахти
+fin|Tavastia Proper|Helsinki|Хельсинки
+fin|Pirkanmaa|Tampere|Тампере
+fin|Kymenlaakso|Kotka|Котка
+fin|South Karelia|Lappeenranta|Лаппеэнранта
+fin|North Karelia|Joensuu|Йоэнсуу
+fin|Finland Proper|Turku|Турку
+fin|Satakunta|Pori|Пори
+fji|Central|Suva|Сува
+fji|Eastern|Levuka|Левука
+fji|Northern|Labasa|Ламбаса
+flk|Falkland Islands|Falklands|Фолклендские острова
+fra|Guyane française|French Guiana|Французская Гвиана
+fra|La Réunion|Réunion|Реюньон
+fra|Ain|Bresse|Бресс
+fra|Aisne|Laon|Лан
+fra|Allier|Bourbonnais|Бурбонне
+fra|Alpes-de-Haute-Provence|Digne|Динь
+fra|Ardèche|Vivarais|Виваре
+fra|Ardennes|Ardennes|Арденны
+fra|Ariège|Foix|Фуа
+fra|Aube|Troyes|Труа
+fra|Aude|Carcassonne|Каркасон
+fra|Aveyron|Rodez|Родез
+fra|Bas-Rhin|Strasbourg|Страсбург
+fra|Bouches-du-Rhône|Marseille|Марсель
+fra|Calvados|Caen|Кан
+fra|Charente|Angoulême|Ангулем
+fra|Charente-Maritime|La Rochelle|Ла-Рошель
+fra|Cher|Bourges|Бурж
+fra|Corrèze|Tulle|Тюль
+fra|Corse-du-Sud|Corsica|Корсика
+fra|Côte-d'Or|Dijon|Дижон
+fra|Côtes-d'Armor|Saint-Brieuc|Сен-Бриё
+fra|Doubs|Besançon|Безансон
+fra|Drôme|Valence|Валанс
+fra|Essonne|Paris|Париж|Parij
+fra|Eure|Évreux|Эврё
+fra|Eure-et-Loir|Chartres|Шартр
+fra|Finistère|Quimper|Кемпер|Kemper
+fra|Gers|Auch|Ош-ан-Гасконь
+fra|Gironde|Bordeaux|Бордо
+fra|Haute-Marne|Langres|Лангр
+fra|Haute-Savoie|Savoy|Савойя
+fra|Hérault|Montpellier|Монпелье
+fra|Ille-et-Vilaine|Rennes|Ренн
+fra|Indre|Châteauroux|Шатору
+fra|Landes|Mont-de-Marsan|Мон-де-Марсан
+fra|Loire|Saint-Étienne|Сент-Этьен
+fra|Lot|Cahors|Каор
+fra|Maine-et-Loire|Angers|Анже
+fra|Manche|Cherbourg|Шербур
+fra|Meurthe-et-Moselle|Nancy|Нанси
+fra|Nièvre|Nevers|Невер
+fra|Nord|Lille|Лилль
+fro|Eysturoyar|Faroe Islands|Фарерские острова
+fsm|Kosrae|Kosrae|Косраэ
+gab|Estuaire|Libreville|Либревиль
+gab|Ogooué-Ivindo|Makokou|Макоку
+gab|Wouleu-Ntem|Oyem|Ойем
+gab|Ngounié|Mouila|Муила
+gab|Nyanga|Tchibanga|Чибанга
+gab|Ogooué-Maritime|Port-Gentil|Порт-Жантиль
+gab|Haut-Ogooué|Franceville|Франсвиль
+gab|Ogooué-Lolo|Koulamoutou|Куламуту
+gbr|East Ayrshire|Ayrshire|Эйршир
+gbr|East Lothian|Edinburgh|Эдинбург
+gbr|Darlington|Durham|Дарем
+gbr|Milton Keynes|London|Лондон
+gbr|Kingston upon Hull|Hull|Халл
+gbr|Carmarthenshire|Carmarthen|Кармартен
+gbr|Halton|Liverpool|Ливерпуль
+gbr|Highland|Inverness|Инвернесс
+gbr|Argyll and Bute|Argyll|Аргайл
+geo|Mtskheta-Mtianeti|Mtskheta|Мцхета
+gha|Northern|Tamale|Тамале
+gha|Upper East|Bolgatanga|Болгатанга
+gha|Upper West|Wa|Ва
+gha|Ashanti|Kumasi|Кумаси
+gha|Central|Cape Coast|Кейп-Кост
+gha|Eastern|Koforidua|Кофоридуа
+gha|Western|Sekondi|Секонди
+gha|Volta|Ho|Хо
+ggy|Sark|Guernsey|Гернси
+gmb|Central River|Gambia|Гамбия
+gnq|Centro Sur|Equatorial Guinea|Экваториальная Гвинея
+grc|Peloponnisos|Peloponnese|Пелопоннес
+grc|Thessalia|Thessaly|Фессалия
+grc|Dytiki Makedonia|Kozani|Козани
+grc|Kentriki Makedonia|Thessaloniki|Салоники
+grc|Kriti|Crete|Крит
+grc|Anatoliki Makedonia kai Thraki|Western Thrace|Западная Фракия
+grd|Saint Andrew|Grenada|Гренада
+grl|Qaasuitsup Kommunia|Qaasuitsup|Каасуитсуп
+grl|Kommuneqarfik Sermersooq|Nuuk|Нуук
+grl|Kommune Kujalleq|Kujalleq|Куяллек
+grl|Qeqqata Kommunia|Qeqqata|Кекката
+grl|Nationalparken|East Greenland|Восточная Гренландия
+guy|Mahaica-Berbice|Mahaica|Махайка
+guy|Potaro-Siparuni|Potaro|Потаро
+guy|Upper Takutu-Upper Essequibo|Rupununi|Рупунуни
+guy|Upper Demerara-Berbice|Demerara|Демерара
+guy|Barima-Waini|Barima|Барима
+guy|Pomeroon-Supenaam|Pomeroon|Померун
+guy|East Berbice-Corentyne|Berbice|Бербис
+hkg|Yau Tsim Mong|Hong Kong|Гонконг
+hmd|Heard Island and McDonald Islands|Heard Island|Остров Херд
+hnd|Colón|Trujillo|Трухильо
+hnd|Atlántida|La Ceiba|Ла-Сейба
+hnd|Francisco Morazán|Tegucigalpa|Тегусигальпа
+hnd|Cortés|San Pedro Sula|Сан-Педро-Сула
+hrv|Šibensko-Kninska|Šibenik|Шибеник
+hrv|Krapinsko-Zagorska|Zagorje|Загорье
+hrv|Karlovacka|Karlovac|Карловац
+hrv|Brodsko-Posavska|Slavonski Brod|Славонски-Брод
+hti|Nord-Ouest|Port-de-Paix|Пор-де-Пе
+hti|Grand'Anse|Jérémie|Жереми
+hun|Vas|Szombathely|Сомбатхей
+hun|Baranya|Pécs|Печ
+hun|Bács-Kiskun|Kecskemét|Кечкемет
+hun|Borsod-Abaúj-Zemplén|Miskolc|Мишкольц
+hun|Szabolcs-Szatmár-Bereg|Nyíregyháza|Ньиредьхаза
+idn|Kalimantan Timur|East Borneo|Восточный Калимантан|Sharqiy Kalimantan
+idn|Jawa Barat|West Java|Западная Ява
+idn|Jawa Tengah|Central Java|Центральная Ява
+idn|Kalimantan Barat|West Borneo|Западный Калимантан|Gʻarbiy Kalimantan
+idn|Sumatera Selatan|South Sumatra|Южная Суматра
+idn|Bangka-Belitung|Bangka|Банка
+idn|Jawa Timur|East Java|Восточная Ява
+idn|Kalimantan Selatan|South Borneo|Южный Калимантан|Janubiy Kalimantan
+idn|Nusa Tenggara Timur|Flores|Флорес
+idn|Sulawesi Selatan|Makassar|Макасар
+idn|Sulawesi Barat|Mamuju|Мамуджу
+idn|Kalimantan Tengah|Central Borneo|Центральный Калимантан|Markaziy Kalimantan
+idn|Papua Barat|West Papua|Западное Папуа
+idn|Sumatera Utara|North Sumatra|Северная Суматра
+idn|Sulawesi Utara|Manado|Манадо
+idn|Maluku Utara|North Moluccas|Северные Молукки
+idn|Sumatera Barat|West Sumatra|Западная Суматра
+idn|Maluku|Moluccas|Молукки
+idn|Nusa Tenggara Barat|Lombok|Ломбок
+idn|Sulawesi Tenggara|Kendari|Кендари
+idn|Sulawesi Tengah|Palu|Палу
+ind|Jammu and Kashmir|Jammu|Джамму
+ind|Andaman and Nicobar|Andaman Islands|Андаманские острова
+ind|Orissa|Odisha|Одиша
+ind|Uttaranchal|Uttarakhand|Уттаракханд
+ioa|Christmas Island|Christmas Island|Остров Рождества
+iot|British Indian Ocean Territory|Chagos|Чагос
+irn|Kohgiluyeh and Buyer Ahmad|Yasuj|Ясудж|Yosuj
+irn|Esfahan|Isfahan|Исфахан|Isfahon
+irn|Chahar Mahall and Bakhtiari|Bakhtiari|Бахтиария|Baxtiyoriya
+irn|Ardebil|Ardabil|Ардебиль|Ardabil
+irn|Markazi|Arak|Эрак|Arok
+irn|West Azarbaijan|Urmia|Урмия|Urmiya
+irn|East Azarbaijan|Tabriz|Тебриз|Tabriz
+irn|Kordestan|Kurdistan|Курдистан|Kurdiston
+irn|South Khorasan|Birjand|Бирдженд|Birjand
+irn|Razavi Khorasan|Mashhad|Мешхед|Mashhad
+irn|North Khorasan|Bojnord|Боджнурд|Bojnurd
+irn|Sistan and Baluchestan|Zahedan|Захедан|Zohidon
+irq|Dihok|Dohuk|Дохук|Dahuk
+irq|At-Ta'mim|Kirkuk|Киркук|Kirkuk
+irq|Arbil|Erbil|Эрбиль|Erbil
+irq|Ninawa|Mosul|Мосул|Mosul
+irq|An-Najaf|Najaf|Эн-Наджаф|Najaf
+irq|Karbala'|Karbala|Кербела|Karbalo
+irq|Al-Basrah|Basra|Басра|Basra
+irq|Al-Muthannia|Samawah|Эс-Самава|Samova
+irq|Al-Qadisiyah|Diwaniyah|Эд-Дивания|Divoniya
+irq|Dhi-Qar|Nasiriyah|Эн-Насирия|Nosiriya
+irq|As-Sulaymaniyah|Sulaymaniyah|Сулеймания|Sulaymoniya
+irq|Al-Anbar|Anbar|Анбар|Anbor
+isl|Austurland|Egilsstaðir|Эйильсстадир
+isl|Vestfirðir|Westfjords|Вестфирдир
+isl|Norðurland vestra|Sauðárkrókur|Сёйдауркроукюр
+isl|Norðurland eystra|Akureyri|Акюрейри
+isl|Suðurland|Selfoss|Сельфосс
+isr|HaDarom|Beersheba|Беэр-Шева
+ita|Carbonia-Iglesias|Sardinia|Сардиния
+ita|Roma|Rome|Рим|Rim
+ita|Bozen|Bolzano|Больцано
+jam|Clarendon|Jamaica|Ямайка
+jpn|Aichi|Nagoya|Нагоя
+kab|Baykonur lease in Qyzylorda|Baikonur|Байконур|Boyqoʻngʻir
+kaz|Aqtöbe|Aktobe|Актобе|Oqtoʻba
+kaz|Qostanay|Kostanay|Костанай|Qoʻstanay
+kaz|Qyzylorda|Kyzylorda|Кызылорда|Qiziloʻrda
+kaz|Atyrau|Atyrau|Атырау|Atirov
+kaz|West Kazakhstan|Oral|Уральск|Oral
+kaz|Aqmola|Akmola|Акмола|Oqmoʻla
+kaz|Qaraghandy|Karaganda|Караганда|Qaragʻanda
+kaz|North Kazakhstan|Petropavl|Петропавловск|Petropavl
+kaz|Pavlodar|Pavlodar|Павлодар|Pavlodar
+kaz|East Kazakhstan|Oskemen|Усть-Каменогорск|Oʻskemen
+kaz|Mangghystau|Mangystau|Мангистау|Mangʻistov
+kaz|South Kazakhstan|Shymkent|Шымкент|Chimkent
+kaz|Zhambyl|Taraz|Тараз|Taroz
+kas|Kashmir|Ladakh|Ладакх
+ken|Coast|Mombasa|Момбаса
+ken|Central|Nyeri|Ньери
+ken|Nyanza|Kisumu|Кисуму
+ken|Eastern|Embu|Эмбу
+ken|Rift Valley|Nakuru|Накуру
+ken|North-Eastern|Garissa|Гарисса
+kgz|Ysyk-Köl|Issyk-Kul|Иссык-Куль|Issiqkoʻl
+kgz|Naryn|Naryn|Нарын|Norin
+kgz|Batken|Batken|Баткен|Botken
+kgz|Jalal-Abad|Jalal-Abad|Джалал-Абад|Jalolobod
+kgz|Osh|Osh|Ош|Oʻsh
+khm|Bântéay Méanchey|Battambang|Баттамбанг
+khm|Kaôh Kong|Koh Kong|Кохконг
+khm|Kâmpóng Cham|Kampong Cham|Кампонгтям
+khm|Kâmpóng Chhnang|Kampong Chhnang|Кампонгчнанг
+khm|Kâmpóng Thum|Kampong Thom|Кампонгтхом
+khm|Stœng Trêng|Stung Treng|Стынгтраенг
+khm|Krâchéh|Kratié|Кратьэх
+khm|Kâmpôt|Kampot|Кампот
+kir|?|Kiribati|Кирибати
+kna|Saint George Gingerland|Nevis|Невис
+kor|North Chungcheong|Cheongju|Чхонджу
+kor|North Jeolla|Jeonju|Чонджу-на-Юге|Chonju
+kor|Gangwon|Chuncheon|Чхунчхон
+kwt|Al Asimah|Kuwait|Кувейт|Quvayt
+lao|Vientiane [prefecture]|Vientiane|Вьентьян
+lao|Louangphrabang|Luang Prabang|Луангпхабанг
+lbn|Beqaa|Bekaa|Бекаа|Biqo
+lbr|River Gee|Fish Town|Фиштаун
+lby|Al Jufrah|Jufra|Джуфра
+lby|Al Kufrah|Kufra|Куфра
+lby|Al Marqab|Khoms|Эль-Хумс
+lby|Ash Shati'|Brak|Брак
+lby|Murzuq|Murzuk|Мурзук
+lby|Misratah|Misrata|Мисурата
+lby|Al Jifarah|Tripoli|Триполи
+lby|An Nuqat al Khams|Zuwara|Зуара
+lby|Al Marj|Marj|Эль-Мардж
+lby|Al Jabal al Akhdar|Bayda|Эль-Бейда
+lby|Surt|Sirte|Сирт
+lby|Al Butnan|Tobruk|Тобрук
+lby|Wadi al Hayaa|Ubari|Убари
+lby|Ghadamis|Ghadames|Гадамес
+lca|Anse-la-Raye|Saint Lucia|Сент-Люсия
+lie|Triesenberg|Liechtenstein|Лихтенштейн
+lka|Mahanuvara|Kandy|Канди
+lka|Trikuṇāmalaya|Trincomalee|Тринкомали
+lka|Kuruṇægala|Kurunegala|Курунегала
+lso|Berea|Lesotho|Лесото
+ltu|Alytaus|Alytus|Алитус
+ltu|Panevezio|Panevėžys|Паневежис
+ltu|Šiauliai|Šiauliai|Шяуляй
+ltu|Taurages|Tauragė|Таураге
+lux|Diekirch|Luxembourg|Люксембург
+lva|Balvu|Balvi|Балви
+lva|Saldus|Saldus|Салдус
+lva|Valkas|Riga|Рига
+lva|Daugavpils|Daugavpils|Даугавпилс
+maf|St. Martin|Saint Martin|Сен-Мартен
+mar|Tanger - Tétouan|Tangier|Танжер
+mar|Fès - Boulemane|Fez|Фес
+mar|Gharb - Chrarda - Béni Hssen|Kenitra|Кенитра
+mar|Chaouia - Ouardigha|Settat|Сеттат
+mar|Meknès - Tafilalet|Meknes|Мекнес
+mar|Tadla - Azilal|Beni Mellal|Бени-Меллаль
+mar|Oriental|Oujda|Уджда
+mar|Souss - Massa - Draâ|Agadir|Агадир
+mar|Marrakech - Tensift - Al Haouz|Marrakesh|Марракеш
+mar|Laâyoune - Boujdour - Sakia El Hamra|Laayoune|Эль-Аюн
+mar|Guelmim - Es-Semara|Guelmim|Гулимин
+mar|Oued el Dahab|Dakhla|Дахла
+mda|Bălţi|Bălți|Бельцы
+mda|Briceni|Briceni|Бричаны
+mdg|Alaotra-Mangoro|Alaotra|Алаутра
+mdg|Atsimo-Andrefana|Toliara|Тулиара
+mdg|Atsimo-Atsinanana|Farafangana|Фарафангана
+mdg|Atsinanana|Toamasina|Туамасина
+mdg|Vatovavy-Fitovinany|Manakara|Манакара
+mdg|Analamanga|Antananarivo|Антананариву
+mdg|Diana|Antsiranana|Анциранана
+mdg|Sava|Sambava|Самбава
+mdg|Sofia|Antsohihy|Антсухихи
+mdv|Addu|Maldives|Мальдивы
+mex|Baja California|Baja California|Нижняя Калифорния
+mex|Baja California Sur|La Paz Bay|Залив Ла-Пас|La-Pas qoʻltigʻi
+mex|Distrito Federal|Mexico City|Мехико
+mex|Nuevo León|Monterrey|Монтеррей
+mhl|Ratak Chain|Marshall Islands|Маршалловы острова
+mlt|San Lawrenz|Malta|Мальта
+mmr|Kayah|Kayah|Кая
+mmr|Ayeyarwady|Irrawaddy|Иравади
+mmr|Yangon|Yangon|Янгон
+mmr|Tanintharyi|Tenasserim|Тенассерим
+mng|Hentiy|Khentii|Хэнтий
+mng|Arhangay|Arkhangai|Архангай
+mng|Bayanhongor|Bayankhongor|Баянхонгор
+mng|Dzavhan|Zavkhan|Завхан
+mng|Govi-Altay|Gobi-Altai|Гоби-Алтай
+mng|Hovd|Khovd|Ховд
+mng|Hövsgöl|Khövsgöl|Хубсугул
+mng|Övörhangay|Övörkhangai|Уверхангай
+mng|Sühbaatar|Sükhbaatar|Сухэ-Батор
+mng|Bayan-Ölgiy|Bayan-Ölgii|Баян-Улгий
+mng|Töv|Ulaanbaatar|Улан-Батор|Ulan-Bator
+mnp|Northern Islands|Mariana Islands|Марианские острова
+mrt|Dakhlet Nouadhibou|Nouadhibou|Нуадибу
+mrt|Hodh ech Chargui|Néma|Нема
+mrt|Hodh el Gharbi|Aïoun|Аюн
+mrt|Adrar|Atar|Атар
+msr|Saint Anthony|Montserrat|Монтсеррат
+mus|Beau Bassin-Rose Hill|Mauritius|Маврикий
+mys|Pulau Pinang|Penang|Пинанг
+mys|Melaka|Malacca|Малакка
+nam|Karas|Keetmanshoop|Китмансхуп
+nam|Hardap|Mariental|Мариенталь
+nam|Khomas|Windhoek|Виндхук
+nam|Kunene|Opuwo|Опуво
+ncl|Sud|Nouméa|Нумеа
+ncl|Nord|Koné|Коне
+nga|Federal Capital Territory|Abuja|Абуджа
+nga|Plateau|Jos|Джос
+nga|Delta|Asaba|Асаба
+nga|Niger|Minna|Минна
+nga|Cross River|Calabar|Калабар
+nga|Adamawa|Yola|Йола
+nic|Atlántico Sur|Bluefields|Блуфилдс
+nic|Atlántico Norte|Bilwi|Билви
+nic|Rio San Juan|San Carlos|Сан-Карлос
+nld|Noord-Brabant|Amsterdam|Амстердам
+nor|Møre og Romsdal|Møre|Мёре
+nor|Sør-Trøndelag|Trondheim|Тронхейм
+nor|Nord-Trøndelag|Steinkjer|Стейнхьер
+nor|Aust-Agder|Arendal|Арендал
+nor|Vest-Agder|Kristiansand|Кристиансанн
+nor|Hordaland|Bergen|Берген
+nor|Sogn og Fjordane|Sogn|Согн
+nor|Akershus|Oslo|Осло
+nru|Buada|Nauru|Науру
+npl|Bagmati|Kathmandu|Катманду
+nzl|Manawatu-Wanganui|Whanganui|Уонгануи
+nzl|Gisborne District|Gisborne|Гисборн
+nzl|Marlborough District|Marlborough|Марлборо
+nzl|Chatham Islands Territory|Chatham Islands|Острова Чатем
+omn|Ad Dakhliyah|Nizwa|Низва|Nizvo
+omn|Al Wusta|Haima|Хайма|Hayma
+omn|Ash Sharqiyah South|Sur|Сур|Sur
+omn|Al Dhahira|Ibri|Ибри|Ibri
+omn|Al Batnah North|Sohar|Сухар|Suhor
+omn|Al Batnah South|Rustaq|Рустак|Rustoq
+pak|Azad Kashmir|Muzaffarabad|Музаффарабад|Muzaffarobod
+pak|Punjab|Lahore|Лахор|Lohur
+pak|Northern Areas|Gilgit|Гилгит|Gilgit
+pak|F.A.T.A.|Waziristan|Вазиристан|Vaziriston
+pak|Sind|Sindh|Синд|Sind
+pak|N.W.F.P.|Peshawar|Пешавар|Peshovar
+pak|Baluchistan|Balochistan|Белуджистан|Balujiston
+pan|Colón|Portobelo|Портобело
+pcn|Pitcairn Islands|Pitcairn|Питкэрн
+per|Amazonas|Chachapoyas|Чачапояс
+per|La Libertad|Trujillo del Perú|Трухильо-дель-Перу
+phl|Zamboanga del Norte|Zamboanga|Замбоанга
+phl|Negros Oriental|Negros|Негрос
+phl|Camarines Norte|Camarines|Камаринес
+phl|Mindoro Occidental|Mindoro|Миндоро
+phl|Lanao del Norte|Lanao|Ланао
+phl|Eastern Samar|Samar|Самар
+phl|Agusan del Norte|Agusan|Агусан
+phl|Davao del Norte|Tagum|Тагум
+phl|Davao del Sur|Davao|Давао
+plw|Aimeliik|Palau|Палау
+png|East Sepik|Wewak|Вевак
+png|Gulf|Kerema|Керема
+png|North Solomons|Bougainville|Бугенвиль
+png|Western|Daru|Дару
+png|Central|Port Moresby|Порт-Морсби
+png|East New Britain|Rabaul|Рабаул
+png|West New Britain|Kimbe|Кимбе
+pol|Warmian-Masurian|Masuria|Мазуры
+pol|Pomeranian|Gdańsk|Гданьск
+pol|Lower Silesian|Wrocław|Вроцлав
+pol|West Pomeranian|Szczecin|Щецин
+pol|Lubusz|Zielona Góra|Зелёна-Гура
+pol|Greater Poland|Poznań|Познань
+pol|Kuyavian-Pomeranian|Toruń|Торунь
+pol|Silesian|Katowice|Катовице
+pol|Łódź|Łódź|Лодзь
+pol|Masovian|Warsaw|Варшава|Varshava
+pol|Świętokrzyskie|Kielce|Кельце
+pol|Podlachian|Białystok|Белосток
+pol|Lublin|Lublin|Люблин
+pol|Subcarpathian|Rzeszów|Жешув
+pol|Opole|Opole|Ополе
+prk|Hwanghae-bukto|Sariwon|Саривон
+prk|Hamgyŏng-bukto|Chongjin|Чхонджин
+prk|Kangwŏn-do|Wonsan|Вонсан
+prk|Chagang-do|Kanggye|Канге
+prk|Hamgyŏng-namdo|Hamhung|Хамхын
+prk|P'yŏngan-bukto|Sinuiju|Синыйджу
+prk|Ryanggang|Hyesan|Хесан
+pry|Presidente Hayes|Villa Hayes|Вилья-Хейс
+pry|Misiones|San Ignacio|Сан-Игнасио
+pry|Concepción|Concepción del Paraguay|Консепсьон-дель-Парагвай
+pyf|Windward Islands|Tahiti|Таити
+qat|Ad Dawhah|Qatar|Катар|Qatar
+rou|Calarasi|Călărași|Кэлэраши
+rou|Constanta|Constanța|Констанца
+rou|Botosani|Botoșani|Ботошани
+rou|Bistrita-Nasaud|Bistrița|Бистрица
+rou|Brasov|Brașov|Брашов
+rou|Dolj|Craiova|Крайова
+rou|Olt|Slatina|Слатина
+rou|Bihor|Oradea|Орадя
+rou|Alba|Alba Iulia|Алба-Юлия
+rus|Nenets|Nenetsia|Ненецкий край|Nenes oʻlkasi
+rus|Tomsk|Tomsk|Томск
+rus|Adygey|Adygea|Адыгея
+rus|Karachay-Cherkess|Cherkessk|Черкесск
+rus|Ingush|Ingushetia|Ингушетия
+rus|Kabardin-Balkar|Kabarda|Кабарда
+rus|Stavropol'|Stavropol|Ставрополь
+rus|Chukchi Autonomous Okrug|Chukotka|Чукотка
+rus|Kaliningrad|Kaliningrad|Калининград
+rus|Murmansk|Murmansk|Мурманск
+rus|Novgorod|Novgorod|Новгород
+rus|Pskov|Pskov|Псков
+rus|Leningrad|Saint Petersburg|Санкт-Петербург
+rus|Bryansk|Bryansk|Брянск
+rus|Smolensk|Smolensk|Смоленск
+rus|Arkhangel'sk|Arkhangelsk|Архангельск
+rus|Ivanovo|Ivanovo|Иваново
+rus|Kostroma|Kostroma|Кострома
+rus|Nizhegorod|Nizhny Novgorod|Нижний Новгород|Nijniy Novgorod
+rus|Tver'|Tver|Тверь
+rus|Vologda|Vologda|Вологда
+rus|Yaroslavl'|Yaroslavl|Ярославль
+rus|Kaluga|Kaluga|Калуга
+rus|Kursk|Kursk|Курск
+rus|Lipetsk|Lipetsk|Липецк
+rus|Moskovsskaya|Moscow|Москва|Moskva
+rus|Orel|Oryol|Орёл
+rus|Rostov|Rostov|Ростов
+rus|Tula|Tula|Тула
+rus|Volgograd|Volgograd|Волгоград
+rus|Belgorod|Belgorod|Белгород
+rus|Penza|Penza|Пенза
+rus|Ryazan'|Ryazan|Рязань
+rus|Tambov|Tambov|Тамбов
+rus|Vladimir|Vladimir|Владимир
+rus|Voronezh|Voronezh|Воронеж
+rus|Chelyabinsk|Chelyabinsk|Челябинск
+rus|Kurgan|Kurgan|Курган
+rus|Yamal-Nenets|Yamal|Ямал
+rus|Komi|Komi|Коми
+rus|Kirov|Kirov|Киров
+rus|Mariy-El|Mari El|Марий Эл
+rus|Sverdlovsk|Yekaterinburg|Екатеринбург
+rus|Udmurt|Udmurtia|Удмуртия
+rus|Astrakhan'|Astrakhan|Астрахань|Astraxan
+rus|Chuvash|Chuvashia|Чувашия
+rus|Kalmyk|Kalmykia|Калмыкия
+rus|Orenburg|Orenburg|Оренбург
+rus|Samara|Samara|Самара
+rus|Saratov|Saratov|Саратов
+rus|Ul'yanovsk|Ulyanovsk|Ульяновск
+rus|Khanty-Mansiy|Yugra|Югра
+rus|Omsk|Omsk|Омск
+rus|Tyumen'|Tyumen|Тюмень
+rus|Altay|Barnaul|Барнаул
+rus|Gorno-Altay|Altai|Алтай|Oltoy
+rus|Kemerovo|Kemerovo|Кемерово
+rus|Khakass|Khakassia|Хакасия
+rus|Novosibirsk|Novosibirsk|Новосибирск
+rus|Irkutsk|Irkutsk|Иркутск
+rus|Krasnoyarsk|Krasnoyarsk|Красноярск
+rus|Buryat|Buryatia|Бурятия
+rus|Amur|Blagoveshchensk|Благовещенск
+rus|Chita|Chita|Чита
+rus|Primor'ye|Vladivostok|Владивосток
+rus|Sakha (Yakutia)|Yakutia|Якутия
+rus|Yevrey|Birobidzhan|Биробиджан
+rus|Khabarovsk|Khabarovsk|Хабаровск
+rus|Maga Buryatdan|Magadan|Магадан
+rus|Sakhalin|Sakhalin|Сахалин
+rus|Perm'|Perm|Пермь
+rwa|Southern|Rwanda|Руанда
+sau|Ar Riyad|Riyadh|Эр-Рияд|Riyod
+sau|Ash Sharqiyah|Dammam|Даммам|Dammom
+sau|Al Madinah|Medina|Медина|Madina
+sau|Al Quassim|Qassim|Эль-Касим|Qosim
+sau|Ha'il|Hail|Хаиль|Hoil
+sau|Al Hudud ash Shamaliyah|Arar|Арар|Arar
+sau|Al Jawf|Sakaka|Сакака|Sakoka
+sau|Al Bahah|Al Bahah|Эль-Баха|Boha
+sau|`Asir|Asir|Асир|Asir
+sau|Makkah|Mecca|Мекка|Makka
+sdn|Southern Darfur|Nyala|Ньяла
+sdn|Eastern Darfur|Ed Daein|Эд-Дэйн
+sdn|Western Darfur|Geneina|Эль-Генейна
+sdn|Central Darfur|Zalingei|Залингей
+sdn|North Darfur|El Fasher|Эль-Фашер
+sdn|Red Sea|Port Sudan|Порт-Судан
+sdn|River Nile|Atbara|Атбара
+sdn|Northern|Dongola|Донгола
+sdn|South Kordufan|South Kordofan|Южный Кордофан
+sdn|North Kordufan|North Kordofan|Северный Кордофан
+sds|Northern Bahr el Ghazal|Aweil|Авейль
+sds|Lakes|Rumbek|Румбек
+sds|Western Equatoria|Yambio|Ямбио
+sds|Central Equatoria|Juba|Джуба
+sds|Upper Nile|Malakal|Малакаль
+sds|Jonglei|Bor|Бор
+sds|Unity|Bentiu|Бентиу
+sds|Warrap|Kuajok|Куаджок
+sds|Western Bahr el Ghazal|Wau|Вау
+sds|Eastern Equatoria|Torit|Торит
+sgp|Central Singapore|Singapore|Сингапур
+sgs|South Georgia and the South Sandwich Islands|South Georgia|Южная Георгия
+shn|Tristan da Cunha|Saint Helena|Остров Святой Елены
+slb|Guadalcanal|Guadalcanal|Гуадалканал
+sle|Southern|Bo|Бо
+sle|Northern|Makeni|Макени
+sle|Eastern|Kenema|Кенема
+slv|Ahuachapán|San Salvador|Сан-Сальвадор
+smr|Borgo Maggiore|San Marino|Сан-Марино
+sol|Somaliland|Hargeisa|Харгейса
+som|Bari|Bosaso|Босасо
+som|Bay|Baidoa|Байдабо
+som|Jubbada Dhexe|Middle Juba|Средняя Джубба|Oʻrta Jubba
+som|Jubbada Hoose|Kismayo|Кисмайо
+som|Shabeellaha Hoose|Merca|Марка
+som|Shabeellaha Dhexe|Mogadishu|Могадишо
+som|Galguduud|Dhusamareb|Дусамареб
+spm|Miquelon-Langlade|Saint Pierre|Сен-Пьер
+srb|Južno-Backi|Novi Sad|Нови-Сад
+srb|Južno-Banatski|Pančevo|Панчево
+srb|Pirotski|Pirot|Пирот
+srb|Zlatiborski|Užice|Ужице
+srb|Pomoravski|Jagodina|Ягодина
+svk|Bratislavský|Bratislava|Братислава
+svk|Banskobystrický|Banská Bystrica|Банска-Бистрица
+svk|Košický|Košice|Кошице
+svn|Velike Lašče|Ljubljana|Любляна
+swe|Gävleborg|Gävle|Евле
+swe|Orebro|Örebro|Эребру
+swe|Västra Götaland|Gothenburg|Гётеборг
+swe|Skåne|Scania|Сконе
+swe|Norrbotten|Luleå|Лулео
+swe|Västernorrland|Sundsvall|Сундсвалль
+swe|Västerbotten|Umeå|Умео
+swz|Hhohho|Eswatini|Эсватини
+syc|La Digue and Inner Islands|Seychelles|Сейшелы
+syr|Lattakia|Latakia|Латакия|Latakiya
+syr|Ar Raqqah|Raqqa|Ракка|Raqqa
+syr|Homs (Hims)|Homs|Хомс|Hims
+syr|Hasaka (Al Haksa)|Hasakah|Эль-Хасака|Hasaka
+syr|Dayr Az Zawr|Deir ez-Zor|Дейр-эз-Зор|Dayr az-Zavr
+syr|As Suwayda'|Suwayda|Эс-Сувейда|Suvaydo
+tca|Salt Cay|Turks Islands|Острова Теркс
+tcd|Lac|Bol|Бол
+tcd|Logone Occidental|Moundou|Мунду
+tcd|Mayo-Kebbi Est|Bongor|Бонгор
+tcd|Mayo-Kebbi Ouest|Pala|Пала
+tcd|Hadjer-Lamis|Massakory|Массакори
+tcd|Wadi Fira|Biltine|Бильтин
+tcd|Tandjilé|Laï|Лай
+tcd|Mandoul|Koumra|Кумра
+tcd|Chari-Baguirmi|Massenya|Масенья
+tcd|Moyen-Chari|Sarh|Сарх
+tcd|Barh El Gazel|Moussoro|Муссоро
+tgo|Plateaux|Atakpamé|Атакпаме
+tgo|Savanes|Dapaong|Дапаон
+tjk|Gorno-Badakhshan|Khorugh|Хорог|Xorugʻ
+tjk|Khatlon|Kulob|Куляб|Koʻlob
+tjk|Tadzhikistan Territories|Dushanbe|Душанбе|Dushanbe
+tjk|Leninabad|Khujand|Худжанд|Xoʻjand
+tkm|Balkan|Balkanabat|Балканабад|Bolqonobod
+tkm|Ahal|Ashgabat|Ашхабад|Ashxobod
+tkm|Tashauz|Dashoguz|Дашогуз|Toshhovuz
+tkm|Chardzhou|Türkmenabat|Чарджоу|Chorjoʻy
+tkm|Mary|Merv|Мерв|Marv
+tls|Dili|Dili|Дили
+ton|'Eua|Tonga|Тонга
+tto|Diego Martin|Trinidad|Тринидад
+tun|Manubah|Tunis|Тунис
+tur|Balikesir|Balıkesir|Балыкесир|Boliqesir
+tur|Izmir|İzmir|Измир|Izmir
+tur|Eskisehir|Eskişehir|Эскишехир|Eskishahar
+tur|Afyonkarahisar|Afyon|Афьон|Afyon
+tur|Adiyaman|Adıyaman|Адыяман
+tur|Elazig|Elazığ|Элязыг|Elazigʻ
+tur|K. Maras|Maraş|Мараш|Marash
+tur|Kirsehir|Kırşehir|Кыршехир|Qirshahar
+tur|Nevsehir|Nevşehir|Невшехир|Nevshahar
+tur|Hatay|Antakya|Антакья|Antakya
+tur|Agri|Ağrı|Агры|Ogʻri
+tur|Mus|Muş|Муш|Mush
+tur|Sanliurfa|Urfa|Урфа|Urfa
+tur|Diyarbakir|Diyarbakır|Диярбакыр|Diyorbakir
+tur|Istanbul|Istanbul|Стамбул|Istanbul
+tur|Aydin|Aydın|Айдын|Aydin
+twn|Kaohsiung City|Kaohsiung|Гаосюн
+twn|Hsinchu City|Hsinchu|Синьчжу
+tza|Dar-Es-Salaam|Dar es Salaam|Дар-эс-Салам
+tza|Mara|Musoma|Мусома
+tza|Kilimanjaro|Moshi|Моши
+ukr|Mykolayiv|Mykolaiv|Николаев
+ukr|Chernihiv|Chernihiv|Чернигов
+ukr|Rivne|Rivne|Ровно
+ukr|Chernivtsi|Chernivtsi|Черновцы
+ukr|Ivano-Frankivs'k|Ivano-Frankivsk|Ивано-Франковск
+ukr|Khmel'nyts'kyy|Khmelnytskyi|Хмельницкий
+ukr|L'viv|Lviv|Львов
+ukr|Ternopil'|Ternopil|Тернополь
+ukr|Transcarpathia|Uzhhorod|Ужгород
+ukr|Volyn|Lutsk|Луцк
+ukr|Cherkasy|Cherkasy|Черкассы
+ukr|Kirovohrad|Kropyvnytskyi|Кропивницкий
+ukr|Kiev|Kyiv|Киев
+ukr|Odessa|Odesa|Одесса
+ukr|Vinnytsya|Vinnytsia|Винница
+ukr|Zhytomyr|Zhytomyr|Житомир
+ukr|Sumy|Sumy|Сумы
+ukr|Dnipropetrovs'k|Dnipro|Днепр
+ukr|Donets'k|Donetsk|Донецк
+ukr|Kharkiv|Kharkiv|Харьков
+ukr|Luhans'k|Luhansk|Луганск
+ukr|Poltava|Poltava|Полтава
+ukr|Zaporizhzhya|Zaporizhzhia|Запорожье
+ukr|Kherson|Kherson|Херсон
+umi|Wake Atoll|Wake Island|Остров Уэйк
+usa|District of Columbia|Washington, D.C.|Вашингтон|Vashington
+usa|Washington|Washington State|Штат Вашингтон|Vashington shtati
+usa|Georgia|Georgia|Джорджия|Jorjiya
+usg|Guantanamo Bay USNB|Guantánamo Bay|Залив Гуантанамо|Guantanamo qoʻltigʻi
+uzb|Bukhoro|Bukhara|Бухара|Buxoro
+uzb|Khorezm|Khorezm|Хорезм|Xorazm
+uzb|Navoi|Navoiy|Навои|Navoiy
+uzb|Samarkand|Samarkand|Самарканд|Samarqand
+uzb|Kashkadarya|Qashqadaryo|Кашкадарья|Qashqadaryo
+uzb|Surkhandarya|Surxondaryo|Сурхандарья|Surxondaryo
+uzb|Andijon|Andijan|Андижан|Andijon
+uzb|Ferghana|Fergana|Фергана|Fargʻona
+uzb|Jizzakh|Jizzakh|Джизак|Jizzax
+uzb|Tashkent|Tashkent|Ташкент|Toshkent
+vat|Vatican|Vatican|Ватикан
+ven|Sucre|Cumaná|Кумана
+ven|Amazonas|Puerto Ayacucho|Пуэрто-Аякучо
+ven|Bolívar|Ciudad Bolívar|Сьюдад-Боливар
+ven|Trujillo|Trujillo de Venezuela|Трухильо-де-Венесуэла
+ven|Delta Amacuro|Orinoco Delta|Дельта Ориноко|Orinoko deltasi
+ven|Mérida|Mérida|Мерида
+ven|Portuguesa|Guanare|Гуанаре
+vgb|British Virgin Islands|Virgin Islands|Виргинские острова
+vnm|Đông Bắc|Haiphong|Хайфон
+vnm|Son La|Sơn La|Шонла
+vnm|Ha Tinh|Hà Tĩnh|Хатинь
+vnm|Dak Lak|Đắk Lắk|Даклак
+vnm|Tiền Giang|Saigon|Сайгон
+wlf|`Uvea|Wallis|Уоллис
+wsb|Akrotiri|Akrotiri|Акротири
+wsm|Tuamasaga|Samoa|Самоа
+yem|Sa`dah|Saada|Саада|Saʼda
+yem|Al Hudaydah|Hodeidah|Ходейда|Hudayda
+yem|Lahij|Aden|Аден|Adan
+yem|Al Mahrah|Mahra|Махра|Mahra
+yem|Al Bayda'|Rada|Радаа|Radoa
+yem|Al Jawf|Jawf|Эль-Джауф|Javf
+yem|Shabwah|Shabwa|Шабва|Shabva
+yem|Ma'rib|Marib|Мариб|Maʼrib
+yem|Hadramawt|Hadramaut|Хадрамаут|Hazramavt
+zaf|Northern Cape|Kimberley|Кимберли
+zaf|Western Cape|Cape Town|Кейптаун
+zaf|North West|Mafikeng|Мафикенг
+zaf|Free State|Bloemfontein|Блумфонтейн
+zaf|Gauteng|Johannesburg|Йоханнесбург
+zaf|Limpopo|Polokwane|Полокване
+zaf|KwaZulu-Natal|Durban|Дурбан
+zaf|Eastern Cape|Port Elizabeth|Порт-Элизабет
+zmb|Northern|Kasama|Касама
+zmb|Central|Kabwe|Кабве
+zmb|Copperbelt|Ndola|Ндола
+zmb|Eastern|Chipata|Чипата
+zmb|North-Western|Solwezi|Солвези
+zmb|Southern|Livingstone|Ливингстон
+zmb|Western|Mongu|Монгу
+zmb|Muchinga|Chinsali|Чинсали
+zwe|Mashonaland Central|Bindura|Биндура
+zwe|Mashonaland West|Chinhoyi|Чинойи
+zwe|Matabeleland North|Hwange|Хванге
+zwe|Matabeleland South|Bulawayo|Булавайо
+zwe|Midlands|Gweru|Гверу
+zwe|Manicaland|Mutare|Мутаре
+can|New Brunswick|New Brunswick|Нью-Брансуик
+arg|Santa Cruz|Santa Cruz|Санта-Крус
+arg|Córdoba|Córdoba de Tucumán|Кордова-де-Тукуман
+arg|Misiones|Posadas|Посадас
+arg|Santa Fe|Santa Fe|Санта-Фе
+arg|Formosa|Formosa del Chaco|Формоса-дель-Чако
+bgr|Montana|Vratsa|Враца
+cub|Guantánamo|Guantánamo|Гуантанамо
+dza|Adrar|Touat|Туат
+ind|Punjab|Punjab|Пенджаб
+kos|Peć|Kosovo|Косово
+mdg|Anosy|Anosy|Аноси
+mkd|Resen|Ohrid|Охрид
+mne|Bar|Montenegro|Черногория
+psx|West Bank|West Bank|Западный берег|Gʻarbiy sohil
+sxm|Sint Maarten|Sint Maarten|Синт-Мартен
+tuv|Tuvalu|Tuvalu|Тувалу
+vct|Grenadines|Saint Vincent|Сент-Винсент
+vir|Saint Croix|Saint Croix|Санта-Крус-Вирджинский|Sankt-Kruz
+pry|San Pedro|Ycuamandiyú|Икуамандию

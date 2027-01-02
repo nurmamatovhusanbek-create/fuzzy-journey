@@ -48,7 +48,7 @@ static func _provinces(g: TBGame, ps: PackedInt32Array) -> String:
 	var n := PackedStringArray()
 	for p in ps:
 		if n.size() == (3 if ps.size() == 3 else 2): break
-		n.append(TBI18n.place_short(g.pname(p)))
+		n.append(TBI18n.place(g.pname(p)))
 	return ", ".join(n) if ps.size() <= 3 else T.call("gc_more", {"n": ", ".join(n), "k": ps.size() - n.size()})
 
 static func _one(v: float) -> String: return ("%.1f" % v) if absf(v * 10.0 - roundf(v * 10.0)) < 0.001 else ("%.2f" % v)

@@ -23,7 +23,7 @@ static func toggle_pin(cfg: Dictionary, p: int) -> void:
 static func rows(g: TBGame, me: int, cfg: Dictionary) -> Dictionary:
 	var out := {"projects": [], "armies": [], "wars": [], "pins": []}
 	for p in g.owned(me):
-		var pn: String = TBI18n.place_short(g.pname(p))
+		var pn: String = TBI18n.place(g.pname(p))
 		if g.proj_kind[p] != 0:
 			out["projects"].append([T.call("ol_project_row", {"p": pn, "k": T.call("pj_" + TBInvest.project_id(g.proj_kind[p])), "t": g.proj_left[p]}), p])
 		if g.b_building[p] != 0:
@@ -32,15 +32,15 @@ static func rows(g: TBGame, me: int, cfg: Dictionary) -> Dictionary:
 	for p in g.P:
 		if g.controller(p) == me and g.army[p] > 0: armies.append(p)
 	armies.sort_custom(func(a: int, b: int) -> bool: return g.army[a] > g.army[b] if g.army[a] != g.army[b] else a < b)
-	for p in armies.slice(0, 8): out["armies"].append([T.call("ol_army_row", {"p": TBI18n.place_short(g.pname(p)), "m": K.fmt(float(g.army[p]))}), p])
+	for p in armies.slice(0, 8): out["armies"].append([T.call("ol_army_row", {"p": TBI18n.place(g.pname(p)), "m": K.fmt(float(g.army[p]))}), p])
 	for m in g.marches:
-		if int(m["n"]) == me: out["armies"].append([T.call("ol_march_row", {"k": K.fmt(float(m["k"])), "p": TBI18n.place_short(g.pname(int(m["to"])))}), int(m["to"])])
+		if int(m["n"]) == me: out["armies"].append([T.call("ol_march_row", {"k": K.fmt(float(m["k"])), "p": TBI18n.place(g.pname(int(m["to"])))}), int(m["to"])])
 	for o in range(1, g.N1):
 		if o != me and g.alive[o] != 0 and g.get_rel(me, o) == TBData.REL_WAR:
 			var cap_o: int = g.capital_of[o]
 			out["wars"].append([T.call("ol_war_row", {"n": g.dname(o), "s": int(g.war_score[me * g.N1 + o])}), cap_o])
 	for p in pins(cfg):
-		if p >= 0 and p < g.P: out["pins"].append([TBI18n.place_short(g.pname(p)) + ("" if g.owner[p] == me else " · " + (g.dname(g.owner[p]) if g.owner[p] > 0 else "")), p])
+		if p >= 0 and p < g.P: out["pins"].append([TBI18n.place(g.pname(p)) + ("" if g.owner[p] == me else " · " + (g.dname(g.owner[p]) if g.owner[p] > 0 else "")), p])
 	return out
 
 ## the map lights a province while its row is hovered (a Callable(p) or Callable(-1)); nothing when there is none

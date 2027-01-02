@@ -56,7 +56,7 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 	for a in (d["armies"] as Array).slice(0, 10):
 		var p: int = int(a[0])
 		var line := HBoxContainer.new(); line.add_theme_constant_override("separation", 8); line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var two := K.fact_split(T.call("ol_army_row", {"p": TBI18n.place_short(g.pname(p)), "m": K.fmt(float(a[1]))}))
+		var two := K.fact_split(T.call("ol_army_row", {"p": TBI18n.place(g.pname(p)), "m": K.fmt(float(a[1]))}))
 		var lr := K.ListRow.new(two[0] + ("   " + "★".repeat(int(a[2])) + ("  " + TBCommanderSheet.gift(TBGenerals.trait_of(g, p)) if TBGenerals.trait_of(g, p) > 0 and not K.narrow() else "") if int(a[2]) > 0 else ""), two[1], func(): h.close(); on_goto.call(p))
 		lr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lv := K.vbox(0); lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lv.add_child(lr)

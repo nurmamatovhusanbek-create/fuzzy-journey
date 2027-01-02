@@ -4,68 +4,15 @@ class_name TBRulers
 extends RefCounted
 
 const D = preload("res://src/engine/data.gd")
-const NAME_POOL := 156                      # i18n keys rn_0 .. rn_155 (rn_0..51 were the one global pool; saves keep those indices)
+const NAME_POOL := 156                      # the names of old saves: i18n keys rn_0 .. rn_155 (new rulers are named by TBPeople)
 static var TRAITS: Array = ["none", "conqueror", "builder", "scholar", "merchant", "pious", "diplomat", "tyrant", "beloved"]
 static var HEREDITARY: Array = [0, 1, 2, 4, 8]         # regime ids that pass power by blood: tribal feudal monarchy empire horde
 const TERM_TURNS := 16                      # elected leaders face replacement every 8 years
-## rules 3: a throne is given a name of its own country, chosen by where its capital lies and in which age; each list holds indices into the rn_ names
-static var SPHERE_NAMES: Dictionary = {
-	"west": [1, 2, 3, 4, 5, 8, 9, 10, 16, 17, 18, 19, 20, 24, 25, 14, 15, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65],
-	"iberia": [11, 20, 5, 10, 66, 67, 68, 69, 70, 71, 72, 73],
-	"slavic": [6, 7, 12, 13, 26, 27, 22, 23, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83],
-	"greek": [21, 22, 23, 0, 84, 85, 86, 87, 88, 89, 90, 91],
-	"arab": [31, 32, 33, 34, 35, 92, 93, 94, 95, 96, 97, 98, 99],
-	"turkic": [28, 29, 30, 38, 48, 49, 100, 101, 102, 103, 104, 105, 106, 107, 108],
-	"india": [36, 39, 40, 109, 110, 111, 112, 113, 114, 115, 116],
-	"china": [44, 117, 118, 119, 120, 121, 122, 123, 124],
-	"steppe": [37, 38, 125, 126, 127, 128, 129],
-	"japan": [41, 42, 43, 130, 131, 132, 133, 134, 135],
-	"sea": [40, 136, 137, 138, 139, 140, 141, 142],
-	"africa": [51, 143, 144, 145, 146, 147, 148, 149, 150],
-	"roman": [45, 46, 47, 0, 21, 23],
-	"native": [151, 152, 153, 154, 155]
-}
 
-## the name sphere of nation n: from its capital's longitude and latitude and the year (the Americas before 1492 have their own names; the ancient Mediterranean is Roman and Greek)
-static func sphere_of(g: TBGame, n: int) -> String:
-	var cap: int = g.capital_of[n]
-	if cap < 0:
-		var own := g.owned(n)
-		if own.is_empty(): return "west"
-		cap = own[0]
-	var lon: float = g.world.lon[cap]; var lat: float = g.world.lat[cap]; var y: int = g.year
-	if lon > -170.0 and lon < -30.0:
-		if y < 1492: return "native"
-		return "west" if lat >= 25.0 else "iberia"
-	if lat >= 55.0 and lon < 25.0: return "west"                              # Scandinavia
-	if lat >= 34.5 and lat < 37.5 and lon > -2.5 and lon < 11.9: return "arab"    # Algiers, Tunis
-	if lon > 110.0 and lat < -10.0: return "west" if y >= 1788 else "sea"
-	if lon >= 124.0 and lat >= 30.0 and lat <= 46.0: return "japan"
-	if lon >= 92.0 and lat < 24.0: return "sea"
-	if lon >= 92.0 and lon <= 135.0 and lat >= 24.0 and lat <= 54.0 and not (lon > 100.0 and lon < 120.0 and lat >= 42.0 and lat <= 53.0): return "china"
-	if lon >= 100.0 and lat >= 42.0 and lat < 53.0 and lon < 125.0: return "steppe"
-	if lon >= 70.0 and lon <= 92.0 and lat < 33.0: return "india"
-	if lon >= 44.0 and lon <= 76.0 and lat >= 24.0 and lat < 40.0: return "turkic"
-	if lon >= 46.0 and lon <= 125.0 and lat >= 40.0 and lat <= 58.0: return "steppe"
-	if lon >= -20.0 and lon <= 52.0 and lat <= 17.0 and lat > -40.0: return "africa"
-	if lon >= -20.0 and lon <= 62.0 and lat >= 12.0 and lat < 36.0:
-		if lon >= 25.0 and lon <= 36.0 and lat < 32.0 and y < 640: return "africa"
-		return "arab"
-	if lat < 12.0 and lon > 52.0: return "sea"
-	if lat < 12.0: return "africa"
-	# Europe, Anatolia, the Caucasus
-	if y < 600 and lon > -12.0 and lon < 45.0 and lat >= 30.0 and lat < 48.0: return "greek" if lon >= 19.0 else "roman"
-	if lon >= 26.0 and lon <= 45.0 and lat >= 36.0 and lat < 42.5: return "turkic" if y >= 1071 else "greek"
-	if lon >= 40.0 and lon <= 50.0 and lat >= 38.0 and lat < 45.0: return "greek"
-	if lon >= 19.0 and lon < 30.0 and lat >= 34.0 and lat < 45.0: return "greek"
-	if lat >= 59.5 and lon < 32.0: return "west"
-	if lon >= 17.0 and lat >= 44.0: return "slavic"
-	if lon > -10.0 and lon < 3.5 and lat < 44.0: return "iberia"
-	return "west"
-
-static func _name_index(g: TBGame, n: int, r: TBRng) -> int:
-	var pool: Array = SPHERE_NAMES[sphere_of(g, n)]
-	return int(pool[r.randi_n(pool.size())])
+## a name for a new ruler, drawn once: "pk:<people>:<name>" for a crowned head (he is counted: Louis II), "pm:<number>" for a president (given name and family name, TBPeople)
+static func _new_name(g: TBGame, n: int, r: TBRng) -> String:
+	var f := TBPeople.of(g, n)
+	return "pk:%d:%d" % [f, r.randi_n(TBPeople.kings(f))] if is_hereditary(g, n) else "pm:%d" % TBPeople.man(f, r.randi_n(TBPeople.men(f)))
 
 static var _hist: Dictionary = {}           # era id -> Array of {nation, name{en,ru}, age, adm, dip, mil, trait}
 static var _hist_loaded := false
@@ -98,7 +45,7 @@ static func init(g: TBGame) -> void:
 			var want := String(h["nation"]).to_lower()
 			if want == g.nat_code[n].to_lower() or want == g.nat_name[n].to_lower():
 				var nm: Dictionary = h["name"]
-				g.r_name[n] = "%s|%s" % [nm.get("en", ""), nm.get("ru", nm.get("en", ""))]
+				g.r_name[n] = "%s|%s|%s" % [nm["en"], nm["ru"], nm["uz"]]
 				g.r_num[n] = int(h.get("num", 0))
 				g.r_born[n] = g.turn - int(h.get("age", 40)) * 2
 				g.r_adm[n] = int(h["adm"]); g.r_dip[n] = int(h["dip"]); g.r_mil[n] = int(h["mil"])
@@ -112,11 +59,10 @@ static func roll(g: TBGame, n: int, heir: bool) -> void:
 	var r := _h(g, n, 11)
 	var age := (18 + r.randi_n(18)) if (heir and is_hereditary(g, n)) else (38 + r.randi_n(25))
 	var prev: String = g.r_name[n]
-	var idx := _name_index(g, n, r)
-	g.r_name[n] = "rn:%d" % idx
+	g.r_name[n] = _new_name(g, n, r)
 	var ro := r.next()
 	g.r_num[n] = 1 if ro < 0.55 else (2 if ro < 0.85 else 3)
-	if not is_hereditary(g, n): g.r_num[n] = 1                              # presidents are not numbered
+	if not is_hereditary(g, n) or not TBPeople.numbered(TBPeople.of(g, n)): g.r_num[n] = 1          # presidents are not numbered, nor are the emperors of China
 	elif prev == g.r_name[n]: g.r_num[n] = mini(9, g.r_num[n] + 1)
 	g.r_born[n] = g.turn - age * 2
 	g.r_since[n] = g.turn
@@ -149,7 +95,7 @@ static func style_key(g: TBGame, n: int) -> String:
 static func title_key(g: TBGame, n: int) -> String:
 	_load_hist()
 	for h in _hist.get(g.era_id, []):                                        # the ruler the campaign began with
-		if h.has("title") and String(h["nation"]) == String(g.nat_code[n]) and g.r_name[n].begins_with(String(h["name"].get("en", "?")) + "|"): return "rt_" + String(h["title"])
+		if h.has("title") and String(h["nation"]) == String(g.nat_code[n]) and TBRulers.is_he(g.r_name[n], String(h["name"]["en"])): return "rt_" + String(h["title"])
 	if g.era_id == "gunpowder" and int(g.regime[n]) == 3 and String(g.nat_code[n]) in ["netherlands", "dutch_republic"]: return "rt_stadtholder"
 	if TBRegimes.governor(g, n): return "rt_governor"
 	if TBRegimes.premier(g, n): return "rt_pm"
@@ -161,6 +107,11 @@ static func title_key(g: TBGame, n: int) -> String:
 	if id == "republic" and g.start_year >= 1750: return "rt_democracy"
 	return "rt_" + id
 
+## is this the ruler history calls `en`? (saves of old hold some by the family name alone: "Franco")
+static func is_he(r: String, en: String) -> bool:
+	var nm := r.get_slice("|", 0)
+	return r.contains("|") and (nm == en or en.ends_with(" " + nm))
+
 static func display_name(g: TBGame, n: int) -> String:
 	return name_of(g.r_name[n], g.r_num[n])
 
@@ -169,8 +120,12 @@ static func name_of(s: String, num: int) -> String:
 	if s.begins_with("rn:"):
 		var base: String = TBI18n.T("rn_" + s.substr(3))
 		return base if num <= 1 else "%s %s" % [base, _roman(num)]
+	if s.begins_with("pm:"): return TBPeople.man_name(int(s.substr(3)))
+	if s.begins_with("pk:"):
+		var k := TBPeople.king_name(int(s.get_slice(":", 1)), int(s.get_slice(":", 2)))
+		return k if num <= 1 else "%s %s" % [k, _roman(num)]
 	var parts := s.split("|")
-	var nm: String = parts[1] if TBI18n.lang == "ru" and parts.size() > 1 else parts[0]
+	var li := ["en", "ru", "uz"].find(TBI18n.lang); var nm: String = parts[li] if li > 0 and li < parts.size() else parts[0]          # saves before Uzbek names: two parts
 	return nm if num <= 1 else "%s %s" % [nm, _roman(num)]
 
 static func _roman(v: int) -> String:
