@@ -50,6 +50,7 @@ run "capitals stand where the historical capitals were" tests/capitals.gd
 run "districts: slots, job fill, demolish, AI builds" tests/districts.gd
 run "honours" tests/honours.gd
 run "ambitions, renown, golden ages and the deeds of history in every age" tests/objectives.gd
+run "the wonders of the world, who holds them and the task nobody is told about" tests/wonders.gd
 run "the pace: how often the player is stopped, and no court that asks again and again" tests/pace.gd
 run "a soldier, a tank and a flag for every nation of every age" tests/figures.gd
 run "supply / attrition" tests/supply.gd

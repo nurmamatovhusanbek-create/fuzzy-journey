@@ -94,6 +94,13 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; cell.add_child(cp)
 		row.add_child(cell)
 	var rm := MarginContainer.new(); rm.add_theme_constant_override("margin_bottom", 8); rm.add_child(row); body.add_child(rm)
+	for wi in TBWonders.of(g, p):                                # a wonder of the world stands here
+		var wb := TBBzParts.RowBox.new(10.0, 6.0, func(): TBWonderView.open(parent, g, wi), false); body.add_child(wb)
+		var wr := K.hbox(12); wr.mouse_filter = Control.MOUSE_FILTER_IGNORE; wb.add_child(wr)
+		var ws := TBWonderView.Row.new(PackedInt32Array([wi]), g.year, 64.0); ws.custom_minimum_size = Vector2(74, 64); ws.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; wr.add_child(ws)
+		var wc := K.vbox(0); wc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; wc.size_flags_vertical = Control.SIZE_SHRINK_CENTER; wc.mouse_filter = Control.MOUSE_FILTER_IGNORE; wr.add_child(wc)
+		for wl in [[TBWonderView.title(wi), 17, TBTokens.c("ink_0")], [T.call("wd_since", {"y": TBI18n.year(int(TBWonders.LIST[wi][3]))}), 14, K.DIM]]: var wt := TBPanel.para(wl[0], wl[1], wl[2]); wt.mouse_filter = Control.MOUSE_FILTER_IGNORE; wc.add_child(wt)
+		TBKit.a11y(wb, TBWonderView.title(wi), "button")
 	# buildings
 	var bm := MarginContainer.new(); bm.add_theme_constant_override("margin_top", 4); bm.add_theme_constant_override("margin_bottom", 6); bm.add_child(_cap(T.call("dossier_buildings"), 13.2, K.GOLD)); body.add_child(bm)
 	var grid := GridContainer.new(); grid.columns = 3

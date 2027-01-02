@@ -10,7 +10,7 @@ static func category(e: Dictionary) -> String:
 		"war", "peace", "occupied", "annexed", "liberated", "freed", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
 		"coalition", "coalition_end", "resent": return "diplo"
 		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans": return "diplo"
-		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path", "amb", "deed", "golden", "golden_end": return "events"
+		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path", "amb", "deed", "golden", "golden_end", "wonder", "raised", "fallen": return "events"
 		"event", "event_choice", "era", "bankrupt", "ruler", "decision", "doctrine", "general_up", "general_fell": return "events"
 	return "events"
 
@@ -103,6 +103,10 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"deed":
 			var dd := TBDeeds.deed(String(e["id"]))
 			return T.call("e_deed", {"a": a, "n": TBGoalText.deed_name(dd)}) if not dd.is_empty() else ""
+		"wonder": return T.call("e_wonder", {"a": a, "k": int(e["have"])}) if int(e.get("a", 0)) == g.human_id else ""
+		"raised", "fallen":
+			var wi := TBWonders.index_of(String(e.get("id", "")))
+			return T.call("e_" + String(e["kind"]), {"w": T.call("wd_" + TBWonders.id_of(wi))}) if wi >= 0 else ""
 		"golden": return T.call("e_golden", {"a": a, "n": T.call("bless_" + String(e["id"]))})
 		"golden_end": return T.call("e_golden_end", {"a": a})
 		"built":
@@ -173,6 +177,6 @@ static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 		"event": return e.get("a", 0) == me or e.get("a", 0) == 0
 		"spy": return e.get("b", -1) == me
 		"march_stop", "built", "withdrew", "access": return e.get("a", -1) == me
-		"amb", "golden_end": return e.get("a", -1) == me
+		"amb", "golden_end", "raised", "fallen": return e.get("a", -1) == me
 		"deed", "golden": return e.get("a", -1) != me                              # your own are celebrated (TBLaurels), another player's are news
 	return false

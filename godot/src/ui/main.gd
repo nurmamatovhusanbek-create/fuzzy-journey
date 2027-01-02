@@ -88,6 +88,7 @@ func _ready() -> void:
 	panel.picker_env = func() -> Dictionary: return {"anchor": card.box(), "bounds": get_global_rect(), "keep": screen_parts()}
 	panel.visibility_changed.connect(func(): if not panel.visible: card.clear())
 	card.pressed.connect(func(i: int): panel._press(i))
+	card.wonder_requested.connect(func(i: int): _open_wonder(i))
 	card.dossier_requested.connect(func(q: int): _open_dossier(q))
 	card.hovered.connect(func(i: int): panel._set_focus_verb(i))
 	tip = TBMapTip.new(); add_child(tip)
@@ -329,7 +330,7 @@ var card: TBProvinceCard
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
-	_counted_turn = g.turn if g != null else -1; _cheers.clear(); _laurels.clear()
+	_counted_turn = g.turn if g != null else -1; _cheers.clear(); _cheer_turn = -1; _laurels.clear()
 	if mode != "pick": map.set_backdrop(null)
 	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
@@ -893,7 +894,7 @@ func _open_council(tab: String = "") -> void:
 	elif g != null: TBModals.council(_overlay, g, _goto_province, tab, _open_screen)
 
 func _open_goals(tab: String = "now", deed: String = "") -> void:
-	if g != null and g.human_id > 0: TBGoals.open(_overlay, g, {"tab": tab, "deed": deed, "cfg": cfg, "screen": _open_screen, "cmd": func(c: Dictionary): _on_command(c)})
+	if g != null and g.human_id > 0: TBGoals.open(_overlay, g, {"tab": tab, "deed": deed, "cfg": cfg, "screen": _open_screen, "wonder": _open_wonder, "cmd": func(c: Dictionary): _on_command(c)})
 
 ## the council's buttons open the other screens by name
 func _open_screen(k: String) -> void:
@@ -902,6 +903,14 @@ func _open_screen(k: String) -> void:
 		"budget": _open_budget()
 		"decrees": _open_decisions()
 		"realm": _open_realm_page()
+
+## the page of a wonder; "Show on the map" closes what is open and brings it close
+func _open_wonder(i: int) -> void:
+	if g == null or i < 0 or i >= TBWonders.count(): return
+	TBWonderView.open(_overlay, g, i, func():
+		_clear_overlay()
+		if map.lenses != null and not TBMapWonders.SHOWS.has(map.lenses.mode): map.set_lens("political"); hud.set_lens_legend("political")
+		map.fly_to(float(TBWonders.LIST[i][1]), float(TBWonders.LIST[i][2]), 11.0 if map.mode == 0 else 19.0))
 
 func _open_dossier(p: int) -> void:
 	if g != null: TBDossier.open(_overlay, g, p, func(c: Dictionary): _on_command(c, false))
@@ -1834,21 +1843,22 @@ var _counted_turn := -1
 ## a log entry worth a ceremony waits for its player
 func _hail(e: Dictionary) -> void:
 	var a := int(e.get("a", 0)); var k := String(e["kind"])
-	if a <= 0 or a >= g.N1 or g.human[a] == 0 or not (k == "deed" or (k == "amb" and int(e.get("ok", 0)) == 1) or (k == "golden" and mp.in_game)): return
+	if a <= 0 or a >= g.N1 or g.human[a] == 0 or not (k == "deed" or k == "wonder" or (k == "amb" and int(e.get("ok", 0)) == 1) or (k == "golden" and mp.in_game)): return
 	if not _cheers.has(a): _cheers[a] = []
 	_cheers[a].append(e.duplicate())
 
 func _medal_notes(ids: PackedStringArray) -> void:
 	for id in ids:
 		var sp := TBHonours.spec(id)
-		_laurels.add(String(sp[1]), int(sp[2]), T.call("gl_medal"), T.call("honour_" + id), T.call("honour_" + id + "_d"))
+		_laurels.add(String(sp[1]), int(sp[2]), T.call("gl_medal"), T.call("honour_" + id), T.call("honour_" + id + "_d", {"k": TBWonders.count()}))
 
-static func _weight(e: Dictionary) -> int: return int(e.get("r", 0)) + (20 if String(e["kind"]) == "deed" else (100 if String(e["kind"]) == "golden" else 0))
+static func _weight(e: Dictionary) -> int: return int(e.get("r", 0)) + (200 if String(e["kind"]) == "wonder" else 0) + (20 if String(e["kind"]) == "deed" else (100 if String(e["kind"]) == "golden" else 0))
 func _cheer_rest(q: Array) -> void:
 	q.sort_custom(func(a, b): return _weight(a) > _weight(b))
 	for i in range(q.size() - 1, -1 if _cheer_turn == g.turn else 0, -1):
 		var e: Dictionary = q[i]; q.remove_at(i)
 		if String(e["kind"]) == "deed": var d := TBDeeds.deed(String(e["id"])); _laurels.add(String(d["i"]), int(d["g"]), T.call("gl_deed"), TBGoalText.deed_name(d), "")
+		elif String(e["kind"]) == "wonder": _laurels.add("trophy", int(e["k"]), T.call("wonders"), T.call("wd_step_%d" % int(e["k"])), "")
 		elif String(e["kind"]) == "amb": _laurels.add("goals", int((e["amb"] as Dictionary)["g"]), T.call("gl_won"), TBGoalText.title(g, e["amb"]), "")
 var _cheer_turn := -1
 
@@ -1861,7 +1871,7 @@ func _cheer() -> bool:
 	if q.is_empty(): return false
 	var e: Dictionary = q.pop_front(); _cheer_turn = g.turn
 	var offers: bool = String(e["kind"]) == "amb" and q.is_empty() and not (TBGlory.of(g, g.human_id).get("offers", []) as Array).is_empty()
-	var big: bool = String(e["kind"]) == "deed" or int((e.get("amb", {}) as Dictionary).get("g", 1)) >= 3
+	var big: bool = String(e["kind"]) in ["deed", "wonder"] or int((e.get("amb", {}) as Dictionary).get("g", 1)) >= 3
 	sfx.play("win" if big else "stamp")
 	_cheer_h = TBLaurels.card(_overlay, g, e, func(): show_events(), (func(): _open_goals()) if offers else Callable())
 	return true

@@ -33,7 +33,7 @@ static func ensure(g: TBGame, n: int) -> Dictionary:
 	if n <= 0 or n >= g.N1: return {}
 	if not g.glory.has(n):
 		g.glory[n] = {"tag": String(g.nat_code[n]), "t0": g.turn, "tech0": g.tech_level[n], "tps0": turns_per_step(g, n), "pop0": TBDeeds.people(g, n), "own0": g.own_count(n), "low": g.own_count(n), "hi": g.own_count(n), "top0": g.tech_top, "peace": 0, "cur": {}, "offers": [], "next": g.turn, "last": [],
-			"won": 0, "missed": 0, "ren": 0, "spent": 0, "ages": 0, "gk": "", "gt": 0, "deeds": {}, "ln": g.log.size()}
+			"won": 0, "missed": 0, "ren": 0, "spent": 0, "ages": 0, "gk": "", "gt": 0, "deeds": {}, "w0": TBWonders.held(g, n).size(), "wk": 0, "ln": g.log.size()}
 		_offer(g, n, g.glory[n])
 	return g.glory[n]
 
@@ -115,6 +115,7 @@ static func tick(g: TBGame) -> void:
 		_news(g, n, e)
 		_ambition(g, n, e)
 		_deeds(g, n, e)
+		TBWonders.tick(g, n, e)
 		if int(e["gt"]) == g.turn and String(e["gk"]) != "": g.log.append({"turn": g.turn, "kind": "golden_end", "a": n, "id": String(e["gk"])})
 	for n in g.humans(): if g.glory.has(n): g.glory[n]["ln"] = _count_now(g)
 
@@ -339,9 +340,10 @@ static func repair(g: TBGame) -> void:
 	for n in g.glory.keys():
 		var e: Variant = g.glory[n]
 		if not (n is int) or n < 1 or n >= g.N1 or not (e is Dictionary) or not (e.get("tag") is String): g.glory.erase(n); continue
-		for k in ["t0", "tech0", "tps0", "pop0", "own0", "low", "hi", "top0", "peace", "next", "won", "missed", "ren", "spent", "ages", "gt", "ln"]:
+		if not _num(e.get("w0")): e["w0"] = TBWonders.held(g, n).size()                     # a record from before the wonders were counted: what it holds today is its beginning
+		for k in ["t0", "tech0", "tps0", "pop0", "own0", "low", "hi", "top0", "peace", "next", "won", "missed", "ren", "spent", "ages", "gt", "ln", "w0", "wk"]:
 			if not _num(e.get(k)) or absf(float(e[k])) > 4.0e9: e[k] = 0
-		for k in ["peace", "won", "missed", "ren", "spent", "ages", "ln"]: e[k] = clampi(int(e[k]), 0, 1000000)
+		for k in ["peace", "won", "missed", "ren", "spent", "ages", "ln", "w0", "wk"]: e[k] = clampi(int(e[k]), 0, 1000000)
 		if int(e["low"]) <= 0: e["low"] = g.own_count(n)
 		if int(e["hi"]) <= 0: e["hi"] = g.own_count(n)
 		e["gt"] = mini(int(e["gt"]), g.turn + AGE_TURNS); e["next"] = mini(int(e["next"]), g.turn + WAIT_DROP)

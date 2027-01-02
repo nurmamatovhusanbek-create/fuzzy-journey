@@ -36,7 +36,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 
 static func _sig(g: TBGame, S: Dictionary) -> String:
 	var e := TBGlory.of(g, g.human_id)
-	return str([g.turn, g.human_id, S["tab"], S["deed"], e.get("cur", {}), e.get("offers", []), e.get("gt", 0), e.get("ren", 0), g.own_count(g.human_id), g.gold[g.human_id]])
+	return str([g.turn, g.human_id, S["tab"], S["deed"], e.get("cur", {}), e.get("offers", []), e.get("gt", 0), e.get("ren", 0), g.own_count(g.human_id), g.gold[g.human_id], e.get("wk", 0), TBWonders.held(g, g.human_id)])
 
 static func _wide(page: Control) -> bool: return K.text_scale < 1.4 and not K.narrow() and not TBPanel.is_portrait(page.get_viewport_rect().size if page.is_inside_tree() else Vector2(1600, 900))
 
@@ -59,12 +59,30 @@ static func _now(page: VBoxContainer, g: TBGame, S: Dictionary, opts: Dictionary
 		var offers: Array = e["offers"]; var pics: Array = TBScenes.cards(offers.map(func(a) -> String: return TBGoalText.pic(a)), g, g.turn + 7)
 		for i in offers.size(): row.add_child(_offer(g, me, offers[i], i, cmd, pics[i] if i < pics.size() else null))
 		page.add_child(TBPanel.para(T.call("gl_hint"), 14, K.DIM))
+	if TBWonders.known(e): _wonders(page, g, e, opts)
 	var near := TBGoalText.nearest(g, me)
 	if not near.is_empty():
 		page.add_child(K.head(T.call("gl_near")))
 		for x in near.slice(0, 3):
 			var id := String(x["d"]["id"])
 			page.add_child(_deed_row(g, x, false, opts.get("cfg", {}), func(): S["deed"] = id; (S["tabs"] as K.Tabs).select("hist", true)))
+
+## the hidden task, once it is known (TBWonders): what it asks next, and every wonder that stands, those you hold lit
+static func _wonders(page: VBoxContainer, g: TBGame, e: Dictionary, opts: Dictionary) -> void:
+	var all := TBWonders.standing(g.year); var have := TBWonders.held(g, g.human_id).size(); var k := int(e["wk"]); var fin: bool = k >= TBWonders.STEPS.size()
+	page.add_child(K.head(T.call("wonders"))); var c := _sheet(TBTokens.with_a(TBTokens.c("brass"), 0.7)); page.add_child(c); var v := K.vbox(9); c.add_child(v)
+	var t := TBPanel.para(T.call("wd_done") if fin else T.call("wd_task"), 20, TBTokens.c("ink_0")); t.add_theme_font_override("font", K.titling(700)); v.add_child(t)
+	v.add_child(TBPanel.para(T.call("wd_task_d", {"a": have, "b": all.size()}), 15, K.TEXT))
+	if not fin:
+		var need := TBWonders.need(k, g.year); var row := K.hbox(12); v.add_child(row)
+		var l := TBPanel.para(T.call("wd_next_all") if int(TBWonders.STEPS[k]) == 0 else T.call("wd_next", {"k": need}), 15, TBTokens.c("ink_0")); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(l)
+		var n := K.num("%d / %d" % [have, need], 17, TBTokens.c("ink_0")); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(n)
+		v.add_child(TBIns.Thin.new(clampf(float(have) / maxf(1.0, need), 0.0, 1.0), TBIns.gold(), 7.0))
+	var f := HFlowContainer.new(); f.size_flags_horizontal = Control.SIZE_EXPAND_FILL; f.add_theme_constant_override("h_separation", 8); f.add_theme_constant_override("v_separation", 8); v.add_child(f)
+	var go: Callable = opts.get("wonder", Callable()); var mine := TBWonders.held(g, g.human_id); var order: Array = Array(mine)
+	for i in all: if not mine.has(i): order.append(i)
+	f.alignment = FlowContainer.ALIGNMENT_CENTER; f.last_wrap_alignment = FlowContainer.LAST_WRAP_ALIGNMENT_BEGIN
+	for i in order: var wi: int = i; f.add_child(TBWonderView.Tile.new(g, wi, 78.0, func(): if go.is_valid(): go.call(wi)))
 
 static func _sheet(edge: Color = Color.TRANSPARENT) -> PanelContainer:
 	var c := PanelContainer.new(); c.add_theme_stylebox_override("panel", TBBz.well_box(edge if edge.a > 0.0 else TBTokens.BZ_WELL_LINE, 13.0, 12.0)); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,6 +1,6 @@
 ## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age (six) and of its land (twelve ways of building);
 ## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.pic (models tools/gen_towns.py, light tools/forge3d/towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
-## They belong to the close view: they are gone before a country the size of France fits the screen, and a map mode shows only the ones it is about (SHOWS).
+## They belong to the map of buildings (SHOWS) and to its close view: on every other map the land is free of them, and they are gone before a country the size of France fits the screen.
 class_name TBMapTowns
 extends Control
 
@@ -9,7 +9,7 @@ const CELL := Vector2(176, 132)
 const FOOT := 0.77                       # where a model stands in its cell, from the top
 const AWAY := 0.42; const FULL := 0.16    # how far out the camera is between the closest view (0) and the view of countries (1) where the towns are gone, and where they are all there
 enum { TOWNS = 1, FORTS = 2, WORKS = 4 }
-static var SHOWS: Dictionary = {"political": 7, "buildings": 7, "military": FORTS, "economic": WORKS, "population": TOWNS}      # map mode -> the pictures it is about; any other mode: none
+static var SHOWS: Dictionary = {"buildings": TOWNS | FORTS | WORKS}      # map mode -> the pictures it is about; any other mode: none. On the political map they only stood in the way of borders, names and armies
 static var STYLES: Array = ["europe", "med", "rus", "arab", "turan", "india", "china", "japan", "seasia", "africa", "mesoam", "steppe"]       # the rows of the pictures
 enum { FORT1 = 5, FORT2, PORT, WORK, FARM }
 

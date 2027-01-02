@@ -28,6 +28,14 @@ Only players have a record. Everything is decided at the end of a turn, so Undo 
 ## The book over all games (`src/ui/honours.gd`, in the settings file)
 62 medals in 8 cabinets, 9 ranks (points: medals 10 / 25 / 50, deeds 10 / 20 / 40), records, and the list of deeds done. With several players round one screen nothing is written: the book is one person's. It gives no advantage in play.
 
+## Found by chance (the wonders)
+A task nobody is told about (`src/engine/wonders.gd`). A wonder counts when its province is yours or your vassal's and no enemy army holds it.
+* Three steps: 3, 7, every wonder that stands that year. They give 20, 40, 120 renown. One step a turn at most.
+* Silent until the first step, and that needs more wonders than you began with: Rome starts with ten and would otherwise be told on turn one. The only clue is one line on the page of a wonder you hold.
+* From then on the Goals window has a section with all of them, yours lit.
+* Four medals (`TBHonours.HIDDEN`): one for each step and one for having held each of the 36 at least once over all games. They are in no list and no count until the first is earned; then the Hall opens a cabinet, "Found by chance".
+* In the save: `glory[n].w0` (held at the start) and `wk` (steps done). An old save begins with what it holds on loading.
+
 ## On the screen
 | what | where |
 |---|---|

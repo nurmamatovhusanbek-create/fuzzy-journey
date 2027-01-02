@@ -8,6 +8,7 @@ extends Control
 signal pressed(idx: int)
 signal hovered(idx: int)
 signal dossier_requested(p: int)
+signal wonder_requested(i: int)                  # the line of a wonder of the world that stands here was pressed
 
 const K = preload("res://src/ui/ui_kit.gd")
 const P = preload("res://src/ui/hud_parts.gd")
@@ -33,6 +34,9 @@ var _best := 1.0                                 # the worth of your best provin
 var _r := Rect2()                                # the card, local
 var _head := Rect2()
 var _cells: Array = []                           # Rect2 per verb, local
+var _wd: PackedInt32Array = PackedInt32Array()   # the wonders that stand here, each with its own line; _hover = WONDER - its place in the list
+var _wd_r: Array = []
+const WONDER := -10
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -156,14 +160,17 @@ func _measure() -> Dictionary:
 	if _painted(): head = Rect2(pad, 56.0, w, 46.0); y = head.end.y + 12.0
 	else: y += hh + (5.0 if sm else 9.0)
 	var fy: float = y; y += fh + (7.0 if sm else 12.0)
+	var wd: Array = []; var wh: float = maxf(34.0 if sm else 44.0, _z(16.0) * 1.5 + 8.0)
+	for i in TBWonders.of(g, subject): wd.append(Rect2(pad, y, w, wh)); y += wh + 6.0
+	if not wd.is_empty(): y += 2.0 if sm else 4.0
 	var cells: Array = []
 	for i in n: cells.append(Rect2(pad + (i % per) * (cw + gap), y + (i / per) * (ch + gap), cw, ch))
 	y += rows * ch + (rows - 1) * gap + pad
-	return {"size": Vector2(w + pad * 2.0, y).ceil(), "head": head, "facts_y": fy, "cells": cells}
+	return {"size": Vector2(w + pad * 2.0, y).ceil(), "head": head, "facts_y": fy, "cells": cells, "wonders": wd}
 
 var _facts_y := 0.0
 func _layout() -> void:
-	_cells.clear(); _at = Vector2.INF
+	_cells.clear(); _wd_r.clear(); _at = Vector2.INF
 	if verbs.is_empty(): return
 	var a := _anchor()
 	if a == Vector2.INF: return
@@ -182,6 +189,8 @@ func _layout() -> void:
 	var got := place(a, sz, gp, lo, hi, rects, _side)
 	_side = got[1]; _at = a; _r = Rect2(got[0], sz)
 	_head = Rect2(_r.position + (m["head"] as Rect2).position, (m["head"] as Rect2).size); _facts_y = _r.position.y + float(m["facts_y"])
+	_wd = TBWonders.of(g, subject)
+	for c2 in m["wonders"]: _wd_r.append(Rect2(_r.position + (c2 as Rect2).position, (c2 as Rect2).size))
 	for c2 in m["cells"]: _cells.append(Rect2(_r.position + (c2 as Rect2).position, (c2 as Rect2).size))
 
 ## where a card of size `sz` stands beside the point `a` (the country plate asks the same): below it, over it, right or left of it, `gp` away, whichever has to give way least to the room (lo..hi) and to
@@ -219,6 +228,7 @@ func _has_point(pt: Vector2) -> bool: return visible and _at != Vector2.INF and 
 
 func _idx_at(pt: Vector2) -> int:
 	for i in _cells.size(): if (_cells[i] as Rect2).grow(3.0).has_point(pt): return i
+	for i in _wd_r.size(): if (_wd_r[i] as Rect2).grow(2.0).has_point(pt): return WONDER - i
 	return HEAD if _at != Vector2.INF and _r.has_point(pt) and not _cells.is_empty() and pt.y < (_cells[0] as Rect2).position.y - 4.0 else -1
 
 func _gui_input(e: InputEvent) -> void:
@@ -239,6 +249,7 @@ func _gui_input(e: InputEvent) -> void:
 		_tip_hide(); _tip_wait = 0.0
 		if j >= 0: pressed.emit(j)
 		elif j == HEAD and subject >= 0: dossier_requested.emit(subject)
+		elif j <= WONDER and WONDER - j < _wd.size(): wonder_requested.emit(_wd[WONDER - j])
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_MOUSE_EXIT and _hover != -1:
@@ -313,11 +324,21 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(ax, y1 - aw), Vector2(ax + 4.0, y1 + aw * 0.8), Vector2(ax - 4.0, y1 + aw * 0.8)]), TBTokens.BZ_GOOD if tr > 0.0 else TBTokens.BZ_BAD_TXT)
 		TBIns.say(ci, bf, x + fx, y2, fs[i][1], cz, dim, 0.0, cw - fx)
 		TBIns.tube(ci, Rect2(x, y2 + cz * 0.62 + (3.0 if sm else 5.0), cw, 5.0 if sm else 6.0), float(fs[i][4]) * k2, fs[i][5])
+	for i in mini(_wd.size(), _wd_r.size()): _wonder(ci, _wd_r[i], _wd[i], TBLife.follow(self, "wd%d" % i, _hover == WONDER - i), hc, sm, ivory, dim)
 	for i in verbs.size():
 		var k3: float = TBIns.ease3(clampf(go * 2.2 - 0.25 * i, 0.0, 1.0)); var base: Vector2 = ((_r.get_center() - _at).normalized() * -8.0 * (1.0 - k)).round()
 		if k3 < 1.0: draw_set_transform(base + Vector2(0, 10.0 * (1.0 - k3)))
 		_verb(ci, i, hc, sm)
 		if k3 < 1.0: draw_set_transform(base)
+
+## a wonder of the world stands here: its picture, its name; pressed, its page opens
+func _wonder(ci: RID, r: Rect2, i: int, ht: float, hc: bool, sm: bool, ivory: Color, dim: Color) -> void:
+	if hc: draw_rect(r, TBTokens.c("ink_0"), false, 1.0 + ht)
+	else: draw_style_box(TBBz.well_box(TBTokens.BZ_WELL_LINE.lerp(TBTokens.c("brass"), 0.35 + 0.65 * ht), 0.0, 0.0), r)
+	var d: float = r.size.y + (6.0 if not sm else 0.0); TBMapWonders.paint(self, i, g.year, Rect2(r.position.x + 5.0, r.end.y - d - 2.0, d, d))
+	var x: float = r.position.x + d + 12.0; var z: float = float(_z(16.0)); var c: float = r.get_center().y; var room: float = r.end.x - x - 24.0
+	TBIns.say(ci, TBIns.fb(), x, c, TBI18n.T("wd_" + TBWonders.id_of(i)), z, ivory.lerp(TBTokens.P_BRASS_HI, 0.6 * ht) if not hc else ivory, 0.0, room)
+	_chevron(Vector2(r.end.x - 13.0 + 3.0 * ht, c), dim.lerp(TBTokens.c("brass"), ht))
 
 func _chevron(c: Vector2, col: Color) -> void:
 	draw_polyline(PackedVector2Array([c + Vector2(-2.7, -4.5), c + Vector2(1.8, 0), c + Vector2(-2.7, 4.5)]), col, 1.8, true)

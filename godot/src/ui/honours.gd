@@ -31,11 +31,13 @@ static var LIST: Array = [
 	["veteran", "book", 1, "campaign", 100], ["victor", "trophy", 2, "campaign", 0], ["long_200", "clock", 2, "campaign", 200], ["ages_5", "clock", 2, "campaign", 5], ["nations_10", "flag", 2, "campaign", 10],
 	["ages_13", "clock", 3, "campaign", 13], ["world_5", "nations", 3, "campaign", 5], ["victor_ways", "trophy", 3, "campaign", 3], ["victor_small", "trophy", 3, "campaign", 0], ["victor_hard", "trophy", 3, "campaign", 0],
 ]
+## found by chance: nobody is told that they exist. They are not in any count, and their cabinet in the Hall opens with the first of them
+static var HIDDEN: Array = [["wonders_1", "trophy", 1, "hidden", 0], ["wonders_2", "trophy", 2, "hidden", 0], ["wonders_3", "trophy", 3, "hidden", 0], ["wonders_book", "library", 3, "hidden", TBWonders.count()]]
 const PLAYED := 20                                             # turns in an age, with a nation or on a continent before it counts as played
 static var _ix: Dictionary = {}
 
 static func spec(id: String) -> Array:
-	if _ix.is_empty(): for it in LIST: _ix[it[0]] = it
+	if _ix.is_empty(): for it in LIST + HIDDEN: _ix[it[0]] = it
 	return _ix.get(id, [])
 static func tier(id: String) -> int: return int(spec(id)[2]) if not spec(id).is_empty() else 1
 static func has(cfg: Dictionary, id: String) -> bool: return (cfg.get("honours", {}) as Dictionary).has(id)
@@ -92,6 +94,7 @@ static func turn_played(g: TBGame, cfg: Dictionary) -> void:
 		if String(b[1]) == "": continue
 		var bag := _bag(cfg, String(b[0]))
 		bag[b[1]] = int(bag.get(b[1], 0)) + 1
+	for i in TBWonders.held(g, me): _bag(cfg, "wonders")[TBWonders.id_of(i)] = 1
 	_record(cfg, "lands", g.own_count(me), g, tag); _record(cfg, "renown", int(e.get("ren", 0)), g, tag)
 	_record(cfg, "deeds", (e.get("deeds", {}) as Dictionary).size(), g, tag); _record(cfg, "turns", g.turn, g, tag)
 
@@ -119,6 +122,7 @@ static func on_log(g: TBGame, e: Dictionary, cfg: Dictionary = {}) -> PackedStri
 		"formed":
 			if a == me: out.append("new_name"); _bag(cfg, "names")[String(TBLineage.STAGES[b]["id"]) if b >= 0 and b < TBLineage.STAGES.size() else ""] = 1
 		"built": if a == me: _add(cfg, "built")
+		"wonder": if a == me: out.append("wonders_%d" % clampi(int(e.get("k", 1)), 1, 3))
 		"golden": if a == me: out.append("golden_one"); _add(cfg, "golden")
 		"amb":
 			if a == me and int(e.get("ok", 0)) == 1:
@@ -134,6 +138,11 @@ static func on_log(g: TBGame, e: Dictionary, cfg: Dictionary = {}) -> PackedStri
 				if int(gl.get("own0", 99)) <= 5 and not gl.is_empty(): out.append("victor_small")
 				if g.difficulty == "hard": out.append("victor_hard")
 	return out
+
+## the medals that were found by chance, when there is one: [have, all]; an empty list tells the Hall to say nothing
+static func found(cfg: Dictionary) -> Array: return HIDDEN if HIDDEN.any(func(it: Array) -> bool: return has(cfg, String(it[0]))) else []
+## how many medals the book speaks of
+static func total(cfg: Dictionary) -> int: return LIST.size() + found(cfg).size()
 
 ## how far a medal is: what has been reached, against spec()[4]. Medals that simply happen answer 0
 static func have(g: TBGame, cfg: Dictionary, id: String) -> float:
@@ -152,6 +161,7 @@ static func have(g: TBGame, cfg: Dictionary, id: String) -> float:
 		"ages_5", "ages_13": return bag_size(cfg, "ages", PLAYED)
 		"nations_10": return bag_size(cfg, "nations", PLAYED)
 		"world_5": return bag_size(cfg, "world", PLAYED)
+		"wonders_book": return bag_size(cfg, "wonders")
 		"victor_ways": return bag_size(cfg, "wins")
 	if g == null or g.human_id <= 0 or g.alive[g.human_id] == 0: return 0.0
 	var me := g.human_id
@@ -192,7 +202,7 @@ static func on_state(g: TBGame, cfg: Dictionary = {}) -> PackedStringArray:
 	var out := PackedStringArray()
 	if me <= 0 or g.alive[me] == 0: return out
 	var old: Dictionary = cfg.get("honours", {})
-	for it in LIST:
+	for it in LIST + HIDDEN:
 		if int(it[4]) > 0 and not old.has(it[0]) and have(g, cfg, String(it[0])) >= float(it[4]): out.append(it[0])
 	if g.coalition[me] != 0: out.append("infamous")
 	var e := TBGlory.of(g, me); var own := g.own_count(me)

@@ -1,5 +1,7 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **36 wonders of the world** stand on the map where they stand in the world, each only in its own years: the Colossus lying where the earthquake threw it, Hagia Sophia without minarets until 1453, the Parthenon whole until 1687. Each has its page with a picture, its year, its holder and its story; the card of its province leads there.
+* **A clear map**: towns, forts and farms are drawn only on the map of buildings.
 * **Armies are modelled figures**: 22 kinds of soldier, from the legionary and the Jaguar warrior to the samurai, the grenadier and the rifleman of today, each in the colour of its country. Armies of the world wars and after bring tanks: Renault FT, T-34, Sherman, Tiger, Abrams, T-90, Leopard 2, in real paint.
 * **Towns, harbours and farms** stand in real light with real shadows. Ships have hulls and wind in their sails, harbours have cranes and container ships in their time, farms have orchards, rice fields, ricks and herds.
 * **Real flags in the present day**: every country of the modern game flies its own flag.

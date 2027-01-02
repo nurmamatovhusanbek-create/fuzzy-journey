@@ -1177,7 +1177,7 @@ func _place_province_names() -> void:
 	var unit_a := _unit
 	var tagged := {}                                   # a province with a price on it carries its name under the price
 	for mr in mark_rects: tagged[int(mr["p"])] = mr["rect"]
-	var towns_low: Dictionary = map.towns.low if map.towns != null else {}; var town_rects: Array = map.towns.rects if map.towns != null else []
+	var towns_low: Dictionary = map.feet(); var town_rects: Array = map.stood_on()
 	var order: Array = []                              # the names shown last time first: they keep their place, new ones take what is left
 	var first := {}
 	for p in _stars:                                   # a capital's star always has its name by it
@@ -1478,7 +1478,7 @@ func _draw_layout() -> void:
 	TBVision.sync(g)                                                    # fog of war: a foreign army out of sight gets no marker
 	var army_lens: bool = armies_shown()
 	var routes_lens: bool = _routes_lens()
-	var towns_low: Dictionary = map.towns.low if map.towns != null else {}
+	var towns_low: Dictionary = map.feet()
 	var own_a := g.owner; var occ_a := g.occupier; var arm_a := g.army; var cap_a := g.capital; var unit_a := _unit
 	_fog_n = PackedByteArray(); _fog_n.resize(g.N1)
 	var relv := PackedInt32Array(); relv.resize(g.N1)                  # the relation to every nation, once (it was a call per province)
@@ -1522,7 +1522,7 @@ func _draw_layout() -> void:
 		if map.mode == 0:
 			limb = smoothstep(0.2, 0.55, pr.z)                         # nothing near the horizon
 		elif pr.x < -24 or pr.y < -24 or pr.x > map.size.x + 24 or pr.y > map.size.y + 24: continue
-		if towns_low.has(p) and p != sel: pr.y += float(towns_low[p]) + 15.0 if want else -float(towns_low[p]) - 26.0       # close in, the army stands before its town and the star of a capital over it
+		if towns_low.has(p) and p != sel: pr.y += float(towns_low[p]) + (36.0 if map.wonders.low.has(p) else 15.0) if want else -float(towns_low[p]) - 26.0       # close in, the army stands before its town (clear of a wonder) and the star of a capital over it
 		if p == _push_p: pr.x += _push_v.x; pr.y += _push_v.y
 		elif p == _push_sp: pr.x += _push_sv.x; pr.y += _push_sv.y
 		var shown_before := _pl.has(p) and float(_pl[p]["t"]) > 0.5

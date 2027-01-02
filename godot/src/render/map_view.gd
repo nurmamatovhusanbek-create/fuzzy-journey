@@ -90,6 +90,7 @@ var _view_tex: TextureRect
 var labels: TBMapLabels
 var routes: TBMapRoutes
 var towns: TBMapTowns
+var wonders: TBMapWonders
 var fx: TBMapFx
 ## global rectangles the interface covers (dock, seal, ribbon, panel): labels keep out of them
 var keepout_fn: Callable
@@ -167,6 +168,7 @@ func setup(game: TBGame) -> void:
 		resized.connect(_push_view)
 		towns = TBMapTowns.new(); add_child(towns); towns.attach(self)
 		TBBake.attach(towns)
+		wonders = TBMapWonders.new(); add_child(wonders); wonders.attach(self)
 		routes = TBMapRoutes.new(); add_child(routes); routes.attach(self)
 		labels = TBMapLabels.new(); add_child(labels); labels.attach(self)
 		fx = TBMapFx.new(); add_child(fx); fx.attach(self)
@@ -183,6 +185,7 @@ func setup(game: TBGame) -> void:
 	labels.set_game(g)
 	routes.set_game(g)
 	towns.set_game(g)
+	wonders.set_game(g)
 	fx.set_game(g)
 	repaint_all()
 	_push_view()
@@ -663,6 +666,15 @@ func names_again() -> void:
 	var now := Time.get_ticks_msec()
 	if float(now - _lbl_t) < minf(140.0, labels.last_cost_ms * 3.0): _lbl_pending = true
 	else: _lbl_t = now; labels.queue_redraw()
+
+## what stands on the land close in (towns, wonders): province -> how far below its middle it reaches, and the boxes other names keep clear of
+func feet() -> Dictionary:
+	if towns == null: return {}
+	if wonders.low.is_empty(): return towns.low
+	var out := wonders.low.duplicate()
+	for p in towns.low: out[p] = maxf(float(towns.low[p]), float(out.get(p, 0.0)))
+	return out
+func stood_on() -> Array: return [] if towns == null else (towns.rects if wonders.rects.is_empty() else towns.rects + wonders.rects)
 
 var _relief_set := false
 ## the relief pictures are in the shader (false until the worker thread has decoded them: the plain map shows for a moment)

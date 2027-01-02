@@ -34,7 +34,7 @@ class Stage extends Control:
 			for i in 5: draw_circle(c, full * (0.40 + 0.07 * i), TBTokens.with_a(TBTokens.P_NIGHT, 0.16 * fall))                # the shade it casts on the painting
 		GP.medal(self, c, full * z, icon, tier, true, 0.9 * g)
 
-## what = "deed" {id, r, fresh} | "amb" {amb, r} | "golden" {id}; on_close runs when the card is gone; on_next (may be empty) opens the Goals window
+## what = "wonder" {k, have, r} | "deed" {id, r, fresh} | "amb" {amb, r} | "golden" {id}; on_close runs when the card is gone; on_next (may be empty) opens the Goals window
 static func card(parent: Control, g: TBGame, e: Dictionary, on_close: Callable, on_next: Callable = Callable()) -> TBPanel.Handle:
 	var kind := String(e["kind"]); var me := g.human_id
 	var sign := "star"; var tier := 3; var over := ""; var head := ""; var story := ""; var gains: Array = []; var pk := "triumph"
@@ -48,12 +48,16 @@ static func card(parent: Control, g: TBGame, e: Dictionary, on_close: Callable, 
 			var a: Dictionary = (e["amb"] as Dictionary).duplicate(); sign = TBGoalText.sign_of(a); tier = int(a["g"]); pk = TBGoalText.pic(a)
 			a["r"] = int(e.get("r", 0)); a["boon"] = String(TBGlory.BOON_OF[TBGlory.ROAD[a["k"]]]); a["bv"] = int(TBGlory.BOON[a["boon"]][tier])
 			over = T.call("gl_won"); head = TBGoalText.title(g, a); gains = TBGoalText.reward(g, me, a)
+		"wonder":
+			tier = int(e["k"]); sign = "trophy"; over = T.call("wd_found") if tier == 1 else T.call("wonders"); head = T.call("wd_step_%d" % tier); story = T.call("wd_step_%d_d" % tier)
+			gains = [[T.call("renown"), "+%d" % int(e.get("r", 0)), 0, "trophy"], [T.call("gl_rank"), "+%d" % int(TBHonours.POINTS[tier]), 0, "star"]]
 		"golden":
 			sign = String(TBGoalText.BLESS_SIGN[e["id"]]); over = T.call("gt_term", {"k": TBGlory.AGE_TURNS}); head = T.call("age_now", {"n": T.call("bless_" + String(e["id"]))}); story = T.call("bless_%s_d" % e["id"])
 	var tex: Texture2D = null
-	if not TBTokens.is_hc() and K.text_scale < 1.4 and TBKit.touch() > 0 and parent.size.y >= 600.0: tex = TBDeedPics.big(TBDeeds.deed(String(e["id"])), g) if kind == "deed" else TBScenes.pic(pk, g)
+	if not TBTokens.is_hc() and K.text_scale < 1.4 and TBKit.touch() > 0 and parent.size.y >= 600.0 and kind != "wonder": tex = TBDeedPics.big(TBDeeds.deed(String(e["id"])), g) if kind == "deed" else TBScenes.pic(pk, g)
 	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, "", "", {"w": 540.0, "hero": true, "on_dismiss": on_close})
 	h.body.add_theme_constant_override("separation", 8)
+	if kind == "wonder" and parent.size.y >= 600.0: h.body.add_child(TBWonderView.Row.new(TBWonders.held(g, me), g.year, 176.0))
 	h.body.add_child(Stage.new(tex, sign, tier))
 	for l in [[over, 15, TBHall.gilt(), 0], [head, 26, TBTokens.c("ink_0"), 1], [story, 17, K.TEXT, 2]]:
 		if String(l[0]) == "": continue

@@ -114,6 +114,7 @@ static func end_turn(g: TBGame) -> PackedInt32Array:
 	TBEvents.run(g)
 	TBBlocs.tick(g)
 	check_victory(g)
+	TBWonders.years(g)
 	TBGlory.tick(g)
 	TBHistory.record(g)
 	return g.take_dirty()

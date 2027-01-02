@@ -64,6 +64,32 @@ func _init() -> void:
 	# ---- every deed has a picture that is there
 	for d in TBDeeds.LIST:
 		var k := TBDeedPics.key(d, null); ok(TBScenes.gallery().has(k) and FileAccess.file_exists("res://data/art/%s.pic" % k), "picture of " + String(d["id"]))
+	# ---- the wonders of the world: on the map, on the card, in their window; the hidden task
+	main.show_front(); main._begin_pick("napoleonic", "normal"); main._start_game(main.g.nat_code.find("france")); await wait(20); main._clear_overlay(); main._dismiss_map_info(); g = main.g; me = g.human_id; main._cheers.clear(); g.pending.clear()
+	var m: TBMapView = main.map; var wl: TBMapWonders = m.wonders; TBMapWonders.atlas(true);
+	var nd: int = TBWonders.index_of("notredame"); var paris: int = TBWonders.places(g.world)[nd]
+	m.fly_to(2.35, 48.85, 11.0); await wait(90)
+	ok(m.lenses.mode == "political" and wl._shown.any(func(s2): return s2[0] == nd), "Notre-Dame stands on the political map")
+	ok(m.towns.rects.is_empty(), "no town, fort or farm does")
+	var dr: int = TBMapWonders.draws; await wait(20); ok(TBMapWonders.draws == dr, "a still map draws no wonder again")
+	m.set_lens("buildings"); await wait(30); ok(not m.towns.rects.is_empty() and not wl._shown.is_empty(), "the map of buildings shows both")
+	m.set_lens("economic"); await wait(30); ok(m.towns.rects.is_empty() and wl._shown.is_empty(), "other maps show neither")
+	m.set_lens("political"); m.fly_to(2.35, 48.85, 1.0); await wait(90); ok(wl._shown.is_empty() and wl.low.is_empty(), "and none from far away")
+	m.fly_to(2.35, 48.85, 11.0); await wait(90); main._select(paris); await wait(20)
+	ok(main.card.visible and main.card._wd.has(nd) and main.card._wd_r.size() == main.card._wd.size(), "the card of its province names it")
+	main.card.wonder_requested.emit(nd); await wait(4); var wh := TBPanel.top(main._overlay)
+	var says := func(h3: TBPanel.Handle, t3: String) -> bool: return all(h3.root).any(func(c): return c is Label and c.text == t3)
+	ok(wh != null and says.call(wh, TBWonderView.title(nd)) and says.call(wh, TBI18n.T.call("wd_hint")), "its window, with the mark on the stone")
+	main._clear_overlay(); main._open_goals("now"); await wait(4); ok(not says.call(TBPanel.top(main._overlay), TBI18n.T.call("wd_task")), "the Goals say nothing of a task"); main._clear_overlay()
+	main._open_menu_hub("honours"); TBHall.mem = {"page": "medals", "era": "", "deed": ""}; main._clear_overlay(); main._open_menu_hub("honours"); await wait(4); ok(not all(TBPanel.top(main._overlay).root).any(func(c): return c is Label and c.text.begins_with(TBI18n.T.call("hset_hidden"))), "nor does the Hall"); main._clear_overlay()
+	for q in ["colosseum", "pisa"]: var qp: int = TBWonders.places(g.world)[TBWonders.index_of(q)]; g.owner[qp] = me; g.occupier[qp] = 0
+	TBWonders.tick(g, me, TBGlory.of(g, me)); main._flush_log(); main.show_events(); await wait(4)
+	ok(main._cheer_h != null and main._cheer_h.is_open() and says.call(main._cheer_h, TBI18n.T.call("wd_step_1")), "three: the task comes to light with a card")
+	ok(TBHonours.has(main.cfg, "wonders_1"), "and a medal"); main._clear_overlay(); await wait(4)
+	main._open_goals("now"); await wait(4); var gh := TBPanel.top(main._overlay); ok(says.call(gh, TBI18n.T.call("wd_task")), "from now on it is in the Goals")
+	var tl: Array = all(gh.root).filter(func(c): return c is TBWonderView.Tile); ok(tl.size() == TBWonders.standing(g.year).size() and tl[0].mine and tl[2].mine and not tl[3].mine, "every wonder that stands, yours first")
+	(tl[3] as Button).pressed.emit(); await wait(4); ok(says.call(TBPanel.top(main._overlay), TBWonderView.title(tl[3].i)), "a tile opens its wonder"); main._clear_overlay()
+	main._open_menu_hub("honours"); await wait(4); ok(all(TBPanel.top(main._overlay).root).any(func(c): return c is Label and c.text.begins_with(TBI18n.T.call("hset_hidden"))), "the Hall has its cabinet"); main._clear_overlay()
 	# ---- around one screen nobody's book is written
 	main.g = null; main._begin_pick("napoleonic", "normal"); main._hot_n = 2; main._hot_list = PackedInt32Array([main.g.nat_code.find("france"), main.g.nat_code.find("prussia")]); main._start_game(main._hot_list[0]); await wait(4)
 	var dc: int = TBHonours.deed_count(main.cfg); g = main.g; g.log.append({"kind": "deed", "turn": g.turn, "a": g.human_id, "id": "waterloo", "r": 25}); main._flush_log()

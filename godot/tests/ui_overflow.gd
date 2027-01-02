@@ -148,12 +148,23 @@ func _init() -> void:
 		"goals_win": func(): main._open_goals("win"),
 		"goals_chosen": func(): TBGlory.pick(g, fr, 0); main.hud.refresh(); main._open_goals("now"),
 		"goals_age": func(): g.glory[fr]["ren"] = 90; main.hud.refresh(); main._open_goals("now"),
+		"goals_wonders": func(): g.glory[fr]["wk"] = 1; main._open_goals("now"); _scroll_end.call_deferred(main),
 		"award_deed": func(): main._cheers[fr] = [{"kind": "deed", "a": fr, "id": "forty_centuries", "r": 25, "fresh": true}]; main._cheer(),
 		"award_ambition": func(): TBGlory.pick(g, fr, 0); main._cheers[fr] = [{"kind": "amb", "a": fr, "ok": 1, "r": 18, "amb": TBGlory._short(g.glory[fr]["cur"])}]; main._cheer(),
 		"award_age": func(): main._cheer_h = TBLaurels.card(main._overlay, g, {"kind": "golden", "id": "order"}, Callable()),
+		"award_wonder": func():                                                                                      # two more wonders lent to France while the card is made
+			var spot := TBWonders.places(g.world); var was := {}
+			for wi in TBWonders.standing(g.year):
+				if TBWonders.id_of(wi) in ["pisa", "colosseum"]: was[spot[wi]] = g.owner[spot[wi]]; g.owner[spot[wi]] = fr
+			main._cheer_h = TBLaurels.card(main._overlay, g, {"kind": "wonder", "a": fr, "k": 1, "have": 3, "r": 20}, Callable())
+			for q in was: g.owner[q] = was[q]
+			,
+		"wonder": func(): main._open_wonder(TBWonders.index_of("artemis")),
+		"wonder_long": func(): main._open_wonder(TBWonders.index_of("notredame")),
 		"hall_medals": func(): TBHall.mem = {"page": "medals", "era": "", "deed": ""}; main._open_menu_hub("honours"),
 		"hall_deeds": func(): TBHall.mem = {"page": "deeds", "era": "ancient", "deed": "wonders"}; main._open_menu_hub("honours"),
 		"hall_records": func(): TBHall.mem = {"page": "records", "era": "", "deed": ""}; main.cfg["records"] = {"lands": {"v": 84, "n": "france", "e": "napoleonic", "y": 1822}, "renown": {"v": 120, "n": "rome", "e": "ancient", "y": -44}}; main._open_menu_hub("honours"),
+		"hall_hidden": func(): main.cfg["honours"] = {"wonders_1": "1800"}; TBHall.mem = {"page": "medals", "era": "", "deed": ""}; main._open_menu_hub("honours"); _scroll_end.call_deferred(main),
 		"history": func(): main.hud.path_pressed.emit(),
 		"annals": func(): main._open_annals(),
 		"menu": func(): main._open_menu_hub(""),

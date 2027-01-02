@@ -625,3 +625,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Towns, forts, harbours, farms lit in the studio (`tools/forge3d/towns.py`): real shadows, sky light. Ships, harbours and farms modelled anew.
 - [x] The present day shows the real flags of all its countries (they were in the files but never asked for: `TBFlags.cur_era` was empty in that age).
 - Pictures: `docs/screens/v18/`.
+
+### Round 19: wonders of the world, a clear map
+- [x] OWNER: "better for the buildings to be seen only when the map type is switched to it, because they become a mess." Towns, forts, harbours, farms: only in the Buildings map (`TBMapTowns.SHOWS`).
+- [x] 36 wonders (`src/engine/wonders.gd`), modelled (`tools/forge3d/wonders.py`), four of them in two states. On the political map and the map of buildings, close in (`src/render/map_wonders.gd`); hidden in high contrast.
+- [x] All 40 models built a second time after the first set looked amateur: real proportions and openings, masonry with courses and joints, carved figures, trees and ground (`tools/forge3d/wonder_kit.py`). A large picture for each page (`data/wonders/`).
+- [x] A line on the province card and in the dossier, a page for each (`src/ui/wonder_view.gd`), news when one is finished or lost.
+- [x] The hidden task and its medals: `docs/OBJECTIVES.md`, "Found by chance". Keep it out of the help, the release notes and every count until it is found.
+- [x] New test `wonders`; `ui_goals` and five pages in `ui_overflow` extended.
+- Pictures: `docs/screens/v19/` (`wonders_all`, `wonders_map`, `wonders_windows`).
+- [x] Found on the way: the "one card a turn" memory outlived a game, so an achievement on the same turn of the next game lost its card.

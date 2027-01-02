@@ -20,7 +20,7 @@ static func build(v: VBoxContainer, ctx: Dictionary, wide: bool) -> void:
 			"records": _records(page, ctx)
 			_: _medals(page, ctx, wide)
 	var cfg: Dictionary = ctx["cfg"]
-	v.add_child(K.segmented([["medals", "%s  %d / %d" % [T.call("hall_medals"), TBHonours.count(cfg), TBHonours.LIST.size()]], ["deeds", "%s  %d / %d" % [T.call("hall_deeds"), TBHonours.deed_count(cfg), TBDeeds.LIST.size()]], ["records", T.call("hall_records")]], String(mem["page"]), func(id: String): mem["page"] = id; draw.call(), true))
+	v.add_child(K.segmented([["medals", "%s  %d / %d" % [T.call("hall_medals"), TBHonours.count(cfg), TBHonours.total(cfg)]], ["deeds", "%s  %d / %d" % [T.call("hall_deeds"), TBHonours.deed_count(cfg), TBDeeds.LIST.size()]], ["records", T.call("hall_records")]], String(mem["page"]), func(id: String): mem["page"] = id; draw.call(), true))
 	v.add_child(page)
 	draw.call()
 
@@ -58,8 +58,9 @@ class Cut extends Control:
 # ================================================================================================================================ medals
 static func _medals(page: VBoxContainer, ctx: Dictionary, wide: bool) -> void:
 	var cfg: Dictionary = ctx["cfg"]; var got: Dictionary = cfg.get("honours", {}); var g: TBGame = ctx.get("g", null)
-	for s in TBHonours.SETS:
-		var mine: Array = TBHonours.LIST.filter(func(it): return String(it[3]) == s); var k: int = mine.filter(func(it): return got.has(it[0])).size()
+	var secret := TBHonours.found(cfg)
+	for s in TBHonours.SETS + (["hidden"] if not secret.is_empty() else []):
+		var mine: Array = (TBHonours.LIST + secret).filter(func(it): return String(it[3]) == s); var k: int = mine.filter(func(it): return got.has(it[0])).size()
 		page.add_child(K.head("%s   %d / %d" % [T.call("hset_" + s), k, mine.size()]))
 		var grid := GridContainer.new(); grid.columns = 2 if wide else 1; grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_theme_constant_override("h_separation", 18); grid.add_theme_constant_override("v_separation", 10); page.add_child(grid)
@@ -70,13 +71,13 @@ static func _medal(it: Array, got: Dictionary, cfg: Dictionary, g: TBGame) -> Co
 	h.add_child(GP.Medal.new(String(it[1]), int(it[2]), won, 64.0))
 	var c := K.vbox(1); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(c)
 	c.add_child(_cap(T.call("honour_" + id), 17, TBTokens.c("ink_0") if won else TBTokens.c("ink_1")))
-	c.add_child(TBPanel.para(T.call("honour_" + id + "_d"), 15, K.TEXT if won else K.DIM))
+	c.add_child(TBPanel.para(T.call("honour_" + id + "_d", {"k": TBWonders.count()}), 15, K.TEXT if won else K.DIM))
 	var need: float = float(it[4]); var yr := String(got.get(id, ""))
 	if won and yr != "": c.add_child(TBPanel.para(T.call("earned_year", {"y": yr}), 14, gilt()))
 	elif not won and need > 1.0:
 		var hv: float = minf(need, TBHonours.have(g, cfg, id)); var row := K.hbox(10); c.add_child(row)
 		row.add_child(Bar.new(hv / need, 5.0)); var n := K.num("%s / %s" % [K.fmt(hv), K.fmt(need)], 14, TBTokens.c("ink_1")); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(n)
-	TBKit.a11y(h, T.call("honour_" + id), "", T.call("honour_" + id + "_d"))
+	TBKit.a11y(h, T.call("honour_" + id), "", T.call("honour_" + id + "_d", {"k": TBWonders.count()}))
 	return h
 
 # ================================================================================================================================ deeds

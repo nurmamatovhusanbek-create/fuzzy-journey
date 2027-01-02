@@ -14,6 +14,9 @@ Every icon of the game is one of 74 emblems: solid silhouettes of period objects
 * No two ids share a model, and each must be told apart at 24 px: check on a contact sheet at that size before installing. `icons.py` bakes a thin dark edge round the silhouette, and `TBForge.tex` lifts contrast a little at 56 px and below.
 * Cutters in `kit3d.cut()` may be several ("a|b|c"); `group()` turns all of them with the object. Use meshes as cutters, never curves: booleans ignore them.
 
+### The wonders of the world
+Every model is built in `tools/forge3d/wonders.py` from the parts in `tools/forge3d/wonder_kit.py`: stone, brick, tile and lead laid in courses with their joints, columns, arches, domes, stairs, trees, a patch of ground that fades out, one sun. `python tools/forge3d/wonders.py render <dir> [names]` draws them (1024 px, with Blender's Python; `SAMPLES=20 SCALE=50` for quick drafts), `python tools/forge3d/wonders.py sheet <dir>` makes the game's pictures: `godot/data/wonders.pic` (40 cells of 256 for the map and the lists) and `godot/data/wonders/<name>.pic` (512 each, loaded when a wonder's page opens; at most two stay in memory). The order of the sheet is `ORDER` there and `TBWonders.LIST` in the game: keep them the same. Second states are cells 36 to 39 (`TBMapWonders.PIC`, `STATES`).
+
 ## Colour (the flat signs)
 An icon is bone, and brass where you are (the open screen, the step you are on). A dim one is switched off. Red is for harm only. No icon has a coin, a ring or a colour of its own: its shape and the word beside it carry the meaning (`DESIGN_SYSTEM.md`). Settings > Display > Icons chooses between solid and line drawings.
 
