@@ -9,6 +9,14 @@ extends RefCounted
 const D = preload("res://src/engine/data.gd")
 static var KINDS: Array = ["nap", "ally", "marry", "peace", "trade", "ult", "spy", "access"]
 const REFUSAL_GRUDGE := 5
+static var GONE: Array = ["war", "notwar", "nowar", "state", "active", "target", "allyland", "access_have", "already"]      # why a request has lost its meaning by the time it is read
+
+## the matter no longer stands when the envoys arrive (a war broke out, the pact is there already, the country is gone): they come home and cost nothing
+static func _void(g: TBGame, a: Dictionary, paid: float) -> void:
+	var n: int = int(a["n"])
+	if String(a["kind"]) == "spy": g.intel[n] += paid
+	else: g.dp[n] += paid
+	if g.human[n] != 0: g.log.append({"turn": g.turn, "kind": "ask_void", "a": n, "b": int(a["t"]), "what": String(a["kind"])})
 
 static func _real(kind: String) -> String:
 	return {"nap": "nap", "ally": "ally", "marry": "marry", "peace": "peace", "trade": "trade", "ult": "ultimatum", "access": "access"}.get(kind, "")
@@ -105,7 +113,7 @@ static func send(g: TBGame, c: Dictionary) -> Dictionary:
 	if not bool(r["ok"]): return {"ok": false, "err": String(r["reason"])}
 	if kind == "spy": g.intel[n] -= float(r["intel"])
 	else: g.dp[n] = maxf(0.0, g.dp[n] - float(r["dp"]))
-	g.asks.append({"n": n, "t": t, "kind": kind, "op": op, "p": p, "turn": g.turn})
+	g.asks.append({"n": n, "t": t, "kind": kind, "op": op, "p": p, "turn": g.turn, "paid": float(r["intel"]) if kind == "spy" else float(r["dp"])})
 	return {"ok": true}
 
 ## the start of a turn: every ask sent before it is answered
@@ -119,11 +127,13 @@ static func resolve(g: TBGame) -> void:
 	g.asks = keep
 	for a in todo:
 		var n: int = int(a["n"]); var t: int = int(a["t"]); var kind: String = String(a["kind"]); var op: String = String(a["op"]); var p: int = int(a["p"])
-		if g.alive[n] == 0 or g.alive[t] == 0: continue
+		var paid: float = float(a.get("paid", 0.0))                                      # what was spent at the send comes back before the command charges itself, or when the matter no longer stands
+		if g.alive[n] == 0: continue
+		if g.alive[t] == 0: _void(g, a, paid); continue
 		var ok := false
 		var void_ask := false
 		if kind == "spy":
-			g.intel[n] += float(TBCommands.SPY_COST.get(op, 0.0))                          # prepaid at send: refund, then the command charges itself
+			g.intel[n] += float(TBCommands.SPY_COST.get(op, 0.0))                          # the command charges itself
 			var r := g.apply({"cmd": "spy", "n": n, "t": t, "op": op})
 			if not bool(r["ok"]): g.intel[n] -= float(TBCommands.SPY_COST.get(op, 0.0)); void_ask = true
 			else: ok = bool(r.get("success", false))
@@ -139,12 +149,13 @@ static func resolve(g: TBGame) -> void:
 			var cmd := real_cmd(n, kind, t, op, p)
 			var cost: int = int(g.can(cmd)["dp"])
 			if win2:
-				g.dp[n] += float(cost)                                                       # prepaid at send: refund, then the command charges itself
+				g.dp[n] += float(cost)                                                       # the command charges itself
 				cmd["_force"] = true
 				var r3 := g.apply(cmd)
 				if bool(r3["ok"]): ok = true
 				else: g.dp[n] = maxf(0.0, g.dp[n] - float(cost)); void_ask = true
+			elif String(g.can(cmd)["reason"]) in GONE: void_ask = true                       # the war is over, the pact is already signed: nobody was refused
 			else:
 				g.grudge[t * g.N1 + n] = mini(100, g.grudge[t * g.N1 + n] + REFUSAL_GRUDGE)
-		if void_ask: continue
+		if void_ask: _void(g, a, paid); continue
 		g.log.append({"turn": g.turn, "kind": "ans", "a": n, "b": t, "what": kind, "op": op, "ok": ok})

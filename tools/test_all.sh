@@ -95,6 +95,7 @@ run "security: command schema, wire format, saves, settings, server text/rate ru
 run "fuzz: random and hostile commands keep the invariants" tests/fuzz_commands.gd
 run "holes in the rules stay shut" tests/rule_holes.gd
 run "network: what each player is told, agreements between players" tests/net_state.gd
+run "network: players who do not play fair, against a real server" tests/net_attack.gd
 run "hostile saves: refused or repaired, never a broken game" tests/save_fuzz.gd 30 1
 run "deep play: every order, every turn, the whole state audited (napoleonic, two players)" tests/deep_play.gd napoleonic 14 2 2
 run "deep play (ancient)" tests/deep_play.gd ancient 14 6 1

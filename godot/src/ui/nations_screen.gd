@@ -574,7 +574,7 @@ static func _facts(v: VBoxContainer, g: TBGame, n: int, st: Dictionary, ctx: Dic
 		[T.call("govt"), T.call("g_" + TBData.REGIME_ID[g.regime[n]]), 0],
 		[T.call("tech"), "%s %.1f · #%d" % [T.call("era_name_%d" % g.era[n]), g.tech_level[n], int(st["rank_t"].get(n, 0))], 0]]
 	var aim: Array = []
-	if not pick and n != me and g.aim_kind[n] != 0 and (g.aim_t[n] == me or g.intel[me] >= 10.0):          # what a state fights for: known to its enemy, and to anyone with agents abroad
+	if not pick and n != me and g.aim_kind[n] != 0 and (g.aim_t[n] == me or g.intel[me] >= TBNetProto.AIM_INTEL):          # what a state fights for: known to its enemy, and to anyone with agents abroad
 		var ak: String = TBAims.key(g, n, g.aim_t[n])
 		if ak != "": aim.append([T.call("aim_label"), T.call(ak, {"a": T.call("aim_you") if g.aim_t[n] == me else g.dname(g.aim_t[n])}), -1 if g.aim_t[n] == me else 0])
 	if not pick:

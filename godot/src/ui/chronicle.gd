@@ -9,7 +9,7 @@ static func category(e: Dictionary) -> String:
 	match String(e["kind"]):
 		"raided", "surrender", "dictated", "war", "peace", "occupied", "annexed", "liberated", "freed", "call_refused", "ceded", "eliminated", "rebels", "reconciled", "rebels_end", "independence", "ultimatum": return "war"
 		"coalition", "coalition_end", "resent": return "diplo"
-		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans": return "diplo"
+		"ally", "vassal", "spy", "trade", "marriage", "marriage_end", "union", "ans", "ask_void": return "diplo"
 		"realm", "formed", "inst_born", "inst_embraced", "estate_courted", "reform", "path", "amb", "deed", "golden", "golden_end", "wonder", "raised", "fallen": return "events"
 		"event", "event_choice", "era", "bankrupt", "ruler", "decision", "doctrine", "general_up", "general_fell": return "events"
 	return "events"
@@ -51,6 +51,7 @@ static func text(g: TBGame, e: Dictionary) -> String:
 		"peace": return T.call("e_peace", {"a": a, "b": b})
 		"ally": return T.call("e_ally", {"a": a, "b": b})
 		"offer_yes": return T.call("e_offer_took" if int(e.get("a", 0)) == g.human_id else "e_offer_yes", {"a": a, "b": b}) if involves(e, g.human_id) else ""
+		"ask_void": return T.call("e_ask_void", {"b": b}) if int(e.get("a", 0)) == g.human_id else ""
 		"offer_void": return T.call("e_offer_void", {"a": a, "b": b}) if involves(e, g.human_id) else ""
 		"offer_no": return T.call("e_offer_left", {"a": a, "b": b}) if int(e.get("a", 0)) == g.human_id else ""
 		"realm": return T.call("e_realm", {"a": a, "r": T.call("realm_" + String(e["id"]))})
@@ -180,7 +181,7 @@ static func toast_worthy(g: TBGame, e: Dictionary, me: int) -> bool:
 		"eliminated": return true
 		"event": return e.get("a", 0) == me or e.get("a", 0) == 0
 		"spy": return e.get("b", -1) == me
-		"march_stop", "built", "withdrew", "access": return e.get("a", -1) == me
+		"march_stop", "built", "withdrew", "access", "ask_void": return e.get("a", -1) == me
 		"amb", "golden_end", "raised", "fallen": return e.get("a", -1) == me
 		"deed", "golden": return e.get("a", -1) != me                              # your own are celebrated (TBLaurels), another player's are news
 	return false

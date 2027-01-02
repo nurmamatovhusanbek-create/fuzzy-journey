@@ -64,10 +64,11 @@ static func way_out(g: TBGame, to: int, from: int) -> int:
 static func tired_mul(g: TBGame, p: int, trait_id: int) -> float:
 	return 1.0 - TIRED * (0.5 if trait_id == TBGenerals.TIRELESS else 1.0) * float(mini(TIRED_MAX, g.tired[p]))
 
-## `k` men who have attacked `t` times join the `stay` men already in p
+## `k` men who have attacked `t` times join the `stay` men already in p. The tired are felt as soon as they are more than a handful: marching worn out men into a fresh garrison and out again does not rest them
+const MIX_SLACK := 0.15
 static func mix(g: TBGame, p: int, stay: int, k: int, t: int) -> void:
 	if stay + k <= 0: g.tired[p] = 0; return
-	g.tired[p] = clampi(int(round((float(stay) * g.tired[p] + float(k) * t) / float(stay + k))), 0, TIRED_MAX)
+	g.tired[p] = clampi(int(ceil((float(stay) * g.tired[p] + float(k) * t) / float(stay + k) - MIX_SLACK)), 0, TIRED_MAX)
 
 ## both armies as they would meet: {send, atk, dfn, rides, tr (the attacking commander's trait), why: [[key, percent]], sides, trapped}
 ## `why` lists what makes your side stronger (+) or weaker (-) than the bare count of men; it is only filled when `tell`

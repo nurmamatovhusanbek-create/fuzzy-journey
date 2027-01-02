@@ -72,7 +72,8 @@ static func plan(g: TBGame, n: int, from: int, to: int, r_in: Dictionary = {}) -
 	var ct: int = g.controller(to)
 	var kind := "move"
 	var err := ""
-	if ct == n: kind = "move"
+	if ct == n:
+		if g.room_for(to) <= 0: err = "full"
 	elif ct != 0 and (g.friendly(n, ct) or g.has_access(n, ct)): err = "friendly"
 	elif ct != 0 and g.get_rel(n, ct) != D.REL_WAR: err = "nowar"
 	elif g.discoverable[to] != 0 and g.tech_level[n] < 2 and g.owner[to] == 0: err = "undiscovered"
@@ -105,7 +106,8 @@ static func targets(g: TBGame, n: int, from: int, r_in: Dictionary = {}) -> Dict
 		if q == from: continue
 		var ct: int = g.controller(q)
 		var kind := "move"
-		if ct == n: kind = "move"
+		if ct == n:
+			if g.room_for(q) <= 0: continue
 		elif ct != 0 and (g.friendly(n, ct) or g.has_access(n, ct)): continue
 		elif ct != 0 and g.get_rel(n, ct) != D.REL_WAR: continue
 		elif g.discoverable[q] != 0 and g.tech_level[n] < 2 and g.owner[q] == 0: continue
@@ -148,6 +150,9 @@ static func _stride(g: TBGame, m: Dictionary, pl: Dictionary) -> String:
 	var idx := 1
 	while idx < limit and g.controller(path[idx]) != n: idx += 1
 	var nxt: int = path[idx]
+	k = mini(k, g.room_for(nxt))                                          # those who find no place stay where they are
+	if k <= 0: m["done"] = true; return "!full"
+	m["k"] = k
 	var left: int = g.army[at] - k
 	TBTactics.mix(g, nxt, g.army[nxt], k, g.tired[at])
 	g.army[at] = left; g.army[nxt] = mini(g.army_cap(nxt), g.army[nxt] + k); g.touch(at); g.touch(nxt)

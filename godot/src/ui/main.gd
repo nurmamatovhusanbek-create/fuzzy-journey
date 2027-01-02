@@ -251,11 +251,11 @@ func _refresh_realm() -> void:
 func _nations_window() -> TBPanel.Handle: return _window("nations")
 
 func _load_cfg() -> void:
-	var f := ConfigFile.new()
-	if f.load("user://settings.cfg") == OK:
+	var f := TBCfgGuard.read_file()
+	if f.has_section("tb"):
 		for k in cfg: cfg[k] = TBCfgGuard.accept(k, f.get_value("tb", k, cfg[k]), cfg[k])
 		if not f.has_section_key("tb", "fx"): cfg["fx"] = TBFx.default_for(_guess_quality() if String(cfg["quality"]) == "auto" else String(cfg["quality"]))       # an older settings file: pick by the machine
-		if bool(f.get_value("tb", "contrast", false)) and cfg["hc"] == "off": cfg["hc"] = "light"          # the old boolean became hc off / light / dark
+		if f.get_value("tb", "contrast", false) is bool and f.get_value("tb", "contrast", false) and cfg["hc"] == "off": cfg["hc"] = "light"          # the old boolean became hc off / light / dark
 		if not f.has_section_key("tb", "reduce_motion"): cfg["reduce_motion"] = K.os_prefers_reduced_motion()
 		if cfg["win"] is Dictionary: TBPanel.win_mem = cfg["win"]
 	else:
@@ -267,9 +267,7 @@ func _load_cfg() -> void:
 
 func _save_cfg() -> void:
 	cfg["win"] = TBPanel.win_mem
-	var f := ConfigFile.new()
-	for k in cfg: f.set_value("tb", k, cfg[k])
-	f.save("user://settings.cfg")
+	TBCfgGuard.write_section("tb", cfg)
 
 var _auto_tier := -1
 
@@ -334,6 +332,8 @@ var card: TBProvinceCard
 
 ## everything the game interface needs before it is shown: sans fonts, the Atlas Ledger palette with the player's accent, darker land colours
 func _enter_game_visuals() -> void:
+	_undo.clear(); _shown_events.clear(); _asked_event = -1; _loose_told.clear(); _loose_turn = -1            # nothing of the game before: an order of that one cannot be taken back in this one
+	if hud != null: hud.forget(true)
 	_counted_turn = g.turn if g != null else -1; _cheers.clear(); _cheer_turn = -1; _laurels.clear()
 	if mode != "pick": map.set_backdrop(null)
 	_front = false
@@ -451,6 +451,7 @@ func _title_bracket(items: Array, u: float) -> void:
 
 ## the title. A window lying on its side gets the living globe (show_front); an upright or very low one keeps everything inside the ring.
 func show_menu() -> void:
+	_leave_game()
 	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
 	if _title_layout(vs): show_front(); return
 	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = 0.12; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
@@ -578,6 +579,7 @@ func _front_intro() -> void:
 func show_front(reuse: TP_.Orrery = null) -> void:
 	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
 	if not _title_layout(vs): show_menu(); return
+	_leave_game()
 	if _morph != null and reuse == null: _morph.kill(); _morph = null
 	mode = "menu"; _front = true; _title_wide = true; _spin = true; _spin_rate = SPIN_STAGE1; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
 	TBFx.apply(cfg)
@@ -1158,6 +1160,7 @@ func _ages_back() -> void:
 	_overlay.remove_child(orr); show_front(orr); _pose_go("front", 1.0)
 
 func _begin_pick(era_id: String, difficulty: String, code: String = "") -> void:
+	_leave_game()
 	cfg["difficulty"] = difficulty; _save_cfg()
 	var orr: TP_.Orrery = _bezel as TP_.Orrery if mode == "menu" and _title_wide and is_instance_valid(_bezel) else null
 	if orr != null and (orr.ends < 0.5 or cfg["view"] != "globe"): orr = null                 # only the ring of ages opens into the pick
@@ -1554,7 +1557,7 @@ func _on_command(c: Dictionary, from_card: bool = false) -> void:
 		hud.toast(T.call("muster_done", {"m": TBKit.fmt(float(res.get("men", 0))), "k": int(res.get("k", 0)), "g": TBKit.fmt(float(res.get("gold", 0)))}), false, "muster")
 	elif String(cmd.get("cmd", "")) == "settle":
 		sfx.play("build")
-		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBMissions.SETTLE_POP}), false, "settle")
+		hud.toast(T.call("settle_done", {"p": TBI18n.place(g.pname(int(cmd["p"]))), "n": TBKit.fmt(float(res.get("k", 0)) * float(g.scale))}), false, "settle")
 	elif String(cmd.get("cmd", "")) == "release":
 		sfx.play("decree"); hud.toast(T.call("release_done", {"a": g.dname(int(cmd["t"]))}), false, "release")
 	elif String(cmd.get("cmd", "")) == "embassy":
@@ -1774,7 +1777,8 @@ func end_turn() -> void:
 	if tip != null: tip.visible = false
 	_turn_t0 = Time.get_ticks_msec()
 	_turn_thread = Thread.new()
-	_turn_thread.start(_turn_worker)
+	_turn_rev = _auto_rev
+	_turn_thread.start(_turn_worker.bind(g))
 
 ## the next living human after the current one in this round (0 = everybody has moved)
 func _next_human(hs: PackedInt32Array) -> int:
@@ -1787,20 +1791,35 @@ func _next_human(hs: PackedInt32Array) -> int:
 func _hot_switch(n: int, new_round: bool) -> void:
 	g.human_id = n
 	hud.seat_tag = "P%d" % (g.humans().find(n) + 1)
-	_select(-1); _set_move_from(-1)
+	_select(-1); _set_move_from(-1); _clear_attack_marks(); _undo.clear(); _clear_overlay(); hud.forget()       # no window, order or notice of the last player is left for the next
 	map.lenses.refresh_nations(); map.repaint_all()
 	var cap := g.capital_of[n]
 	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2 if map.mode == 0 else maxf(map.zoom, 3.0))
 	hud.refresh()
-	TBModals.pass_device(_overlay, g, n, func(): show_events())
+	TBModals.pass_device(_overlay, g, n, func():
+		if not new_round: _seat_news(n)
+		show_events())
 
-func _turn_worker() -> void:
-	var dirty := g.end_turn()
-	_turn_done.call_deferred(dirty)
+## the first player at the screen hears the turn's news as it ends; the others hear theirs when they sit down: what the turn brought them, and what was done to them since it ended
+var _round_idx := 0
+func _seat_news(me: int) -> void:
+	for i in range(clampi(_round_idx, 0, g.log.size()), g.log.size()):
+		var e: Dictionary = g.log[i]
+		if not TBChron.involves(e, me) or not TBChron.toast_worthy(g, e, me) or (String(e["kind"]) == "war" and int(e.get("a", 0)) == me): continue
+		var tx := TBChron.text(g, e)
+		if tx != "": hud.report_line(tx, TBChron.is_bad(e, me), TBChron.category(e))
+	hud.report_flush()
 
-func _turn_done(dirty: PackedInt32Array) -> void:
+func _turn_worker(gg: TBGame) -> void:
+	var dirty := gg.end_turn()
+	_turn_done.call_deferred(dirty, gg)
+
+func _turn_done(dirty: PackedInt32Array, gg: TBGame) -> void:
 	_turn_thread.wait_to_finish()
 	_busy = false; hud.set_busy(false)
+	if g != gg or mode != "game":                                       # the player has gone elsewhere meanwhile: his turn is kept for Continue, and touches nothing on screen
+		if mode != "game" and not gg.over and _auto_rev == _turn_rev: TBSave.save(gg, "auto")
+		return
 	_turn_ms = Time.get_ticks_msec() - _turn_t0
 	var lens := map.lenses.mode
 	map.repaint(dirty, lens != "political")
@@ -1809,7 +1828,9 @@ func _turn_done(dirty: PackedInt32Array) -> void:
 		g.human_id = g.humans()[0]
 		for h in g.humans():
 			if g.alive[h] != 0: g.human_id = h; break
+	var told: int = g.log.size() - _log_idx
 	_flush_log()
+	_round_idx = g.log.size() - told                                                     # (counted from the end: a long log has just lost its oldest lines)
 	if g.ident_rev != _ident_seen: _identity_changed()
 	_replay_battles()
 	hud.refresh()
@@ -1960,8 +1981,7 @@ func _flush_log() -> void:
 		if rk > rank0: _laurels.add("crown", 3, T.call("gl_rank"), T.call("rank_%d" % rk), T.call("gl_rank_up", {"n": T.call("rank_%d" % rk)}))
 		_save_cfg()
 	hud.report_flush(g.battle_fx.size())            # one Turn report chip instead of a toast per line; crises are alert chips (state-based)
-	if g.log.size() > 900:
-		g.log = g.log.slice(g.log.size() - 600); _log_idx = g.log.size()
+	if g.trim_log(): _log_idx = g.log.size()
 
 # ---------------------------------------------------------------- persistence
 func _save_slot(slot: String) -> void:
@@ -1972,7 +1992,15 @@ func _autosave_soon() -> void:
 	var t := g.turn
 	get_tree().create_timer(0.35).timeout.connect(func(): if g != null and not _busy and mode == "game" and g.turn == t: _autosave())
 
+var _auto_rev := 0             # how often the autosave was written; _turn_rev = when the running turn began
+var _turn_rev := 0
+## the game on screen is being left (the title, a new game): what was ordered since the turn began goes with the autosave, and an online game is taken leave of
+func _leave_game() -> void:
+	if mode == "game" and g != null and not mp.in_game and not _busy and not g.over and g.human_id > 0: _autosave()
+	mp.part()
+
 func _autosave() -> void:
+	_auto_rev += 1
 	TBSave.save(g, "auto")
 
 func _load_slot(slot: String) -> void:
@@ -1985,6 +2013,7 @@ func _load_slot(slot: String) -> void:
 func _enter_loaded(ng: TBGame, fly: bool) -> void:
 	if _dive_block != null and is_instance_valid(_dive_block): _dive_block.queue_free()
 	_dive_block = null
+	mp.part()
 	TBFlags.cur_era = g_era(ng)
 	g = ng; mode = "game"; _enter_game_visuals(); _spin = false; _clear_overlay(); _log_idx = g.log.size()
 	TBLenses.dark_land = true
@@ -1999,7 +2028,7 @@ func _enter_loaded(ng: TBGame, fly: bool) -> void:
 
 ## phones kill backgrounded apps: save when paused / losing focus
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if mode == "game" and g != null and not _busy and not mp.in_game:
 			_autosave()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: _on_back()
@@ -2109,6 +2138,13 @@ func enter_mp_game(game: TBGame, nation: int) -> void:
 	var cap := g.capital_of[nation]
 	if cap >= 0: map.fly_to(world.vlon[cap], world.vlat[cap], 2.2)
 	hud.g = g; hud.visible = true; hud.build(); hud.refresh(); _select(-1)
+
+## the line was down and the server has sent the world anew: everything that looked at the old one is closed
+func mp_world(game: TBGame) -> void:
+	g = game; _clear_overlay(); _clear_attack_marks(); _set_move_from(-1); _log_idx = g.log.size()
+	map.setup(g); map.repaint_all()
+	_shown_events.clear()
+	hud.g = g; hud.refresh(); _select(-1); show_events()
 
 func leave_mp() -> void:
 	mp.leave()

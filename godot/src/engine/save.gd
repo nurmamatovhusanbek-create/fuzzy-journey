@@ -69,7 +69,7 @@ static func restore(g: TBGame, d: Dictionary) -> void:
 		if not d.has(f): continue
 		var v = d[f]
 		g.set(f, v.duplicate(true) if (v is Array or v is Dictionary) else v)
-	if d.has("log_n"): g.log.resize(int(d["log_n"]))
+	if d.has("log_n"): g.log.resize(mini(g.log.size(), int(d["log_n"])))
 	g.nat_name = d["nat_name"].duplicate(); g.nat_code = d["nat_code"].duplicate()
 	g.rng.s = int(d["rng"])
 	g.own_dirty = true

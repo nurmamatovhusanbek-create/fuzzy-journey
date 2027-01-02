@@ -35,16 +35,19 @@ var _splash: Texture2D              # the engine's own start picture, which give
 var _calm := false
 var _words := 1.0                   # the year, the ages and the advice: they leave before the menu comes up in their place
 
+## a setting of the kind and range it should have, or the one the game comes with: this is the first screen, and a spoilt file must not keep it dark
+func _opt(k: String, by: Variant) -> Variant: return TBCfgGuard.accept(k, _cfg.get_value("tb", k, by), by)
+
 func _ready() -> void:
-	_cfg.load("user://settings.cfg")
-	TBI18n.load_lang(String(_cfg.get_value("tb", "lang", "en")))
-	_calm = bool(_cfg.get_value("tb", "reduce_motion", false)) or String(_cfg.get_value("tb", "fx", "full")) == "off"
-	var hc: bool = String(_cfg.get_value("tb", "hc", "off")) != "off"
-	var mem := ConfigFile.new(); mem.load("user://boot.cfg"); _est = clampf(float(mem.get_value("boot", "scripts", 2.5)), 0.2, 30.0)
+	_cfg = TBCfgGuard.read_file()
+	TBI18n.load_lang(_opt("lang", "en"))
+	_calm = _opt("reduce_motion", false) or _opt("fx", "full") == "off"
+	var hc: bool = _opt("hc", "off") != "off"
+	var mem := ConfigFile.new(); mem.load("user://boot.cfg"); _est = clampf(float(TBCfgGuard.accept("scripts", mem.get_value("boot", "scripts", 2.5), 2.5)), 0.2, 30.0)
 	_caps = _face("caps-latin-700-normal", ["caps-cyrillic-700-normal", "title-latin-ext-800-normal"])
 	_body = _face("title-latin-700-normal", ["title-latin-ext-700-normal", "title-cyrillic-700-normal"])
 	_ital = _face("title-latin-500-italic", ["title-latin-ext-500-italic", "title-cyrillic-500-italic"])
-	if bool(_cfg.get_value("tb", "tips", true)):                                                # one line of the Advisor's (the switch in Settings turns them off)
+	if _opt("tips", true):                                                # one line of the Advisor's (the switch in Settings turns them off)
 		var lines: Array = (TBI18n._dicts["en"] as Dictionary).keys().filter(func(k: String) -> bool: return k.begins_with("advice_"))
 		_tip = TBI18n.T(lines[int(Time.get_unix_time_from_system()) % lines.size()])
 	_splash = load("res://assets/icons/splash_384.png")
@@ -109,8 +112,8 @@ var _scene: PackedScene
 func _begin_world(sc: PackedScene) -> void:
 	_scene = sc; _stage = 1; _t = 0.0
 	if sc == null: push_error("the game could not be read"); _stage = 4; return
-	var out := _out; var opts := {"difficulty": String(_cfg.get_value("tb", "difficulty", "normal")), "aggression": int(_cfg.get_value("tb", "aggression", 1))}
-	var mine := {"era": String(_cfg.get_value("tb", "era", "modern")), "tutorial": bool(_cfg.get_value("tb", "tutorial", false))}
+	var out := _out; var opts := {"difficulty": _opt("difficulty", "normal"), "aggression": _opt("aggression", 1)}
+	var mine := {"era": _opt("era", "modern"), "tutorial": _opt("tutorial", false)}
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var ages: GDScript = load("res://src/ui/ages.gd"); var deeds: GDScript = load("res://src/engine/deeds.gd")          # by path: naming the classes here would read the whole game before this screen is drawn
 		var w = load("res://src/engine/world.gd").load_from("res://data"); deeds.ensure(); deeds.continent(w, 0)

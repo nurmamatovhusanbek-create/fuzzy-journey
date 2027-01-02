@@ -118,5 +118,46 @@ func _init() -> void:
 	var many: Array = []
 	for i in 300: many.append(i)
 	ok(not TBCommands.normalize(g, {"cmd": "peaceDeal", "n": fr, "t": at, "provs": many}).is_empty(), "a great war can be settled at one table")
+	# ---- settlers are men of the real scale, and a province does not grow by half in an afternoon
+	g = _game(); g.manpower[fr] = 1.0e6; g.mp[fr] = 20.0
+	for p in g.owned(fr): g.levy[p] = 50000; held = p
+	g.pop[held] = g.pop_cap(held) / 2
+	var pop0: int = g.pop[held]; var pool0: float = g.manpower[fr]; var pv := g.can({"cmd": "settle", "p": held})
+	var st := g.apply({"cmd": "settle", "n": fr, "p": held})
+	ok(bool(st["ok"]) and g.pop[held] - pop0 <= int(float(pop0) * TBMissions.SETTLE_SHARE) + 1 and g.pop[held] - pop0 == int(pv["gain"]), "veterans bring their families, not a second city (+%d of %d, the button said %d)" % [g.pop[held] - pop0, pop0, int(pv["gain"])])
+	ok(absf(pool0 - g.manpower[fr] - float(g.au(60.0))) < 1.0 and int(pv["men"]) == g.au(60.0), "and they leave the ranks (%d men)" % int(pool0 - g.manpower[fr]))
+	# ---- an army sent into a full province keeps its men
+	g = _game(); g.mp[fr] = 20.0; fp = -1; fq = -1
+	for p in g.owned(fr):
+		for i in range(g.nb_off[p], g.nb_off[p + 1]): if fp < 0 and g.nb_sea[i] == 0 and g.owner[g.nb[i]] == fr: fp = p; fq = g.nb[i]
+	g.army[fq] = g.army_cap(fq) - 1000; g.army[fp] = 5000
+	g.apply({"cmd": "move", "n": fr, "from": fp, "to": fq})
+	ok(g.army[fp] == 4000 and g.army[fq] == g.army_cap(fq), "those who find no place stay where they are (%d)" % g.army[fp])
+	var mv := g.apply({"cmd": "move", "n": fr, "from": fp, "to": fq})
+	ok(String(mv.get("err", "")) == "full" and String(g.can({"cmd": "move", "from": fp, "to": fq})["reason"]) == "full" and g.army[fp] == 4000, "a full province says so before the order")
+	# ---- worn out men do not rest by walking through a fresh garrison
+	g.army[fp] = 10000; g.tired[fp] = 3; g.pop[fq] = 400000; g.army[fq] = 50000; g.tired[fq] = 0
+	g.apply({"cmd": "move", "n": fr, "from": fp, "to": fq})
+	ok(g.tired[fq] >= 1, "ten thousand tired men among fifty thousand are felt (%d)" % g.tired[fq])
+	g.tired[fq] = 0; TBTactics.mix(g, fq, 50000, 1, 3)
+	ok(g.tired[fq] == 0, "one tired man is not")
+	# ---- envoys who arrive after the matter is settled come home, and what they cost with them
+	for kind in ["nap", "ally", "trade", "access"]:
+		g = _game(); g.dp[fr] = 20.0; _rel(g, fr, pr, TBData.REL_PEACE); g.truce.fill(0)
+		var sent := g.apply({"cmd": "ask", "n": fr, "kind": kind, "t": pr, "op": "6" if kind == "access" else ""})
+		if not bool(sent["ok"]): print("  skip ", kind, " ", sent); continue
+		var gr0: int = g.grudge[pr * g.N1 + fr]
+		g.turn += 1; _war(g, fr, pr); TBAsks.resolve(g)
+		ok(absf(g.dp[fr] - 20.0) < 0.01 and String(g.log[-1]["kind"]) == "ask_void" and g.grudge[pr * g.N1 + fr] == gr0, "a %s overtaken by a war costs nothing (%.1f of 20)" % [kind, g.dp[fr]])
+	g = _game(); g.intel[fr] = 20.0; g.apply({"cmd": "ask", "n": fr, "kind": "spy", "t": pr, "op": "steal"})
+	g.turn += 1; g.eliminate(pr); TBAsks.resolve(g)
+	ok(absf(g.intel[fr] - 20.0) < 0.01, "agents sent to a country that is gone come home (%.1f of 20)" % g.intel[fr])
+	# ---- one demand at a time, and a demand for nowhere is none
+	g = _game(); g.add_human(pr); _rel(g, fr, pr, TBData.REL_PEACE); g.truce.fill(0); g.dp[fr] = 20.0
+	ok(String(g.apply({"cmd": "ultimatum", "n": fr, "t": pr}).get("err", "")) == "target" and g.dp[fr] == 20.0, "an ultimatum without a province is refused")
+	var dem: int = TBDiplo.ult_target(g, fr, pr)
+	if dem >= 0:
+		g.apply({"cmd": "ultimatum", "n": fr, "t": pr, "p": dem}); var d1: float = g.dp[fr]
+		ok(not bool(g.apply({"cmd": "ultimatum", "n": fr, "t": pr, "p": dem})["ok"]) and g.dp[fr] == d1, "the same demand is not paid for twice")
 	print("RULE_HOLES OK" if fails == 0 else "RULE_HOLES FAIL %d" % fails)
 	quit(1 if fails > 0 else 0)

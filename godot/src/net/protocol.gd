@@ -12,7 +12,8 @@ static var STATIC: Array = ["nb_off", "nb", "nb_sea", "terrain"]                
 static var SECRET: Array = ["seed_value", "human_id"]                            # the seed stays on the server; who a player is, he knows
 static var LISTS: Array = ["log", "stats", "hist"]                               # lists that grow at the end: only the new part travels
 static var IDENT: Array = ["nat_name", "nat_code"]                               # a country that takes a new name and crest (TBLineage)
-static var OWN: Array = ["army", "pending", "asks", "marches", "glory"]                    # fields every player sees in his own way (view)
+static var PURSE: Array = ["intel", "mp", "dp", "offer_cd", "path_cur", "path_left"]      # one figure a nation: a player is told his own (a fall in another's intel is an operation under way)
+static var OWN: Array = ["army", "tired", "gen", "pending", "asks", "marches", "glory", "see_until", "aim_kind", "aim_t", "aim_since"] + PURSE      # fields every player sees in his own way (view)
 
 static func pack(v: Variant) -> PackedByteArray:
 	return var_to_bytes(v).compress(FileAccess.COMPRESSION_GZIP)
@@ -35,30 +36,50 @@ static func _mine(list: Array, n: int, keys: Array) -> Array:
 	return list.filter(func(e): return keys.any(func(k): return int(e.get(k, 0)) == n))
 
 static func view(g: TBGame, n: int) -> Dictionary:
-	return {"army": armies(g, n), "pending": _mine(g.pending, n, ["n", "from"]), "asks": _mine(g.asks, n, ["n"]), "marches": _mine(g.marches, n, ["n"]), "glory": TBGlory.view(g, n)}
-
-static func armies(g: TBGame, n: int) -> PackedInt32Array:
-	var out: PackedInt32Array = g.army.duplicate()
+	var dark := _dark(g, n) if n > 0 else PackedInt32Array()
+	var out := {"army": armies(g, n, dark), "tired": g.tired.duplicate(), "gen": g.gen.duplicate(), "pending": _mine(g.pending, n, ["n", "from"]), "asks": _mine(g.asks, n, ["n"]), "marches": _mine(g.marches, n, ["n"]), "glory": TBGlory.view(g, n)}
+	for f in PURSE + ["see_until", "aim_kind", "aim_t", "aim_since"]: out[f] = g.get(f).duplicate()
 	if n <= 0: return out
+	for p in dark: out["tired"][p] = 0; out["gen"][p] = 0                 # an army out of sight: neither how worn it is nor who leads it
+	for f in PURSE:
+		var mine = out[f][n]
+		out[f].fill(0); out[f][n] = mine
+	var su: PackedInt32Array = out["see_until"]                                   # whose reports are on whose table is known to him who reads them: a victim does not learn of a spy nobody caught
+	for i in su.size(): if i / g.N1 != n: su[i] = 0
+	out["see_until"] = su
+	for o in g.N1:                                                                # what a state fights for: known to its enemy, and to whoever has ears enough (nations_screen)
+		if o == n or g.aim_t[o] == n or g.intel[n] >= AIM_INTEL: continue
+		for f in ["aim_kind", "aim_t", "aim_since"]: out[f][o] = 0
+	return out
+
+const AIM_INTEL := 10.0
+
+## the provinces whose army n cannot see
+static func _dark(g: TBGame, n: int) -> PackedInt32Array:
 	var me: int = g.human_id
 	g.human_id = n
 	TBVision.sync(g)
-	var men := {}; var lands := {}; var dark := PackedInt32Array()
-	for p in g.P:
-		if TBVision.sees_fast(g, p): continue
+	var dark := PackedInt32Array()
+	for p in g.P: if not TBVision.sees_fast(g, p): dark.append(p)
+	g.human_id = me
+	return dark
+
+static func armies(g: TBGame, n: int, dark: PackedInt32Array) -> PackedInt32Array:
+	var out: PackedInt32Array = g.army.duplicate()
+	if n <= 0: return out
+	var men := {}; var lands := {}
+	for p in dark:
 		var c: int = g.controller(p)
-		dark.append(p)
 		men[c] = int(men.get(c, 0)) + g.army[p]; lands[c] = int(lands.get(c, 0)) + 1
 	for p in dark:
 		var c2: int = g.controller(p)
 		var k: int = int(men[c2]) / int(lands[c2])
 		out[p] = k; men[c2] = int(men[c2]) - k; lands[c2] = int(lands[c2]) - 1
-	g.human_id = me
 	return out
 
 ## a spy operation is the business of those who ran it, and of its victim only when the agents were caught or traced
 static func _log_for(e: Dictionary, n: int) -> bool:
-	if String(e.get("kind", "")) in ["ans", "amb"]: return int(e.get("a", 0)) == n            # an answer, and what a player's council wanted, are his own business
+	if String(e.get("kind", "")) in ["ans", "ask_void", "amb"]: return int(e.get("a", 0)) == n            # an answer, and what a player's council wanted, are his own business
 	if String(e.get("kind", "")) != "spy": return true
 	return int(e.get("a", 0)) == n or (int(e.get("b", 0)) == n and (bool(e.get("caught", false)) or bool(e.get("traced", false))))
 

@@ -652,7 +652,7 @@ func _verb_specs(s: int, cs: Dictionary, src: int) -> Array:
 				var vc := g.can({"cmd": "settle", "p": s})
 				if String(vc["reason"]) != "nothing":
 					var vparts: Array = _cost_parts(T.call("cc_settle"), vc)
-					vparts.append({"t": " · " + T.call("cc_settle_gain", {"p": TBMissions.SETTLE_POP, "s": TBMissions.SETTLE_STAB}), "short": false})
+					vparts.append({"t": " · " + T.call("cc_settle_gain", {"p": TBKit.fmt(float(vc["gain"]) * float(g.scale)), "s": TBMissions.SETTLE_STAB}), "short": false})
 					out.append(_mk("settle", "settle", "cc_settle", vc, vparts))
 		3:
 			var o3: int = cs["o"]
@@ -714,7 +714,7 @@ func _improve_options(s: int, bi: Dictionary) -> Dictionary:
 	# the quick order: a veteran colony
 	var vc := g.can({"cmd": "settle", "p": s})
 	if String(vc["reason"]) != "nothing":
-		var vdet := "%s · %s" % [T.call("cc_settle_gain", {"p": TBMissions.SETTLE_POP, "s": TBMissions.SETTLE_STAB}), CC.gold(int(vc["gold"]))]
+		var vdet := "%s · %s" % [T.call("cc_settle_gain", {"p": TBKit.fmt(float(vc["gain"]) * float(g.scale)), "s": TBMissions.SETTLE_STAB}), CC.gold(int(vc["gold"]))]
 		rows.append({"label": T.call("cc_settle"), "detail": vdet, "costs": [], "ok": bool(vc["ok"]), "why": reason_text(vc) if not bool(vc["ok"]) else "", "cmd": {"cmd": "settle", "p": s}, "danger": false})
 		if bool(vc["ok"]): any_ok = true; cheapest = mini(cheapest, int(vc["gold"]))
 	var cn := {"ok": any_ok, "reason": "", "gold": cheapest if cheapest < 1000000 else 0, "moves": 1, "men": 0, "dp": 0, "short": {}}

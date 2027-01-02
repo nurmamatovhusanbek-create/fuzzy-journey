@@ -16,6 +16,7 @@ var _pending := {}            # seq -> cmd
 var _lobby: Control
 var _deadline_at := 0
 var _timer_label: Label
+var _extras: Array = []       # the clock and the line for talking, which live on the heads-up display while the online game lasts
 var _last_turn := 0
 var turn_secs := 0            # A11Y-TIM-002: host option. 0 = Off (the accessible default), else 120 / 240 / 360; the server enforces it
 var _room_secs := 0           # what the room reports; 0 hides the clock
@@ -23,14 +24,14 @@ const TIMER_CHOICES := [0, 120, 240, 360]
 
 func setup(app: Control) -> void:
 	main = app
-	var f := ConfigFile.new()
-	if f.load("user://settings.cfg") == OK:
+	var f := TBCfgGuard.read_file()
+	if f.has_section("mp"):
 		url = String(TBCfgGuard.accept("mp_url", f.get_value("mp", "url", url), url)); player_name = TBNet._clean(String(TBCfgGuard.accept("mp_name", f.get_value("mp", "name", player_name), player_name)))
-		turn_secs = int(f.get_value("mp", "timer", 0)) if int(f.get_value("mp", "timer", 0)) in TIMER_CHOICES else 0
+		turn_secs = TBCfgGuard.accept("mp_timer", f.get_value("mp", "timer", 0), 0)
+		if not turn_secs in TIMER_CHOICES: turn_secs = 0
 
 func _save() -> void:
-	var f := ConfigFile.new(); f.load("user://settings.cfg")
-	f.set_value("mp", "url", url); f.set_value("mp", "name", player_name); f.set_value("mp", "timer", turn_secs); f.save("user://settings.cfg")
+	TBCfgGuard.write_section("mp", {"url": url, "name": player_name, "timer": turn_secs})
 
 # ---------------------------------------------------------------- entry dialog
 func open_menu() -> void:
@@ -61,7 +62,7 @@ func open_menu() -> void:
 	v.add_child(K.button(T.call("back"), func(): m[0].queue_free()))
 
 func _connect(then: Callable) -> void:
-	_drop_net()
+	_drop_net(); _trip += 1; _pending.clear(); _reconnects = 0; _reconnecting = false
 	net = TBNet.new(); net.name = "Net"
 	get_tree().root.add_child(net)       # RPC node paths must match the server: /root/Net
 	await get_tree().process_frame
@@ -79,8 +80,13 @@ func _connect(then: Callable) -> void:
 func _on_error(msg: String) -> void:
 	var key := "mp_e_" + msg.replace(" ", "_")
 	var text: String = T.call(key) if TBI18n.has_key(key) else msg
+	if in_game and msg in ["room not found", "room closed"]: _ended(text); return          # the world we were in is no more (the server started anew, or closed it): there is nothing to play on
 	if main.hud.visible: main.hud.toast(text, true)
 	else: _lobby_toast(text)
+
+## the online game is over for us without our wish: back to the title, and the reason in words
+func _ended(text: String) -> void:
+	part(); main.show_menu(); _lobby_toast(text)
 
 func _lobby_toast(msg: String) -> void:
 	var l := K.label(msg, 15, K.RED); l.position = Vector2(12, 60); main._overlay.add_child(l)
@@ -97,26 +103,33 @@ func _drop_net() -> void:
 	net = null
 
 var _reconnecting := false
+var _trip := 0                # which journey to a server this is: what was waiting for an earlier one does nothing
+var retry_s := 3.0
 
 func _on_disconnected() -> void:
 	if _reconnecting: return                      # a flaky link can emit this twice
 	if in_game and _reconnects < 8:
 		_reconnecting = true
+		main.hud.set_busy(true)
 		main.hud.toast(T.call("mp_lost"), true)
 		_reconnects += 1
-		await get_tree().create_timer(3.0).timeout
+		var trip := _trip
+		await get_tree().create_timer(retry_s).timeout
+		if trip != _trip: return                                                  # the player has left meanwhile: nobody is taken back into a game he walked out of
 		await _reconnect()
 		return
-	active = false
+	if in_game or active: _ended(T.call("mp_lost"))
 
 ## rejoin the same room with the stored token (server restores our nation)
 func _reconnect() -> void:
 	var code := net.my_room
 	var token := net.my_token
-	_drop_net()
+	_drop_net(); _pending.clear()
 	net = TBNet.new(); net.name = "Net"
 	get_tree().root.add_child(net)
+	var trip := _trip
 	await get_tree().process_frame
+	if trip != _trip: return
 	net.my_room = code; net.my_token = token
 	net.connected.connect(func():
 		_reconnects = 0; _reconnecting = false
@@ -130,13 +143,12 @@ func _reconnect() -> void:
 
 # ---------------------------------------------------------------- server events
 func _on_snapshot(g: TBGame) -> void:
+	if in_game: main.mp_world(g); _last_turn = g.turn; return
 	main.g = g
 	main.map.setup(g)
-	if in_game:
-		main.hud.g = g; main.map.repaint_all(); main.hud.refresh()
-		main._log_idx = g.log.size()
 
 func _on_room(info: Dictionary) -> void:
+	if net == null or net.game == null or (info["state"] != "lobby" and net.my_nation == 0): return      # the world comes first
 	active = true
 	if info["state"] == "lobby":
 		main.mode = "mp_lobby"
@@ -157,6 +169,7 @@ func _on_room(info: Dictionary) -> void:
 
 func _on_delta(dirty: PackedInt32Array) -> void:
 	var g := net.game
+	if not in_game: return
 	main.map.repaint(dirty, main.map.lenses.mode != "political")
 	main._flush_log()
 	if g.ident_rev != main._ident_seen: main._identity_changed()
@@ -165,6 +178,7 @@ func _on_delta(dirty: PackedInt32Array) -> void:
 	main.show_events()
 	if g.turn != _last_turn:
 		_last_turn = g.turn
+		if g.trim_log(): main._log_idx = g.log.size()
 		main.hud.set_busy(false)
 		if g.over:
 			TBModals.game_over(main._overlay, g, main.leave_mp)
@@ -219,23 +233,27 @@ func pick_province(p: int) -> void:
 
 # ---------------------------------------------------------------- in-game routing
 func send_command(c: Dictionary) -> void:
+	if not _online(): main.hud.toast(T.call("mp_lost"), true); return
 	var cmd := c.duplicate()
 	var seq := net.send_command(cmd)
 	_pending[seq] = cmd
 
+func _online() -> bool: return net != null and net.is_up()
+
 func end_turn() -> void:
+	if not _online(): main.hud.toast(T.call("mp_lost"), true); return
 	main.hud.set_busy(true)
 	net.end_turn()
 
 func _make_timer() -> void:
 	_timer_label = K.num("", 18, K.GOLD2)
 	_timer_label.set_anchors_preset(Control.PRESET_CENTER_TOP); _timer_label.position = Vector2(-30, main.hud.ribbon_height() + 8)
-	main.hud.add_child(_timer_label)
+	main.hud.add_child(_timer_label); _extras.append(_timer_label)
 	var chat := LineEdit.new(); chat.placeholder_text = T.call("mp_chat"); chat.custom_minimum_size = Vector2(240, 36)
 	chat.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	chat.position = Vector2(76, -50) if main.size.x >= main.size.y else Vector2(10, -130)
-	chat.text_submitted.connect(func(t: String): if t.strip_edges() != "": net.chat(t); chat.clear())
-	main.hud.add_child(chat)
+	chat.text_submitted.connect(func(t: String): if t.strip_edges() != "" and _online(): net.chat(t); chat.clear())
+	main.hud.add_child(chat); _extras.append(chat)
 
 func _process(_d: float) -> void:
 	if in_game and is_instance_valid(_timer_label) and _room_secs > 0:
@@ -243,8 +261,15 @@ func _process(_d: float) -> void:
 		_timer_label.text = "%d:%02d" % [left / 60, left % 60]
 
 func leave() -> void:
-	if net != null:
-		net.leave(); net.close()
-	active = false; in_game = false
+	part(); main.show_menu()
+
+## out of the online game, whichever door it is left by (the title, a saved game, a new one): the server is told, and nothing of it reaches the next game
+func part() -> void:
+	if not in_game and not active: return
+	active = false; in_game = false; _trip += 1; _reconnects = 0; _reconnecting = false; _pending.clear(); _room_secs = 0
+	if net != null and is_instance_valid(net):
+		if net.is_up(): net.leave()
+		_drop_net()
 	if is_instance_valid(_lobby): _lobby.queue_free()
-	main.show_menu()
+	for x in _extras: if is_instance_valid(x): x.queue_free()
+	_extras.clear()

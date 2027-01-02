@@ -88,6 +88,8 @@ static func repair(g: TBGame) -> void:
 	for f in SHAPE: g.set(f, (g.get(f) as Array).filter(func(e): return _entry_ok(g, e, SHAPE[f])))
 	g.pending = g.pending.filter(func(e): return _pending_ok(g, e))
 	g.asks = g.asks.filter(func(e): return String(e["kind"]) in TBAsks.KINDS)
+	for e in g.asks: e["paid"] = clampf(float(e["paid"]), 0.0, 20.0) if _num(e.get("paid")) else 0.0           # what comes back when a matter lapses: never more than any request costs
+	for e in g.marches: if e.has("plan") and not _num(e["plan"]): e.erase("plan")
 	g.stats = g.stats.filter(func(e): return ["p", "a", "g", "k"].all(func(k): return e[k].size() == e["n"].size()))
 	for d in [g.nap_expiry, g.ev_fired, g.ev_last, g.vic_hold]: _dict_num(d)
 	for k in g.nap_expiry.keys(): if not (k is int) or k < 0 or k >= g.N1 * g.N1: g.nap_expiry.erase(k)

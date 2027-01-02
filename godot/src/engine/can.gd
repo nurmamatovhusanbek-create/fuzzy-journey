@@ -191,6 +191,7 @@ static func _appoint(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dicti
 	out["gold"] = TBGenerals.cost(g, n)
 	if g.owner[p] != n or g.controller(p) != n: return _fail(out, "notyours")
 	if g.gen[p] != 0: return _fail(out, "has")
+	if int(c.get("k", 0)) < 0 or int(c.get("k", 0)) >= TBGenerals.candidates(g, n).size(): return _fail(out, "type")
 	if g.army[p] < TBGenerals.min_army(g): return _fail(out, "army")
 	if TBGenerals.count(g, n) >= TBGenerals.cap(g, n): return _fail(out, "cap")
 	_need(out, "gold", g.gold[n], out["gold"], "gold")
@@ -370,10 +371,10 @@ static func _marry(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Diction
 
 static func _settle(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictionary:
 	var p: int = int(c.get("p", -1))
-	out["men"] = TBMissions.SETTLE_MEN; out["moves"] = int(TBMissions.SETTLE_MP)
+	out["men"] = TBMissions.settle_men(g); out["gain"] = TBMissions.settle_gain(g, maxi(0, mini(p, g.P - 1))); out["moves"] = int(TBMissions.SETTLE_MP)
 	var why := TBMissions.settle_why(g, n, p)
 	if why == "rules" or why == "notyours" or why == "nothing": return _fail(out, why)
-	_need(out, "men", g.manpower[n], float(TBMissions.SETTLE_MEN), "manpower")
+	_need(out, "men", g.manpower[n], float(TBMissions.settle_men(g)), "manpower")
 	_need(out, "moves", g.mp[n], TBMissions.SETTLE_MP, "mp")
 	return out
 

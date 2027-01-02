@@ -921,12 +921,19 @@ func announce(text: String, critical: bool = true) -> void:
 
 func _feed_add(text: String, bad: bool) -> void:
 	if g == null: return
-	feed.append({"turn": g.turn, "date": _year(g.year), "text": text, "bad": bad})
+	feed.append({"turn": g.turn, "date": _year(g.year), "text": text, "bad": bad, "who": g.human_id})
 	if feed.size() > 600: feed = feed.slice(feed.size() - 500)
 
 ## the newest feed lines, newest last
 func feed_lines(count: int = 20) -> Array:
-	return feed.slice(maxi(0, feed.size() - count))
+	var mine: Array = feed.filter(func(m: Dictionary) -> bool: return g == null or int(m["who"]) == g.human_id)      # around one screen everybody has messages of his own
+	return mine.slice(maxi(0, mine.size() - count))
+
+## another player sits down (or, all = true, another game begins): what was being said to the last one is not for him
+func forget(all: bool = false) -> void:
+	_rep = []; _rep_gen += 1
+	if _ticker != null: _ticker.hide_info()
+	if all: feed.clear(); _ans_gone.clear()
 
 ## one toast-style message at a time (a new one replaces the old); mirrored to the text feed
 func toast(msg: String, bad: bool = false, icon: String = "") -> void:

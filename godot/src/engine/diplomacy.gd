@@ -560,7 +560,7 @@ static func borders(g: TBGame, n: int, p: int) -> bool:
 
 static func can_ultimatum(g: TBGame, n: int, t: int, p: int) -> String:
 	if n == t or t <= 0 or t >= g.N1 or t == g.rebel or n == g.rebel: return "target"
-	if g.alive[t] == 0 or g.owner[p] != t or g.controller(p) != t: return "target"
+	if p < 0 or p >= g.P or g.alive[t] == 0 or g.owner[p] != t or g.controller(p) != t: return "target"
 	if g.get_rel(n, t) != D.REL_PEACE: return "notpeace"
 	if g.has_truce(n, t): return "truce"
 	if g.overlord[n] == t or g.overlord[t] == n: return "vassal"
@@ -581,10 +581,11 @@ static func ultimatum(g: TBGame, n: int, t: int, p: int) -> Dictionary:
 	var why := can_ultimatum(g, n, t, p)
 	if why != "": return {"ok": false, "err": why}
 	if g.human[n] != 0 and g.dp[n] < DP_ULT: return {"ok": false, "err": "dp"}
-	g.dp[n] = maxf(0.0, g.dp[n] - DP_ULT)
 	if g.human[t] != 0:
 		for e in g.pending:
-			if int(e["n"]) == t and e["kind"] == "prop" and e["id"] == "ultimatum" and int(e["from"]) == n: return {"ok": true, "result": "pending"}
+			if int(e["n"]) == t and e["kind"] == "prop" and e["id"] == "ultimatum" and int(e["from"]) == n: return {"ok": false, "err": "asked"}      # one demand at a time, and it is paid for once
+	g.dp[n] = maxf(0.0, g.dp[n] - DP_ULT)
+	if g.human[t] != 0:
 		g.ev_uid += 1
 		g.pending.append({"uid": g.ev_uid, "n": t, "kind": "prop", "id": "ultimatum", "from": n, "p": p, "icon": "📜", "cat": "", "count": 2})
 		return {"ok": true, "result": "pending"}

@@ -6,9 +6,10 @@
 class_name TBMissions
 extends RefCounted
 
-const SETTLE_MEN := 60          # people taken from the pool
+const SETTLE_MEN := 60          # men taken from the pool, in the old scale (settle_men)
 const SETTLE_MP := 1.0
-const SETTLE_POP := 30          # people added to the province (half of the settlers remain as farmers, the rest are lost on the road and to the first hard winters)
+const SETTLE_POP := 30          # people added to the province, in the old scale (settle_gain): the veterans and the families that follow them
+const SETTLE_SHARE := 0.15      # ...and never more than this share of the people already there
 const SETTLE_STAB := 8
 
 ## Colonies (rules 4): a new province costs gold that grows with the realm, settlers taken from the people, and two moves; hard ground costs more; a horde pays less gold and fewer settlers
@@ -56,22 +57,27 @@ const EMBASSY_INTEL := 5.0
 const INTEL_MAX := 20.0
 
 ## "" = possible, else an error key (the command and TBCan use it)
+static func settle_men(g: TBGame) -> int: return g.au(float(SETTLE_MEN))
+static func settle_gain(g: TBGame, p: int) -> int:
+	return maxi(0, mini(g.pop_cap(p) - g.pop[p], mini(g.pu(float(SETTLE_POP)), maxi(1, int(float(g.pop[p]) * SETTLE_SHARE)))))
+
 static func settle_why(g: TBGame, n: int, p: int) -> String:
 	if p < 0 or p >= g.P or g.owner[p] != n or g.occupier[p] != 0: return "notyours"
 	if g.pop[p] >= (g.pop_cap(p)) and g.stab[p] >= 100: return "nothing"
-	if g.manpower[n] < float(SETTLE_MEN): return "manpower"
+	if g.manpower[n] < float(settle_men(g)): return "manpower"
 	if g.mp[n] + 0.0001 < SETTLE_MP: return "mp"
 	return ""
 
 static func settle(g: TBGame, n: int, p: int) -> Dictionary:
 	var why := settle_why(g, n, p)
 	if why != "": return {"ok": false, "err": why}
-	g.spend_men(n, SETTLE_MEN); g.mp[n] -= SETTLE_MP
-	g.pop[p] = mini(g.pop_cap(p), g.pop[p] + g.pu(float(SETTLE_POP)))
+	g.spend_men(n, settle_men(g)); g.mp[n] -= SETTLE_MP
+	var more := settle_gain(g, p)
+	g.pop[p] += more
 	g.stab[p] = mini(100, g.stab[p] + SETTLE_STAB)
 	g.touch(p)
-	g.log.append({"turn": g.turn, "kind": "settle", "a": n, "p": p})
-	return {"ok": true}
+	g.log.append({"turn": g.turn, "kind": "settle", "a": n, "p": p, "k": more})
+	return {"ok": true, "k": more}
 
 static func embassy_why(g: TBGame, n: int, t: int) -> String:
 	if t <= 0 or t >= g.N1 or t == n or g.alive[t] == 0 or t == g.rebel: return "target"

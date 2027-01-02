@@ -116,7 +116,7 @@ static func candidates(g: TBGame, n: int) -> Array:
 	return out
 
 static func appoint(g: TBGame, n: int, p: int, k: int = 0) -> Dictionary:
-	if g.owner[p] != n or g.controller(p) != n: return {"ok": false, "err": "notyours"}
+	if p < 0 or p >= g.P or g.owner[p] != n or g.controller(p) != n: return {"ok": false, "err": "notyours"}
 	if g.gen[p] != 0: return {"ok": false, "err": "has"}
 	if g.army[p] < min_army(g): return {"ok": false, "err": "army"}
 	if count(g, n) >= cap(g, n): return {"ok": false, "err": "cap"}

@@ -548,6 +548,7 @@ const LEVY_START := 0.35                             # a new game starts with th
 const LEVY_LOW := 0.25                               # below this share of the cap a province is drained
 const ARMY_CAP := 65000
 ## the most men one province can hold (rules 5: a part of its people; before, a flat 65,000)
+func room_for(p: int) -> int: return maxi(0, army_cap(p) - army[p])
 func army_cap(p: int) -> int: return maxi(ARMY_CAP, int(float(pop[p]) * 0.6))
 const WORK_LOSS_K := 0.30                           # share of tax and production lost per share of the people under arms
 const WORK_LOSS_CAP := 0.35
@@ -998,7 +999,7 @@ func move_check(n: int, from: int, to: int) -> String:
 	if se == 1 and bl(from, D.B_PORT) == 0: return "!needport"
 	if army[from] <= keep(): return "!noarmy"
 	var ct := controller(to)
-	if ct == n: return "move"
+	if ct == n: return "move" if room_for(to) > 0 else "!full"
 	if ct != 0 and friendly(n, ct): return "!friendly"
 	if ct != 0 and get_rel(n, ct) != D.REL_WAR: return "!nowar"
 	if discoverable[to] != 0 and tech_level[n] < 2 and owner[to] == 0: return "!undiscovered"
@@ -1043,6 +1044,8 @@ func move_or_attack(n: int, from: int, to: int, troops: int, plan: int = 0) -> S
 	if ctrl_to == n:
 		var k := mini(troops if troops != 0 else army[from] - keep(), army[from] - keep())
 		if k <= 0: return "!noarmy"
+		k = mini(k, room_for(to))                                                       # those who find no place stay where they are
+		if k <= 0: return "!full"
 		var left := army[from] - k
 		TBTactics.mix(self, to, army[to], k, tired[from])
 		army[from] = left; army[to] = mini(army_cap(to), army[to] + k); touch(from); touch(to)
@@ -1172,6 +1175,25 @@ func cede(p: int, to: int) -> void:
 		capital[p] = 0; capital_of[from] = -1; reassign_capital(from)
 		if own_count(from) == 0 and from != rebel: eliminate(from)
 
+## The log of a long game is mostly other courts' housekeeping (a modern game writes three hundred lines a turn, nine in ten of them projects). Whoever keeps a game running calls this
+## between turns: of what is older than the last turns only those lines are dropped. Everything that concerns a player, and every war, peace, name and fall, stays: the chronicle, the replay
+## and the courts' own memory (TBDiplo.answered_ago) read it. true = something was dropped, so whoever counts lines has to count again
+const LOG_FROM := 900
+const LOG_FRESH := 2                 # turns that stay whole
+static var LOG_CHATTER: Array = ["project", "project_done", "decision", "doctrine", "path", "trade", "estate_courted", "works", "spy", "march_stop", "withdrew", "settle", "embassy", "inst_embraced", "event", "event_choice", "access", "general_up", "ally", "marriage", "marriage_end", "occupied", "freed", "call_refused", "ultimatum"]
+var _log_after := 0                    # its length after the last sweep: it is not swept again for a handful of lines
+func trim_log() -> bool:
+	if log.size() < LOG_FROM or log.size() < _log_after + 300: return false
+	var had: int = log.size()
+	log = log.filter(func(e: Dictionary) -> bool:
+		if int(e.get("turn", 0)) >= turn - LOG_FRESH or not (String(e.get("kind", "")) in LOG_CHATTER): return true
+		for k in ["a", "b"]:
+			var who: int = int(e.get(k, 0))
+			if who > 0 and who < N1 and (human[who] != 0 or glory.has(who)): return true
+		return false)
+	_log_after = log.size()
+	return log.size() != had
+
 func eliminate(n: int) -> void:
 	for p in P:                                                                       # an army without a country lays down its arms: what it held goes back to its owner
 		if occupier[p] != n: continue
@@ -1185,7 +1207,7 @@ func eliminate(n: int) -> void:
 		if overlord[o] == n: overlord[o] = 0; tribute[o] = 0; liberty[o] = 0.0
 	overlord[n] = 0; tribute[n] = 0; liberty[n] = 0.0
 	marches = marches.filter(func(m): return int(m["n"]) != n)
-	asks = asks.filter(func(a): return int(a["n"]) != n and int(a["t"]) != n)
+	asks = asks.filter(func(a): return int(a["n"]) != n)                              # ...and envoys on their way to it turn back with what they cost (TBAsks.resolve)
 	pending = pending.filter(func(e): return int(e["n"]) != n and int(e.get("from", 0)) != n)
 	TBTrade.cancel_all(self, n)
 	set_alive(n, 0)
