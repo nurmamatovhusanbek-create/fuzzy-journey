@@ -127,7 +127,8 @@ func _anchor() -> Vector2:
 
 func _facts() -> Array:                          # [figure, what it is, trend, sign, how full, colour]
 	var w := K.fmt(float(int(roundf(g.province_value(subject))))); var men: float = float(g.army[subject]); var sup: float = float(g.supply_limit(subject)); var st: float = g.stab[subject] / 100.0
-	return [[K.fmt(men), TBI18n.T("army"), 0.0, "army", men / maxf(maxf(men, sup), 1.0), TBIns.red() if men > sup else TBIns.gold()],
+	var worn: int = g.tired[subject] if men > 0.0 else 0
+	return [[K.fmt(men), TBI18n.T("tired_n", {"k": worn, "m": TBTactics.TIRED_MAX}) if worn > 0 else TBI18n.T("army"), 0.0, "army", men / maxf(maxf(men, sup), 1.0), TBIns.red() if men > sup else TBIns.gold()],
 		["%d%%" % g.stab[subject], TBI18n.T("stability"), 0.0, "scales", st, TBIns.green() if st >= 0.5 else TBIns.red()],
 		[w, TBI18n.T("card_worth"), g.worth_trend(subject), "coins", g.province_value(subject) / _best, TBIns.gold()]]
 ## the line under the name: the land, and that it is a capital

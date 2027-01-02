@@ -1,5 +1,6 @@
 ## Generals: a named commander at the head of one army stack. rules >= 1 only.
-## gen[p] packs  skill (bits 0-3, 1..5) | name index (bits 4-10) | victories toward the next star (bits 11-13).
+## gen[p] packs  skill (bits 0-3, 1..5) | name index (bits 4-10) | victories toward the next star (bits 11-13) | character (bits 14-17, 0 = none: a commander from an old save)
+##   | the rest of the name index (bits 18-27). Names below REAL are the rn_ names of his country; from REAL on he is a man of history (data/commanders.json, in the order of that file).
 ## Rolls derive from a hash of (seed, nation, province, turn), so the main RNG stream is untouched.
 class_name TBGenerals
 extends RefCounted
@@ -10,14 +11,50 @@ static func min_army(g: TBGame) -> int: return g.au(float(MIN_ARMY))
 const WINS_PER_STAR := 3
 const POWER := 0.06            # +6 % combat strength per star
 
+## what a commander is known for: one thing he does better than others (TBTactics reads it). Chosen with him, kept for life
+const STORMER := 1                # storms cost him fewer men
+const RAIDER := 2                 # his raids kill more
+const HILLMAN := 3                # rough ground does not slow his attacks
+const ROCK := 4                   # stronger in defence
+const ENGINEER := 5               # walls fall a turn sooner
+const PROVIDER := 6               # his army never goes hungry in foreign land
+const PURSUER := 7                # half as many of the beaten get away
+const TIRELESS := 8               # tires half as fast
+const TACTICIAN := 9              # makes more of a flank
+const TRAITS := 9
+static var TRAIT_IDS: Array = ["", "stormer", "raider", "hillman", "rock", "engineer", "provider", "pursuer", "tireless", "tactician"]
+const ROCK_MUL := 1.15
+const CHOICES := 3                # candidates who present themselves
+const CHOICES_TURNS := 8          # ...and wait this many turns before others come
+
+static func trait_of(g: TBGame, p: int) -> int:
+	var t: int = (g.gen[p] >> 14) & 15
+	return t if t <= TRAITS else 0
 static func skill(g: TBGame, p: int) -> int: return g.gen[p] & 15
-static func name_idx(g: TBGame, p: int) -> int: return (g.gen[p] >> 4) & 127
+static func name_idx(g: TBGame, p: int) -> int: return ((g.gen[p] >> 4) & 127) | (((g.gen[p] >> 18) & 1023) << 7)
 static func wins(g: TBGame, p: int) -> int: return (g.gen[p] >> 11) & 7
-static func pack(sk: int, nm: int, w: int) -> int: return (sk & 15) | ((nm & 127) << 4) | ((w & 7) << 11)
+static func pack(sk: int, nm: int, w: int, tr: int = 0) -> int: return (sk & 15) | ((nm & 127) << 4) | ((w & 7) << 11) | ((tr & 15) << 14) | (((nm >> 7) & 1023) << 18)
+
+## the commanders of history: [{nat: [codes], from, to (years), s (stars), t (gift), n: [en, ru, uz]}]
+const REAL := 256
+static var _men: Array = []
+static var _men_lock := Mutex.new()
+static func men() -> Array:
+	_men_lock.lock()
+	if _men.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
+		if d is Dictionary: _men = (d as Dictionary).get("men", [])
+	_men_lock.unlock()
+	return _men
+static func name_text(idx: int) -> String:
+	if idx < REAL: return TBI18n.T("rn_%d" % idx)
+	var l := men()
+	if idx - REAL >= l.size(): return TBI18n.T("general")
+	return String((l[idx - REAL]["n"] as Array)[maxi(0, ["en", "ru", "uz"].find(TBI18n.lang))])
 
 static func display_name(g: TBGame, p: int) -> String:
 	if g.gen[p] == 0: return ""
-	return TBI18n.T("rn_%d" % name_idx(g, p))
+	return name_text(name_idx(g, p))
 
 ## strength multiplier of the general at p (1.0 when none, or on rules 0)
 static func mul(g: TBGame, p: int) -> float:
@@ -45,18 +82,50 @@ static func _h(g: TBGame, n: int, p: int, salt: int) -> TBRng:
 	r.next()
 	return r
 
-static func appoint(g: TBGame, n: int, p: int) -> Dictionary:
+## the three who offer themselves to n now: [{skill, name, tr}], different men with different gifts, the same list for a few turns (waiting a turn does not roll new ones).
+## Two of them are the great names of that country and those years where history has any; the third is a new man. Nobody who leads an army already, or has fallen, is offered
+static func candidates(g: TBGame, n: int) -> Array:
+	var used := {}
+	for p in g.P: if g.gen[p] != 0 and g.controller(p) == n: used[name_idx(g, p)] = true
+	if g.human[n] != 0:                                                          # only a player's fallen are written down
+		for e in g.log: if String(e.get("kind", "")) == "general_fell" and int(e.get("a", 0)) == n: used[int(e.get("gn", -1))] = true
+	var h: int = g.seed_value ^ TBRng.imul(n + 1, 0x9E3779B1) ^ TBRng.imul(g.turn / CHOICES_TURNS + 11, 0xC2B2AE35) ^ 0x27D4EB2F
+	var r := TBRng.new(h)
+	r.next()
+	var out: Array = []
+	var gifts := {}
+	var real: Array = []
+	var l := men(); var code: String = g.nat_code[n]
+	for i in l.size():
+		var m: Dictionary = l[i]
+		if g.year >= int(m["from"]) and g.year <= int(m["to"]) and not used.has(REAL + i) and (m["nat"] as Array).has(code): real.append(i)
+	while out.size() < CHOICES - 1 and not real.is_empty():
+		var i: int = real.pop_at(r.randi_n(real.size())); var m: Dictionary = l[i]
+		if gifts.has(int(m["t"])): continue
+		gifts[int(m["t"])] = true
+		out.append({"skill": int(m["s"]), "name": REAL + i, "tr": int(m["t"])})
+	var pool: Array = TBRulers.SPHERE_NAMES[TBRulers.sphere_of(g, n)]
+	for k in 80:
+		if out.size() >= CHOICES: break
+		var sk := 1 + r.randi_n(3 if out.is_empty() or int(out[0]["name"]) < REAL else 2); var nm: int = int(pool[r.randi_n(pool.size())]); var tr := 1 + r.randi_n(TRAITS)
+		if g.r_name[n] != "" and g.r_mil[n] >= 4 and sk < MAX_SKILL: sk += 1       # a martial ruler draws better men; a new man does not outshine the marshals beside him
+		if gifts.has(tr) or (k < 60 and used.has(nm)): continue                     # a small pool of names may run out: then two men share one
+		used[nm] = true; gifts[tr] = true
+		out.append({"skill": sk, "name": nm, "tr": tr})
+	return out
+
+static func appoint(g: TBGame, n: int, p: int, k: int = 0) -> Dictionary:
 	if g.owner[p] != n or g.controller(p) != n: return {"ok": false, "err": "notyours"}
 	if g.gen[p] != 0: return {"ok": false, "err": "has"}
 	if g.army[p] < min_army(g): return {"ok": false, "err": "army"}
 	if count(g, n) >= cap(g, n): return {"ok": false, "err": "cap"}
 	var c := cost(g, n)
 	if g.gold[n] < c: return {"ok": false, "err": "gold"}
+	var list := candidates(g, n)
+	if k < 0 or k >= list.size(): return {"ok": false, "err": "type"}
 	g.gold[n] -= c
-	var r := _h(g, n, p, 1)
-	var sk := 1 + r.randi_n(3)
-	if g.r_name[n] != "" and g.r_mil[n] >= 4 and sk < MAX_SKILL: sk += 1       # a martial ruler picks better men
-	g.gen[p] = pack(sk, r.randi_n(TBRulers.NAME_POOL), 0)
+	var m: Dictionary = list[k]
+	g.gen[p] = pack(int(m["skill"]), int(m["name"]), 0, int(m["tr"]))
 	g.touch(p)
 	return {"ok": true}
 
@@ -78,7 +147,7 @@ static func win(g: TBGame, p: int, n: int) -> void:
 		sk += 1; w = 0
 		if g.human[n] != 0: g.log.append({"turn": g.turn, "kind": "general_up", "a": n, "p": p, "gn": name_idx(g, p), "sk": sk})
 	elif sk >= MAX_SKILL: w = 0
-	g.gen[p] = pack(sk, name_idx(g, p), w)
+	g.gen[p] = pack(sk, name_idx(g, p), w, trait_of(g, p))
 	g.touch(p)
 
 ## a defeat: the commander may fall with his men
@@ -119,4 +188,7 @@ static func ai_step(g: TBGame, n: int, own: PackedInt32Array) -> void:
 	for p in own:
 		if g.gen[p] == 0 and g.army[p] >= min_army(g) and g.army[p] > bs and g.controller(p) == n:
 			bs = g.army[p]; best = p
-	if best >= 0: appoint(g, n, best)
+	if best < 0: return
+	var k := 0; var list := candidates(g, n)                                  # the ablest of the three
+	for i in list.size(): if int(list[i]["skill"]) > int(list[k]["skill"]): k = i
+	appoint(g, n, best, k)

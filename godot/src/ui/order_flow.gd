@@ -22,6 +22,7 @@ var explicit := false                   # "Move" pressed: own armies become targ
 var targets := PackedInt32Array()       # provinces lit on the map
 var touch := false                      # the last pick came from a finger
 var focus_p := -1                       # keyboard focus ring (Tab)
+var way: int = TBTactics.STEADY         # how the previewed attack is fought (TBTactics): chosen on the attack bar, back to the usual battle with every new target
 var _chip: TBMoveBar
 var _hover := -1
 
@@ -40,11 +41,38 @@ func share() -> float: return panel.send_frac if panel != null else 1.0
 
 ## men a move from `from` sends, following the 25 / 50 / 75 / 100 % choice
 ## the fight a march would start, as far as the player may know it: an enemy province out of sight shows no defenders and no outcome (TBVision)
-func _pv(q: int) -> Dictionary:
-	var pv := g.combat_preview(_me(), src, q, troops_for(src))
+func _pv(q: int, plan: int = -1) -> Dictionary:
+	var pl: int = way if plan < 0 else plan
+	var pv := g.combat_preview(_me(), src, q, troops_for(src), pl, true)
 	if not TBVision.sees(g, q):
-		return {"unknown": true, "send": pv["send"], "defenders": -1, "win": false, "atk": 1.0, "dfn": 1.0, "hold": 0, "lost": 0, "enemy_lost": 0, "mp": pv.get("mp", 2)}
+		return {"unknown": true, "send": pv["send"], "defenders": -1, "win": false, "atk": 1.0, "dfn": 1.0, "hold": 0, "lost": 0, "enemy_lost": 0, "mp": pv.get("mp", 2), "plan": pl, "sides": PackedInt32Array(), "trapped": false, "why": [], "caught": 0}
 	return pv
+
+## the move command of the open order, as the engine is asked about it and as it is sent
+func order_cmd() -> Dictionary:
+	var c := {"cmd": "move", "from": src, "to": tgt, "troops": troops_for(src)}
+	if way != TBTactics.STEADY: c["plan"] = way
+	return c
+
+## the three ways to attack the target, each with what it would bring: [{plan, ok, why (the reason it is not open), info}]; [] where there is nobody to fight
+func ways() -> Array:
+	var out: Array = []
+	if tgt < 0 or src < 0: return out
+	var c := check(tgt)
+	if not c["valid"] or c["kind"] != "attack": return out
+	var seen: bool = TBVision.sees(g, tgt)
+	if seen and g.army[tgt] <= 0: return out
+	for pl in TBTactics.PLANS.size():
+		var shut := ""
+		if pl == TBTactics.RAID: shut = "way_near" if c.has("far") else ("way_unseen" if not seen else ("way_empty" if g.controller(tgt) == 0 else ""))
+		out.append({"plan": pl, "ok": shut == "", "why": shut, "info": _pv(tgt, pl)})
+	return out
+
+func set_way(pl: int) -> void:
+	if mode != Mode.PREVIEW or pl == way: return
+	way = pl
+	_show_preview(); _sync_map()
+	if panel != null: panel.rebuild()
 
 static func _def_text(pv: Dictionary) -> String: return "?" if int(pv["defenders"]) < 0 else TBKit.fmt(int(pv["defenders"]))
 
@@ -125,14 +153,14 @@ func best_source(target: int) -> int:
 # ---------------------------------------------------------------- state changes
 func clear() -> void:
 	_drop_reach()
-	mode = Mode.IDLE; src = -1; tgt = -1; explicit = false; targets = PackedInt32Array(); focus_p = -1
+	mode = Mode.IDLE; src = -1; tgt = -1; way = TBTactics.STEADY; explicit = false; targets = PackedInt32Array(); focus_p = -1
 	_sync_map()
 	_hide_chip()
 
 ## the selection changed (or the state under it): derive the armed source and light the targets
 func on_select(p: int) -> void:
 	_drop_reach()
-	tgt = -1; explicit = false; focus_p = -1
+	tgt = -1; way = TBTactics.STEADY; explicit = false; focus_p = -1
 	src = -1
 	if g != null and p >= 0 and g.controller(p) == _me() and g.army[p] > g.keep(): src = p
 	mode = Mode.ARMED if src >= 0 else Mode.IDLE
@@ -156,7 +184,7 @@ func refresh() -> void:
 
 func arm(p: int) -> void:                    # the Move verb / M
 	if g.controller(p) != _me() or g.army[p] <= g.keep(): return
-	src = p; explicit = true; mode = Mode.ARMED; tgt = -1
+	src = p; explicit = true; mode = Mode.ARMED; tgt = -1; way = TBTactics.STEADY
 	targets = compute_targets()
 	_sync_map(); _hide_chip()
 	if panel != null: panel.rebuild()
@@ -176,13 +204,14 @@ func preview_to(q: int, from: int = -1) -> void:
 	if not c["valid"]:
 		if panel != null: panel.reject(c["reason"])
 		return
+	if q != tgt: way = TBTactics.STEADY
 	tgt = q; mode = Mode.PREVIEW
 	_show_preview(); _sync_map()
 	if panel != null: panel.rebuild()
 
 func cancel() -> void:
 	if mode != Mode.PREVIEW: return
-	tgt = -1
+	tgt = -1; way = TBTactics.STEADY
 	mode = Mode.ARMED if src >= 0 else Mode.IDLE
 	if panel != null and panel.p >= 0 and src >= 0 and src != panel.p and not explicit and g.controller(panel.p) != _me():
 		pass                                                # an attacker chosen for an enemy province stays chosen
@@ -196,6 +225,7 @@ func confirm() -> void:
 	tgt = -1; mode = Mode.IDLE; explicit = false
 	_hide_chip()
 	do_move.call(from, to)
+	way = TBTactics.STEADY
 
 func share_changed() -> void:
 	if mode == Mode.PREVIEW: _show_preview()
@@ -315,6 +345,7 @@ func _show_preview() -> void:
 		_chip = TBMoveBar.new()
 		_chip.confirmed.connect(func(): confirm())
 		_chip.cancelled.connect(func(): cancel())
+		_chip.way_picked.connect(set_way)
 		_chip.amount_picked.connect(func(n: int):                       # the number was chosen on the chip: the card and the arrow follow
 			if panel != null:
 				panel.send_frac = float(n) / float(maxi(1, g.army[src] - g.keep())); panel.send_n = n
@@ -323,9 +354,11 @@ func _show_preview() -> void:
 		_chip.minimum_size_changed.connect(_place_chip)
 		if map != null and not map.view_changed.is_connected(_place_chip): map.view_changed.connect(_place_chip)
 	var info := {}
+	var open_ways := ways()
+	if not open_ways.is_empty() and not bool(open_ways[way]["ok"]): way = TBTactics.STEADY              # the target changed under the order
 	if c["kind"] == "attack": info = _pv(tgt)
-	var cost := g.can({"cmd": "move", "from": src, "to": tgt, "troops": troops_for(src)})
-	_chip.setup(TBI18n.place_short(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src))
+	var cost := g.can(order_cmd())
+	_chip.setup(TBI18n.place_short(g.pname(tgt)), c["kind"], info, int(cost["moves"]), troops_for(src), open_ways, way)
 	_chip.sync_picker(g.army[src] - g.keep(), troops_for(src))
 	_chip.visible = true
 	_place_chip()
@@ -345,7 +378,7 @@ func summary() -> Dictionary:
 	if mode != Mode.PREVIEW or tgt < 0 or src < 0 or g == null: return out
 	var c := check(tgt)
 	out["kind"] = c["kind"]; out["send"] = troops_for(src)
-	out["moves"] = int(g.can({"cmd": "move", "from": src, "to": tgt, "troops": troops_for(src)})["moves"])
+	out["moves"] = int(g.can(order_cmd())["moves"]); out["plan"] = way
 	if c["kind"] == "attack":
 		var pv := _pv(tgt)
 		for k in ["win", "hold", "lost", "atk", "dfn", "defenders"]: out[k] = pv.get(k, out[k])

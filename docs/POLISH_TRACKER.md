@@ -645,3 +645,12 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Estates: loyalty bars use the width of the row. Goal tracker: a long name takes a second line instead of losing its end.
 - [x] Found on the way: the province card built rows that turned out empty and never freed them (about 60 interface objects in 110 random actions, growing with play). Freed; the leak check of `ui_hostile` with `--verbose` shows none left.
 - Pictures: `docs/screens/v20/` (`signs`, `borders_low_before_after`, `paris_army_beside`, `war_question`).
+
+### Round 21: gameplay
+- [x] OWNER: "Now work on improving the gameplay". What was wrong, measured with scripted players: the bigger stack always won, every attack was the same attack, commanders were a number, and a lost war cost a passive player almost nothing.
+- [x] Battles of position, three ways to attack, commanders with a gift, terms and the last word: `docs/WAR_DESIGN.md` section 15.
+- [x] 299 real commanders (`tools/commanders/`), names in three languages.
+- [x] The attack bar, the commander's window, the terms window, "Tired" and "Surrounded" on the province card and under the pointer, the battle report and the chronicle.
+- [x] Found on the way: a realm could end a turn with one commander more than it may have (a new ruler came after the count). The count is now last.
+- [x] New tests `tactics`, `terms`, `ui_battle`.
+- Pictures: `docs/screens/v21/`.

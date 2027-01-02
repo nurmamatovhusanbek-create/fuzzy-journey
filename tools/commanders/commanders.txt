@@ -1,0 +1,312 @@
+# nations ; first year ; last year ; stars ; gift ; English ; Russian ; Uzbek           (the order is the id in a save: add at the end only)
+# ---- the Punic and Hellenistic age
+rome ; -218 ; -183 ; 3 ; tactician ; Scipio Africanus ; Сципион Африканский ; Ssipion Afrikanskiy
+rome ; -233 ; -203 ; 2 ; rock ; Fabius Maximus ; Фабий Максим ; Fabiy Maksim
+rome ; -222 ; -208 ; 2 ; stormer ; Claudius Marcellus ; Клавдий Марцелл ; Klavdiy Marsell
+rome ; -198 ; -174 ; 2 ; tactician ; Titus Flamininus ; Тит Фламинин ; Tit Flaminin
+rome ; -182 ; -160 ; 2 ; engineer ; Aemilius Paullus ; Эмилий Павел ; Emiliy Pavel
+carthage ; -221 ; -195 ; 3 ; tactician ; Hannibal Barca ; Ганнибал Барка ; Gannibal Barka
+carthage ; -221 ; -207 ; 2 ; hillman ; Hasdrubal Barca ; Гасдрубал Барка ; Gasdrubal Barka
+carthage ; -218 ; -203 ; 2 ; pursuer ; Mago Barca ; Магон Барка ; Magon Barka
+carthage ; -218 ; -190 ; 2 ; raider ; Maharbal ; Магарбал ; Magarbal
+macedon_and_hellenic_league ; -221 ; -183 ; 2 ; tactician ; Philopoemen ; Филопемен ; Filopemen
+ptolemaic_kingdom ; -205 ; -196 ; 2 ; provider ; Scopas of Aetolia ; Скопас Этолийский ; Skopas
+seleucid_kingdom ; -222 ; -190 ; 2 ; provider ; Zeuxis ; Зевксид ; Zevksid
+han_empire ; -209 ; -196 ; 3 ; tactician ; Han Xin ; Хань Синь ; Xan Sin
+han_empire ; -208 ; -196 ; 2 ; raider ; Peng Yue ; Пэн Юэ ; Pen Yue
+han_empire ; -209 ; -189 ; 2 ; stormer ; Fan Kuai ; Фань Куай ; Fan Kuay
+han_empire ; -209 ; -169 ; 2 ; rock ; Zhou Bo ; Чжоу Бо ; Chjou Bo
+# ---- Rome at its height
+roman_empire ; 100 ; 118 ; 3 ; raider ; Lusius Quietus ; Лузий Квиет ; Luziy Kviyet
+roman_empire ; 101 ; 125 ; 2 ; rock ; Marcius Turbo ; Марций Турбон ; Marsiy Turbon
+roman_empire ; 120 ; 140 ; 3 ; engineer ; Julius Severus ; Юлий Север ; Yuliy Sever
+roman_empire ; 155 ; 175 ; 2 ; pursuer ; Avidius Cassius ; Авидий Кассий ; Avidiy Kassiy
+roman_empire ; 131 ; 164 ; 2 ; hillman ; Statius Priscus ; Стаций Приск ; Statsiy Prisk
+han ; 107 ; 128 ; 2 ; raider ; Ban Yong ; Бань Юн ; Ban Yun
+han ; 141 ; 174 ; 2 ; provider ; Huangfu Gui ; Хуанфу Гуй ; Xuanfu Guy
+han ; 156 ; 179 ; 3 ; pursuer ; Duan Jiong ; Дуань Цзюн ; Duan Szyun
+# ---- the crusades
+byzantine_empire ; 1078 ; 1100 ; 2 ; pursuer ; Tatikios ; Татикий ; Tatikiy
+byzantine_empire ; 1086 ; 1112 ; 2 ; engineer ; Manuel Boutoumites ; Мануил Вутумит ; Manuil Vutumit
+byzantine_empire ; 1118 ; 1150 ; 3 ; engineer ; John Axouch ; Иоанн Аксух ; Ioann Aksux
+france ; 1087 ; 1105 ; 2 ; provider ; Raymond of Toulouse ; Раймунд Тулузский ; Raymund Tuluzskiy
+france ; 1093 ; 1111 ; 2 ; stormer ; Robert of Flanders ; Роберт Фландрский ; Robert Flandrskiy
+holy_roman_empire ; 1076 ; 1100 ; 3 ; stormer ; Godfrey of Bouillon ; Готфрид Бульонский ; Gotfrid Bulonskiy
+england ; 1167 ; 1219 ; 3 ; rock ; William Marshal ; Уильям Маршал ; Uilyam Marshal
+castilla|leo_n ; 1070 ; 1099 ; 3 ; raider ; El Cid ; Сид Кампеадор ; Sid Kampeador
+almoravid_dynasty ; 1086 ; 1114 ; 2 ; tireless ; Sir ibn Abi Bakr ; Сир ибн Абу Бакр ; Sir ibn Abu Bakr
+fatimid_caliphate ; 1094 ; 1121 ; 2 ; provider ; al-Afdal Shahanshah ; аль-Афдаль ; al-Afdal
+seljuk_empire ; 1090 ; 1102 ; 2 ; stormer ; Kerbogha ; Кербога ; Kerbogʻa
+seljuk_empire ; 1098 ; 1122 ; 2 ; raider ; Ilghazi ; Иль-Гази ; Elgʻozi
+kievan_rus ; 1100 ; 1113 ; 2 ; pursuer ; Putyata Vyshatich ; Путята Вышатич ; Putyata Vishatich
+song_empire ; 1122 ; 1142 ; 3 ; rock ; Yue Fei ; Юэ Фэй ; Yue Fey
+song_empire ; 1120 ; 1141 ; 2 ; pursuer ; Han Shizhong ; Хань Шичжун ; Xan Shichjun
+song_empire ; 1096 ; 1126 ; 2 ; hillman ; Zhong Shidao ; Чжун Шидао ; Chjun Shidao
+imperial_japan_fujiwara ; 1062 ; 1106 ; 3 ; raider ; Minamoto no Yoshiie ; Минамото-но Ёсииэ ; Minamoto Yoshiie
+# ---- the Mongol age
+mongol_empire ; 1275 ; 1304 ; 3 ; provider ; Bayan of the Baarin ; Баян ; Boyon
+mongol_empire ; 1328 ; 1355 ; 2 ; tireless ; Toqto'a ; Тогто ; To'qto'a
+mongol_empire ; 1352 ; 1375 ; 2 ; rock ; Koke Temur ; Кокэ-Тэмур ; Ko'k Temur
+ilkhanate ; 1289 ; 1307 ; 2 ; pursuer ; Qutlughshah ; Кутлуг-шах ; Qutlugʻshoh
+ilkhanate ; 1289 ; 1327 ; 3 ; rock ; Amir Chupan ; Эмир Чобан ; Amir Cho'pon
+khanate_of_the_golden_horde ; 1262 ; 1302 ; 3 ; raider ; Nogai ; Ногай ; No'g'ay
+sultanate_of_delhi ; 1299 ; 1316 ; 3 ; raider ; Malik Kafur ; Малик Кафур ; Malik Kofur
+sultanate_of_delhi ; 1305 ; 1320 ; 2 ; rock ; Ghazi Malik ; Гази Малик ; G'ozi Malik
+mali ; 1312 ; 1337 ; 2 ; tireless ; Saran Mandian ; Саран Мандиан ; Saran Mandian
+france ; 1297 ; 1325 ; 2 ; stormer ; Charles of Valois ; Карл Валуа ; Karl Valua
+france ; 1284 ; 1329 ; 2 ; tactician ; Gaucher de Chatillon ; Гоше де Шатильон ; Goshe de Shatilon
+france ; 1350 ; 1380 ; 3 ; raider ; Bertrand du Guesclin ; Бертран Дюгеклен ; Bertran Dyugeklen
+english_territory ; 1346 ; 1376 ; 3 ; raider ; Edward the Black Prince ; Эдуард Чёрный принц ; Eduard Qora shahzoda
+english_territory ; 1338 ; 1370 ; 2 ; tactician ; John Chandos ; Джон Чандос ; Jon Chandos
+english_territory ; 1337 ; 1361 ; 2 ; pursuer ; Henry of Grosmont ; Генри Гросмонт ; Genri Grosmont
+castile ; 1291 ; 1309 ; 2 ; rock ; Guzman el Bueno ; Гусман Добрый ; Gusman Saxiy
+arago_n|sicily ; 1283 ; 1305 ; 3 ; pursuer ; Roger of Lauria ; Руджеро ди Лауриа ; Rujero di Lauria
+a_i_vie_t ; 1257 ; 1300 ; 3 ; hillman ; Tran Hung Dao ; Чан Хынг Дао ; Chan Xing Dao
+shogun_japan_kamakura ; 1331 ; 1336 ; 3 ; rock ; Kusunoki Masashige ; Кусуноки Масасигэ ; Kusunoki Masashige
+shogun_japan_kamakura ; 1331 ; 1338 ; 2 ; stormer ; Nitta Yoshisada ; Нитта Ёсисада ; Nitta Yoshisada
+# ---- the age of Temur
+timurid_empire ; 1370 ; 1420 ; 3 ; tireless ; Shah Malik ; Шах-Малик ; Shohmalik
+timurid_empire ; 1385 ; 1411 ; 3 ; pursuer ; Shaykh Nur al-Din ; Шейх Нур ад-Дин ; Shayx Nuriddin
+timurid_empire ; 1370 ; 1408 ; 3 ; stormer ; Jahanshah Barlas ; Джаханшах Барлас ; Jahonshoh Barlos
+timurid_empire ; 1390 ; 1412 ; 2 ; raider ; Khudaydad Husayni ; Худайдад Хусейни ; Xudoydod Husayniy
+timurid_empire ; 1385 ; 1410 ; 2 ; engineer ; Allahdad ; Аллахдад ; Allohdod
+timurid_empire ; 1380 ; 1405 ; 2 ; provider ; Sulaymanshah ; Сулейманшах ; Sulaymonshoh
+timurid_empire ; 1392 ; 1407 ; 2 ; tactician ; Pir Muhammad ; Пир-Мухаммад ; Pirmuhammad
+ottoman_empire ; 1361 ; 1417 ; 3 ; raider ; Evrenos Bey ; Эвренос-бей ; Evrenosbey
+ottoman_empire ; 1385 ; 1404 ; 2 ; stormer ; Timurtash Pasha ; Тимурташ-паша ; Temirtosh posho
+ottoman_empire ; 1413 ; 1456 ; 2 ; pursuer ; Turahan Bey ; Турахан-бей ; Turaxonbey
+poland_lithuania ; 1390 ; 1414 ; 2 ; tactician ; Zyndram of Maszkowice ; Зиндрам из Машковиц ; Zindram
+holy_roman_empire ; 1419 ; 1424 ; 3 ; rock ; Jan Zizka ; Ян Жижка ; Yan Jijka
+france ; 1389 ; 1415 ; 2 ; pursuer ; Marshal Boucicaut ; Маршал Бусико ; Marshal Busiko
+france ; 1418 ; 1443 ; 2 ; raider ; La Hire ; Ла Гир ; La Gir
+france ; 1427 ; 1468 ; 3 ; stormer ; Jean de Dunois ; Жан де Дюнуа ; Jan de Dyunua
+france ; 1434 ; 1463 ; 2 ; engineer ; Jean Bureau ; Жан Бюро ; Jan Byuro
+english_territory ; 1385 ; 1403 ; 2 ; stormer ; Henry Hotspur ; Генри Хотспур ; Genri Xotspur
+english_territory ; 1404 ; 1453 ; 3 ; raider ; John Talbot ; Джон Толбот ; Jon Tolbot
+english_territory ; 1414 ; 1428 ; 2 ; engineer ; Thomas Montagu ; Томас Монтегю ; Tomas Montegyu
+hungary ; 1400 ; 1426 ; 2 ; rock ; Pipo of Ozora ; Пипо из Озоры ; Pipo Ozorskiy
+hungary ; 1437 ; 1456 ; 3 ; tactician ; John Hunyadi ; Янош Хуньяди ; Yanosh Xunyadi
+# ---- the age of discovery
+castille|arago_n ; 1482 ; 1515 ; 3 ; tactician ; Gonzalo de Cordoba ; Гонсало де Кордова ; Gonsalo de Kordova
+castille|arago_n ; 1499 ; 1528 ; 3 ; engineer ; Pedro Navarro ; Педро Наварро ; Pedro Navarro
+castille|arago_n ; 1501 ; 1536 ; 2 ; rock ; Antonio de Leyva ; Антонио де Лейва ; Antonio de Leyva
+castille|arago_n ; 1535 ; 1582 ; 3 ; provider ; Duke of Alba ; Герцог Альба ; Gersog Alba
+france ; 1488 ; 1525 ; 2 ; pursuer ; Louis de La Tremoille ; Луи де Ла Тремуй ; Lui de La Tremuy
+france ; 1494 ; 1524 ; 3 ; rock ; Chevalier de Bayard ; Шевалье Баярд ; Shevalye Bayard
+france ; 1511 ; 1529 ; 2 ; tireless ; Odet de Foix ; Оде де Фуа ; Ode de Fua
+holy_roman_empire ; 1499 ; 1528 ; 3 ; rock ; Georg von Frundsberg ; Георг фон Фрундсберг ; Georg fon Frundsberg
+ottoman_empire ; 1495 ; 1535 ; 2 ; raider ; Bali Bey Malkocoglu ; Бали-бей Малкочоглу ; Boli bey Malkocho'g'li
+ottoman_empire ; 1512 ; 1517 ; 2 ; stormer ; Sinan Pasha ; Синан-паша ; Sinon posho
+ottoman_empire ; 1521 ; 1541 ; 2 ; pursuer ; Gazi Husrev Bey ; Гази Хусрев-бей ; G'ozi Xusravbey
+poland_lithuania ; 1497 ; 1530 ; 3 ; pursuer ; Konstanty Ostrogski ; Константин Острожский ; Konstantin Ostrojskiy
+poland_lithuania ; 1518 ; 1561 ; 3 ; tactician ; Jan Tarnowski ; Ян Тарновский ; Yan Tarnovskiy
+grand_duchy_of_moscow ; 1489 ; 1519 ; 3 ; tactician ; Daniil Shchenya ; Даниил Щеня ; Daniil Shchenya
+grand_duchy_of_moscow ; 1468 ; 1493 ; 2 ; rock ; Daniil Kholmsky ; Даниил Холмский ; Daniil Xolmskiy
+grand_duchy_of_moscow ; 1541 ; 1573 ; 2 ; engineer ; Mikhail Vorotynsky ; Михаил Воротынский ; Mixail Vorotinskiy
+ming_chinese_empire ; 1467 ; 1499 ; 2 ; raider ; Wang Yue ; Ван Юэ ; Van Yue
+ming_chinese_empire ; 1544 ; 1588 ; 3 ; tactician ; Qi Jiguang ; Ци Цзигуан ; Si Sziguan
+ming_chinese_empire ; 1535 ; 1579 ; 2 ; pursuer ; Yu Dayou ; Юй Дайоу ; Yuy Dayou
+timurid_emirates ; 1479 ; 1507 ; 2 ; hillman ; Zulnun Arghun ; Зу-н-Нун Аргун ; Zunnun Arg'un
+timurid_emirates ; 1480 ; 1505 ; 2 ; raider ; Khusraw Shah ; Хосров-шах ; Xusravshoh
+inca_empire ; 1525 ; 1535 ; 2 ; tireless ; Quisquis ; Кискис ; Kiskis
+inca_empire ; 1525 ; 1533 ; 2 ; stormer ; Chalcuchimac ; Чалкучимак ; Chalkuchimak
+inca_empire ; 1525 ; 1535 ; 2 ; rock ; Ruminawi ; Руминьяви ; Ruminyavi
+japan ; 1551 ; 1583 ; 2 ; stormer ; Shibata Katsuie ; Сибата Кацуиэ ; Shibata Katsuie
+japan ; 1560 ; 1610 ; 3 ; rock ; Honda Tadakatsu ; Хонда Тадакацу ; Xonda Tadakatsu
+japan ; 1567 ; 1604 ; 2 ; engineer ; Kuroda Kanbei ; Курода Камбэй ; Kuroda Kambey
+england ; 1485 ; 1524 ; 2 ; tactician ; Thomas Howard ; Томас Говард ; Tomas Govard
+england ; 1471 ; 1513 ; 2 ; rock ; John de Vere ; Джон де Вер ; Jon de Ver
+imperial_hungary ; 1467 ; 1494 ; 3 ; stormer ; Pal Kinizsi ; Пал Кинижи ; Pal Kiniji
+# ---- lace wars
+ottoman_empire ; 1704 ; 1712 ; 2 ; provider ; Baltaci Mehmed Pasha ; Балтаджи Мехмед-паша ; Boltachi Mehmed posho
+ottoman_empire ; 1716 ; 1733 ; 3 ; rock ; Topal Osman Pasha ; Топал Осман-паша ; To'pol Usmon posho
+ottoman_empire ; 1735 ; 1743 ; 2 ; engineer ; Ivaz Mehmed Pasha ; Иваз Мехмед-паша ; Ivaz Mehmed posho
+spanish_habsburg ; 1700 ; 1734 ; 3 ; rock ; Duke of Berwick ; Герцог Бервик ; Gersog Bervik
+spanish_habsburg ; 1704 ; 1741 ; 3 ; rock ; Blas de Lezo ; Блас де Лесо ; Blas de Leso
+spanish_habsburg ; 1705 ; 1767 ; 2 ; hillman ; Marquis de la Mina ; Маркиз де ла Мина ; Markiz de la Mina
+tsardom_of_muscovy ; 1681 ; 1718 ; 2 ; provider ; Boris Sheremetev ; Борис Шереметев ; Boris Sheremetev
+tsardom_of_muscovy ; 1700 ; 1727 ; 3 ; pursuer ; Alexander Menshikov ; Александр Меншиков ; Aleksandr Menshikov
+tsardom_of_muscovy ; 1697 ; 1730 ; 2 ; stormer ; Mikhail Golitsyn ; Михаил Голицын ; Mixail Golitsin
+tsardom_of_muscovy ; 1756 ; 1796 ; 3 ; tactician ; Pyotr Rumyantsev ; Пётр Румянцев ; Pyotr Rumyansev
+tsardom_of_muscovy ; 1760 ; 1800 ; 3 ; tireless ; Alexander Suvorov ; Александр Суворов ; Aleksandr Suvorov
+mughal_empire ; 1689 ; 1713 ; 2 ; engineer ; Zulfiqar Khan ; Зульфикар-хан ; Zulfiqorxon
+mughal_empire ; 1688 ; 1748 ; 3 ; provider ; Nizam-ul-Mulk ; Низам уль-Мульк ; Nizomulmulk
+sweden ; 1689 ; 1709 ; 3 ; stormer ; Carl Rehnskiold ; Карл Реншильд ; Karl Renshild
+sweden ; 1697 ; 1713 ; 3 ; tireless ; Magnus Stenbock ; Магнус Стенбок ; Magnus Stenbok
+sweden ; 1698 ; 1709 ; 2 ; raider ; Adam Lewenhaupt ; Адам Левенгаупт ; Adam Levengaupt
+france ; 1672 ; 1707 ; 3 ; engineer ; Marshal Vauban ; Маршал Вобан ; Marshal Voban
+france ; 1687 ; 1734 ; 3 ; stormer ; Marshal Villars ; Маршал Виллар ; Marshal Villar
+france ; 1688 ; 1712 ; 2 ; tireless ; Duke of Vendome ; Герцог Вандом ; Gersog Vandom
+france ; 1720 ; 1750 ; 3 ; tactician ; Maurice de Saxe ; Мориц Саксонский ; Morits Saksonskiy
+austrian_empire|holy_roman_empire ; 1685 ; 1736 ; 3 ; tactician ; Eugene of Savoy ; Евгений Савойский ; Yevgeniy Savoyskiy
+austrian_empire|holy_roman_empire ; 1683 ; 1737 ; 2 ; rock ; Guido Starhemberg ; Гвидо Штаремберг ; Gvido Shtaremberg
+austrian_empire ; 1756 ; 1790 ; 3 ; stormer ; Ernst Laudon ; Эрнст Лаудон ; Ernst Laudon
+polish_lithuanian_commonwealth ; 1683 ; 1706 ; 2 ; pursuer ; Hieronim Lubomirski ; Иероним Любомирский ; Iyeronim Lyubomirskiy
+polish_lithuanian_commonwealth ; 1690 ; 1726 ; 2 ; provider ; Adam Sieniawski ; Адам Сенявский ; Adam Senyavskiy
+netherlands|dutch_republic ; 1672 ; 1704 ; 3 ; engineer ; Menno van Coehoorn ; Менно ван Кугорн ; Menno van Kugorn
+netherlands|dutch_republic ; 1690 ; 1708 ; 2 ; rock ; Lord Overkirk ; Граф Оверкерк ; Graf Overkerk
+england|england_and_ireland ; 1685 ; 1722 ; 3 ; tactician ; Duke of Marlborough ; Герцог Мальборо ; Gersog Malboro
+england|england_and_ireland ; 1686 ; 1707 ; 2 ; stormer ; John Cutts ; Джон Каттс ; Jon Katts
+safavid_empire ; 1698 ; 1709 ; 2 ; hillman ; Gurgin Khan ; Гурген-хан ; Gurginxon
+manchu_empire ; 1673 ; 1701 ; 2 ; provider ; Fiyanggu ; Фиянггу ; Fiyanggu
+manchu_empire ; 1718 ; 1754 ; 2 ; hillman ; Yue Zhongqi ; Юэ Чжунци ; Yue Chjunsi
+manchu_empire ; 1755 ; 1764 ; 3 ; tireless ; Zhaohui ; Чжаохуэй ; Chjaoxuey
+quazaq_khanate ; 1710 ; 1775 ; 3 ; raider ; Bogenbay Batyr ; Богенбай-батыр ; Bo'genboy botir
+quazaq_khanate ; 1715 ; 1770 ; 2 ; pursuer ; Kabanbay Batyr ; Кабанбай-батыр ; Qabanboy botir
+a_i_vie_t ; 1679 ; 1700 ; 2 ; provider ; Nguyen Huu Canh ; Нгуен Хыу Кань ; Nguyen Xiu Kan
+# ---- the age of Napoleon
+france ; 1793 ; 1815 ; 3 ; rock ; Marshal Davout ; Маршал Даву ; Marshal Davu
+france ; 1792 ; 1815 ; 3 ; pursuer ; Joachim Murat ; Иоахим Мюрат ; Ioaxim Myurat
+france ; 1792 ; 1815 ; 2 ; stormer ; Marshal Ney ; Маршал Ней ; Marshal Ney
+france ; 1792 ; 1809 ; 3 ; stormer ; Marshal Lannes ; Маршал Ланн ; Marshal Lann
+france ; 1792 ; 1814 ; 2 ; tactician ; Andre Massena ; Андре Массена ; Andre Massena
+france ; 1792 ; 1815 ; 2 ; provider ; Louis Suchet ; Луи Сюше ; Lui Syushe
+uk ; 1794 ; 1818 ; 3 ; rock ; Duke of Wellington ; Герцог Веллингтон ; Gersog Vellington
+uk ; 1793 ; 1828 ; 2 ; provider ; Rowland Hill ; Роуленд Хилл ; Roulend Xill
+uk ; 1794 ; 1815 ; 2 ; stormer ; Thomas Picton ; Томас Пиктон ; Tomas Pikton
+prussia ; 1794 ; 1815 ; 3 ; pursuer ; Marshal Blucher ; Маршал Блюхер ; Marshal Blyuxer
+prussia ; 1806 ; 1831 ; 2 ; tactician ; August von Gneisenau ; Август фон Гнейзенау ; Avgust fon Gneyzenau
+prussia ; 1806 ; 1821 ; 2 ; rock ; Yorck von Wartenburg ; Йорк фон Вартенбург ; York fon Vartenburg
+russian_empire ; 1790 ; 1813 ; 3 ; provider ; Mikhail Kutuzov ; Михаил Кутузов ; Mixail Kutuzov
+russian_empire ; 1794 ; 1812 ; 3 ; rock ; Pyotr Bagration ; Пётр Багратион ; Pyotr Bagration
+russian_empire ; 1794 ; 1818 ; 2 ; tireless ; Barclay de Tolly ; Барклай-де-Толли ; Barklay de Tolli
+russian_empire ; 1790 ; 1818 ; 2 ; raider ; Matvei Platov ; Матвей Платов ; Matvey Platov
+austrian_empire|habsburg_austria ; 1793 ; 1812 ; 3 ; rock ; Archduke Charles ; Эрцгерцог Карл ; Ersgersog Karl
+austrian_empire|habsburg_austria ; 1792 ; 1820 ; 2 ; provider ; Karl Schwarzenberg ; Карл Шварценберг ; Karl Shvarsenberg
+austrian_empire|habsburg_austria|austria_hungary ; 1799 ; 1857 ; 3 ; tactician ; Joseph Radetzky ; Йозеф Радецкий ; Yozef Radetskiy
+spain ; 1794 ; 1820 ; 2 ; tactician ; Francisco Castanos ; Франсиско Кастаньос ; Fransisko Kastanos
+spain ; 1808 ; 1814 ; 2 ; rock ; Jose de Palafox ; Хосе де Палафокс ; Xose de Palafoks
+ottoman_empire ; 1805 ; 1808 ; 2 ; tireless ; Alemdar Mustafa Pasha ; Алемдар Мустафа-паша ; Alamdor Mustafo posho
+ottoman_empire ; 1816 ; 1841 ; 3 ; engineer ; Ibrahim Pasha ; Ибрагим-паша ; Ibrohim posho
+portugal ; 1809 ; 1820 ; 2 ; provider ; William Beresford ; Уильям Бересфорд ; Uilyam Beresford
+united_states_of_america ; 1802 ; 1821 ; 3 ; rock ; Andrew Jackson ; Эндрю Джексон ; Endryu Jekson
+united_states_of_america ; 1812 ; 1861 ; 3 ; provider ; Winfield Scott ; Уинфилд Скотт ; Uinfild Skott
+qing_empire ; 1797 ; 1835 ; 2 ; tireless ; Yang Yuchun ; Ян Юйчунь ; Yan Yuychun
+sikhs ; 1807 ; 1837 ; 3 ; stormer ; Hari Singh Nalwa ; Хари Сингх Налва ; Xari Singx Nalva
+persia ; 1804 ; 1833 ; 2 ; engineer ; Abbas Mirza ; Аббас-мирза ; Abbos Mirzo
+sweden ; 1790 ; 1814 ; 2 ; raider ; Georg von Dobeln ; Георг фон Дёбельн ; Georg fon Dyobeln
+viceroyalty_of_the_ri_o_de_la_plata ; 1812 ; 1824 ; 3 ; hillman ; Jose de San Martin ; Хосе де Сан-Мартин ; Xose de San-Martin
+viceroyalty_of_the_ri_o_de_la_plata ; 1806 ; 1820 ; 2 ; rock ; Manuel Belgrano ; Мануэль Бельграно ; Manuel Belgrano
+nepal ; 1790 ; 1816 ; 2 ; hillman ; Amar Singh Thapa ; Амар Сингх Тхапа ; Amar Singx Txapa
+# ---- steam and rifles
+russian_empire ; 1847 ; 1884 ; 3 ; engineer ; Eduard Totleben ; Эдуард Тотлебен ; Eduard Totleben
+russian_empire ; 1855 ; 1894 ; 2 ; hillman ; Iosif Gurko ; Иосиф Гурко ; Iosif Gurko
+russian_empire ; 1849 ; 1890 ; 2 ; rock ; Fyodor Radetzky ; Фёдор Радецкий ; Fyodor Radetskiy
+ottoman_empire ; 1839 ; 1869 ; 3 ; tactician ; Omar Pasha ; Омер-паша ; Umar posho
+ottoman_empire ; 1876 ; 1897 ; 3 ; rock ; Osman Nuri Pasha ; Осман Нури-паша ; Usmon Nuri posho
+ottoman_empire ; 1870 ; 1909 ; 2 ; hillman ; Ahmed Muhtar Pasha ; Ахмед Мухтар-паша ; Ahmad Muxtor posho
+british_empire ; 1842 ; 1863 ; 2 ; rock ; Colin Campbell ; Колин Кэмпбелл ; Kolin Kempbell
+british_empire ; 1861 ; 1900 ; 3 ; provider ; Garnet Wolseley ; Гарнет Уолсли ; Garnet Uolsli
+british_empire ; 1871 ; 1904 ; 3 ; tireless ; Frederick Roberts ; Фредерик Робертс ; Frederik Roberts
+france ; 1848 ; 1873 ; 2 ; stormer ; Marshal MacMahon ; Маршал Мак-Магон ; Marshal Mak-Magon
+france ; 1850 ; 1871 ; 2 ; tactician ; Francois Canrobert ; Франсуа Канробер ; Fransua Kanrober
+france ; 1852 ; 1885 ; 2 ; engineer ; Louis Faidherbe ; Луи Федерб ; Lui Federb
+manchu_empire ; 1852 ; 1872 ; 3 ; provider ; Zeng Guofan ; Цзэн Гофань ; Szen Gofan
+manchu_empire ; 1852 ; 1885 ; 3 ; tireless ; Zuo Zongtang ; Цзо Цзунтан ; Szo Szuntan
+manchu_empire ; 1855 ; 1896 ; 2 ; rock ; Liu Mingchuan ; Лю Минчуань ; Lyu Minchuan
+united_states_of_america ; 1846 ; 1865 ; 3 ; tactician ; Robert E. Lee ; Роберт Ли ; Robert Li
+united_states_of_america ; 1861 ; 1877 ; 3 ; engineer ; Ulysses Grant ; Улисс Грант ; Uliss Grant
+united_states_of_america ; 1861 ; 1884 ; 3 ; provider ; William Sherman ; Уильям Шерман ; Uilyam Sherman
+united_states_of_america ; 1861 ; 1888 ; 2 ; pursuer ; Philip Sheridan ; Филип Шеридан ; Filip Sheridan
+united_states_of_america ; 1846 ; 1870 ; 2 ; rock ; George Thomas ; Джордж Томас ; Jorj Tomas
+austria_hungary ; 1848 ; 1866 ; 2 ; stormer ; Ludwig von Benedek ; Людвиг фон Бенедек ; Lyudvig fon Benedek
+austria_hungary ; 1849 ; 1895 ; 3 ; tactician ; Archduke Albrecht ; Эрцгерцог Альбрехт ; Ersgersog Albrext
+italy ; 1848 ; 1871 ; 3 ; raider ; Giuseppe Garibaldi ; Джузеппе Гарибальди ; Juzeppe Garibaldi
+italy ; 1848 ; 1870 ; 2 ; engineer ; Enrico Cialdini ; Энрико Чальдини ; Enriko Chaldini
+germany ; 1857 ; 1888 ; 3 ; tactician ; Helmuth von Moltke ; Гельмут фон Мольтке ; Gelmut fon Moltke
+germany ; 1864 ; 1880 ; 2 ; pursuer ; August von Goeben ; Август фон Гёбен ; Avgust fon Gyoben
+germany ; 1848 ; 1871 ; 2 ; stormer ; Karl von Steinmetz ; Карл фон Штейнмец ; Karl fon Shteynmets
+spain ; 1843 ; 1870 ; 2 ; stormer ; Juan Prim ; Хуан Прим ; Xuan Prim
+mexico ; 1857 ; 1862 ; 3 ; rock ; Ignacio Zaragoza ; Игнасио Сарагоса ; Ignasio Saragosa
+mexico ; 1858 ; 1880 ; 2 ; pursuer ; Porfirio Diaz ; Порфирио Диас ; Porfirio Dias
+imperial_japan ; 1864 ; 1877 ; 3 ; stormer ; Saigo Takamori ; Сайго Такамори ; Saygo Takamori
+imperial_japan ; 1868 ; 1905 ; 2 ; engineer ; Oyama Iwao ; Ояма Ивао ; Oyama Ivao
+kingdom_of_brazil ; 1839 ; 1870 ; 3 ; engineer ; Duke of Caxias ; Герцог Кашиас ; Gersog Kashias
+kingdom_of_brazil ; 1850 ; 1870 ; 2 ; stormer ; Manuel Osorio ; Мануэл Озорио ; Manuel Ozorio
+peru ; 1874 ; 1895 ; 2 ; hillman ; Andres Caceres ; Андрес Касерес ; Andres Kaseres
+chile ; 1866 ; 1890 ; 2 ; stormer ; Manuel Baquedano ; Мануэль Бакедано ; Manuel Bakedano
+paraguay ; 1864 ; 1867 ; 2 ; rock ; Jose Diaz ; Хосе Диас ; Xose Dias
+afghanistan ; 1872 ; 1881 ; 2 ; tactician ; Ayub Khan ; Айюб-хан ; Ayubxon
+# ---- the Great War
+france ; 1907 ; 1920 ; 3 ; stormer ; Ferdinand Foch ; Фердинанд Фош ; Ferdinand Fosh
+france ; 1914 ; 1926 ; 3 ; rock ; Philippe Petain ; Филипп Петен ; Filipp Peten
+france ; 1905 ; 1916 ; 2 ; provider ; Joseph Joffre ; Жозеф Жоффр ; Jozef Joffr
+france ; 1912 ; 1924 ; 2 ; hillman ; Franchet d'Esperey ; Франше д'Эспере ; Franshe d'Espere
+british_empire ; 1910 ; 1925 ; 3 ; pursuer ; Edmund Allenby ; Эдмунд Алленби ; Edmund Allenbi
+british_empire ; 1911 ; 1928 ; 3 ; engineer ; Herbert Plumer ; Герберт Плумер ; Gerbert Plumer
+british_empire ; 1907 ; 1920 ; 2 ; tireless ; Douglas Haig ; Дуглас Хейг ; Duglas Xeyg
+canada ; 1914 ; 1920 ; 3 ; stormer ; Arthur Currie ; Артур Карри ; Artur Karri
+australia ; 1914 ; 1925 ; 3 ; tactician ; John Monash ; Джон Монаш ; Jon Monash
+russia ; 1906 ; 1917 ; 3 ; stormer ; Aleksei Brusilov ; Алексей Брусилов ; Aleksey Brusilov
+russia ; 1905 ; 1918 ; 3 ; hillman ; Nikolai Yudenich ; Николай Юденич ; Nikolay Yudenich
+russia ; 1905 ; 1917 ; 2 ; provider ; Nikolai Ruzsky ; Николай Рузский ; Nikolay Ruzskiy
+ottoman_empire ; 1911 ; 1922 ; 3 ; rock ; Mustafa Kemal ; Мустафа Кемаль ; Mustafo Kamol
+ottoman_empire ; 1912 ; 1924 ; 2 ; hillman ; Kazim Karabekir ; Кязым Карабекир ; Kozim Qorabekir
+ottoman_empire ; 1910 ; 1944 ; 2 ; provider ; Fevzi Cakmak ; Февзи Чакмак ; Fevzi Chaqmoq
+german_empire ; 1914 ; 1919 ; 3 ; rock ; Paul von Hindenburg ; Пауль фон Гинденбург ; Paul fon Gindenburg
+german_empire ; 1908 ; 1920 ; 3 ; pursuer ; August von Mackensen ; Август фон Макензен ; Avgust fon Makenzen
+german_empire ; 1911 ; 1918 ; 2 ; stormer ; Oskar von Hutier ; Оскар фон Гутьер ; Oskar fon Gutyer
+german_empire ; 1914 ; 1920 ; 3 ; raider ; Paul von Lettow-Vorbeck ; Пауль фон Леттов-Форбек ; Paul fon Lettov-Forbek
+united_states ; 1906 ; 1924 ; 3 ; provider ; John Pershing ; Джон Першинг ; Jon Pershing
+united_states ; 1913 ; 1921 ; 2 ; tactician ; Hunter Liggett ; Хантер Лиггетт ; Xanter Liggett
+austria_hungary ; 1912 ; 1918 ; 3 ; rock ; Svetozar Boroevic ; Светозар Бороевич ; Svetozar Boroyevich
+austria_hungary ; 1906 ; 1918 ; 2 ; hillman ; Conrad von Hotzendorf ; Конрад фон Хётцендорф ; Konrad fon Xyotsendorf
+italy ; 1907 ; 1917 ; 2 ; tireless ; Luigi Cadorna ; Луиджи Кадорна ; Luiji Kadorna
+italy ; 1912 ; 1924 ; 3 ; rock ; Armando Diaz ; Армандо Диас ; Armando Dias
+empire_of_japan ; 1894 ; 1923 ; 2 ; raider ; Akiyama Yoshifuru ; Акияма Ёсифуру ; Akiyama Yoshifuru
+empire_of_japan ; 1909 ; 1925 ; 2 ; engineer ; Kamio Mitsuomi ; Камио Мицуоми ; Kamio Mitsuomi
+serbia ; 1903 ; 1916 ; 3 ; rock ; Radomir Putnik ; Радомир Путник ; Radomir Putnik
+serbia ; 1912 ; 1921 ; 2 ; hillman ; Zivojin Misic ; Живоин Мишич ; Jivoin Mishich
+romania ; 1912 ; 1920 ; 2 ; tactician ; Alexandru Averescu ; Александру Авереску ; Aleksandru Averesku
+bulgaria ; 1912 ; 1918 ; 2 ; rock ; Vladimir Vazov ; Владимир Вазов ; Vladimir Vazov
+mexico ; 1910 ; 1920 ; 2 ; raider ; Pancho Villa ; Панчо Вилья ; Pancho Vilya
+mexico ; 1912 ; 1920 ; 3 ; rock ; Alvaro Obregon ; Альваро Обрегон ; Alvaro Obregon
+afghanistan ; 1912 ; 1929 ; 2 ; hillman ; Nadir Khan ; Надир-хан ; Nodirxon
+# ---- the Second World War
+france ; 1940 ; 1947 ; 3 ; tireless ; Philippe Leclerc ; Филипп Леклерк ; Filipp Leklerk
+france ; 1939 ; 1952 ; 3 ; stormer ; Jean de Lattre ; Жан де Латтр ; Jan de Lattr
+france ; 1939 ; 1956 ; 2 ; hillman ; Alphonse Juin ; Альфонс Жюэн ; Alfons Juen
+british_empire ; 1938 ; 1958 ; 3 ; provider ; Bernard Montgomery ; Бернард Монтгомери ; Bernard Montgomeri
+british_empire ; 1940 ; 1952 ; 3 ; tireless ; William Slim ; Уильям Слим ; Uilyam Slim
+british_empire ; 1938 ; 1946 ; 2 ; raider ; Richard O'Connor ; Ричард О'Коннор ; Richard OʼKonnor
+ussr ; 1938 ; 1957 ; 3 ; stormer ; Georgy Zhukov ; Георгий Жуков ; Georgiy Jukov
+ussr ; 1940 ; 1962 ; 3 ; tactician ; Konstantin Rokossovsky ; Константин Рокоссовский ; Konstantin Rokossovskiy
+ussr ; 1939 ; 1972 ; 3 ; rock ; Vasily Chuikov ; Василий Чуйков ; Vasiliy Chuykov
+ussr ; 1941 ; 1961 ; 2 ; pursuer ; Ivan Konev ; Иван Конев ; Ivan Konev
+ussr ; 1941 ; 1945 ; 2 ; stormer ; Sabir Rakhimov ; Сабир Рахимов ; Sobir Rahimov
+united_states ; 1938 ; 1945 ; 3 ; pursuer ; George Patton ; Джордж Паттон ; Jorj Patton
+united_states ; 1941 ; 1952 ; 3 ; provider ; Dwight Eisenhower ; Дуайт Эйзенхауэр ; Duayt Eyzenxauer
+united_states|usa ; 1935 ; 1951 ; 3 ; raider ; Douglas MacArthur ; Дуглас Макартур ; Duglas Makartur
+united_states|usa ; 1941 ; 1953 ; 2 ; tactician ; Omar Bradley ; Омар Брэдли ; Omar Bredli
+germany ; 1938 ; 1944 ; 3 ; raider ; Erwin Rommel ; Эрвин Роммель ; Ervin Rommel
+germany ; 1935 ; 1945 ; 3 ; pursuer ; Heinz Guderian ; Гейнц Гудериан ; Geynts Guderian
+empire_of_japan ; 1937 ; 1945 ; 3 ; rock ; Kuribayashi Tadamichi ; Курибаяси Тадамити ; Kuribayashi Tadamichi
+italy ; 1936 ; 1945 ; 2 ; rock ; Giovanni Messe ; Джованни Мессе ; Jovanni Messe
+poland ; 1939 ; 1947 ; 3 ; tireless ; Stanislaw Maczek ; Станислав Мачек ; Stanislav Machek
+poland ; 1939 ; 1946 ; 2 ; stormer ; Wladyslaw Anders ; Владислав Андерс ; Vladislav Anders
+chinese_warlords ; 1935 ; 1949 ; 3 ; rock ; Xue Yue ; Сюэ Юэ ; Syue Yue
+chinese_warlords ; 1937 ; 1949 ; 2 ; pursuer ; Sun Liren ; Сунь Лижэнь ; Sun Lijen
+chinese_warlords ; 1925 ; 1949 ; 2 ; tactician ; Li Zongren ; Ли Цзунжэнь ; Li Szunjen
+turkey ; 1920 ; 1945 ; 2 ; pursuer ; Fahrettin Altay ; Фахреттин Алтай ; Faxriddin Oltoy
+finland ; 1918 ; 1946 ; 3 ; rock ; Gustaf Mannerheim ; Густав Маннергейм ; Gustav Mannergeym
+finland ; 1939 ; 1947 ; 2 ; raider ; Hjalmar Siilasvuo ; Ялмар Сииласвуо ; Yalmar Siilasvuo
+yugoslavia ; 1941 ; 1955 ; 2 ; raider ; Koca Popovic ; Коча Попович ; Kocha Popovich
+greece ; 1936 ; 1951 ; 2 ; hillman ; Alexandros Papagos ; Александрос Папагос ; Aleksandros Papagos
+norway ; 1939 ; 1942 ; 2 ; hillman ; Carl Gustav Fleischer ; Карл Густав Флейшер ; Karl Gustav Fleysher
+australia ; 1939 ; 1946 ; 3 ; rock ; Leslie Morshead ; Лесли Морсхед ; Lesli Morsxed
+new_zealand ; 1939 ; 1946 ; 2 ; stormer ; Bernard Freyberg ; Бернард Фрейберг ; Bernard Freyberg
+canada ; 1939 ; 1946 ; 2 ; engineer ; Harry Crerar ; Гарри Крирар ; Garri Krirar
+brazil ; 1935 ; 1946 ; 2 ; hillman ; Mascarenhas de Morais ; Маскареньяс де Морайс ; Maskarenyas de Morays
+# ---- the Cold War
+usa ; 1942 ; 1955 ; 3 ; rock ; Matthew Ridgway ; Мэтью Риджуэй ; Metyu Rijuey
+usa ; 1944 ; 1974 ; 2 ; pursuer ; Creighton Abrams ; Крейтон Абрамс ; Kreyton Abrams
+ussr ; 1941 ; 1967 ; 2 ; tactician ; Rodion Malinovsky ; Родион Малиновский ; Rodion Malinovskiy
+british_empire ; 1942 ; 1958 ; 2 ; hillman ; Gerald Templer ; Джеральд Темплер ; Jerald Templer
+china ; 1930 ; 1959 ; 3 ; stormer ; Peng Dehuai ; Пэн Дэхуай ; Pen Dexuay
+china ; 1930 ; 1955 ; 3 ; tactician ; Su Yu ; Су Юй ; Su Yuy
+china ; 1930 ; 1956 ; 3 ; raider ; Liu Bocheng ; Лю Бочэн ; Lyu Bochen
+india ; 1940 ; 1961 ; 3 ; hillman ; K. S. Thimayya ; Кодандера Тимайя ; Kodandera Timayya
+india ; 1947 ; 1973 ; 3 ; tactician ; Sam Manekshaw ; Сэм Манекшоу ; Sem Manekshou
+india ; 1942 ; 1953 ; 2 ; provider ; K. M. Cariappa ; Кодандера Кариаппа ; Kodandera Kariappa
+turkey ; 1950 ; 1955 ; 2 ; rock ; Tahsin Yazici ; Тахсин Языджи ; Tahsin Yozuvchi
+indonesia ; 1945 ; 1950 ; 3 ; raider ; General Sudirman ; Генерал Судирман ; General Sudirman

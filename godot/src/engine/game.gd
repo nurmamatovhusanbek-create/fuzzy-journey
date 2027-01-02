@@ -114,6 +114,7 @@ var est_priv := PackedByteArray()              # nation * 4 + estate -> privileg
 var works := PackedInt32Array()                 # rules >= 5: levels of every state work, N1 * TBWorks.COUNT (TBWorks)
 var levy := PackedInt32Array()                  # rules >= 4: the men each province can still raise (see levy_cap); the nation's manpower is their sum
 var gen := PackedInt32Array()                 # generals (rules >= 1): see TBGenerals
+var tired := PackedByteArray()                # attacks the men standing in a province have made this turn (TBTactics); back to 0 at the end of the turn
 var terrain := PackedByteArray()
 var building := PackedByteArray()
 var b_level := PackedByteArray()
@@ -223,7 +224,7 @@ func _init(w: TBWorld, era_pack: Dictionary, opts: Dictionary = {}) -> void:
 
 	# ---- provinces ----
 	levy.resize(P); occupier.resize(P); army.resize(P); pop.resize(P); occ_turns.resize(P); gen.resize(P); reb_age.resize(P); reb_from.resize(P); own_since.resize(P)
-	for a in [dev, econ, stab, happy, defense, terrain, building, b_level, b_building, b_turns, capital, discoverable, dirty_flag]:
+	for a in [tired, dev, econ, stab, happy, defense, terrain, building, b_level, b_building, b_turns, capital, discoverable, dirty_flag]:
 		a.resize(P)
 	b_lv.resize(P * NB)
 	if has_era:
@@ -958,7 +959,7 @@ func supply_limit(p: int) -> int:
 
 func attrition(p: int) -> int:
 	var c := controller(p)
-	if c == 0 or owner[p] == c or c == rebel: return 0
+	if c == 0 or owner[p] == c or c == rebel or TBGenerals.trait_of(self, p) == TBGenerals.PROVIDER: return 0
 	var over := army[p] - supply_limit(p)
 	var lost := maxi(0, int(ceil(over * 0.07))) if over > 0 else 0
 	if supply_depth(p, c) >= SUPPLY_REACH: lost += int(ceil(float(army[p]) * SUPPLY_FAR))      # beyond the reach of the carts: the culminating point
@@ -1001,33 +1002,38 @@ func move_check(n: int, from: int, to: int) -> String:
 	if ct != 0 and friendly(n, ct): return "!friendly"
 	if ct != 0 and get_rel(n, ct) != D.REL_WAR: return "!nowar"
 	if discoverable[to] != 0 and tech_level[n] < 2 and owner[to] == 0: return "!undiscovered"
+	if tired[from] >= TBTactics.TIRED_MAX: return "!spent"
 	return "attack"
 
-## what resolve_combat would do (combat is deterministic): strengths, winner and losses, without changing anything
-func combat_preview(n: int, from: int, to: int, troops: int) -> Dictionary:
-	var avail := army[from]
-	var send := maxi(1, mini(troops if troops != 0 else avail - keep(), avail - keep()))
-	var def_n := controller(to)
-	var rides := TBGenerals.follows(self, from, avail - send)
-	var atk: float = send * combat_mul(n) * float(D.TERRAIN_ATK[terrain[to]])
-	var dfn: float = army[to] * combat_mul(def_n) * def_mul(to)
-	if rides: atk *= TBGenerals.mul(self, from)
-	dfn *= TBGenerals.mul(self, to)
-	var out := {"send": send, "defenders": army[to], "atk": atk, "dfn": dfn, "win": atk > dfn, "rides": rides, "mp": D.MP_ATTACK}
-	var am: float = atk / float(send); var dm: float = dfn / float(maxi(1, army[to]))
-	var rg := TBBattle.ranged(send, am, army[to], dm)
+## what resolve_combat would do (combat is deterministic): strengths, winner and losses, without changing anything. `plan` is the way of attacking (TBTactics);
+## with `tell` the answer also carries `why`, the list of what makes your side stronger or weaker than its numbers
+func combat_preview(n: int, from: int, to: int, troops: int, plan: int = 0, tell: bool = false) -> Dictionary:
+	var st := TBTactics.assess(self, n, from, to, troops, plan, tell)
+	var send: int = st["send"]
+	var atk: float = st["atk"]; var dfn: float = st["dfn"]
+	var out := {"send": send, "defenders": army[to], "atk": atk, "dfn": dfn, "win": atk > dfn, "rides": st["rides"], "mp": int(TBTactics.mp_cost(plan)), "plan": plan, "sides": st["sides"], "trapped": st["trapped"], "why": st["why"]}
+	var sh := TBTactics.shape(plan, int(st["tr"]))
+	out["atk"] = atk * float(sh["mul"])
+	var rg := TBBattle.ranged(send, atk / float(send), army[to], dfn / float(maxi(1, army[to])), sh)
 	var ex: Dictionary = rg["expected"]
+	if plan == TBTactics.RAID:
+		for k in rg: rg[k]["win"] = false                                                # a raid never takes the land
 	out["win"] = bool(ex["win"]); out["range"] = rg
 	out["hold"] = int(ex["a_left"]); out["lost"] = int(ex["a_lost"]); out["enemy_lost"] = int(ex["d_lost"])
+	out["caught"] = 0 if not bool(ex["win"]) else int(ex["d_left"]) - (0 if bool(st["trapped"]) else int(floor(float(ex["d_left"]) * _escape(plan, int(st["tr"])))))
 	out["chance"] = 0.5 if (rg["best"]["win"] != rg["worst"]["win"]) else (1.0 if bool(ex["win"]) else 0.0)
 	return out
+
+## the share of a beaten army that gets away
+func _escape(plan: int, tr: int) -> float:
+	return (TBTactics.STORM_ESCAPE if plan == TBTactics.STORM else TBBattle.RETREAT) * (0.5 if tr == TBGenerals.PURSUER else 1.0)
 
 func sea_edge(from: int, to: int) -> int:
 	for i in range(nb_off[from], nb_off[from + 1]):
 		if nb[i] == to: return 1 if nb_sea[i] == 1 else 0
 	return -1
 
-func move_or_attack(n: int, from: int, to: int, troops: int) -> String:
+func move_or_attack(n: int, from: int, to: int, troops: int, plan: int = 0) -> String:
 	if controller(from) != n: return "!notyours"
 	var se := sea_edge(from, to)
 	if se < 0: return "!notadjacent"
@@ -1038,6 +1044,7 @@ func move_or_attack(n: int, from: int, to: int, troops: int) -> String:
 		var k := mini(troops if troops != 0 else army[from] - keep(), army[from] - keep())
 		if k <= 0: return "!noarmy"
 		var left := army[from] - k
+		TBTactics.mix(self, to, army[to], k, tired[from])
 		army[from] = left; army[to] = mini(army_cap(to), army[to] + k); touch(from); touch(to)
 		if TBGenerals.follows(self, from, left): TBGenerals.transfer(self, from, to)
 		if human[n] == 0 and move_fx.size() < 160: move_fx.append([from, to, n])
@@ -1045,30 +1052,43 @@ func move_or_attack(n: int, from: int, to: int, troops: int) -> String:
 	if ctrl_to != 0 and friendly(n, ctrl_to): return "!friendly"
 	if ctrl_to != 0 and get_rel(n, ctrl_to) != D.REL_WAR: return "!nowar"
 	if discoverable[to] != 0 and tech_level[n] < 2 and owner[to] == 0: return "!undiscovered"
+	if tired[from] >= TBTactics.TIRED_MAX: return "!spent"                             # three attacks a turn are what men can bear
 	if human[n] == 0 and move_fx.size() < 160: move_fx.append([from, to, n])
-	return resolve_combat(n, from, to, troops)
+	return resolve_combat(n, from, to, troops, plan)
 
-func resolve_combat(n: int, from: int, to: int, troops: int) -> String:
-	var avail := army[from]
-	var send := maxi(1, mini(troops if troops != 0 else avail - keep(), avail - keep()))
-	var atk_n := n
+func resolve_combat(n: int, from: int, to: int, troops: int, plan: int = 0) -> String:
 	var def_n := controller(to)
-	var atk: float = send * combat_mul(atk_n) * float(D.TERRAIN_ATK[terrain[to]])
-	var dfn: float = army[to] * combat_mul(def_n) * def_mul(to)
-	var rides := TBGenerals.follows(self, from, avail - send)
-	if rides: atk *= TBGenerals.mul(self, from)
-	dfn *= TBGenerals.mul(self, to)
-	return _battle4(atk_n, def_n, from, to, send, avail, atk, dfn, rides)
+	if def_n == 0 or army[to] <= 0: plan = TBTactics.STEADY                            # nobody to storm or to raid
+	var st := TBTactics.assess(self, n, from, to, troops, plan)
+	if plan == TBTactics.RAID: return _raid(n, def_n, from, to, st)
+	return _battle4(n, def_n, from, to, int(st["send"]), army[from], float(st["atk"]), float(st["dfn"]), bool(st["rides"]), plan, int(st["tr"]))
+
+## a raid: one round, both sides lose men, the works of the defender suffer, and everybody goes home
+func _raid(atk_n: int, def_n: int, from: int, to: int, st: Dictionary) -> String:
+	var send: int = st["send"]; var def_men: int = army[to]; var stay: int = army[from] - send
+	var seen: bool = human[atk_n] != 0 or human[def_n] != 0 or _seen_fight(to)
+	var r := TBBattle.fight(send, float(st["atk"]) / float(send), def_men, float(st["dfn"]) / float(maxi(1, def_men)), TBTactics.shape(TBTactics.RAID, int(st["tr"])))
+	TBWar.on_raid(self, 0 if atk_n == rebel else atk_n, 0 if def_n == rebel else def_n, int(r["a_lost"]), int(r["d_lost"]))
+	var t: int = tired[from]
+	TBTactics.mix(self, from, stay, int(r["a_left"]), t + 1)
+	army[from] = stay + int(r["a_left"]); army[to] = maxi(1, int(r["d_left"])); defense[to] = maxi(0, defense[to] - TBTactics.RAID_WORKS)
+	touch(from); touch(to)
+	if seen and battle_fx.size() < 60 and human[atk_n] == 0: battle_fx.append([from, to, 0, atk_n, def_n])
+	if human[def_n] != 0: log.append({"turn": turn, "kind": "raided", "a": atk_n, "b": def_n, "p": to, "k": int(r["d_lost"])})
+	return "raid"
 
 ## rules 4: the battle of three rounds. The winner keeps the field (the attacker occupies with the men that are left), the beaten army retreats with most of its survivors,
 ## an attacker who fails comes home with what is left of the men he sent
-func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int, atk: float, dfn: float, rides: bool) -> String:
+func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int, atk: float, dfn: float, rides: bool, plan: int = 0, tr: int = 0) -> String:
 	var def_men: int = army[to]
 	var seen: bool = human[atk_n] != 0 or human[def_n] != 0 or _seen_fight(to)          # asked before the fight: a province that changes hands may leave the player's sight
-	var r := TBBattle.fight(send, atk / float(send), def_men, dfn / float(maxi(1, def_men)))
+	var r := TBBattle.fight(send, atk / float(send), def_men, dfn / float(maxi(1, def_men)), TBTactics.shape(plan, tr))
 	var a_left: int = int(r["a_left"]); var d_left: int = int(r["d_left"])
+	var fights: int = mini(TBTactics.TIRED_MAX, tired[from] + (2 if plan == TBTactics.STORM else 1))
+	var away: int = int(floor(float(d_left) * _escape(plan, tr))) if bool(r["win"]) and TBTactics.way_out(self, to, from) >= 0 else 0
+	var caught: int = d_left - away if bool(r["win"]) else 0                            # scattered, captured or, with no way out, all of them
 	var a_nat: int = 0 if atk_n == rebel else atk_n; var d_nat: int = 0 if def_n == rebel else def_n
-	if bool(r["win"]): TBWar.on_battle(self, a_nat, d_nat, int(r["a_lost"]), send, int(r["d_lost"]), def_men)
+	if bool(r["win"]): TBWar.on_battle(self, a_nat, d_nat, int(r["a_lost"]), send, int(r["d_lost"]) + (caught if away == 0 else 0), def_men)
 	else: TBWar.on_battle(self, d_nat, a_nat, int(r["d_lost"]), def_men, int(r["a_lost"]), send)
 	if bool(r["win"]):
 		var occ: int = maxi(1, a_left)
@@ -1082,14 +1102,16 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 			log.append({"turn": turn, "kind": "freed", "a": atk_n, "b": owner[to], "p": to})
 		else:
 			occupier[to] = atk_n; occ_turns[to] = 0; occ_rev += 1
-			siege[to] = siege_len(to); unrest[to] = TBWar.RES_START
+			siege[to] = maxi(0, siege_len(to) - (1 if plan == TBTactics.STORM else 0) - (1 if tr == TBGenerals.ENGINEER else 0)); unrest[to] = TBWar.RES_START
 			if siege[to] == 0 and capital[to] != 0: TBWar.earn(self, atk_n, def_n, TBWar.CAPITAL_PTS)
 			if siege[to] == 0 and (human[atk_n] != 0 or human[def_n] != 0 or capital[to] != 0):
 				log.append({"turn": turn, "kind": "occupied", "a": atk_n, "b": def_n, "p": to})
 		army[to] = occ; defense[to] = 0
 		army[from] = maxi(0, avail - send)
 		if occupier[to] == 0 and owner[to] != atk_n: army[from] = mini(maxi(army[from], army_cap(from)), army[from] + maxi(0, a_left - occ)); rides = false
-		_retreat(def_n, to, from, int(floor(float(d_left) * TBBattle.RETREAT)))
+		tired[to] = fights
+		if away > 0: _retreat(def_n, to, from, away)
+		elif def_n != 0 and def_n != rebel and caught >= au(8.0) and (human[atk_n] != 0 or human[def_n] != 0): log.append({"turn": turn, "kind": "surrender", "a": atk_n, "b": def_n, "p": to, "k": caught})
 		touch(from); touch(to)
 		if seen and battle_fx.size() < 60: battle_fx.append([from, to, 1, atk_n, def_n])
 		if gen[to] != 0 and def_n != 0 and human[def_n] != 0: log.append({"turn": turn, "kind": "general_fell", "a": def_n, "p": to, "gn": TBGenerals.name_idx(self, to), "sk": TBGenerals.skill(self, to)})
@@ -1097,6 +1119,7 @@ func _battle4(atk_n: int, def_n: int, from: int, to: int, send: int, avail: int,
 		if rides:
 			TBGenerals.transfer(self, from, to); TBGenerals.win(self, to, atk_n)
 		return "win"
+	TBTactics.mix(self, from, maxi(0, avail - send), a_left, fights)
 	army[from] = mini(army_cap(from), maxi(0, avail - send) + a_left)                # the survivors come home
 	army[to] = maxi(1, d_left)
 	touch(from); touch(to)

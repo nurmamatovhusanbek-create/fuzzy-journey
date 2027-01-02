@@ -114,13 +114,14 @@ static func targets(g: TBGame, n: int, from: int, r_in: Dictionary = {}) -> Dict
 	return out
 
 ## give the march order: the army steps at once, and the rest of the way is a standing order. Returns what happened at the first stride ("march" on the way, "move" arrived, or a battle's result)
-static func order(g: TBGame, n: int, from: int, to: int, troops: int) -> String:
+static func order(g: TBGame, n: int, from: int, to: int, troops: int, attack: int = 0) -> String:
 	var pl := plan(g, n, from, to)
 	if not bool(pl["ok"]): return "!" + String(pl["err"])
 	var k: int = mini(troops if troops != 0 else g.army[from] - g.keep(), g.army[from] - g.keep())
 	if k <= 0: return "!noarmy"
 	cancel_at(g, n, from)
 	var m := {"n": n, "at": from, "to": to, "k": k}
+	if attack == TBTactics.STORM: m["plan"] = attack                     # how the battle at the end of the way is to be fought
 	var res := _stride(g, m, pl)
 	if not bool(m.get("done", false)): g.marches.append(m)
 	return res
@@ -142,12 +143,13 @@ static func _stride(g: TBGame, m: Dictionary, pl: Dictionary) -> String:
 	if k <= 0: m["done"] = true; return "!noarmy"
 	if String(pl["kind"]) == "attack" and path.size() == 2:
 		m["done"] = true
-		return g.move_or_attack(n, at, to, k)
+		return g.move_or_attack(n, at, to, k, TBTactics.STORM if int(m.get("plan", 0)) == TBTactics.STORM else 0)
 	var limit: int = path.size() - 1 if String(pl["kind"]) == "move" else path.size() - 2
 	var idx := 1
 	while idx < limit and g.controller(path[idx]) != n: idx += 1
 	var nxt: int = path[idx]
 	var left: int = g.army[at] - k
+	TBTactics.mix(g, nxt, g.army[nxt], k, g.tired[at])
 	g.army[at] = left; g.army[nxt] = mini(g.army_cap(nxt), g.army[nxt] + k); g.touch(at); g.touch(nxt)
 	if TBGenerals.follows(g, at, left): TBGenerals.transfer(g, at, nxt)
 	m["at"] = nxt

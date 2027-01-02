@@ -86,6 +86,7 @@ func show_for(g: TBGame, p: int, flow: TBOrderFlow, country_level: bool = false)
 	if not pv.is_empty():
 		_note.visible = true
 		_note.text = T.call("cc_hover_win", {"k": int(pv.get("hold", 0))}) if pv.get("win", false) else T.call("cc_hover_lose", {"a": int(pv.get("lost", 0))})
+		if pv.get("win", false) and pv.get("trapped", false): _note.text += " · " + T.call("why_trapped")
 		_note.add_theme_color_override("font_color", CC.tk("pos_bar") if pv.get("win", false) else CC.tk("neg_bar"))
 	if not visible and TBKit.motion_ok():
 		modulate.a = 0.0

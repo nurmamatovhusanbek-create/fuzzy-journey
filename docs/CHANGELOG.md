@@ -1,5 +1,10 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Three ways to attack**: advance, storm or raid. The bar shows for each whether you win, what you lose and what he loses, and names the reasons: flanks, tired men, commanders, ground, walls, arms.
+* **Position wins battles**: armies that press the enemy from other sides add strength, and an army with no way out surrenders to the last man. An army that attacks again and again in one turn tires.
+* **Commanders with a character**: choose one of three, each with his own gift: one loses fewer men in a storm, one never goes hungry abroad, one lets nobody get away. Two of them are the real commanders of that country and time, 299 in all, from Hannibal and Shah Malik to Davout, Zhukov and Su Yu.
+* **Enemies who win want something for it**: they lay down terms, say when it is the last offer, and then take it. Losing a war is no longer the same as doing nothing.
+* **Fewer hopeless wars**: a small country no longer marches on an empire it cannot beat.
 * **36 wonders of the world** stand on the map where they stand in the world, each only in its own years: the Colossus lying where the earthquake threw it, Hagia Sophia without minarets until 1453, the Parthenon whole until 1687. Each has its page with a picture, its year, its holder and its story; the card of its province leads there.
 * **A clear map**: towns, forts and farms are drawn only on the map of buildings.
 * **Armies are modelled figures**: 22 kinds of soldier, from the legionary and the Jaguar warrior to the samurai, the grenadier and the rifleman of today, each in the colour of its country. Armies of the world wars and after bring tanks: Renault FT, T-34, Sherman, Tiger, Abrams, T-90, Leopard 2, in real paint.

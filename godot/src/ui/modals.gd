@@ -771,6 +771,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		var ws: int = gg.war_score[int(r["me_n"]) * gg.N1 + int(r["foe_n"])]
 		if ws != 0: facts.append([T.call("war_score"), ("+%d %%" % ws) if ws > 0 else "%d %%" % ws, signi(ws)])
 		if r["claimed"]: facts.append([T.call("br_claimed"), "+1", 1, "flag"])
+		if int(r.get("caught", 0)) > 0: facts.append([T.call("br_caught"), K.fmt(float(r["caught"])), 1, "flag"])
 		box.add_child(TBIns.Gains.new(facts))
 		if win and not r["claimed"]: _gap(box, 6); box.add_child(TBPanel.para(T.call("br_held"), 14, K.DIM))
 		bars.t = 0.0; rib.t = 0.0
@@ -791,6 +792,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 	box.add_child(top); _gap(box, 7)
 	var rows: Array = [[T.call("br_my"), "−%d" % int(r["my_loss"])], [T.call("br_foe"), "−%d" % int(r["foe_loss"])]]
 	rows.append([T.call("br_claimed"), "+1" if r["claimed"] else "0"])
+	if int(r.get("caught", 0)) > 0: rows.append([T.call("br_caught"), str(int(r["caught"]))])
 	rows.append([T.call("br_hold_you" if win else "br_hold_foe", {"p": r["name"]}), str(int(r["left"]))])
 	box.add_child(K.tbl(rows, true))
 	var onward := K.button(T.call("br_onward"), func(): h.close(), true)
@@ -817,6 +819,15 @@ static func deal_chips(g: TBGame, e: Dictionary) -> Array:
 	if int(e.get("gold", 0)) > 0: out.append([T.call("deal_gold", {"g": K.fmt(float(e["gold"]))}), "coin", "neg", "gold"])
 	if int(d.get("vassal", 0)) != 0: out.append([T.call("deal_vassal"), "crown", "neg", "crown"])
 	if int(d.get("disarm", 0)) != 0: out.append([T.call("deal_disarm"), "army", "neg", "army"])
+	return out
+
+## what refusing the terms of an enemy means: the war goes on, how it stands, and whether he will ask again
+static func refuse_chips(g: TBGame, e: Dictionary) -> Array:
+	var out: Array = [[T.call("deal_war_on"), "swords", "neg", "war"]]
+	if g == null or String(e["id"]) != "deal": return out
+	var a: int = int(e["from"]); var ws: int = g.war_score[a * g.N1 + int(e["n"])]
+	if ws > 0: out.append([T.call("deal_score", {"k": ws}), "swords", "neg", "attack"])
+	if g.human[a] == 0 and TBDiplo.final_offer(g, a, int(e["n"])): out.append([T.call("deal_last"), "warn", "neg", "warning"])
 	return out
 
 static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g: TBGame = null, on_defer: Callable = Callable()) -> TBPanel.Handle:
@@ -853,7 +864,7 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 		var yes_chips: Array = [[T.call("ev_yield_lost", {"p": place}), "tri_down", "neg", "flag"]] if ult and place != "" else []
 		var no_chips: Array = [[T.call("ev_defy_war", {"a": from_name}), "swords", "neg", "war"]] if ult else []
 		if e["id"] in ["peace", "deal"]:
-			yes_chips = deal_chips(g, e); no_chips = [[T.call("deal_war_on"), "swords", "neg", "war"]]
+			yes_chips = deal_chips(g, e); no_chips = refuse_chips(g, e)
 		choices.append(["flag" if ult else "check", T.call("mp_yield") if ult else T.call("mp_accept"), yes_chips, 0])
 		choices.append(["war" if ult else "close", T.call("mp_defy") if ult else T.call("mp_decline"), no_chips, 1])
 	else:

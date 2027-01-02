@@ -56,6 +56,15 @@ static func on_battle(g: TBGame, win_n: int, lose_n: int, win_lost: int, win_bef
 		var felt: float = clampf(LOSS_PART * float(lose_before) / float(maxi(1, maxi(all, lose_before))), LOSS_MIN, 1.0)
 		g.morale[lose_n] = maxf(0.0, g.morale[lose_n] - (LOSS_BASE + LOSS_SHARE_K * share) * felt)
 
+## a raid: the dead count on both sides and for the score, but nobody has won or lost a battle
+static func on_raid(g: TBGame, a: int, d: int, a_lost: int, d_lost: int) -> void:
+	if a != 0 and d != 0 and g.get_rel(a, d) == TBData.REL_WAR:
+		var sum := d_lost
+		for p in g.owned(d): sum += g.army[p]
+		earn(g, a, d, minf(BATTLE_CAP, BATTLE_PTS * float(d_lost) / float(maxi(1, sum))))
+	if a != 0: g.lost_turn[a] += a_lost
+	if d != 0: g.lost_turn[d] += d_lost
+
 ## once a turn for one nation, after its wars are counted. `pop` = its people (men under arms are measured against them)
 static func tick(g: TBGame, n: int, at_war: bool, pop: int) -> void:
 	var lost: int = g.lost_turn[n]; g.lost_turn[n] = 0

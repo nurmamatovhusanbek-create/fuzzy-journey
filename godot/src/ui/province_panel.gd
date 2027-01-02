@@ -12,6 +12,7 @@ signal command(cmd: Dictionary)
 signal move_requested(p: int)
 signal closed
 signal nation_requested(n: int)
+signal commander_requested(p: int)      ## the General verb: the window with the officers who offer themselves for the army here
 signal terms_requested(enemy: int)         ## the Terms verb: the peace-terms window for this enemy
 signal share_changed(frac: float)
 signal access_requested(nation: int)       ## the Passage entry of the diplomacy list: the window that asks a court to let your armies cross
@@ -434,7 +435,9 @@ func _build_chips(s: int, cs: Dictionary) -> HBoxContainer:
 	match int(cs["kind"]):
 		1, 2:
 			if g.gen[s] != 0:
-				list.append(CC.InfoChip.new("",  "", "%s %s" % ["★".repeat(mini(5, TBGenerals.skill(g, s))), TBGenerals.display_name(g, s)], "", "%s: %s" % [T.call("general"), TBGenerals.display_name(g, s)]))
+				list.append(CC.InfoChip.new("",  "", TBCommanderSheet.line(g, s), "", TBCommanderSheet.tip(g, s)))
+			if g.tired[s] > 0:                                                                        # how much it has fought this turn: it attacks weaker, and at the limit not at all
+				list.append(CC.InfoChip.new("clock", "", T.call("tired_n", {"k": g.tired[s], "m": TBTactics.TIRED_MAX}), "warn", T.call("why_tired_d") if g.tired[s] < TBTactics.TIRED_MAX else T.call("err_spent")))
 			var outside: bool = g.owner[s] != me
 			var attr := g.attrition(s)
 			if g.army[s] > g.keep() and (outside or attr > 0):
@@ -851,7 +854,7 @@ func _update_cost_line() -> void:
 		if float(cn["infamy"]) > 0.0: parts.append({"t": " · " + T.call("cc_infamy_nocb", {"n": int(cn["infamy"])}), "short": false})
 		_cost.set_parts(parts); return
 	if mode == "preview" and flow != null and flow.src >= 0:
-		var cn2 := g.can({"cmd": "move", "from": flow.src, "to": flow.tgt, "troops": flow.troops_for(flow.src)})
+		var cn2 := g.can(flow.order_cmd())
 		if not cn2["ok"]: _cost.set_parts([{"t": reason_text(cn2), "short": false}], true)
 		else:
 			var head: String = T.call("cc_attack") if cn2["kind"] == "attack" else T.call("move")
@@ -922,12 +925,12 @@ func _build_order_row(cs: Dictionary, src: int, mode: String) -> HBoxContainer:
 			command.emit({"cmd": "declareWar", "t": t}))
 	else:
 		cancel.pressed.connect(func(): if flow != null: flow.cancel())
-		var cn2 := g.can({"cmd": "move", "from": src, "to": flow.tgt, "troops": flow.troops_for(src)}) if (flow != null and src >= 0) else {"ok": false, "kind": "attack", "moves": 2, "men": 0, "short": {}, "reason": "notadjacent", "gain": 0, "gold": 0, "dp": 0}
+		var cn2 := g.can(flow.order_cmd()) if (flow != null and src >= 0) else {"ok": false, "kind": "attack", "moves": 2, "men": 0, "short": {}, "reason": "notadjacent", "gain": 0, "gold": 0, "dp": 0}
 		var attack: bool = cn2["kind"] == "attack"
 		var label := ""
 		var lost := 0
 		if attack and flow != null and src >= 0:
-			var pv := g.combat_preview(g.human_id, src, flow.tgt, flow.troops_for(src))
+			var pv := g.combat_preview(g.human_id, src, flow.tgt, flow.troops_for(src), flow.way)
 			lost = int(pv["lost"])
 		label = "%s · %s" % [T.call("cc_attack") if attack else T.call("move"), CC.unit(int(cn2["moves"]), "u_move")]
 		if attack and lost > 0: label += " · −%s" % CC.unit(lost, "u_man")
@@ -969,7 +972,7 @@ func _press(i: int) -> void:
 		"hire": amount_requested.emit("hire", s)
 		"spread": command.emit({"cmd": "spread", "p": s})
 		"muster": command.emit({"cmd": "muster", "pct": TBMass.DEFAULT_PCT})
-		"general": command.emit({"cmd": "appoint", "p": s})
+		"general": commander_requested.emit(s)
 		"develop":
 			_open_develop(v["btn"], s)
 		"settle": command.emit({"cmd": "settle", "p": s})
@@ -1169,7 +1172,7 @@ func _build_drawer(s: int, cs: Dictionary) -> Control:
 	var dash := "—"
 	var bname := _bnames(s, dash, false)
 	var gen_txt := dash
-	if g.gen[s] != 0: gen_txt = "%s %s" % ["★".repeat(mini(5, TBGenerals.skill(g, s))), TBGenerals.display_name(g, s)]
+	if g.gen[s] != 0: gen_txt = TBCommanderSheet.line(g, s)
 	var occ := dash
 	if g.occupier[s] != 0: occ = TBDossier._occ_text(g, s)
 	var sup := dash

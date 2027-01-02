@@ -88,7 +88,10 @@ static func _move(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictiona
 	var from: int = int(c.get("from", -1)); var to: int = int(c.get("to", -1))
 	if from < 0 or to < 0 or from >= g.P or to >= g.P: return _fail(out, "notadjacent")
 	var att := g.controller(to) != n
-	var need: float = D.MP_ATTACK if att else D.MP_MOVE
+	var plan: int = int(c.get("plan", 0))
+	if plan < 0 or plan >= TBTactics.PLANS.size(): return _fail(out, "type")
+	var raid: bool = plan == TBTactics.RAID
+	var need: float = TBTactics.mp_cost(plan) if att else float(D.MP_MOVE)
 	out["moves"] = int(need)
 	out["kind"] = "attack" if att else "move"
 	var troops: int = int(c.get("troops", 0))
@@ -97,9 +100,11 @@ static func _move(g: TBGame, n: int, c: Dictionary, out: Dictionary) -> Dictiona
 		var pl := TBMarch.plan(g, n, from, to)
 		if not bool(pl["ok"]):
 			out["geometry"] = String(pl["err"]); out["ok"] = false; out["reason"] = String(pl["err"]); return out
+		if raid: return _fail(out, "notadjacent")
 		out["kind"] = String(pl["kind"]); out["moves"] = int(ceil(float(pl["mp"])))
 		_need(out, "moves", g.mp[n], float(pl["mp"]), "mp")
 		return out
+	if raid and (not att or g.controller(to) == 0 or g.army[to] <= 0): return _fail(out, "target")
 	_need(out, "moves", g.mp[n], need, "mp")                           # the engine tests move points before the geometry
 	var chk := g.move_check(n, from, to)
 	if chk.begins_with("!"):

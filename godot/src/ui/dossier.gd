@@ -143,7 +143,7 @@ static func open(parent: Control, g: TBGame, p: int, on_cmd: Callable) -> TBPane
 	var facts: Array = [[T.call("ins_defense"), str(g.defense[p]) if seen else "?", 0, "shield"], [T.call("supply"), K.fmt(float(sup)), -1 if seen and men > sup else 0, "supply"], [T.call("terrain"), T.call("t_" + D.TERRAIN_ID[g.terrain[p]]), 0, "terrain"]]
 	if g.owner[p] != me: facts.append_array([[T.call("dev"), str(g.dev[p]), 0, "develop"], [T.call("econ"), str(g.econ[p]), 0, "coins"]])          # your own stand in the bars above, with what they are growing to
 	if g.attrition(p) > 0: facts.append([T.call("attrition"), str(g.attrition(p)), -1, "grave"])
-	if g.gen[p] != 0: facts.append([T.call("general"), TBGenerals.display_name(g, p), 0, "general"])
+	if g.gen[p] != 0: facts.append([T.call("general"), TBCommanderSheet.line(g, p), 0, "general"])
 	col.add_child(TBIns.Facts.new(facts, 3))
 	var rows: Array = []                                                                      # what is under way or wrong here, in words
 	if g.owner[p] == me and g.proj_kind[p] != 0: rows.append([T.call("pj_" + TBInvest.project_id(g.proj_kind[p])), T.call("pj_turns_n", {"n": g.proj_left[p]}) if g.proj_left[p] != 1 else T.call("pj_turn_1"), ""])

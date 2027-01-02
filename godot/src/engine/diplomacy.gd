@@ -445,6 +445,65 @@ static func ai_offer(g: TBGame, n: int) -> void:
 		g.pending.append({"uid": g.ev_uid, "n": h, "kind": "prop", "id": what, "from": n, "icon": "🤝", "cat": "", "count": 2, "soft": not asks})
 		return
 
+## An enemy who is winning against a player puts his terms before him (land he holds, tribute, submission), by what he went to war for. Saying no is allowed, and the war goes on;
+## but not for ever: with most of his country in the enemy's hands (DICTATE points) one refusal is the last, and so is the second one of a war that has gone on for LAST_WORD turns
+## without his winning back what was asked. Then the winner takes what his score pays for.
+const TERMS_SCORE := 12                 # the war score from which an enemy asks for something
+const TERMS_TURNS := 8                  # ...once the war has lasted this long
+const TERMS_GAP := 8                    # turns between the terms of one enemy and those of another: a war with five is not five windows in a row
+const LAST_WORD := 24
+const DICTATE := 75                     # the score at which he no longer needs a signature
+const DICTATE_EASY := 90
+
+static func dictate_at(g: TBGame) -> int: return DICTATE_EASY if float(g.diff["aiAggr"]) < 1.0 else DICTATE
+
+## what n would ask of h now: a deal for TBPeace, {} = nothing worth asking for. It asks for less than it could take by force, so that signing is worth something
+static func terms(g: TBGame, n: int, h: int, full: bool = false) -> Dictionary:
+	var ws: int = g.war_score[n * g.N1 + h]
+	if ws < TERMS_SCORE: return {}
+	var can_vassal: bool = g.overlord[h] == 0 and g.overlord[n] == 0 and float(ws) >= TBPeace.VASSAL_PTS
+	if TBAims.kind_of(g, n, h) == TBAims.VASSAL and can_vassal: return {"provs": [], "gold": 0, "vassal": true, "disarm": false}
+	var bud: float = TBPeace.budget(g, n, h)
+	var deal := TBPeace.auto_deal(g, n, h, bud if full else bud * 0.7)
+	if (deal["provs"] as Array).is_empty(): deal["gold"] = mini(TBPeace.gold_room(g, h), int(bud * 0.4))
+	return {} if (deal["provs"] as Array).is_empty() and int(deal["gold"]) < 3 else deal
+
+## how often h has refused the terms of n in this war
+static func refused_terms(g: TBGame, n: int, h: int) -> int:
+	var since: int = g.turn - g.war_turns[n * g.N1 + h] - 1
+	var k := 0
+	var i: int = g.log.size() - 1
+	while i >= 0 and int(g.log[i].get("turn", 0)) >= since:
+		var l: Dictionary = g.log[i]; i -= 1
+		if String(l.get("kind", "")) == "offer_no" and String(l.get("id", "")) == "deal" and int(l.get("a", 0)) == n and int(l.get("b", 0)) == h: k += 1
+	return k
+
+## will the next refusal be the last: the window that asks says so
+static func final_offer(g: TBGame, n: int, h: int) -> bool:
+	var said: int = refused_terms(g, n, h)
+	return g.war_score[n * g.N1 + h] >= dictate_at(g) or (said >= 1 and g.war_turns[n * g.N1 + h] + PEACE_AGAIN >= LAST_WORD)
+
+static func ai_terms(g: TBGame, n: int) -> void:
+	if g.human[n] != 0 or n == g.rebel or g.war_cnt[n] == 0: return
+	for h in g.humans():
+		if g.alive[h] == 0 or g.get_rel(n, h) != D.REL_WAR: continue
+		var ws: int = g.war_score[n * g.N1 + h]
+		if ws < TERMS_SCORE or ws - g.war_score[h * g.N1 + n] < 10 or g.war_turns[n * g.N1 + h] < TERMS_TURNS: continue
+		var said: int = refused_terms(g, n, h)
+		var most: bool = ws >= dictate_at(g)
+		if (said >= 1 and most) or (said >= 2 and g.war_turns[n * g.N1 + h] >= LAST_WORD and answered_ago(g, h, n, "deal", PEACE_AGAIN) >= PEACE_AGAIN):
+			var d := terms(g, n, h, most)
+			if d.is_empty(): continue
+			if bool(g.apply({"cmd": "peaceDeal", "n": n, "t": h, "provs": d["provs"], "gold": d["gold"], "vassal": 1 if d["vassal"] else 0, "disarm": 0, "_force": true}).get("ok", false)):
+				g.log.append({"turn": g.turn, "kind": "dictated", "a": n, "b": h, "k": (d["provs"] as Array).size()}); TBAims.clear(g, n)
+			return
+		if answered_ago(g, h, n, "deal", PEACE_AGAIN) < PEACE_AGAIN or answered_ago(g, h, 0, "deal", TERMS_GAP) < TERMS_GAP or has_window(g, h): continue
+		if not TBAims.met(g, n, h) and TBAims.kind_of(g, n, h) != TBAims.NONE and said == 0 and TBRulers._h(g, n, 73).next() > 0.35: continue        # not done yet: he would rather take more first
+		var deal := terms(g, n, h)
+		if deal.is_empty(): continue
+		TBAccords.propose(g, {"cmd": "peaceDeal", "n": n, "t": h, "provs": deal["provs"], "gold": deal["gold"], "vassal": 1 if deal["vassal"] else 0, "disarm": 0})
+		return
+
 ## a nation that is losing a war against a human sues for white peace (hash roll: the main RNG stream is untouched)
 static func ai_peace_offer(g: TBGame, n: int) -> void:
 	if g.human[n] != 0 or n == g.rebel: return
@@ -465,6 +524,7 @@ static func offers_turn(g: TBGame) -> void:
 	if g.humans().is_empty(): return
 	for n in range(1, g.N1):
 		if g.alive[n] != 0 and g.human[n] == 0:
+			ai_terms(g, n)
 			ai_offer(g, n)
 			ai_peace_offer(g, n)
 

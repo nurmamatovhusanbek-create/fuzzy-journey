@@ -42,6 +42,8 @@ run "release a vassal, united regions pay, new lenses" tests/n8.gd
 run "trade deals" tests/trade.gd
 run "royal marriages" tests/marriage.gd
 run "generals" tests/generals.gd
+run "battles of position: flanks, surrounded and tired armies, three ways to attack, commanders and their gifts" tests/tactics.gd
+run "a winning enemy lays down terms, warns, dictates; no hopeless wars" tests/terms.gd
 run "ultimatums" tests/ultimatum.gd
 run "court requests answered next turn" tests/asks.gd
 run "passage: an army crosses a court's land for the turns it granted, never stops there; asked, answered, ended by time or war, saved" tests/access.gd
@@ -98,6 +100,7 @@ run "deep play (ww2, three players)" tests/deep_play.gd ww2 12 7 3
 echo "== layering: engine stays headless, no layer depends on one it must not (docs/ARCHITECTURE.md)"; node tools/check_layers.mjs || fail=1
 echo "== links: res paths, translation keys, language parity"; python3 tools/audit_links.py || fail=1
 echo "== deeds of history: the data is built from its source"; python3 tools/deeds/build.py --check || fail=1
+echo "== commanders of history: the data is built from its source"; python3 tools/commanders/build.py --check || fail=1
 echo "== uzbek apostrophes (oʻ gʻ = U+02BB, tutuq = U+02BC)"; python3 tools/uz_normalize.py --check || fail=1
 echo "== multiplayer: server + 2 clients (lockstep of mirrored state)"; tools/test_mp.sh "$GODOT" 2>&1 | tail -3; [ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 [ $fail -eq 0 ] && echo "ALL PASS" || echo "FAILURES"

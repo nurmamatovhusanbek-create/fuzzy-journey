@@ -57,9 +57,10 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 		var p: int = int(a[0])
 		var line := HBoxContainer.new(); line.add_theme_constant_override("separation", 8); line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var two := K.fact_split(T.call("ol_army_row", {"p": TBI18n.place_short(g.pname(p)), "m": K.fmt(float(a[1]))}))
-		var lr := K.ListRow.new(two[0] + ("   " + "★".repeat(int(a[2])) if int(a[2]) > 0 else ""), two[1], func(): h.close(); on_goto.call(p))
+		var lr := K.ListRow.new(two[0] + ("   " + "★".repeat(int(a[2])) + ("  " + TBCommanderSheet.gift(TBGenerals.trait_of(g, p)) if TBGenerals.trait_of(g, p) > 0 and not K.narrow() else "") if int(a[2]) > 0 else ""), two[1], func(): h.close(); on_goto.call(p))
 		lr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lv := K.vbox(0); lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lv.add_child(lr)
+		if g.gen[p] != 0: lr.tooltip_text = TBCommanderSheet.tip(g, p)
 		var tm := MarginContainer.new(); tm.add_theme_constant_override("margin_left", 12); tm.add_theme_constant_override("margin_right", 12); tm.add_child(TBIns.Thin.new(float(a[1]) / maxf(1.0, float((d["armies"] as Array)[0][1])))); lv.add_child(tm)          # its strength beside the largest army
 		if K.narrow():                                                                           # an upright phone: the army on its own line, its orders under it
 			var stack := K.vbox(6); stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; stack.add_child(lv); stack.add_child(line); line.alignment = BoxContainer.ALIGNMENT_END; h.body.add_child(stack)
@@ -67,7 +68,7 @@ static func open(parent: Control, g: TBGame, on_goto: Callable, on_command: Call
 		if g.gen[p] == 0:
 			var gc: Dictionary = g.can({"cmd": "appoint", "p": p})
 			if bool(gc["ok"]) or String(gc["reason"]) in ["gold", "mp"]:
-				var ab := K.button(T.call("host_appoint"), func(): again.call({"cmd": "appoint", "p": p}), false, true, "general", CC.gold(int(gc["gold"])))
+				var ab := K.button(T.call("host_appoint"), func(): TBCommanderSheet.open(parent, g, p, again), false, true, "general", CC.gold(int(gc["gold"])))
 				ab.disabled = not bool(gc["ok"])
 				line.add_child(ab)
 		if on_disband.is_valid() and TBRaise.disband_max(g, p) >= 1:

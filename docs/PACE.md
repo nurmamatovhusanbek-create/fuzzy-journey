@@ -13,6 +13,7 @@ A turn is the player's. Something that opens by itself must be worth stopping fo
 * `TBDiplo.ASK_AGAIN` 24 turns: a court does not put the same question again after an answer. Silence counts as an answer.
 * `TBDiplo.OFFER_GAP` 4 turns: no two courts write within that time.
 * `TBDiplo.PEACE_AGAIN` 8 turns: an enemy whose peace was refused waits.
+* Terms of an enemy who is winning (`docs/WAR_DESIGN.md` section 15): at most one window in `TBDiplo.TERMS_GAP` 8 turns from all enemies together, and the last word is said in advance. Measured with a player who does nothing at all for 80 turns, two seeds: China 0 and 0 windows, France 0 and 2, Prussia 0 and 1, Germany 2 and 3, Poland 6 and 6, the Ottomans 8 and 9 (14 to 16 before the limit).
 * A far-off court offers trade only, unless it is a great power (four stars).
 * `TBDiplo.has_window`: when this turn has a question already, a random event, a peace offer or a great proposal waits for another turn. History's own events and ultimatums do not wait.
 * `TBEvents.is_news`: a worldwide event with nothing to choose.

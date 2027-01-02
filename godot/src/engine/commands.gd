@@ -9,12 +9,12 @@ const D = preload("res://src/engine/data.gd")
 ## field kinds: a list of up to MAX_LIST provinces | p province | pn province or -1 | t nation | q 0..65000 (1,000,000,000 in rules 5) | b building type | r regime | u event uid | k choice index | v -1000..1000 | s short id string; "?name" is optional.
 ## `n` (the acting nation) is always required. Keys that are not listed are dropped, so a hostile client cannot smuggle a flag such as `_force` through; only a trusted caller keeps FLAGS.
 static var SCHEMA: Dictionary = {
-	"move": {"from": "p", "to": "p", "?troops": "q"}, "recruit": {"p": "p", "?amount": "q"}, "hire": {"p": "p", "?amount": "q"}, "raise": {"p": "p", "?amount": "q"}, "disband": {"p": "p", "?amount": "q"}, "form": {"i": "x"}, "path": {"i": "x"}, "pathDrop": {}, "ambition": {"i": "k"}, "ambDrop": {}, "bless": {"id": "s"}, "embrace": {"i": "x"}, "court": {"e": "x"},
+	"move": {"from": "p", "to": "p", "?troops": "q", "?plan": "k"}, "recruit": {"p": "p", "?amount": "q"}, "hire": {"p": "p", "?amount": "q"}, "raise": {"p": "p", "?amount": "q"}, "disband": {"p": "p", "?amount": "q"}, "form": {"i": "x"}, "path": {"i": "x"}, "pathDrop": {}, "ambition": {"i": "k"}, "ambDrop": {}, "bless": {"id": "s"}, "embrace": {"i": "x"}, "court": {"e": "x"},
 	"declareWar": {"t": "t"}, "peace": {"t": "t", "?kind": "s"}, "peaceDeal": {"t": "t", "?provs": "a", "?gold": "q", "?vassal": "q", "?disarm": "q"}, "callAlly": {"t": "t", "e": "t"}, "ally": {"t": "t"}, "nap": {"t": "t"}, "breakPact": {"t": "t"},
 	"build": {"p": "p", "b": "b"}, "demolish": {"p": "p", "?b": "b"}, "budget": {"key": "s", "val": "v"},
 	"colonize": {"p": "p"}, "relocate": {"p": "p"}, "develop": {"p": "p", "?k": "k"}, "regime": {"r": "r"},
 	"spy": {"t": "t", "op": "s"}, "eventChoice": {"uid": "u", "i": "k"}, "decide": {"id": "s"}, "doctrine": {"id": "s"},
-	"trade": {"t": "t"}, "marry": {"t": "t"}, "cancelTrade": {"t": "t"}, "ultimatum": {"t": "t", "?p": "pn"}, "appoint": {"?p": "pn"},
+	"trade": {"t": "t"}, "marry": {"t": "t"}, "cancelTrade": {"t": "t"}, "ultimatum": {"t": "t", "?p": "pn"}, "appoint": {"?p": "pn", "?k": "k"},
 	"ask": {"kind": "s", "t": "t", "?op": "s", "?p": "pn"}, "noop": {},
 	"settle": {"p": "p"}, "embassy": {"t": "t"}, "access": {"t": "t", "?turns": "q"},
 	"spread": {"p": "p"}, "muster": {"?pct": "q"}, "works": {"id": "s"}, "release": {"t": "t"},
@@ -134,7 +134,7 @@ static func apply(g: TBGame, c: Dictionary) -> Dictionary:
 		"embrace": return TBInstitutions.embrace(g, int(c["n"]), int(c.get("i", -1)))
 		"court": return TBEstates.court(g, int(c["n"]), int(c.get("e", -1)))
 		"ask": return TBAsks.send(g, c)
-		"appoint": return TBGenerals.appoint(g, n, int(c.get("p", -1)))
+		"appoint": return TBGenerals.appoint(g, n, int(c.get("p", -1)), int(c.get("k", 0)))
 		"doctrine": return TBDoctrine.adopt(g, n, String(c.get("id", "")))
 		"spy": return _c_spy(g, c)
 		"eventChoice": return TBEvents.resolve_choice(g, n, int(c.get("uid", 0)), int(c.get("i", 0)))
@@ -156,11 +156,14 @@ static func _short_mp(g: TBGame, n: int, need: float) -> bool:
 
 static func _c_move(g: TBGame, c: Dictionary) -> Dictionary:
 	var n: int = c["n"]; var to: int = c["to"]
+	var plan: int = int(c.get("plan", 0))
+	if plan < 0 or plan >= TBTactics.PLANS.size(): return _err("type")
 	if g.sea_edge(int(c["from"]), to) < 0:                    # not a neighbour: a march (TBMarch) over land you hold, allies' land and your ports
 		var pl := TBMarch.plan(g, n, int(c["from"]), to)
 		if not bool(pl["ok"]): return _err(String(pl["err"]))
+		if plan == TBTactics.RAID: return _err("notadjacent")                       # raiders ride out and back: only next door
 		if _short_mp(g, n, float(pl["mp"])): return _err("mp")
-		var rm := TBMarch.order(g, n, int(c["from"]), to, int(c.get("troops", 0)))
+		var rm := TBMarch.order(g, n, int(c["from"]), to, int(c.get("troops", 0)), plan)
 		if rm.begins_with("!"): return _err(rm.substr(1))
 		g.mp[n] -= float(pl["mp"])
 		var at := -1                                                          # where the army stands now (still on the way: the march order says)
@@ -168,10 +171,11 @@ static func _c_move(g: TBGame, c: Dictionary) -> Dictionary:
 			if int(m["n"]) == n and int(m["to"]) == to and g.controller(int(m["at"])) == n: at = int(m["at"])
 		return {"ok": true, "result": rm, "at": at}
 	var att := g.controller(to) != n
-	var need: float = D.MP_ATTACK if att else D.MP_MOVE
+	var need: float = TBTactics.mp_cost(plan) if att else float(D.MP_MOVE)
+	if plan == TBTactics.RAID and (not att or g.controller(to) == 0 or g.army[to] <= 0): return _err("target")
 	if _short_mp(g, n, need): return _err("mp")
 	TBMarch.cancel_at(g, n, int(c["from"]))                  # a hand-given move replaces the standing order of that army
-	var r := g.move_or_attack(n, int(c["from"]), to, int(c.get("troops", 0)))
+	var r := g.move_or_attack(n, int(c["from"]), to, int(c.get("troops", 0)), plan)
 	if r.begins_with("!"): return _err(r.substr(1))
 	g.mp[n] -= need
 	return {"ok": true, "result": r}

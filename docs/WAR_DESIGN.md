@@ -156,3 +156,20 @@ Each step: engine change behind `g.rules >= 4`; command schema in `commands.gd` 
 - **AI**: attacks are judged by the same three-round preview the player sees (expected win, enough men left to hold, a coin-flip when the worst case loses); a war-weary government sues sooner; the war reserve in a levy pool stays above the drained line; peace goes through the same deal table.
 - **Balance (3 seeds, 300 turns, all 13 eras, rules 3 vs rules 4)**: nations alive, largest realm, concentration and rebel counts are within the same range; no invariant breaks. Rules 4 AIs hoard more gold in the gunpowder era (max 104k).
 - **Still to build**: explicit war goals chosen at the declaration (today the casus belli gives the 10 % score bonus and the claim discount), a prompt for a human ally's call to arms, AI proposals of deals (it still proposes white peace or the automatic land deal), forced march / disband, retuning the gold hoard.
+
+## 15. Battles of position, commanders, terms (2027-01)
+
+Until now a war was decided by the bigger stack. Four rules make the map and the order of moves matter; all are shown before the order is given, and the preview is the result (`TBTactics.assess` serves both).
+
+- **Flanks**: every other army of yours (or of a friend at war with him) next to the defender, with at least a quarter of his men, adds 8 %; at most three count.
+- **Surrounded**: a beaten army with no land of its own beside it cannot retreat. All of it surrenders (log kind `surrender`).
+- **Tired**: each attack an army makes takes 20 % off its next one that turn; after three it must rest. It defends at full strength, and the turn's end wakes it fresh. Joining armies mix their tiredness by men. Saved as `tired` (an old save has none: everybody is fresh).
+- **Three ways to attack** (`plan` of the `move` command: 0, 1, 2). *Advance*: the battle of section 5. *Storm*: 15 % stronger, a siege one turn shorter, only half as many of the beaten get away, but 1.5 times the own losses and twice the tiredness. *Raid*: one clash for one move; no land; 10 points of his field works. An order that marches through several provinces cannot be a raid.
+
+**Commanders.** Three men offer themselves (`TBGenerals.candidates`), each with one gift of nine; the list stands for eight turns, so waiting does not roll new ones. Two of the three are commanders of that country in those years where the list knows any (`tools/commanders/commanders.txt`, 299 men from 233 BC to 1973; nobody who commanded after 1975, no convicted war criminals); the third is a new man of 1 or 2 stars. Courts run by the computer choose the same way, the ablest first.
+
+**Terms.** A computer enemy with a war score of 12 or more (`TERMS_SCORE`), who leads by 10 and has fought eight turns, lays down terms: land he holds, gold, or submission. They stand in the ordinary proposal window with the war score and, when it is so, the words "the last offer". Refused twice in a war of 24 turns or more, or once at a score of 75 (90 in an easy game), he takes what he asked (log kind `dictated`). Never more than one such window in `TERMS_GAP` 8 turns from all enemies together, and `PEACE_AGAIN` 8 from the same one.
+
+**The computer's wars.** Before it declares, a court weighs both sides with their friends and the men who would really stand on the border (`TBAI._war_odds`); below the limit it stays home. It picks its way of attacking with the same preview.
+
+Tests: `tests/tactics.gd`, `tests/terms.gd`, `tests/ui_battle.gd`. Measured: `docs/SIM_REPORT.md`, last section.

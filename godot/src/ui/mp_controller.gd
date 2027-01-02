@@ -175,6 +175,8 @@ func _on_result(seq: int, res: Dictionary) -> void:
 	if not res.get("ok", false):
 		var key := "err_" + String(res.get("err", ""))
 		main.hud.toast(T.call(key) if TBI18n.has_key(key) else String(res.get("err", "?")), true)
+	elif cmd.get("cmd", "") == "move" and res.get("result", "") == "raid":
+		main._raid_fx(int(cmd["from"]), int(cmd["to"]))
 	elif cmd.get("cmd", "") == "move":
 		var win: bool = res.get("result", "") == "win"
 		main.map.labels.add_fx("atk", cmd["from"], cmd["to"], TBTokens.c("pos_bar") if win else TBTokens.c("neg_bar"))

@@ -97,12 +97,12 @@ static func end_turn(g: TBGame) -> PackedInt32Array:
 	TBAI.run(g)
 	_tick(g)
 	rebel_turn(g)
+	g.tired.fill(0)                                                          # a night's rest: every army is fresh again
 	g.turn += 1
 	g.month_idx += 6
 	if g.month_idx >= 12:
 		g.month_idx -= 12
 		g.year += 1
-	TBGenerals.tick(g)
 	TBRulers.tick(g)
 	TBDiplo.tick(g)
 	TBTrade.maintain(g)
@@ -113,6 +113,7 @@ static func end_turn(g: TBGame) -> PackedInt32Array:
 	TBEstates.tick(g)
 	TBEvents.run(g)
 	TBBlocs.tick(g)
+	TBGenerals.tick(g)                                                       # last of all: a new ruler, a peace or an event may have changed how many commanders a realm can field
 	check_victory(g)
 	TBWonders.years(g)
 	TBGlory.tick(g)

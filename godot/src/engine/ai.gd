@@ -178,6 +178,22 @@ static func _budget(g: TBGame, n: int, pers: Dictionary, at_war: bool) -> void:
 	if float(pers["econ"]) > 0.8: res += 5; tax -= 5
 	g.budget[o] = tax; g.budget[o + 1] = goods; g.budget[o + 2] = res; g.budget[o + 3] = inv
 
+## the strength of n, with whoever is already fighting t, against t and half of the allies who may come to him. A weaker state may join a war that is being won, but does not start a hopeless one
+const WAR_ODDS := 0.75
+const OPEN_BORDER := 0.55               # an army that stands far from the frontier frightens the neighbour by this much only...
+const BORDER_SHARE := 0.25              # ...in full when a quarter of it guards the border with him
+static func _war_odds(g: TBGame, n: int, t: int, mine: float, guard: float) -> float:
+	var us: float = mine; var them: float = TBDiplo.power(g, t)
+	them *= lerpf(OPEN_BORDER, 1.0, minf(1.0, guard * g.combat_mul(t) / maxf(1.0, them * BORDER_SHARE)))
+	if them > mine * 12.0: return 0.0
+	for o in range(1, g.N1):
+		if o == n or o == t or g.alive[o] == 0 or o == g.rebel: continue
+		var r: int = g.get_rel(t, o)
+		if r == D.REL_WAR: us += 0.35 * TBDiplo.power(g, o) / float(maxi(1, g.war_cnt[o]))
+		elif r == D.REL_ALLY and not g.friendly(n, o): them += 0.5 * TBDiplo.power(g, o)
+		elif r == D.REL_PEACE and g.get_rel(n, o) == D.REL_ALLY and not g.has_truce(o, t): us += 0.5 * TBDiplo.power(g, o)          # he calls them when he marches
+	return us / maxf(1.0, them)
+
 static func _maybe_declare(g: TBGame, n: int, aggr: float, fr: PackedInt32Array) -> void:
 	var lvl: Dictionary = D.AGGRESSION[g.aggr_level]
 	if g.turn < 6 or g.turn - g.last_war_turn[n] < (int(lvl["cd"])) or g.dp[n] < D.DP_WAR: return
@@ -185,6 +201,12 @@ static func _maybe_declare(g: TBGame, n: int, aggr: float, fr: PackedInt32Array)
 	if not g.rng.chance(minf(1.0, aggr * 0.5)): return
 	var tgt := 0; var ts := -1.0
 	var seen := {}
+	var mine: float = TBDiplo.power(g, n)
+	var guards := {}                                                        # the men each neighbour keeps on the border with n
+	var met := {}
+	for j in range(1, fr.size(), 2):
+		var b: int = fr[j]
+		if g.owner[b] != 0 and not met.has(b): met[b] = true; guards[g.owner[b]] = float(guards.get(g.owner[b], 0.0)) + float(g.army[b])
 	# rules>=1 anti-runaway: nations unite against any power holding a large share of the world
 	var total_owned := g.P - g.own_count(0)
 	var i := 0
@@ -195,9 +217,11 @@ static func _maybe_declare(g: TBGame, n: int, aggr: float, fr: PackedInt32Array)
 		if t == 0 or t == n or seen.has(t) or g.alive[t] == 0 or g.friendly(n, t) or g.has_truce(n, t) or g.get_rel(n, t) == D.REL_NAP or g.get_rel(n, t) == D.REL_WAR: continue
 		seen[t] = true
 		if float(g.army[p]) / maxf(g.au(8.0), g.army[q] + g.au(10.0)) < (float(lvl["ratio"])): continue
+		var odds: float = _war_odds(g, n, t, mine, float(guards.get(t, 0.0)))                       # the country behind the border counts, not the one thin garrison on it
+		if odds < WAR_ODDS: continue
 		var liege := TBWar.liege_of(g, t, n)
 		if liege != 0 and TBDiplo.power(g, liege) > TBDiplo.power(g, n): continue              # his overlord is the stronger: that war is his
-		var s: float = float(g.army[p]) / (g.army[q] + g.au(10.0)) + g.grudge[n * g.N1 + t] / 50.0 + g.rng.next() * 0.5
+		var s: float = float(g.army[p]) / (g.army[q] + g.au(10.0)) + g.grudge[n * g.N1 + t] / 50.0 + g.rng.next() * 0.5 + 1.5 * minf(2.0, odds - WAR_ODDS)
 		var share := float(g.own_count(t)) / maxf(1.0, total_owned)
 		if share > 0.04: s += (share - 0.04) * 25.0       # hegemon: everyone's favourite target
 		s += g.infamy[t] / 15.0 + (2.0 if g.coalition[t] != 0 else 0.0)      # coalition against the notorious
@@ -287,20 +311,29 @@ static func _fight(g: TBGame, n: int, fr: PackedInt32Array) -> void:
 	var attacks := mini(3 + (2 if (g.aim_kind[n] != TBAims.NONE) else 0), int(floor(g.mp[n] / D.MP_ATTACK)))      # rules 5: a state with an aim presses it
 	if attacks <= 0: return
 	var cands: Array = []
+	var raids: Array = []
 	var i := 0
 	while i < fr.size():
 		var p := fr[i]; var q := fr[i + 1]
 		i += 2
 		var c := g.controller(q)
 		if c == 0 or g.get_rel(n, c) != D.REL_WAR: continue
-		if g.army[p] < g.au(12.0): continue
+		if g.army[p] < g.au(12.0) or g.tired[p] >= TBTactics.TIRED_MAX: continue
 		var atk := g.army[p] * 0.9
 		var dfn := g.army[q] * g.def_mul(q) + 1.0
 		var score := atk / dfn + g.province_value(q) * (0.03) + (1.0 if g.capital[q] != 0 else 0.0) + (1.5 if TBAims.is_wanted(g, n, c, q) else 0.0)
 		var pv := g.combat_preview(n, p, q, 0)
 		var worst_ok: bool = bool((pv["range"] as Dictionary)["worst"]["win"])
+		var how := 0
+		if not bool(pv["win"]) and float(pv["atk"]) * 1.35 > float(pv["dfn"]):          # not by the ordinary way: a storm for a place worth the men, a raid that hurts him more than us
+			if g.capital[q] != 0 or TBAims.is_wanted(g, n, c, q):
+				var ps := g.combat_preview(n, p, q, 0, TBTactics.STORM)
+				if bool((ps["range"] as Dictionary)["worst"]["win"]): pv = ps; worst_ok = true; how = TBTactics.STORM
+			if how == 0 and g.army[q] >= g.au(20.0):
+				var pr := g.combat_preview(n, p, q, 0, TBTactics.RAID)
+				if float(pr["enemy_lost"]) * g.def_mul(q) > 1.1 * float(pr["lost"]): raids.append([float(pr["enemy_lost"]) - float(pr["lost"]), p, q])
 		if not bool(pv["win"]) or int(pv["hold"]) < g.au(6.0) or (not worst_ok and g.rng.chance(0.5)): continue
-		cands.append([score - float(pv["lost"]) / maxf(1.0, float(pv["send"])), p, q])
+		cands.append([score - float(pv["lost"]) / maxf(1.0, float(pv["send"])), p, q, how])
 	cands.sort_custom(func(a, b):
 		if a[0] != b[0]: return a[0] > b[0]
 		if a[1] != b[1]: return a[1] < b[1]
@@ -310,9 +343,14 @@ static func _fight(g: TBGame, n: int, fr: PackedInt32Array) -> void:
 		if attacks <= 0: break
 		var p: int = c[1]; var q: int = c[2]
 		if used.has(p): continue
-		var r := g.apply({"cmd": "move", "n": n, "from": p, "to": q, "troops": g.army[p] - 1})
+		var r := g.apply({"cmd": "move", "n": n, "from": p, "to": q, "troops": g.army[p] - 1, "plan": int(c[3])})
 		if r["ok"]:
 			attacks -= 1; used[p] = true
+	if attacks > 0 and not raids.is_empty():                                         # moves to spare: the best raid of the turn
+		raids.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2]))
+		for rd in raids:
+			if used.has(rd[1]) or g.controller(rd[1]) != n or g.controller(rd[2]) == n: continue
+			g.apply({"cmd": "move", "n": n, "from": rd[1], "to": rd[2], "troops": g.army[rd[1]] - 1, "plan": TBTactics.RAID}); break
 	# reinforcements toward the front
 	if g.mp[n] >= 1:
 		var own := g.owned(n)

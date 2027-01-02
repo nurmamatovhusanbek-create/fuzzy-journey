@@ -124,6 +124,7 @@ func _ready() -> void:
 		else: _open_nations(-1, "war"))
 	panel.nation_requested.connect(_open_nation)
 	panel.terms_requested.connect(func(e: int): _open_terms(e))
+	panel.commander_requested.connect(func(p: int): TBCommanderSheet.open(_overlay, g, p, func(c: Dictionary): _on_command(c, true)))
 	panel.access_requested.connect(func(o: int): TBModals.access_picker(_overlay, g, o, func(c: Dictionary): _on_command(c)))
 	hud.budget_pressed.connect(func(): if not _toggle_window("treasury"): _open_budget())
 	hud.save_pressed.connect(func(): _open_menu_hub("saves"))
@@ -1573,11 +1574,14 @@ func _troops_for(from: int) -> int:
 
 func _do_move(from: int, to: int) -> void:
 	var tr := _troops_for(from)
+	var order := {"cmd": "move", "from": from, "to": to, "troops": tr}
+	if flow.way != TBTactics.STEADY: order["plan"] = flow.way                          # a storm or a raid, chosen on the attack bar
 	flow.clear()
 	if mp.in_game:
-		mp.send_command({"cmd": "move", "from": from, "to": to, "troops": tr}); _select(to); return
+		mp.send_command(order); _select(to); return
 	var a0: int = g.army[from]; var d0: int = g.army[to]; var foe_n: int = g.controller(to)
-	var res := _human_apply({"cmd": "move", "n": g.human_id, "from": from, "to": to, "troops": tr})
+	order["n"] = g.human_id
+	var res := _human_apply(order)
 	if not res["ok"]:
 		panel.reject(String(res["err"]))
 		if g.controller(from) == g.human_id: _select(from)
@@ -1598,6 +1602,14 @@ func _do_move(from: int, to: int) -> void:
 			sfx.play("march")
 			map.fx.play("march", to, from)
 			map.labels.add_glide(from, to, g.human_id, maxi(tr, 1) if tr != 0 else maxi(a0 - 1, 1))
+		elif rs == "raid":                                                       # in and out again: seen on the map, told in one line, no window
+			_raid_fx(from, to)
+			map.labels.add_clash(to, false, "−%s" % K.fmt(float(maxi(0, d0 - g.army[to]))))
+			TBAudio.cue(TBAudio.clash_of(g.year))
+			hud.toast(T.call("raid_done", {"p": TBI18n.place_short(g.pname(to)), "a": K.fmt(float(maxi(0, a0 - g.army[from]))), "d": K.fmt(float(maxi(0, d0 - g.army[to])))}), false, "torch")
+			_select(from)
+			_after_change(false)
+			return
 		else:
 			var win: bool = rs == "win"
 			if win and d0 <= 0:                                                               # nobody stood there: a march and a flag, not a battle
@@ -1613,7 +1625,7 @@ func _do_move(from: int, to: int) -> void:
 			var send: int = maxi(1, mini(tr if tr != 0 else a0 - 1, a0 - 1))
 			var rep := {"win": win, "name": TBI18n.place_short(g.pname(to)), "claimed": win and g.owner[to] == g.human_id,
 				"my_loss": maxi(0, send - g.army[to]) if win else (a0 - g.army[from]), "foe_loss": d0 if win else d0 - g.army[to], "left": g.army[to],
-				"my0": send, "foe0": d0, "me_n": g.human_id, "foe_n": foe_n, "g": g}
+				"my0": send, "foe0": d0, "me_n": g.human_id, "foe_n": foe_n, "g": g, "caught": _caught_at(to)}
 			TBAudio.cue(TBAudio.clash_of(g.year))
 			map.labels.add_clash(to, win, "−%s" % K.fmt(float(rep["my_loss"] + rep["foe_loss"])))             # C3: the clash is seen on the map first (0.7 s on Full), then the report
 			if TBFx.on(TBFx.FULL):                                                            # nothing stands over the fight: the ring of the taken place opens with the report
@@ -1628,6 +1640,18 @@ func _do_move(from: int, to: int) -> void:
 			TBModals.battle_report(_overlay, rep)
 		_select(to)
 	_after_change(false)
+
+## a raid on the map: out, a short clash, and home again
+func _raid_fx(from: int, to: int) -> void:
+	map.labels.add_fx("atk", from, to, TBTokens.c("brass_lt"))
+	map.fx.play("battle", to, from, g.human_id)
+
+## how many men of the army just beaten at `to` laid down their arms because they were surrounded (0 = they got away as usual)
+func _caught_at(to: int) -> int:
+	for i in range(g.log.size() - 1, maxi(-1, g.log.size() - 6), -1):
+		var e: Dictionary = g.log[i]
+		if String(e["kind"]) == "surrender" and int(e["turn"]) == g.turn and int(e["p"]) == to: return int(e["k"])
+	return 0
 
 ## a battle seen on the map: the fight, and the banner of who took the place; the fall of a capital burns longer
 func _battle_fx(from: int, to: int, taken: bool, who: int, foe: int, wait: float = 0.0) -> void:
