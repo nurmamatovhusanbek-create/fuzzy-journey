@@ -338,7 +338,7 @@ func _enter_game_visuals() -> void:
 	if mode != "pick": map.set_backdrop(null)
 	_front = false
 	if _morph != null: _morph.kill(); _morph = null
-	map.flags.shown = mode == "pick"; map.flags.most = 90; map.flags.room = 1.0; map.flags.hot = 0; map.flags.chosen = 0
+	map.names_from = 1.7; map.flags.shown = mode == "pick"; map.flags.most = 90; map.flags.room = 1.0; map.flags.hot = 0; map.flags.chosen = 0
 	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
 	if g != null and g.human_id > 0:                                    # wars already running when the game starts or loads have had their first battle
@@ -596,8 +596,10 @@ func show_front(reuse: TP_.Orrery = null) -> void:
 		for id in TBAges.order(): orr.eras.append([id, TBI18n.year(int(TBNewGame.ERA_YEAR[id]), true), T.call("era_" + id), int(TBNewGame.ERA_YEAR[id])])
 	_overlay.add_child(orr)
 	_bezel = orr
-	_age_begin(am)
+	_age_begin(am); map.names_from = 99.0
 	orr.set_era(_age_id, false); orr.note = _age_note()
+	var tag := TBEraRing.LandTag.new(); _overlay.add_child(tag); _land_tag = weakref(tag)
+	if not map.calm_hovered.is_connected(_title_land): map.calm_hovered.connect(_title_land)
 	if reuse == null:
 		var ps := _pose("front"); _pose_set(ps, ps, 1.0, orr)
 		_front_intro()
@@ -661,6 +663,22 @@ func _refit(fit: Callable, col: Control) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(col) or col.is_queued_for_deletion(): return
 		fit.call()
+
+## the country under the pointer on the title's globe is named and outlined
+var _land_tag: WeakRef
+func _title_land(p: int) -> void:
+	var tag: Variant = _land_tag.get_ref() if _land_tag != null else null
+	if tag == null: return
+	var ok: bool = _front and p >= 0 and g != null and g.human_id == 0 and not map.labels.hold and _morph == null and g.owner[p] != g.rebel and not TBPanel.any_open(_overlay)
+	tag.name_land(map, g.owner[p] if ok else 0); _land_held = 0.0
+## the globe waits while one of its countries is named; after a tap it goes on by itself
+var _land_held := 0.0
+func _land_named(delta: float) -> bool:
+	var tag: Variant = _land_tag.get_ref() if _land_tag != null else null
+	if tag == null or not (tag as Control).visible: return false
+	_land_held += delta
+	if _land_held > 6.0 or not _front or _morph != null: tag.name_land(map, 0); return false
+	return true
 
 ## how many countries share the world of this age: under its name on the title
 func _age_note() -> String: return T.call("n_nations", {"n": map.flags.nations().size()}) if map.flags != null and g != null and g.human_id == 0 else ""
@@ -2057,7 +2075,7 @@ func _process(delta: float) -> void:
 	if map.labels != null:
 		var named: bool = mode != "menu" or (g != null and g.human_id == 0 and _title_wide)            # the title names the countries of its ages, never the armies of a game that was left
 		if map.labels.visible != named: map.labels.visible = named
-	if mode == "menu" and _spin and K.spin_ok():           # Reduce motion: the title globe stays still
+	if mode == "menu" and not _land_named(delta) and _spin and K.spin_ok():           # Reduce motion: the title globe stays still
 		map.lon0 += delta * _spin_rate
 		map._push_view()
 		if is_instance_valid(_bezel): _bezel.queue_redraw()

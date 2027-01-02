@@ -115,12 +115,12 @@ func _begin_world(sc: PackedScene) -> void:
 		var ages: GDScript = load("res://src/ui/ages.gd"); var deeds: GDScript = load("res://src/engine/deeds.gd")          # by path: naming the classes here would read the whole game before this screen is drawn
 		var w = load("res://src/engine/world.gd").load_from("res://data"); deeds.ensure(); deeds.continent(w, 0)
 		var id: String = ages.HOME; opts["seed"] = ages.seed_now()
-		out.append_array([w, ages.make(w, id, opts), id, load("res://src/render/globe_flags.gd").read(id)]), true, "the first world")
+		out.append_array([w, ages.make(w, id, opts), id, load("res://src/render/globe_flags.gd").read(id), load("res://src/render/flag_land.gd").read(id)]), true, "the first world")
 
 func _put_up() -> void:
 	_stage = 3
 	var ages: GDScript = load("res://src/ui/ages.gd")
-	ages.world0 = _out[0]; ages.first = _out[1]; ages.booted = true; load("res://src/render/globe_flags.gd").give(_out[2], _out[3]); _out.clear()
+	ages.world0 = _out[0]; ages.first = _out[1]; ages.booted = true; load("res://src/render/globe_flags.gd").give(_out[2], _out[3]); load("res://src/render/flag_land.gd").give(_out[2], _out[4]); _out.clear()
 	var main: Control = _scene.instantiate(); var root := get_tree().root
 	root.add_child(main); root.move_child(main, get_index()); get_tree().current_scene = main
 	_goal = 1.0

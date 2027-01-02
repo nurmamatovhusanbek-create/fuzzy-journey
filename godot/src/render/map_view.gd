@@ -4,6 +4,7 @@ extends Control
 
 signal province_picked(p: int, secondary: bool)
 signal province_hovered(p: int)
+signal calm_hovered(p: int)           # the title's globe: what lies under the pointer (or was tapped); nothing is picked
 signal province_peeked(p: int)       # touch long-press (450 ms): tooltip peek, no selection; -1 when released
 signal view_changed
 signal performance_low        # sustained slow frames while interacting -> UI may lower the quality tier
@@ -24,6 +25,7 @@ static func tier_shader(q: int) -> Shader:
 var _shader_q := -1
 const VIGNETTE := preload("res://src/render/vignette.gdshader")
 const PAL_W := 2048
+const PAL_H := 7                          # colour, owner and relation, occupier, target; then the flags over the land (TBFlagLand)
 var _vig: ColorRect
 ## the relief look: hills, the ground's colour, a sea with depth (cfg "map_look": relief / plain). The pictures are decoded once, on a worker thread, and shared by every map view
 static var relief := true
@@ -158,8 +160,8 @@ func setup(game: TBGame, carry: bool = false) -> void:
 		_mat.set_shader_parameter("coast", ImageTexture.create_from_image(Image.create_from_data(world.W / 2, world.H / 2, false, Image.FORMAT_RH, cz)))
 		_realm = TBRealmField.new(); _vp.add_child(_realm)
 		if _relief_task < 0: _relief_small = quality < 2; _relief_task = WorkerThreadPool.add_task(_load_relief)
-		_pal.resize(PAL_W * 4 * 4)
-		_pal_img = Image.create_from_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
+		_pal.resize(PAL_W * PAL_H * 4)
+		_pal_img = Image.create_from_data(PAL_W, PAL_H, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex = ImageTexture.create_from_image(_pal_img)
 		_mat.set_shader_parameter("pal", _pal_tex)
 		_realm.setup(_ids_tex, _pal_tex, world.W, world.H)
@@ -344,13 +346,35 @@ func _draw_rivers(vs: Vector2i, rs: float) -> void:
 	_rivers.draw_view(vs, {"ctr": view_centre() * rs, "lon0": lon0, "slat0": sin(lat0), "clat0": cos(lat0), "merc0": merc(lat0), "radius": radius_px() * rs, "flat_scale": flat_scale() * rs,
 		"mode": mode, "unit": size.y / 1000.0 * rs, "dpp": prov_dpp()})
 
+## the countries filled with their flags, while the arms of the nations are wanted (title, ages, nation pick): they fade in, and out before another age comes
+var _flag_k := 0.0
+var names_from := 0.0                      # over flags names are written only from this zoom on (the title and the ring of ages: never; the nation pick: once a part of the world is looked at)
+var _flag_age := ""                        # the age whose flags stand on the map
+var _flag_g: TBGame
+func names_off() -> bool: return mode == 0 and zoom < names_from and flags_on_land()
+func flags_on_land() -> bool: return flags != null and flags.shown and g != null and g.human_id == 0 and relief_look()
+func _flag_step(delta: float) -> bool:
+	var want: bool = flags_on_land() and _age.is_empty() and not flags.hold
+	if want and _flag_g != g:
+		if _flag_k > 0.0 and TBKit.motion_ok(): want = false                                      # the old ones go first
+		else:
+			var t := TBFlagLand.sheet(g.era_id)
+			if t == null: return false
+			_mat.set_shader_parameter("hi_tex", t); TBFlagLand.write(g, _pal, PAL_W, _pbb); _flag_g = g; _flag_k = 0.0; _upload()
+	var to: float = 1.0 if want else 0.0
+	if _flag_k == to: return false
+	_flag_k = move_toward(_flag_k, to, delta * (2.2 if want else 3.4)) if TBKit.motion_ok() else to
+	if _flag_k == 0.0 and not flags_on_land(): _flag_g = null; TBReliefTiles.bind(_mat); TBFlagLand.drop()
+	_mat.set_shader_parameter("flag_k", smoothstep(0.0, 1.0, _flag_k)); _ask_tiles()
+	return true
+
 ## close to the ground the hill shading comes from finer tiles (TBReliefTiles); the world picture stays under them until they are there
 var _hi_on := false
 var _hi_list := PackedInt32Array()
 var _hi_sig: Array = []
 var _hi_gen := -1
 func _ask_tiles() -> void:
-	_hi_on = quality >= 1 and not calm and relief_look() and prov_dpp() < TBReliefTiles.DPP and TBReliefTiles.open()
+	_hi_on = quality >= 1 and not calm and _flag_k <= 0.0 and relief_look() and prov_dpp() < TBReliefTiles.DPP and TBReliefTiles.open()
 	_mat.set_shader_parameter("tiles_on", 1 if _hi_on else 0)
 	if not _hi_on: return
 	var sig: Array = [size, lon0, lat0, zoom, mode, centre_off]
@@ -416,7 +440,7 @@ func _upload() -> void:
 	_pal_gen += 1
 	_request_render()
 	if labels != null: labels.queue_redraw()
-	_pal_img.set_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
+	_pal_img.set_data(PAL_W, PAL_H, false, Image.FORMAT_RGBA8, _pal)
 	_pal_tex.update(_pal_img)
 	_draw_realm()
 
@@ -616,7 +640,7 @@ func _on_drawn() -> void:
 func _request_render() -> void:
 	if _vp == null or _mat == null: return
 	var sig: Array = [_vp.size, lon0, lat0, radius_px(), flat_scale(), mode, quality, map_theme, TBTokens.is_hc(), TBLenses.cvd, atlas_look(), g.human_id if g != null else -1, TBTokens.accent,
-		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0), TBReliefTiles.gen if _hi_on else -1, _drop_gen]
+		not _targets.is_empty(), dim_others, _hi_owner, _outline_owner, _rs(), _pal_gen, _ids_is_half, relief_look(), int(_lights() * 40.0), TBReliefTiles.gen if _hi_on else -1, _drop_gen, _flag_k]
 	var hl: Array = [hover, _hover_t, _hover_prev, _hover_prev_t, selected, _sel_t, _sel_pulse]
 	if _pend_full or _rend_hl.is_empty() or sig != _rend_sig or not partial_ok:
 		_full_redraw(sig, hl); return
@@ -773,6 +797,7 @@ func select(p: int) -> void:
 
 ## the pointer left the map (onto a HUD control, a window, or out of the game): no district stays hovered, so its card goes away
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT and calm: calm_hovered.emit(-1)
 	if what == NOTIFICATION_MOUSE_EXIT and hover != -1:
 		_set_hover(-1); province_hovered.emit(-1)
 
@@ -873,7 +898,7 @@ func _process(delta: float) -> void:
 			if kf >= 1.0: done.append(p)
 		for p in done: _fade.erase(p)
 		_pal_gen += 1
-		_pal_img.set_data(PAL_W, 4, false, Image.FORMAT_RGBA8, _pal)
+		_pal_img.set_data(PAL_W, PAL_H, false, Image.FORMAT_RGBA8, _pal)
 		_pal_tex.update(_pal_img)
 		busy = true
 	if _hi_on and is_visible_in_tree():
@@ -881,6 +906,7 @@ func _process(delta: float) -> void:
 		if TBReliefTiles.gen != _hi_gen: _hi_gen = TBReliefTiles.gen; _request_render()
 	if not _cq.is_empty(): _cq_step(delta)
 	if not _age.is_empty(): _age_step(delta)
+	if flags != null and _flag_step(delta): busy = true
 	if _lbl_pending and float(Time.get_ticks_msec() - _lbl_t) >= minf(140.0, labels.last_cost_ms * 3.0):
 		_lbl_pending = false; _lbl_t = Time.get_ticks_msec(); labels.queue_redraw()
 	if busy:
@@ -1008,6 +1034,7 @@ func _gui_input(event: InputEvent) -> void:
 						else:
 							if lenses != null and lenses.route_kind != "": set_route_kind(lenses.route_kind)           # the empty map: let the picked route go
 							province_picked.emit(_pick_tap(event.position), false); _vel = Vector2.ZERO
+					elif calm and _pressed and _drag_moved < _tap_slop(): calm_hovered.emit(pick_at(event.position)); _vel = Vector2.ZERO
 					elif Time.get_ticks_usec() - _vel_us > 90000 or not TBKit.motion_ok(): _vel = Vector2.ZERO      # finger rested before lifting: no flick
 					_pressed = false
 					_last_drag_us = 0
@@ -1025,7 +1052,8 @@ func _gui_input(event: InputEvent) -> void:
 					_vel = _vel.lerp(event.relative / dt, 0.4)
 				_vel_us = now
 				drag_by(event.relative)
-		elif not calm:
+		elif calm: calm_hovered.emit(pick_at(event.position))
+		else:
 			var h := pick_at(event.position)
 			if h != hover:
 				_set_hover(h); province_hovered.emit(h)

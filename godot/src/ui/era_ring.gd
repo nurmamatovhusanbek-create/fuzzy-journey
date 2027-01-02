@@ -99,21 +99,14 @@ static func open(opts: Dictionary) -> TBPanel.Handle:
 	var foot := K.hbox(int(12.0 * u)); foot.add_child(back); foot.add_child(go); col.add_child(foot)
 	overlay.add_child(root)
 	# a country under the pointer is outlined and named; one that is pressed is taken
-	var tag := PanelContainer.new(); tag.mouse_filter = Control.MOUSE_FILTER_IGNORE; tag.visible = false; tag.z_index = 5
-	var tb: StyleBox = TBBz.plate_box(9.0, true); tb.content_margin_left = 12.0; tb.content_margin_right = 12.0; tb.content_margin_top = 6.0; tb.content_margin_bottom = 7.0
-	tag.add_theme_stylebox_override("panel", tb)
-	var tl := K.title("", 17, TBTokens.c("cream")); tl.mouse_filter = Control.MOUSE_FILTER_IGNORE; tag.add_child(tl); root.add_child(tag)
+	var tag := LandTag.new(); root.add_child(tag)
 	var at := func(p: int) -> int:
 		var g := map.g
 		if p < 0 or g == null or g.era_id != String(S["era"]) or map.labels.hold: return 0                       # the age is still coming over the globe
 		return g.owner[p]
 	var over := func(p: int):
 		var n: int = at.call(p)
-		map.outline_nation(n if n > 0 else -1); map.flags.hot = n; tag.visible = n > 0
-		if n <= 0: return
-		if tl.text != map.g.dname(n): tl.text = map.g.dname(n); tag.reset_size()
-		var m: Vector2 = root.get_local_mouse_position(); var sz := tag.get_combined_minimum_size(); tag.size = sz
-		tag.position = Vector2(m.x + 20.0 if m.x + 32.0 + sz.x < vs.x else m.x - sz.x - 20.0, clampf(m.y - sz.y - 8.0, 8.0, vs.y - sz.y - 8.0)).round()
+		map.flags.hot = n; tag.name_land(map, n)
 	var press := func(p: int):
 		var n: int = at.call(p)
 		if n > 0 and n != map.g.rebel: leave.call(String(map.g.nat_code[n]))
@@ -177,3 +170,19 @@ class EraKeys extends Node:
 		var i: int = order.find(String(S["era"]))
 		show.call(order[(i + step + order.size()) % order.size()], true)
 		get_viewport().set_input_as_handled()
+
+## the small plate beside the pointer that names a country of the globe and outlines it
+class LandTag extends PanelContainer:
+	var _l: Label
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; visible = false; z_index = 5
+		var tb: StyleBox = TBBz.plate_box(9.0, true); tb.content_margin_left = 12.0; tb.content_margin_right = 12.0; tb.content_margin_top = 6.0; tb.content_margin_bottom = 7.0
+		add_theme_stylebox_override("panel", tb)
+		_l = TBKit.title("", 17, TBTokens.c("cream")); _l.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_l)
+	func name_land(map: TBMapView, n: int) -> void:
+		map.outline_nation(n if n > 0 else -1); visible = n > 0
+		if n <= 0: return
+		var t: String = map.g.dname(n); var p: Control = get_parent() as Control
+		if _l.text != t: _l.text = t; reset_size()
+		var m: Vector2 = p.get_local_mouse_position(); var sz := get_combined_minimum_size(); size = sz
+		position = Vector2(m.x + 20.0 if m.x + 32.0 + sz.x < p.size.x else m.x - sz.x - 20.0, clampf(m.y - sz.y - 8.0, 8.0, p.size.y - sz.y - 8.0)).round()

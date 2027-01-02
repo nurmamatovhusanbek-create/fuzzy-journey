@@ -57,14 +57,14 @@ func _next() -> void:
 	if _task >= 0 or _queue.is_empty() or world == null: return
 	var id: String = _queue.pop_front(); var w := world; var o := _opts.duplicate(); var out := _out
 	_task = WorkerThreadPool.add_task(func() -> void:
-		out.append([id, make(w, id, o), TBGlobeFlags.read(id)]), false, "an age for the title")
+		out.append([id, make(w, id, o), TBGlobeFlags.read(id), TBFlagLand.read(id)]), false, "an age for the title")
 
 func _process(_dt: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _take()
 func _take() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 	for r in _out:
-		put(r[0], r[1]); TBGlobeFlags.give(r[0], r[2]); built.emit.call_deferred(r[0])
+		put(r[0], r[1]); TBGlobeFlags.give(r[0], r[2]); TBFlagLand.give(r[0], r[3]); built.emit.call_deferred(r[0])
 	_out.clear(); _next()
 
 ## nothing may be built while the game itself reads or makes a world: wait for the one in hand and drop the rest

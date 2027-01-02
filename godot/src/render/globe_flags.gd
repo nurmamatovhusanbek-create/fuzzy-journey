@@ -145,7 +145,7 @@ func _draw() -> void:
 	for o in _old:
 		var q := _proj(o[2], cam, c, r)
 		if q.z > 0.2: _medal(o[0], o[1], Vector2(q.x, q.y), float(o[3]), float(o[4]) * _edge(q.z), false)
-	if hold or not shown: return
+	if hold or not shown or map.flags_on_land(): return                     # (the land itself is the flag)
 	var vs := map.size; var used := 0; var tex := sheet(g.era_id)
 	for i in _rank.size():
 		if used >= most: break

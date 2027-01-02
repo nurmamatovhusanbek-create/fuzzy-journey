@@ -1002,7 +1002,7 @@ func _places_from(ci: int, steps: Array) -> Array:
 func _place_nation_names() -> void:
 	_cam_update()
 	_nl_rects.clear()
-	if hold: _fade_unseen(_nc, {}, false); return
+	if hold or map.names_off(): _fade_unseen(_nc, {}, false); return
 	phone = map.size.y < 560.0
 	ring_c = Vector2(-999.0, -999.0)
 	if map.selected >= 0 and g.human_id != 0:

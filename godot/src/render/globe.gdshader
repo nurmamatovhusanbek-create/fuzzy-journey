@@ -57,6 +57,7 @@ uniform int realm_on = 0;
 uniform sampler2DArray hi_tex : filter_linear_mipmap, repeat_disable;     // TBReliefTiles: hill shading (upper half of a layer) and snow (lower half), 16384 texels round the world
 uniform sampler2D hi_index : filter_nearest, repeat_disable;               // tile -> r = layer, g = how far it has faded in
 uniform int tiles_on = 0;
+uniform float flag_k = 0.0;          // TBFlagLand: how far the countries are filled with their flags; the flags then stand in hi_tex, their places in rows 4 to 6 of the palette
 uniform int relief = 0;           // 1 = the painted look
 uniform float relief_wash = 1.0;  // how much of the ground's colour shows through (1 political and routes lens, 0 where the colour is the information)
 uniform float lights = 0.0;       // strength of the city lights on the night side (0 before 1880)
@@ -528,6 +529,20 @@ vec3 space(vec2 p) {
 	return c;
 }
 
+// the flag over a place: rgb, a = 1 where the land has one
+vec4 flag_at(int id, vec2 uv, vec2 dx, vec2 dy) {
+	vec4 c = floor(texelFetch(pal, ivec2(id, 6), 0) * 255.0 + 0.5);
+	if (c.g < 1.0) return vec4(0.0);
+	vec4 a = floor(texelFetch(pal, ivec2(id, 4), 0) * 255.0 + 0.5); vec4 b = floor(texelFetch(pal, ivec2(id, 5), 0) * 255.0 + 0.5);
+	vec2 m = vec2(a.r + a.g * 256.0, a.b + a.a * 256.0) / 65535.0; vec2 s = vec2(b.r + b.g * 256.0, b.b + b.a * 256.0) / 32767.0;
+	vec2 d = uv - m; d.x -= floor(d.x + 0.5);
+	vec2 px = max(abs(dx), abs(dy)) / s * vec2(192.0, 128.0);                 // flag texels per pixel of the screen
+	float l = clamp(log2(max(max(px.x, px.y), 1e-4)) - 0.35, 0.0, 6.0); vec2 e = vec2(0.5 * exp2(l)) / vec2(192.0, 128.0);
+	vec2 q = clamp(d / s + 0.5, e, 1.0 - e) * vec2(192.0, 128.0) - 0.5; vec2 f = fract(q);                     // enlarged, the step between two texels is taken faster: a stripe keeps its edge
+	q = (floor(q) + mix(f, f * f * f * (f * (f * 6.0 - 15.0) + 10.0), clamp(1.0 - l, 0.0, 1.0)) + 0.5) / vec2(192.0, 128.0);
+	return vec4(textureLod(hi_tex, vec3(q, c.r), l).rgb, 1.0);
+}
+
 vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 	vec2 dtx, dty;
 	tex_deriv(lat, n, dtx, dty);
@@ -630,6 +645,14 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 				col += vec3(0.42, 0.19, 0.045) * hot * hot * 0.55;
 			}
 		}
+		if (flag_k > 0.0 && own != 0) {                                                   // the land is the flag: dyed into the ground, its white the white of bone
+			vec4 f = flag_at(id, uv, dtx / id_size, dty / id_size);
+			if (f.a > 0.0) {
+				vec3 fc = mix(vec3(dot(f.rgb, vec3(0.2126, 0.7152, 0.0722))), f.rgb, 0.80) * vec3(0.845, 0.815, 0.755) + 0.026;
+				fc *= 0.84 + 0.40 * clamp(dot(gr, vec3(0.30, 0.55, 0.15)), 0.0, 0.5);
+				col = mix(col, fc, flag_k); light = mix(light, 1.0 + hs * 1.15, flag_k);
+			}
+		}
 		col *= clamp(light, 0.34, 1.75);
 		col += vec3(0.95, 0.44, 0.10) * ember;
 		// ---- rivers and lakes
@@ -668,6 +691,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 	// ---- strokes
 	vec3 INK = vec3(0.024, 0.030, 0.042);
 	float far_ink = mix(1.0, 0.74, smoothstep(0.8, 2.0, tpp * tpp_k));
+	far_ink = mix(far_ink, 1.0, flag_k);                                       // between two flags the line has to hold
 	if (id != 0) {
 		col *= 1.0 - 0.42 * lines_k * line(e.prov, 0.45 * sw) - 0.13 * lines_k * line(e.prov, 1.5 * sw);
 		if (e.nat < 90.0) col *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 4.2 * sw, e.nat));                      // a soft shadow under the frontier

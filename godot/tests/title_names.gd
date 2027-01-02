@@ -1,5 +1,5 @@
 extends SceneTree
-## Names and arms on the title's globe while it turns: no two written names run over one another and no medal lies on a name for longer than a fade. The globe is set to a new longitude 24 times round the
+## Names and arms on the title's globe while it turns (high contrast: elsewhere the countries are filled with their flags and no name is written): no two written names run over one another and no medal lies on a name for longer than a fade. The globe is set to a new longitude 24 times round the
 ## world and turned on from there as it turns by itself. Usage: --fixed-fps 30 -s tests/title_names.gd -- <w> <h> <lang>
 func _rect(m: TBMapView, e: Dictionary) -> Rect2:
 	var pr: Vector3 = m.labels._proj_vec(e["v"]); var w: float = float(e["w"]) + float(e["gw"]); var h: float = float(e["lh"]) * (e["lines"] as Array).size()
@@ -7,7 +7,7 @@ func _rect(m: TBMapView, e: Dictionary) -> Rect2:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var w := int(a[0]); var h := int(a[1]); DisplayServer.window_set_size(Vector2i(w, h)); root.size = Vector2i(w, h)
 	var main: Control = load("res://src/ui/main.tscn").instantiate(); root.add_child(main); await process_frame; root.size = Vector2i(w, h); for i in 3: await process_frame
-	main._update_ui_scale(); main.cfg["lang"] = a[2]; TBI18n.load_lang(a[2]); main.cfg["seal_seen"] = true; main.cfg["tutorial"] = true; main.cfg["comfort_seen"] = true; main.cfg["fx"] = "full"; main._apply_a11y(); main.show_front()
+	main._update_ui_scale(); main.cfg["lang"] = a[2]; TBI18n.load_lang(a[2]); main.cfg["seal_seen"] = true; main.cfg["tutorial"] = true; main.cfg["comfort_seen"] = true; main.cfg["fx"] = "full"; main.cfg["hc"] = "dark"; main._apply_a11y(); main.show_front()
 	RenderingServer.render_loop_enabled = false                              # the layout needs no picture (and --fixed-fps keeps the time)
 	var m: TBMapView = main.map; var looked := 0; var names := 0; var nn := 0; var nm := 0; var off := 0; var worst := {}
 	for turn in 24:
