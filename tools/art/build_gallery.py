@@ -5,6 +5,7 @@ the Art Institute of Chicago, the Cleveland Museum of Art, the Library of Congre
   python3 -I tools/art/build_gallery.py <cache dir> [--check]
 
 gallery.txt   which picture is for what (kinds of event, ages, lands, dated events) and the height that must stay in view
+places.txt    where on the map each one is from, and of which year its dress and guns are
 sources.json  where each one comes from: file, page, artist, title, year, licence (tools/art keeps only public domain and CC0)
 writes godot/data/art/<key>.pic, godot/data/art.json (what the game reads) and docs/ART_CREDITS.md
 A picture that is there already is not made again; delete it to have it remade."""
@@ -20,6 +21,17 @@ def table():
         if l and l[0] != '#':
             k, kinds, ages, lands, ev, fy = (l.split('|') + [''] * 6)[:6]
             yield k, [x for x in kinds.split(',') if x], [int(x) for x in ages.split(',') if x], lands.split(','), [x for x in ev.split(',') if x], float(fy or 0.55)
+
+
+def places():
+    """places.txt: key -> (lon, lat, year or None, a nation's own hour)"""
+    out = {}
+    for l in open(os.path.join(HERE, 'places.txt'), encoding='utf-8'):
+        l = l.strip()
+        if not l or l[0] == '#': continue
+        a, b = l.split('|'); _, lon, lat = a.split()
+        for x in b.split(): k, _, y = x.partition('@'); assert k.rstrip('!') not in out, 'two places: ' + k; out[k.rstrip('!')] = (float(lon), float(lat), int(y) if y else None, k[-1] == '!')
+    return out
 
 
 def fetch(url, path):
@@ -77,8 +89,10 @@ def main():
     cache = sys.argv[1]; check = '--check' in sys.argv; S = json.load(open(os.path.join(HERE, 'sources.json'), encoding='utf-8')); T = list(table())
     bad = [k for k, *_ in T if k not in S or not re.search(r'public domain|cc0|\bpd\b|no (known )?restrictions', S[k]['lic'], re.I)]
     assert not bad, 'no source or not free: %s' % bad
+    P = places(); lost = [k for k in P if k not in {t[0] for t in T}]; assert not lost, 'places.txt speaks of no picture: %s' % lost
     if check:
-        miss = [k for k, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic')) or not os.path.exists(os.path.join(OUT, 's', k + '.pic'))]; print('missing', miss); sys.exit(bool(miss))
+        miss = [k for k, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic')) or not os.path.exists(os.path.join(OUT, 's', k + '.pic'))]; J = json.load(open(os.path.join(ROOT, 'godot/data/art.json'), encoding='utf-8')); old = [k for k, kinds, ages, lands, *_ in T if J.get(k, {}).get('a') != ages or J[k]['w'] != lands or J[k].get('h', 0) != (k in P and P[k][3]) or J[k].get('p') != (list(P[k][:2]) if k in P else None)]
+        print('missing', miss, 'out of date', old); sys.exit(bool(miss or old))
     os.makedirs(OUT, exist_ok=True); os.makedirs(cache, exist_ok=True)
     want = [(address(S[k], kinds), os.path.join(cache, k + '.img')) for k, kinds, *_ in T if not os.path.exists(os.path.join(OUT, k + '.pic'))]
     want = [w for w in want if not os.path.exists(w[1])]
@@ -90,7 +104,7 @@ def main():
     for w in want: by.setdefault(w[0].split('/')[2], []).append(w)
     with cf.ThreadPoolExecutor(8) as ex: list(ex.map(lane, by.values()))
     with cf.ProcessPoolExecutor(3) as ex: size = dict(ex.map(make, [(k, kinds, fy, S[k], cache) for k, kinds, _, _, _, fy in T]))
-    J = {k: {'k': kinds, 'a': ages, 'w': lands, 'e': ev, 'y': fy, 't': S[k]['title'], 'by': S[k]['artist'], 'on': S[k]['year']} for k, kinds, ages, lands, ev, fy in T}
+    J = {k: {'k': kinds, 'a': ages, 'w': lands, 'e': ev, 'y': fy, 't': S[k]['title'], 'by': S[k]['artist'], 'on': S[k]['year'], **({'p': list(P[k][:2])} if k in P else {}), **({'n': P[k][2]} if k in P and P[k][2] is not None else {}), **({'h': 1} if k in P and P[k][3] else {})} for k, kinds, ages, lands, ev, fy in T}
     json.dump(J, open(os.path.join(ROOT, 'godot/data/art.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(ROOT, 'docs/ART_CREDITS.md'), 'w', encoding='utf-8') as f:
         f.write('# Pictures in the game\n\nPaintings, prints and photographs in the public domain (or released as CC0), from Wikimedia Commons, the Art Institute of Chicago, the Cleveland Museum of Art, the Library of Congress and NASA. Cropped and graded by `tools/art/build_gallery.py`.\n\n| picture | by | year | licence |\n|---|---|---|---|\n')

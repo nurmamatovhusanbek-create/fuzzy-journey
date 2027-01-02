@@ -78,6 +78,6 @@ static func key(d: Dictionary, g: TBGame) -> String:
 	var id := String(d["id"])
 	if OF.has(id): return OF[id]
 	var y := int(d["y"]); var l := place(id)
-	return TBScenes.choose(String(KIND.get(d["i"], "triumph")), TBScenes.age(y) if l == "*" else TBScenes.age_in(l, y, false), l if l != "*" else "europe", absi(hash(id)) % 997)
+	return TBScenes.choose(String(KIND.get(d["i"], "triumph")), TBScenes.age(y) if l == "*" else TBScenes.age_in(l, y, false), l if l != "*" else "europe", absi(hash(id)) % 997, {}, Vector2.INF, y)
 static func big(d: Dictionary, g: TBGame) -> Texture2D: var k := key(d, g); return TBScenes.art(k) if k != "" else null
 static func small(d: Dictionary, g: TBGame) -> Texture2D: var k := key(d, g); return TBScenes.small(k) if k != "" else null

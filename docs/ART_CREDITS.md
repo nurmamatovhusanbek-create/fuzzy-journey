@@ -392,18 +392,24 @@ Paintings, prints and photographs in the public domain (or released as CC0), fro
 | [A Turquoise Lake Balkhash](https://images.nasa.gov/details/iss071e012112) | NASA | 2024 | Public domain |
 | [A camp on the Austfonna ice cap, Svalbard](https://images.nasa.gov/details/GSFC_20171208_Archive_e001483) | NASA | 2017 | Public domain |
 | [A crack in the Beaufort Sea ice](https://images.nasa.gov/details/GSFC_20171208_Archive_e001527) | NASA | 2017 | Public domain |
+| [A glacier of Patagonia from orbit](https://images.nasa.gov/details/iss010e18306) | NASA | 2005 | Public domain |
 | [A volcano of Kamchatka from orbit](https://images.nasa.gov/details/iss064e053176) | NASA | 2021 | Public domain |
 | [Algiers from orbit](https://images.nasa.gov/details/iss064e038919) | NASA | 2021 | Public domain |
+| [Ankara from orbit](https://images.nasa.gov/details/iss062e112757) | NASA | 2020 | Public domain |
 | [Apollo 10 on the Way to the Pad](https://images.nasa.gov/details/S69-27741) | NASA | 1969 | Public domain (NASA) |
 | [Artemis I Launch](https://images.nasa.gov/details/NHQ202211160031) | NASA | 2022 | Public domain (NASA) |
 | [Artemis I Launch](https://images.nasa.gov/details/NHQ202211160011) | NASA | 2022 | Public domain (NASA) |
 | [B-52 Taking Off](https://images.nasa.gov/details/ED04-0261-1) | NASA | 2004 | Public domain (NASA) |
 | [Beijing from orbit](https://images.nasa.gov/details/iss072e401952) | NASA | 2024 | Public domain |
 | [Cairo at Night from Orbit](https://images.nasa.gov/details/iss037e004654) | NASA | 2013 | Public domain (NASA) |
+| [Central Europe by night from orbit](https://images.nasa.gov/details/iss029e021997) | NASA | 2011 | Public domain |
+| [Chicago from orbit](https://images.nasa.gov/details/iss047e043884) | NASA | 2016 | Public domain |
 | [City Lights from Orbit](https://images.nasa.gov/details/iss067e302248) | NASA | 2022 | Public domain (NASA) |
 | [Earth beyond the Moon](https://images.nasa.gov/details/art002e021278) | NASA | 2026 | Public domain (NASA) |
 | [Eruption of Etna from Orbit](https://images.nasa.gov/details/0202485) | NASA | 2001 | Public domain (NASA) |
 | [Fields in the Desert](https://images.nasa.gov/details/iss074e0247459) | NASA | 2026 | Public domain (NASA) |
+| [Fields of Kansas from orbit](https://images.nasa.gov/details/iss067e123189) | NASA | 2022 | Public domain |
+| [Germany and the Baltic by night from orbit](https://images.nasa.gov/details/iss066e116300) | NASA | 2022 | Public domain |
 | [Glaciers of Greenland from the air](https://images.nasa.gov/details/GSFC_20171208_Archive_e000502) | NASA | 2017 | Public domain |
 | [Global Hawk at Dawn](https://images.nasa.gov/details/AFRC2016-0292-08) | NASA | 2016 | Public domain (NASA) |
 | [Greece from Skylab](https://images.nasa.gov/details/sl3-121-2367) | NASA | 2008 | Public domain |
@@ -414,15 +420,20 @@ Paintings, prints and photographs in the public domain (or released as CC0), fro
 | [Jets over the Launch Pads](https://images.nasa.gov/details/NHQ20260208_admin_0005) | NASA | 2026 | Public domain (NASA) |
 | [Kilimanjaro from orbit](https://images.nasa.gov/details/iss071e378517) | NASA | 2024 | Public domain |
 | [Korea from orbit](https://images.nasa.gov/details/iss038e038300) | NASA | 2014 | Public domain |
+| [Lake Argentino from orbit](https://images.nasa.gov/details/iss074e0573516) | NASA | 2026 | Public domain |
 | [Lake Balkhash in Kazakhstan](https://images.nasa.gov/details/iss069e053802) | NASA | 2023 | Public domain |
 | [Lake Chad from orbit](https://images.nasa.gov/details/s31-72-017) | NASA | 1990 | Public domain |
 | [Lake Mead in Drought](https://images.nasa.gov/details/PIA19731) | NASA | 2015 | Public domain (NASA) |
 | [Lake Turkana from orbit](https://images.nasa.gov/details/iss072e421838) | NASA | 2025 | Public domain |
 | [Launch of Gemini 5](https://images.nasa.gov/details/s65-50774) | NASA | 1965 | Public domain (NASA) |
 | [London and the Channel by night](https://images.nasa.gov/details/iss028e024360) | NASA | 2011 | Public domain |
+| [Mecca from orbit](https://images.nasa.gov/details/iss069e037428) | NASA | 2023 | Public domain |
 | [Mission Control, Apollo 9](https://images.nasa.gov/details/S69-26301) | NASA | 1969 | Public domain (NASA) |
+| [Montreal from orbit](https://images.nasa.gov/details/iss026e012474) | NASA | 2010 | Public domain |
 | [Moscow and the northern lights](https://images.nasa.gov/details/iss045e048653) | NASA | 2015 | Public domain |
 | [Mount Fuji from orbit](https://images.nasa.gov/details/iss074e0459342) | NASA | 2026 | Public domain |
+| [Nevado del Ruiz from orbit](https://images.nasa.gov/details/iss023e027737) | NASA | 2010 | Public domain |
+| [New York from orbit](https://images.nasa.gov/details/iss073e0982136) | NASA | 2025 | Public domain |
 | [Paris from orbit](https://images.nasa.gov/details/iss035e017335) | NASA | 2013 | Public domain |
 | [Popocatépetl from orbit](https://images.nasa.gov/details/iss018e028898) | NASA | 2009 | Public domain |
 | [Rio de Janeiro from orbit](https://images.nasa.gov/details/GSFC_20171208_Archive_e000252) | NASA | 2017 | Public domain |
@@ -430,6 +441,7 @@ Paintings, prints and photographs in the public domain (or released as CC0), fro
 | [Singapore from orbit](https://images.nasa.gov/details/sts050-111-018) | NASA | 1992 | Public domain |
 | [Solar Farm](https://images.nasa.gov/details/KSC-20210405-PH-NAS01_0001) | NASA | 2021 | Public domain (NASA) |
 | [Soyuz Rollout at Baikonur](https://images.nasa.gov/details/201106050014HQ) | NASA | 2011 | Public domain |
+| [Spain and Portugal by night from orbit](https://images.nasa.gov/details/iss030e010008) | NASA | 2011 | Public domain |
 | [Supercomputer Hall](https://images.nasa.gov/details/ARC-2008-ACD08-0272-007) | NASA | 2008 | Public domain (NASA) |
 | [Sydney from orbit](https://images.nasa.gov/details/PIA03498) | NASA | 2002 | Public domain |
 | [Testing a radar in Svalbard](https://images.nasa.gov/details/PIA24048) | NASA | 2020 | Public domain |
@@ -443,15 +455,19 @@ Paintings, prints and photographs in the public domain (or released as CC0), fro
 | [The Ganges delta from the Space Shuttle](https://images.nasa.gov/details/sts087-707-092) | NASA | 1997 | Public domain |
 | [The Himalaya from Gemini 5](https://images.nasa.gov/details/s65-45717) | NASA | 1965 | Public domain |
 | [The Himalaya from orbit](https://images.nasa.gov/details/iss066e141209) | NASA | 2022 | Public domain |
+| [The Niger and the Jebba Dam from orbit](https://images.nasa.gov/details/iss072e069220) | NASA | 2024 | Public domain |
 | [The Nile at Night from Orbit](https://images.nasa.gov/details/iss030e112823) | NASA | 2012 | Public domain (NASA) |
 | [The Nile by night](https://images.nasa.gov/details/iss025e009858) | NASA | 2010 | Public domain |
 | [The Nile delta and the Suez Canal from Skylab](https://images.nasa.gov/details/sl3-122-2620) | NASA | 2008 | Public domain |
 | [The North Aral Sea from orbit](https://images.nasa.gov/details/iss072e007018) | NASA | 2024 | Public domain |
+| [The North Island of New Zealand from orbit](https://images.nasa.gov/details/iss040e091153) | NASA | 2014 | Public domain |
+| [The Swiss Alps from orbit](https://images.nasa.gov/details/iss069e025225) | NASA | 2023 | Public domain |
 | [The cities of south-eastern China by night](https://images.nasa.gov/details/iss062e081756) | NASA | 2020 | Public domain |
 | [The city lights of Lima](https://images.nasa.gov/details/iss072e519089) | NASA | 2025 | Public domain |
 | [The city lights of Seoul](https://images.nasa.gov/details/iss066e158841) | NASA | 2022 | Public domain |
 | [The city lights of Tashkent](https://images.nasa.gov/details/iss072e445581) | NASA | 2024 | Public domain |
 | [The dunes of the Sahara from orbit](https://images.nasa.gov/details/iss040e081008) | NASA | 2014 | Public domain |
+| [The ice of Lake Khuvsgul from orbit](https://images.nasa.gov/details/iss073e0119404) | NASA | 2025 | Public domain |
 | [The islands of Dubai from orbit](https://images.nasa.gov/details/iss073e0247372) | NASA | 2025 | Public domain |
 | [The lights of Bangkok and the Gulf of Thailand](https://images.nasa.gov/details/iss064e037842) | NASA | 2021 | Public domain |
 | [The oasis of Jubbah in the Nefud Desert from orbit](https://images.nasa.gov/details/iss064e006308) | NASA | 2020 | Public domain |

@@ -1,0 +1,189 @@
+# Where the pictures of gallery.txt are from, so that a province shows the nearest one of its land and not one from its other end.
+# name of the place, longitude, latitude | the pictures; key@year: what the scene looks like (dress, guns) belongs to that year, and it is a poor choice far from it; key! is a nation's own hour (the German empire proclaimed, Napoleon crowned), not for its neighbours
+alps 8 46 | an_alps.0@-218 ko_suvorov.0@1799 eu_alps5 eu_switz5
+carthage 10.3 36.9 | an_carthage.0 an_carthage2.0 an_zama@-202
+rome 12.5 41.9 | ro_caesar.0 ro_pollice.0 ro_martyrs.0 ro_race.0 ro_marcus.0 at_emperor.0 at_emperor.1 at_geta.0 pa_pantheon.0 tu_rome.1 da_horatii.0 da_sabine.0 da_brutus.0 h_cannae raf.2 pa_gallery.0@1749 pa_fete.0@1747 me_italy5
+sicily 15 37.5 | h_archimedes us_ash us_night tu_ulysses.0
+greece 23.5 38 | da_leonidas.0 da_socrates.0 me_greece hess.0@1833 ai_navarino.0@1827 h_lepanto@1571
+pompeii 14.5 40.7 | jm_belsh.1 bry_pompeii.0 br_fall.0@1554
+venice 12.3 45.4 | cl_embark.0 cl_seaport.0 it_salute@1740 ph_venice ai_venice.0 car.1@1490 bel.1@1490 tie.0@1740 ver.0@1565
+tuscany 11.3 43.7 | ucc.2 goz.0 pie.0
+sarmatia 33 47.5 | va_scythian.0 va_igor.0 re_cossacks.0@1680
+constantinople 29 41 | me_devol.0@1204 ai_const.0 ai_const.1 ai_const.2 ph_galata ph_horn ar_istanbul5 bel.0@1500
+jerusalem 35.2 31.8 | ro_golden.0 ro_judaea.1 ro_plague.0 h_hattin h_jerusalem@1099 gr_jaffa.0@1799 ar_damascus ar_jerusalem ar_tents@1856
+egypt 31.2 30 | at_moses.0 br_hist.0 po_israel.0 eg_giza us_nile us_cairo ge_cairo.1 ge_sphinx.0@1798 rb_cairo.2 deu_scholar.0 os_scholar.2 gr_pyramids.0@1798 gr_aboukir.0@1799 h_pyramids@1798 h_nile@1798 jfl.0 ph_cairo ph_nile ar_mosque ar_cafe ar_nile ar_shepherds ar_fields ar_sunrise eg_skylab eg_night
+suez 32.5 30.5 | ai_egypt.1@1869 ph_suez h_portsaid ar_catherine
+aswan 32.9 24 | rb_karnak.0 us_pivot
+poitiers 0.3 46.6 | me_poitiers.0@1356
+lorraine 6.2 48.7 | me_nancy.0@1477 h_verdun@1916 ph_ruins@1916 hv_valmy.0@1792 hv_montmirail.0@1814
+orleans 1.9 47.9 | ma_joan.0!@1429
+flanders 3.5 50.6 | hv_iena.0@1214 hv_iena.1@1745 h_agincourt@1415 h_waterloo@1815 tu_waterloo.0@1815 bt_quatre.0@1815 bt_balaclava.0@1815 br_death.0@1565 br_innocents.0@1565 br_hunters.0@1565 br_harvest.0@1565 br_haymaking.0@1565 br_babel.0@1565 br_carnival.0@1565 br_wedding.0@1565 na_nash.2@1917 or_zonn.0@1917 nev.0@1917 h_dunkirk@1940 ph_dig@1918 vv.1@1670
+paris 2.35 48.9 | ge_conde.0!@1674 ge_cardinal.0@1635 ge_louis.0!@1665 ge_louis.1!@1670 ge_siam.0!@1861 da_coronation.0!@1804 da_eagles.0!@1804 da_tennis.1!@1789 hv_clichy.0@1814 vi_liberty.0!@1830 fr_harvesters fr_cloudy fr_havre fr_rain fr_lazare pis.1 h_commune!@1871 de_alma.0@1888 eu_paris5
+normandy -0.5 49.3 | mon.0 ph_jaws@1944 h_omaha@1944
+prussia 13.4 52.5 | wr_versailles.0!@1871 h_empire!@1871 wr_congress.0!@1878 wr_reichstag.0!@1888 me_flute.0!@1750 me_ball.0!@1878 me_depart.0!@1870 me_iron.0@1875 fri.1 my_berlin.0!@1806 hv_jena.0@1806 fr_after
+ruhr 7 51.4 | kro.0 ter.0@1648
+saxony 11.5 50.8 | h_leipzig@1813 hv_hanau.0@1813
+bohemia 15.5 50 | bl_kon.0@1866 h_koniggratz@1866 eu_central5
+vienna 16.4 48.2 | h_vienna@1683 chl.2@1683 be_vienna.1 hv_wagram.0@1809 h_wagram@1809 cor.2@1809 gr_austerlitz.0@1805 h_austerlitz@1805 aa_moscow.2@1849
+hungary 18.7 46 | h_mohacs@1526
+serbia 21.1 42.9 | h_kosovo@1389
+bulgaria 27.9 43.2 | ti_varna.0@1444 ve_surprise.0@1877 ve_shipka.0@1877 kov.0@1877 ve_road.0@1877 sie.2@971
+poland 20.5 51.8 | ti_lublin.0!@1569 ma_bell.0@1520 ma_prussian.0!@1525 ma_copernicus.0 ma_sermon.0@1600 ma_rejtan.0!@1773 ma_constitution.0!@1791 be_election.0!@1764 bra.0@1658
+masuria 20.5 54 | ti_grunwald.0@1410 gr_eylau.0@1807 hv_friedland.0@1807 h_friedland@1807 ko_noteburg.1@1761 ko_noteburg.2@1759
+baltic 26 58 | ko_narva.1@1700 ko_noteburg.0@1710 ma_pskov.0@1581
+moscow 37.6 55.8 | av_khan.0@1382 av_kremlin.0@1680 av_kremlin.2 av_moscow.0@1690 su_morozova.0@1671 ve_moscow.1@1812 ve_borodino.0@1812 ve_borodino.1@1812 h_borodino@1812 mak.0@1600 roe.1 iva.2 h_serfs!@1861 mya.0 mya.1 re_procession.0 sav.0 sav.2 kus.0 kus.1!@1920 ru_moscow5 ru_lights
+smolensk 30 54.8 | ve_road.1@1812 h_italians@1812
+petersburg 30.3 59.9 | re_1905.0!@1905 re_state.0!@1901 ph_petrograd!@1917
+volga 48 53.2 | re_barge.0 su_razin.0@1670 ai_famine.0@1892
+siberia 68 58 | su_ermak.0@1582 su_menshikov.0@1728
+poltava 34.5 49.6 | ko_poltava.0@1709 h_poltava@1709
+crimea 33.6 44.6 | hv_malakoff.2@1854 h_malakoff@1855 bt_inker.0@1854 bt_roll.0@1854 gib.0@1854 wsi.1@1854 ai_review.0@1849 ai_ships.1 ai_brig.0@1829 ai_sinop.0@1853
+caucasus 46 43 | ro_lezgin.2@1839
+kamchatka 159 55 | ru_kamchatka
+ionia 27 38 | ai_chesme.1@1770
+samarkand 67 39.7 | ve_apotheosis.0 ve_beggar.0 ve_beggar.1 ve_wall.0 h_samarkand ph_samovar ph_mosque h_ankara@1402 tr_fields tr_fruit
+bukhara 64.4 39.8 | tr_official tr_medrese
+tashkent 69.2 41.3 | tr_tashkent
+aral 60 46 | tr_aral st_shevcamp st_shevfire st_shevrider st_baikonur
+balkhash 75 46.5 | st_balkhash st_balkhash2 st_yurt ve_ruins.0
+mongolia 106 47.5 | st_monks st_feast st_urga st_oneday st_wenji st_falcon
+gobi 98 40.5 | h_caravan
+herat 62.2 34.3 | pe_dervish pe_feast pe_beggar pe_river ve_surprise.1@1877
+jalalabad 70 34.3 | bt_remnants.0@1842
+delhi 77.2 28.6 | ve_pearl.0 in_durbar in_akbarhunt in_booty in_timur@1398 in_taj1 in_taj2
+rajputana 74.5 26 | in_buffalo in_tiger in_blackbuck wee.0
+malwa 76 23 | in_bhoja
+deccan 78 17 | in_twotigers
+lucknow 81 26.8 | bar.2@1857
+sindh 68.4 25.4 | arm.1@1843
+bengal 88.4 23 | in_harrison in_calcutta in_clive@1757 in_elephantguns@1757 in_ganges in_ganges2
+bombay 72.8 19 | in_station
+ceylon 80.7 7 | in_tea
+kashmir 74.8 34 | in_kashmir
+himalaya 85 28.3 | in_himalaya in_gemini
+persepolis 52.9 30 | pe_darius pe_rustamtombs pe_bandamir pe_bahram pe_nushirvan pe_luhrasp pe_bushehr
+isfahan 51.7 32.7 | pe_isfahan pe_khaju
+tehran 51.4 35.7 | pe_damavand pe_tehran pe_tehrangate pe_qazvin pe_rustam pe_sea
+media 47.7 35 | pe_kingavar pe_bisutun pe_qizil
+sistan 61.5 31 | pe_bahman pe_zal
+azerbaijan 46.3 38 | pe_jonah pe_chaldiran@1514 ar_chaldiran@1514
+arbela 44 36.2 | pe_arbela ar_gusher@1932
+baghdad 44.4 33.3 | h_baghdad@1258 ar_derrick ar_tigris
+beirut 35.7 33.7 | ar_beirut ar_damascus4
+ankara 32.9 39.9 | ar_ankara ar_ankara2 ar_ankara5
+dubai 55.2 25.2 | ar_dubai
+nefud 41 28 | ar_jubbah
+algiers 3 36.7 | mg_algiers@1830 mg_fleet@1830 mg_cherchell mg_algiers5 mg_mosque mg_street mg_heron mg_horses
+biskra 5.7 34.8 | mg_biskra mg_falcon mg_prayer mg_dunes
+oran -0.7 35.7 | mg_kebir
+tunis 10.2 36.8 | mg_tunis
+morocco -6 34 | mg_ford mg_fantasia mg_market mg_justice mg_jeep@1943 mg_atlas hv_smala.0@1844
+spain -3.7 40.4 | h_navas@1212 gr_capit.0@1808 go_may2.0!@1808 go_may3.0!@1808 go_junta.0!@1815 h_mayo!@1808 gis.0!@1831 eu_iberia5
+gibraltar -5.4 36.1 | ai_gibraltar.0 tu_trafalgar.0@1805 tu_trafalgar.1@1805 h_trafalgar@1805
+lisbon -9.1 38.7 | h_brazil!@1807
+london -0.1 51.5 | tu_rain.0@1844 tu_parliament.0!@1834 tu_temeraire.0@1838 tu_snow.0@1840 tu_slave.0@1781 h_crystal!@1851 wr_orrery.0@1766 wr_pump.0@1768 eu_london5 na_nash.0@1940
+northengland -1.6 54.5 | tu_keelmen.0@1835 lou.0@1801 h_loom@1835
+holland 4.9 52.3 | rem.0@1642 vro.0@1623 ge_tulip.0@1637
+breda 4.8 51.6 | vel.0@1625
+scandinavia 13 57 | eck.1@1828 ced.0@1718
+nagasaki 131 33 | jp_ruins
+ansong 127.3 37 | jp_asan@1894 jp_generals@1894 kiy.1@1894
+kyoto 135.8 35 | jp_godaigo jp_taishokan jp_genji jp_genji2 eit.0 h_genpei h_osaka h_sekigahara
+fuji 138.7 35.3 | jp_wave jp_fuji jp_inn jp_mist hir.0 jp_fuji5 ph_perry!@1853 jp_train@1861 ph_temple
+tokyo 139.7 35.7 | jp_tokyo5
+tsushima 129.5 34.5 | h_tsushima@1905
+iwo 141.3 24.8 | ph_iwo@1945
+beijing 116.4 39.9 | cn_hatamen cn_beijing5 ph_peking cn_riders@1662 cast.2@1755
+kaifeng 114.3 34.8 | cn_qingming cn_qingming2
+shu 104.5 31 | cn_flight
+suzhou 120.6 31.3 | cn_spring cn_tour cn_changmen cn_water cn_yamen cn_exam cn_fishing cn_edicts cn_bund cn_bund4@1954 cn_shanghai5
+anqing 117 30.5 | h_taiping@1861
+hunan 112 28 | cn_rain cn_music cn_landscape cn_gun@1942 cn_gunner@1942
+canton 113.3 23.1 | tda.0@1805
+yunnan 99 25 | cn_road@1944
+seoul 127 37.5 | ko2_palace ko2_hall ko2_tavern ko2_temple ko2_shaman ko2_game ko2_inwang ko2_ferry ko2_seoul ko2_lights ko2_orbit ko2_hill@1951 ko2_mines@1950
+geumgang 128.1 38.7 | ko2_geumgang h_chosin@1950
+siam 100.5 13.8 | se_elephants se_canal se_bangkok se_phrakeo
+java 107.5 -6.8 | se_dusk se_flood se_forest se_salak se_borobudur se_java5 se_harvest
+angkor 103.9 13.4 | se_angkor
+luzon 121 15 | se_dalagang se_terraces se_manila se_hill@1945
+singapore 103.8 1.3 | se_singapore
+benin 5.6 6.3 | af_plaque
+ethiopia 38.8 9.5 | af_gospel af_train@1934
+timbuktu -3 16.8 | af_caravan af_terrace
+chad 14.5 12.8 | af_kanembu af_bagirmi af_chad
+cape 18.5 -33.9 | af_hodges af_brig af_southeaster af_cityhall af_tablebay af_cape5
+xhosa 27 -32.5 | af_kraal@1852 af_regiment@1852
+natal 30.5 -28.5 | bt_rorke.0@1879 neu.1@1879 af_wagon af_isandlwana@1879 af_zulu
+johannesburg 28 -26.2 | af_mine
+zimbabwe 31 -20.3 | af_zimbabwe
+kenya 37.3 -0.5 | af_acacia af_mtkenya af_kili af_turkana
+uganda 31.5 1.5 | af_market af_nile
+khartoum 32.5 15.6 | af_bridge
+mead -114.5 36.2 | us_mead
+pennsylvania -76.5 40 | h_gettysburg@1863 tr_corn.0@1776 leu.0@1776
+newyork -74 41.5 | na_kaaterskill na_homewoods na_olana h_soup!@1931 h_flu@1918 na_newyork5
+virginia -77 37.3 | tr_corn.1@1781 na_secotan@1585
+newengland -71 42.4 | na_boston hom.0 na_snow
+niagara -79 43.1 | na_niagara
+quebec -71.2 46.8 | west.0@1759 na_quebec@1759 na_montreal5
+tripoli -72 37 | na_tripoli@1804
+kentucky -86 37.5 | na_boone@1775 na_squatters ph_riveter@1942 ph_tanks@1942 ph_tankman@1942 ph_shiloh@1862
+missouri -91 38.7 | na_furs na_politician na_port na_raftsmen na_stump na_order11@1863 na_prairie
+mississippi -90 32.5 | na_ballplay ph_house
+iowa -91.5 41.7 | na_sauk na_medicine
+upperplains -101 46.5 | na_bufdance na_bulldance na_butte na_pipestone na_hut na_sioux bie.1 ph_senate
+plains -99 39 | na_bluffs na_chase ph_dust@1935 ph_dust2@1935 ph_express na_kansas5
+comancheria -99.5 33.5 | na_movecamp na_warparty na_lancing
+rockies -106 40.5 | na_pikes bie.0 bie.2
+newmexico -106 36 | na_taos na_navajo
+arizona -112 36 | na_canyon na_arizona na_cliffs
+idaho -114.4 42.6 | na_shoshone na_lewis@1805
+teton -110.8 43.7 | na_teton
+montana -110 47 | na_utica
+florida -77 25.5 | hom.1 ma2_bahamas van.0@1492
+mexicocity -99.1 19.4 | h_tenochtitlan@1521 ph_mexico@1911 ma2_coleo ma2_sanangel ma2_romita ma2_popo ma2_major ma2_rebels@1911 ma2_crowd@1914 ma2_popo5 ma2_duran ma2_borbon ma2_borbonfire ma2_smallpox ma2_puebla@1862 ma2_chapultepec@1847 ma2_college@1847
+yucatan -89 20 | ma2_maya
+monterrey -100.3 25.7 | ma2_bishop
+antilles -61.3 14.5 | ma2_dance@1764 ma2_linen@1780 ma2_market@1770 ma2_treaty@1773
+santiagocuba -75.8 20 | ma2_santiago ma2_street ma2_searchlight@1898
+havana -82.4 23.1 | ma2_havana ma2_havana4 ma2_paddle
+ecuador -78.6 -0.5 | sa_cayambe sa_chimborazo sa_cotopaxi
+newgranada -74.5 5 | sa_tropics sa_shower sa_ruiz5
+# no palms in it: it stands for the cold south of the chain
+andes -70 -34 | chu.0
+cusco -72 -13.5 | h_inca@1532 sa_pizarro@1532 sa_andes5
+lima -77 -12 | sa_lima sa_country sa_lima5 sa_cathedral sa_dosmayo@1866 sa_respuesta@1880
+arequipa -71.5 -16.4 | sa_arequipa@1835
+lapaz -68.1 -16.5 | sa_lapaz
+atacama -70 -21 | sa_nitrate
+pernambuco -35 -8 | sa_post
+rio -43.2 -22.9 | sa_carriers sa_coffee sa_rio
+amazon -60 -3.1 | sa_amazon
+plata -58.4 -34.6 | sa_cabildo@1810 sa_buenos4 sa_caseros@1852 sa_montevideo
+corrientes -58.5 -28.5 | sa_vences@1847 sa_chaco
+cordoba -64.5 -31 | sa_sancala@1840
+tahiti -149.5 -17.6 | oc_vaitepiha oc_venus oc_matavai
+easter -109.3 -27.1 | oc_rapanui
+melanesia 169.3 -19.5 | oc_tana@1774
+solomons 160 -9.5 | oc_guadalcanal@1942 oc_plane@1942
+nzsouth 172 -42 | oc_cascade oc_spouts oc_wellington
+auckland 174.8 -37 | oc_maori oc_queenst oc_terraces
+sydney 151.2 -33.9 | oc_lycett oc_govhouse oc_wharf oc_heads oc_sydney5
+tasmania 147 -42 | oc_mills oc_ouse oc_hobart oc_patterdale
+victoria 145 -37.5 | oc_races oc_warrenheip oc_eureka@1854 oc_stockade@1854 oc_kosciusko oc_admella@1859
+reef 147 -19 | oc_reef
+hawaii -157.8 21.3 | oc_hawaii
+greenland -52 68 | po_inuit po_aasiaat po_seals po_glacier chu.1
+labrador -61 56 | po_coast chu.2
+lapland 23.5 70.5 | po_hammerfest po_sami
+antarctica -50 -66 | po_endurance@1915 po_elephant@1916
+svalbard 18 79 | po_svalbard po_seaice
+beaufort -140 72 | po_icecrack
+chicago -87.7 41.9 | na_chicago5
+patagonia -73 -49 | sa_glacier5 sa_lago5
+baltic5 15 55.5 | eu_north5
+mecca 39.8 21.4 | ar_mecca5
+jebba 4.8 9.2 | af_niger5
+khuvsgul 100.5 51 | st_khuvsgul
+wellington 175 -41 | oc_north5

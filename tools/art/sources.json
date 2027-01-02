@@ -290,6 +290,21 @@
   "url": "https://tile.loc.gov/storage-services/service/pnp/matpc/00300/00384v.jpg",
   "year": "1936"
  },
+ "af_niger5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss072e069220",
+  "thumb": "https://images-assets.nasa.gov/image/iss072e069220/iss072e069220~medium.jpg",
+  "title": "The Niger and the Jebba Dam from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss072e069220/iss072e069220~large.jpg",
+  "year": "2024"
+ },
  "af_nile": {
   "artist": "matson photo service",
   "cut": [
@@ -770,6 +785,21 @@
   "url": "https://tile.loc.gov/storage-services/service/pnp/matpc/16700/16727v.jpg",
   "year": "1935"
  },
+ "ar_ankara5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss062e112757",
+  "thumb": "https://images-assets.nasa.gov/image/iss062e112757/iss062e112757~medium.jpg",
+  "title": "Ankara from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss062e112757/iss062e112757~large.jpg",
+  "year": "2020"
+ },
  "ar_beirut": {
   "artist": "Unknown",
   "cut": [
@@ -973,6 +1003,21 @@
   "title": "The oasis of Jubbah in the Nefud Desert from orbit",
   "url": "https://images-assets.nasa.gov/image/iss064e006308/iss064e006308~large.jpg",
   "year": "2020"
+ },
+ "ar_mecca5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss069e037428",
+  "thumb": "https://images-assets.nasa.gov/image/iss069e037428/iss069e037428~medium.jpg",
+  "title": "Mecca from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss069e037428/iss069e037428~large.jpg",
+  "year": "2023"
  },
  "ar_mosque": {
   "artist": "Jean-Léon Gérôme",
@@ -2211,6 +2256,36 @@
   "url": "https://images-assets.nasa.gov/image/iss012e15598/iss012e15598~large.jpg",
   "year": "2006"
  },
+ "eu_central5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss029e021997",
+  "thumb": "https://images-assets.nasa.gov/image/iss029e021997/iss029e021997~medium.jpg",
+  "title": "Central Europe by night from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss029e021997/iss029e021997~large.jpg",
+  "year": "2011"
+ },
+ "eu_iberia5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss030e010008",
+  "thumb": "https://images-assets.nasa.gov/image/iss030e010008/iss030e010008~medium.jpg",
+  "title": "Spain and Portugal by night from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss030e010008/iss030e010008~large.jpg",
+  "year": "2011"
+ },
  "eu_london5": {
   "artist": "NASA",
   "cut": [
@@ -2226,6 +2301,21 @@
   "url": "https://images-assets.nasa.gov/image/iss028e024360/iss028e024360~large.jpg",
   "year": "2011"
  },
+ "eu_north5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss066e116300",
+  "thumb": "https://images-assets.nasa.gov/image/iss066e116300/iss066e116300~medium.jpg",
+  "title": "Germany and the Baltic by night from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss066e116300/iss066e116300~large.jpg",
+  "year": "2022"
+ },
  "eu_paris5": {
   "artist": "NASA",
   "cut": [
@@ -2240,6 +2330,21 @@
   "title": "Paris from orbit",
   "url": "https://images-assets.nasa.gov/image/iss035e017335/iss035e017335~large.jpg",
   "year": "2013"
+ },
+ "eu_switz5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss069e025225",
+  "thumb": "https://images-assets.nasa.gov/image/iss069e025225/iss069e025225~medium.jpg",
+  "title": "The Swiss Alps from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss069e025225/iss069e025225~large.jpg",
+  "year": "2023"
  },
  "fr_after": {
   "artist": "Hippolyte Bellangé",
@@ -5722,6 +5827,21 @@
   "w": 1400,
   "year": "1832"
  },
+ "na_chicago5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss047e043884",
+  "thumb": "https://images-assets.nasa.gov/image/iss047e043884/iss047e043884~medium.jpg",
+  "title": "Chicago from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss047e043884/iss047e043884~large.jpg",
+  "year": "2016"
+ },
  "na_cliffs": {
   "artist": "Thomas Moran",
   "cut": [
@@ -5812,6 +5932,21 @@
   "w": 2000,
   "year": "1826"
  },
+ "na_kansas5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss067e123189",
+  "thumb": "https://images-assets.nasa.gov/image/iss067e123189/iss067e123189~medium.jpg",
+  "title": "Fields of Kansas from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss067e123189/iss067e123189~large.jpg",
+  "year": "2022"
+ },
  "na_lancing": {
   "artist": "Catlin, George",
   "cut": [
@@ -5865,6 +6000,21 @@
   "url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Dance_to_the_Medicine_Bag_of_the_Brave-saam_1985.66.444.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
   "w": 3000,
   "year": "1835"
+ },
+ "na_montreal5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.045
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss026e012474",
+  "thumb": "https://images-assets.nasa.gov/image/iss026e012474/iss026e012474~medium.jpg",
+  "title": "Montreal from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss026e012474/iss026e012474~large.jpg",
+  "year": "2010"
  },
  "na_movecamp": {
   "artist": "Catlin, George",
@@ -5922,6 +6072,21 @@
   "title": "Navajo Riders in Canyon de Chelly",
   "url": "https://tile.loc.gov/storage-services/service/pnp/ds/17300/17342v.jpg",
   "year": "1904"
+ },
+ "na_newyork5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss073e0982136",
+  "thumb": "https://images-assets.nasa.gov/image/iss073e0982136/iss073e0982136~medium.jpg",
+  "title": "New York from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss073e0982136/iss073e0982136~large.jpg",
+  "year": "2025"
  },
  "na_niagara": {
   "artist": "Thomas Cole",
@@ -6555,6 +6720,21 @@
   "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/John_Glover_-_A_corroboree_of_natives_in_Mills_Plains_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
   "w": 4001,
   "year": "1832"
+ },
+ "oc_north5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss040e091153",
+  "thumb": "https://images-assets.nasa.gov/image/iss040e091153/iss040e091153~medium.jpg",
+  "title": "The North Island of New Zealand from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss040e091153/iss040e091153~large.jpg",
+  "year": "2014"
  },
  "oc_ouse": {
   "artist": "John Glover",
@@ -8776,6 +8956,36 @@
   "w": 3006,
   "year": "1867"
  },
+ "sa_glacier5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.045
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss010e18306",
+  "thumb": "https://images-assets.nasa.gov/image/iss010e18306/iss010e18306~medium.jpg",
+  "title": "A glacier of Patagonia from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss010e18306/iss010e18306~large.jpg",
+  "year": "2005"
+ },
+ "sa_lago5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss074e0573516",
+  "thumb": "https://images-assets.nasa.gov/image/iss074e0573516/iss074e0573516~medium.jpg",
+  "title": "Lake Argentino from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss074e0573516/iss074e0573516~large.jpg",
+  "year": "2026"
+ },
  "sa_lapaz": {
   "artist": "Unknown",
   "cut": [
@@ -8925,6 +9135,21 @@
   "title": "Rio de Janeiro from orbit",
   "url": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000252/GSFC_20171208_Archive_e000252~orig.jpg",
   "year": "2017"
+ },
+ "sa_ruiz5": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.045
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss023e027737",
+  "thumb": "https://images-assets.nasa.gov/image/iss023e027737/iss023e027737~medium.jpg",
+  "title": "Nevado del Ruiz from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss023e027737/iss023e027737~large.jpg",
+  "year": "2010"
  },
  "sa_sancala": {
   "artist": "Juan Manuel Blanes",
@@ -9387,6 +9612,21 @@
   "title": "The Tsam Festival in Mongolia",
   "url": "https://tile.loc.gov/image-services/iiif/public:gdc:2018687410:ct0057u/full/pct:100.0/0/default.jpg",
   "year": "1880"
+ },
+ "st_khuvsgul": {
+  "artist": "NASA",
+  "cut": [
+   0.01,
+   0.012,
+   0.01,
+   0.012
+  ],
+  "lic": "Public domain",
+  "page": "https://images.nasa.gov/details/iss073e0119404",
+  "thumb": "https://images-assets.nasa.gov/image/iss073e0119404/iss073e0119404~medium.jpg",
+  "title": "The ice of Lake Khuvsgul from orbit",
+  "url": "https://images-assets.nasa.gov/image/iss073e0119404/iss073e0119404~large.jpg",
+  "year": "2025"
  },
  "st_monks": {
   "artist": "petrov, nikolaĭ nikolaevich",

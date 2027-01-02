@@ -32,6 +32,21 @@ func _init() -> void:
 		["Ankara", 32.8, 39.9, 1000, "med"], ["Ankara", 32.8, 39.9, 1402, "arab"], ["Cairo", 31.2, 30.0, 1400, "egypt"], ["Fez", -5.0, 34.0, 1200, "maghreb"], ["Isfahan", 51.7, 32.6, 1600, "persia"], ["Samarkand", 66.97, 39.65, 1400, "turan"], ["Karakorum", 102.8, 47.2, 1250, "steppe"],
 		["Delhi", 77.2, 28.6, 1600, "india"], ["Beijing", 116.4, 39.9, 1400, "china"], ["Seoul", 127.0, 37.5, 1600, "korea"], ["Kyoto", 135.8, 35.0, 1600, "japan"], ["Angkor", 103.9, 13.4, 1200, "seasia"], ["Timbuktu", -3.0, 16.8, 1400, "africa"], ["Sydney", 150.9, -33.8, 1800, "oceania"], ["Nuuk", -51.0, 64.5, 1800, "polar"], ["Moscow", 37.6, 55.75, 1700, "rus"]]:
 		var got := TBScenes.land(world, at.call(q[1], q[2]), q[3]); _check(got == q[4], "%s in %d lies in %s, not %s" % [q[0], q[3], q[4], got])
+	# and each shows the nearest picture of its land: nothing from its other end, nothing that was not there yet, no empty sea
+	for e in ["ancient", "medieval", "timurid", "discovery", "napoleonic", "ww1", "ww2", "modern"]:
+		var g := TBGame.new(world, TBWorld.load_era("res://data", e) if e != "modern" else {}, {"seed": 3}); var ds: Array = []
+		for p in range(0, world.id.size(), 3):
+			var k := TBScenes.province_key(g, p); var d: Dictionary = TBScenes.gallery().get(k, {})
+			if d.is_empty(): _check(false, "%s in %s has no picture" % [world.id[p], e]); continue
+			_check(not d["w"].has("*"), "%s in %s shows no land (%s)" % [world.id[p], e, k])
+			if e != "ancient" and not world.id[p].begins_with("ata"): _check(int((d["a"] as Array).min()) <= TBScenes.age(g.year), "%s in %s shows what came later (%s)" % [world.id[p], e, k])
+			if d.has("p"): ds.append(TBScenes._km(Vector2(world.vlon[p], world.vlat[p]), d["p"]))
+		ds.sort(); _check(ds[ds.size() / 2] < 1600.0 and ds[-1] < 6800.0, "%s: the pictures come from near by (median %d km, farthest %d)" % [e, ds[ds.size() / 2], ds[-1]])
+	for q in [["Paris", 2.35, 48.85, 1914, ["h_empire", "wr_versailles.0", "wr_reichstag.0"]], ["Madrid", -3.7, 40.4, 1804, ["da_coronation.0", "da_eagles.0"]], ["Mecca", 39.8, 21.4, 1914, ["ai_const.0", "ai_const.1", "ar_istanbul5"]]]:
+		var p: int = at.call(q[1], q[2]); var l := TBScenes.land(world, p, q[3])
+		for k in ["triumph", "court", "pact", "faith"]:
+			for salt in 5:
+				var key := TBScenes.choose(k, TBScenes.age_in(l, q[3]), l, salt, {}, Vector2(q[1], q[2]), q[3]); _check(not q[4].has(key), "%s in %d shows %s" % [q[0], q[3], key])
 	# every deed of history has its place, and its picture comes from there
 	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/deeds.json"))["deeds"]:
 		var l := TBDeedPics.place(d["id"]); var key := TBDeedPics.key(d, null)

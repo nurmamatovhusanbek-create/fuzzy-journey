@@ -19,8 +19,8 @@ static var NEAR: Dictionary = {"europe": ["med"], "med": ["europe"], "rus": [], 
 static var BY_COUNTRY: Dictionary = {"europe": "aut bel blr che cze deu dnk est fin fra fro gbr ggy hun imn irl isl jey lie ltu lux lva mda nld nor pol rou svk swe ald gib mco", "med": "alb and bgr bih cyn cyp esb esp grc hrv ita kos mkd mlt mne prt smr srb svn vat wsb arm geo",
 	"rus": "rus ukr", "arab": "are bhr irq isr jor kwt lbn omn psx qat sau syr tur yem", "egypt": "egy", "maghreb": "dza lby mar sah tun", "persia": "irn aze", "turan": "afg kgz tjk tkm uzb", "steppe": "kaz kab mng", "india": "bgd btn ind kas lka mdv npl pak iot",
 	"china": "chn hkg mac twn", "korea": "kor prk", "japan": "jpn", "seasia": "brn idn khm lao mmr mys phl sgp tha tls vnm pga", "africa": "ago bdi ben bfa bwa caf civ cmr cod cog com cpv dji eri eth gab gha gin gmb gnb gnq ken lbr lso mdg mli moz mrt mus mwi nam ner nga rwa sds sdn sen shn sle sol som stp swz syc tcd tgo tza uga zaf zmb zwe",
-	"namerica": "usa can bmu spm", "mesoam": "abw aia atg bhs blm blz brb cri csi cub cuw cym dma dom gtm grd hnd hti jam kna lca maf mex msr nic pan pri slv sxm tca tto usg vct vgb vir clp", "samerica": "arg bol bra chl col ecu flk guy per pry sur ury ven sgs",
-	"oceania": "asm atc aus cok fji fsm gum kir mhl mnp ncl nfk niu nru nzl pcn plw png pyf slb ton tuv umi vut wlf wsm hmd ioa", "polar": "ata atf grl"}
+	"namerica": "usa can bmu spm", "mesoam": "abw aia atg bhs blm blz brb cri cub cuw cym dma dom gtm grd hnd hti jam kna lca maf mex msr nic pan pri slv sxm tca tto usg vct vgb vir clp", "samerica": "arg bol bra chl col ecu flk guy per pry sur ury ven sgs",
+	"oceania": "asm atc aus cok csi fji fsm gum kir mhl mnp ncl nfk niu nru nzl pcn plw png pyf slb ton tuv umi vut wlf wsm hmd ioa", "polar": "ata atf grl"}
 static var _country: Dictionary = {}
 static func land(w: TBWorld, p: int, year: int) -> String:
 	if p < 0 or p >= w.id.size(): return "europe"
@@ -35,10 +35,12 @@ static func land(w: TBWorld, p: int, year: int) -> String:
 			return "polar" if lat > 62.0 else ("farwest" if lon < -95.5 else "namerica")
 		"can": return "polar" if lat > 61.0 else ("farwest" if lon < -96.0 else "namerica")
 		"fra": return ("samerica" if lon < -30.0 else ("africa" if lat < 0.0 else "europe"))
+		"chl": return "oceania" if lon < -100.0 else "samerica"
 		"nld": return "mesoam" if lon < -30.0 else "europe"
 		"rus":
 			if lat > 66.5 or (lat > 61.5 and lon > 60.0): return "polar"
 			if lon < 23.0: return "europe"
+			if lon > 85.0 and lat < 58.0: return "steppe"                                            # Baikal and the Amur lie nearer to Mongolia than to Moscow
 			if (lon > 60.0 and year < 1600) or (lat < 52.0 and lon > 38.0 and year < 1556): return "steppe"
 		"ukr":
 			if lon < 26.0: return "europe" if year >= 1350 and year < 1939 else "rus"
@@ -71,7 +73,8 @@ static func age_at(g: TBGame, n: int) -> int: return age_in(way(g, n), g.year, f
 static func pic(kind: String, g: TBGame, n: int = -1) -> Texture2D:
 	if g == null: return named(kind, 2)
 	var m: int = n if n > 0 else g.human_id
-	return named(kind, age_at(g, m), way(g, m), g.turn)
+	var key := choose(kind, age_at(g, m), way(g, m), g.turn, {}, seat(g, m), g.year)
+	return art(key) if key != "" else null
 
 # ---------------------------------------------------------------------------------------------------------------- the gallery
 static var _art: Dictionary = {}                   # key -> {k kinds, a ages, w lands, e dated events, y the height that stays in view, t title, by, on}
@@ -98,8 +101,9 @@ static func fits(ws: Array, l: String) -> int:
 
 ## the picture of a kind that fits an age and a land best; `salt` picks among those that fit equally well. The land comes before all else: a picture of another land is never taken. Where a land has none of
 ## that kind and age, first a neutral one (a sea, a storm, a machine), then the nearest kind painted there, then the same kind of an age before or after; "" only when nothing at all is left
-static func choose(kind: String, a: int, l: String, salt: int = 0, not_these: Dictionary = {}) -> String:
-	var best: Array = []; var top := 0.0; var subs: Array = ELSE.get(kind, [])
+## `at` (longitude, latitude) and `year`: the place and time it is for. The nearest picture is taken, so that Mecca does not show Constantinople, nor 1492 the crowning of Napoleon
+static func choose(kind: String, a: int, l: String, salt: int = 0, not_these: Dictionary = {}, at: Vector2 = Vector2.INF, year: int = 0, strict: bool = false) -> String:
+	var best: Array = []; var top := -INF; var subs: Array = ELSE.get(kind, [])
 	for k in gallery():
 		var d: Dictionary = _art[k]; var ks: Array = d.get("k", [])
 		if ks.is_empty() or not_these.has(k): continue
@@ -116,9 +120,25 @@ static func choose(kind: String, a: int, l: String, salt: int = 0, not_these: Di
 		elif far == 0: s = 1.0 if (ks.has("storm") or ks.has("voyage")) else 0.0
 		elif f == 3: s = 0.5 / far
 		if s <= 0.0: continue
+		if far > 0 and int((d["a"] as Array).min()) > a: s -= 14.0 if strict else 3.0                                                           # what it shows is not there yet: no trams in 1492
+		if at.is_finite() and not d["w"].has("*"): 
+			var km := _km(at, d["p"]) if d.has("p") else 1000.0
+			s -= _away(km, strict) + (clampf((km - 250.0) / 60.0, 0.0, 8.0) if d.has("h") else 0.0)                                   # a nation's own hour is not its neighbour's: Paris does not hail the German emperor
+		if year != 0 and d.has("n") and absi(int(d["n"]) - year) > (100 if a >= 2 else 500): s -= minf(3.5, 1.0 + (absi(int(d["n"]) - year) - 100) * 0.015)
 		if s > top + 0.01: top = s; best = [k]
 		elif absf(s - top) <= 0.01: best.append(k)
 	return "" if best.is_empty() else String(best[absi(hash(salt * 7919 + kind.hash())) % best.size()])
+
+## what distance costs. An event asks for its kind of picture first, so far away costs up to 9; a province (`strict`) asks for its land first, and there every 250 km count
+static func _away(km: float, strict: bool) -> float:
+	return snappedf(maxf(km - 300.0, 0.0) / 250.0 if strict else 6.0 * clampf((km - 300.0) / 2200.0, 0.0, 1.0) + 3.0 * clampf((km - 2500.0) / 2500.0, 0.0, 1.0), 0.5)
+static func _km(a: Vector2, p: Array) -> float:
+	var la := deg_to_rad(a.y); var lb := deg_to_rad(float(p[1]))
+	return 6371.0 * acos(clampf(sin(la) * sin(lb) + cos(la) * cos(lb) * cos(deg_to_rad(a.x - float(p[0]))), -1.0, 1.0))
+## where a nation's seat is
+static func seat(g: TBGame, n: int) -> Vector2:
+	var p: int = g.capital_of[n] if n > 0 and n < g.N1 else -1
+	return Vector2(g.world.vlon[p], g.world.vlat[p]) if p >= 0 and p < g.P else Vector2.INF
 
 static func art(key: String) -> Texture2D:
 	if _have.has(key):
@@ -134,7 +154,7 @@ static func cards(kinds: Array, g: TBGame, salt: int = 0) -> Array:
 	if g == null or TBTokens.is_hc() or TBKit.text_scale >= 1.4: return []
 	var out: Array = []; var used := {}; var a := age_at(g, g.human_id); var w := way(g, g.human_id)
 	for kind in kinds:
-		var key := choose(String(kind), a, w, salt, used); used[key] = true
+		var key := choose(String(kind), a, w, salt, used, seat(g, g.human_id), g.year); used[key] = true
 		out.append(small(key))
 	return out
 static func small(key: String) -> Texture2D:
@@ -186,7 +206,7 @@ static func cover_shape(ci: CanvasItem, r: Rect2, shape: PackedVector2Array, tex
 ## the picture at the head of a window: its kind in the land and the age of the game. Each window asks with its own number, so that two windows of one kind show two pictures
 static func head(kind: String, g: TBGame, salt: int = 0) -> Texture2D:
 	if g == null or TBTokens.is_hc(): return null
-	var key := choose(kind, age_at(g, g.human_id), way(g, g.human_id), salt)
+	var key := choose(kind, age_at(g, g.human_id), way(g, g.human_id), salt, {}, seat(g, g.human_id), g.year)
 	return art(key) if key != "" else null
 
 ## the picture of a province: a court in a capital, ships on a coast, a frontier in the mountains, fields elsewhere; painted for the land it lies in
@@ -199,7 +219,11 @@ static func province_key(g: TBGame, p: int) -> String:
 	if g.owner[p] != 0 and g.capital_of[g.owner[p]] == p: kind = "court"
 	elif p < g.world.geo.size() and g.world.geo[p] & 1: kind = "voyage" if p % 3 == 0 else "trade"
 	elif p < g.world.terr.size() and g.world.terr[p] == 2: kind = "frontier"
-	return choose(kind, age_in(l, g.year, free_people(g, g.owner[p])), l, p)
+	if _nowhere.is_empty():
+		for k in gallery(): if (_art[k].get("w", []) as Array).has("*"): _nowhere[k] = true
+	var a := age_in(l, g.year, free_people(g, g.owner[p])); var at := Vector2(g.world.vlon[p], g.world.vlat[p]); var key := choose(kind, a, l, p, _nowhere, at, g.year, true)
+	return key if key != "" else choose(kind, a, l, p, {}, at, g.year)
+static var _nowhere: Dictionary = {}               # pictures that show no land: not for a province
 
 ## what open grass is called there (a prairie in America, a steppe in Asia): the string of a province's terrain
 static var GRASS: Dictionary = {"namerica": "t_prairie", "farwest": "t_prairie", "samerica": "t_pampas", "mesoam": "t_savanna", "africa": "t_savanna", "oceania": "t_savanna", "india": "t_savanna", "seasia": "t_savanna"}
@@ -369,7 +393,9 @@ static func for_event(e: Dictionary, g: TBGame) -> Texture2D:
 		var own := art(_of[String(e["id"])])
 		if own != null: return own
 	var l := where(String(e.get("id", ""))) if g != null else ""
-	if l != "": return named(of_event(e), age_in(l, g.year), l, g.turn)
+	if l != "":
+		var key := choose(of_event(e), age_in(l, g.year), l, g.turn, {}, Vector2.INF, g.year)
+		return art(key) if key != "" else null
 	return pic(of_event(e), g)
 
 # ---------------------------------------------------------------------------------------------------------------- the ages of the New Game screen

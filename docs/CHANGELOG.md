@@ -1,6 +1,6 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
-* **Pictures that belong**: a province in New Mexico shows the prairie, one in Peru the Andes, one in Bengal the Ganges. About 340 more paintings, prints and photographs, and every event and deed takes its picture from its own part of the world and its own age.
+* **Pictures that belong**: a province in New Mexico shows the prairie, one in Peru the Andes, one in Bengal the Ganges. About 360 more paintings, prints and photographs, and every event and deed takes its picture from its own part of the world and its own age. Each picture knows where on the map it is from, so a place shows the nearest one.
 * **Names that belong**: every ruler and commander bears a name of his own people, 72 of them, with given and family name. Countries and provinces follow one rule in English, Russian and Uzbek, and carry the names of their time: no Spanish names in Mexico before the Spaniards.
 * **The peoples of America and the Pacific** have their own soldiers, villages and temple cities on the map.
 * **Three ways to attack**: advance, storm or raid. The bar shows for each whether you win, what you lose and what he loses, and names the reasons: flanks, tired men, commanders, ground, walls, arms.
