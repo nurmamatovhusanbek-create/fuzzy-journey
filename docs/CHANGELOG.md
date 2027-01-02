@@ -1,5 +1,11 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Nothing is lost on the way out**: leave for the title in the middle of a turn and Continue brings back every order, even the turn that was still being worked out. Medals and records have a backup of their own.
+* **Undo belongs to one game**: after loading a save it can no longer bring back the game before.
+* **Around one screen** the next player sees none of the last one's messages and windows, and is told what the turn did to him.
+* **Online games hold**: long games no longer stop reaching the players, a lost line mends itself, and when a room is gone you are back at the title and told why. Nobody can freeze the server, stop up a lobby, foretell the dice or read what your agents have not found out.
+* **Fairer rules**: a full province takes no more men, settlers follow the room there is, tired men stay tired, and a request to a country that has fallen gives back what it cost.
+* **Courts remember**: in the modern age they forgot after three turns what you had answered them, and asked again.
 * **Countries wear their flags**: on the title, in the ring of ages and while you choose a nation, the land of every country is filled with its own flag, in all 13 ages.
 * **Names lie on the land**: the name of a country is written once on its own ground, along its own shape. It turns, tilts and narrows with the globe and never slides, jumps or changes its size over the land. Small countries have names too: some 230 of today's are written, where before only those with room were.
 * **Seas and oceans have names**, in italics on the water, in English, Russian and Uzbek.

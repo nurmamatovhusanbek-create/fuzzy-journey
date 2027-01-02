@@ -58,7 +58,7 @@ func _init() -> void:
 		await _wait(func(): return net.game.turn > tn)
 		await create_timer(0.3).timeout
 		var gg := net.game
-		var fp := hash([gg.dec_until, gg.trade, gg.trade_cnt, gg.r_name, gg.r_adm, gg.r_trait, gg.infamy, gg.coalition, gg.stats.size(), gg.gen, gg.doctrine])
+		var fp := hash([gg.dec_until, gg.trade, gg.trade_cnt, gg.r_name, gg.r_adm, gg.r_trait, gg.infamy, gg.coalition, gg.stats.size(), gg.doctrine])          # what both players hold alike: commanders out of sight are not told (net_state compares those)
 		print("[%s] turn=%d checksum=%d army(mine0)=%d gold=%.1f fp=%d decs=%d trades=%d gens=%d" % [role, gg.turn, hash([gg.owner, gg.occupier, gg.pop, gg.gold, gg.rel, gg.levy, gg.morale, gg.exh, gg.unrest]) & 0xFFFFFFFF, gg.army[mine[0]], gg.gold[net.my_nation], fp, int(TBDecisions.is_active(gg, net.my_nation, 4)), gg.trade_cnt[net.my_nation], TBGenerals.count(gg, net.my_nation)])
 	await create_timer(0.5).timeout
 	print("[%s] DONE" % role)

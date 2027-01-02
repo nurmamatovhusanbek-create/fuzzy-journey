@@ -693,3 +693,15 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] `ui_overflow` counts the gap between the lines of a paragraph (three false findings at 130 % Uzbek on a phone).
 - [x] New tests `ground_names`, `flag_land`. `title_names` is retired: it tested names and medals on one globe, which are never drawn together any more.
 - Pictures: `docs/screens/v24/`.
+
+### Round 25: attack on our own game
+- [x] OWNER: "Pentest: exploits, bugs, collisions, logic fails and security". Only local copies were attacked, never the public server. The findings and what stops them: `docs/SECURITY.md`.
+- [x] **Server**: large worlds arrive (everything over 64 KB used to be dropped in silence), one room cannot take the server, no relay between players, secure dice, pacts cannot be asked for past the buttons, lobbies cannot be stopped up, worlds are not made by the dozen, garbage and floods are shown out, slow readers are cut.
+- [x] **What players are told of each other**: move points, diplomatic points, agents, aims, tired men and commanders out of sight are blanked.
+- [x] **Rules**: full provinces, settlers, tired men, void requests, ultimatums, commanders (see the table there).
+- [x] **Saves and settings**: the settings file, which holds medals and records, is written safely with a backup; a long server address is remembered.
+- [x] **Interface**: undo, hot-seat, leaving in the middle of a turn, online games that end badly.
+- [x] The log is swept instead of cut: the courts keep their memory in the modern age.
+- [x] `fuzz_commands` tries every command there is and compares what the button promises with what the order does.
+- [x] New tests `net_attack`, `ui_midturn`, `ui_online`; `security`, `rule_holes`, `ui_hotseat` extended.
+- Known: treasuries, relations and buildings of others can be read by a modified client; players behind the hosting service share addresses, so there is no limit per address; the public server has to be updated together with the game.
