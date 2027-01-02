@@ -26,7 +26,7 @@ func _walk(n: Node, tag: String) -> void:
 				if room > 8.0 and bw > room + 1.0: _bad.append("%s button word broken (%.0f > %.0f): '%s' in '%s' (%s)" % [tag, bw, room, wd2, (c as Button).text.left(30), c.get_path()]); break
 		# in a row, a line of text that sits at the top of a box taller than itself stands higher than what is beside it
 		if c is Label and c.get_parent() is HBoxContainer and (c as Label).vertical_alignment == VERTICAL_ALIGNMENT_TOP and (c as Label).text != "" and (c as Label).get_line_count() > 0:
-			var lh: float = c.get_theme_font("font").get_height(c.get_theme_font_size("font_size")) * (c as Label).get_line_count()
+			var lh: float = c.get_theme_font("font").get_height(c.get_theme_font_size("font_size")) * (c as Label).get_line_count() + float(c.get_theme_constant("line_spacing") * ((c as Label).get_line_count() - 1))
 			if c is TBBz.TLabel and not (c as TBBz.TLabel)._native: lh = (c as TBBz.TLabel).line_h()          # draws its own line: the theme's font size is only a stand-in
 			if c.size.y > lh + 5.0 and c.get_parent().get_child_count() > 1: _bad.append("%s text not in the middle of its row (%.0f in %.0f): '%s' (%s)" % [tag, lh, c.size.y, (c as Label).text.left(30), c.get_path()])
 		var par := c.get_parent()

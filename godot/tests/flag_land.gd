@@ -44,7 +44,7 @@ func _init() -> void:
 	while main._age_want != "" and Time.get_ticks_msec() - t0 < 20000: await _f(1)
 	await _f(2); ok(m._flag_k < 1.0, "the flags of the old age fade"); await _f(260); ok(m._flag_k == 1.0 and m._flag_g == main.g and main.g.era_id == "medieval", "those of the new age stand")
 	# high contrast: a plain map with the round arms
-	main.cfg["hc"] = "light"; main._apply_a11y(); await _f(30); ok(not m.flags_on_land() and m._flag_k == 0.0 and not m.names_off(), "high contrast: plain land, names written")
+	main.cfg["hc"] = "light"; main._apply_a11y(); await _f(30); ok(not m.flags_on_land() and m._flag_k == 0.0 and m.names_off() and m.flags.shown and m.flags.visible, "high contrast: plain land under the round arms, no name among them")
 	main.cfg["hc"] = "off"; main._apply_a11y(); await _f(60); ok(m._flag_k == 1.0, "and back")
 	# a game
 	main.g.human_id = main.g.nat_code.find("FRA") if main.g.nat_code.has("FRA") else 1; main.mode = "game"; main._enter_game_visuals(); await _f(40)

@@ -689,5 +689,7 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] The old layer, which placed the names on the screen anew for every view, is gone from `map_labels.gd`.
 - [x] Found on the way: with the colour-vision signs on, a country at peace got an empty dark disc beside its name; now only a relation that says something has a sign.
 - [x] Measured with `label_stability` (phone size, the globe turning): blinks 24 -> 0 at the country view; the worst jump 35.8 -> 0.2 px. Cost of a draw on the test machine's processor: 2.9 -> 3.6 ms at the country view, 1.3 -> 2.1 ms at the town view (the towns written there are 97 -> 175). The names are worked out in slices of 4 ms while the picture goes on.
+- [x] High contrast: the wide globe of the menu shows plain land with the round arms and no names among them; names come with the near view.
+- [x] `ui_overflow` counts the gap between the lines of a paragraph (three false findings at 130 % Uzbek on a phone).
 - [x] New tests `ground_names`, `flag_land`. `title_names` is retired: it tested names and medals on one globe, which are never drawn together any more.
 - Pictures: `docs/screens/v24/`.

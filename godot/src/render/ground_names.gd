@@ -115,7 +115,8 @@ func _step_lands(until: int) -> void:
 			var vars: Array = L._name_variants(txt, map.atlas_look() and not TBKit.readable_fonts); var e: Dictionary = _fit_land(b, n, vars, font) if L._cv[b] != null else {}
 			if e.is_empty(): e = _fit_small(n, mem[b], vars, font, laid)
 			got = [e]
-			if not e.is_empty() and float(e["em"]) > 0.040: got.append_array(_again(float(e["em"]), n, mem[b], vars, font))
+			if not e.is_empty() and float(e["em"]) > 0.040: 
+				for sm in _again(float(e["em"]), n, mem[b], vars, font): sm["over"] = _touch(sm, [e["c"], e["ext"], float(e["em"]), e["P"]]); got.append(sm)
 			_fits[fk] = got
 		if (got[0] as Dictionary).is_empty(): continue
 		for i in got.size():
@@ -361,7 +362,7 @@ func _draw() -> void:
 		for e in set_:
 			if float(e["a"]) <= 0.01 or far <= 0.01: continue
 			var px: float = _near(e["c"]) * float(e["em"]); var big: float = clampf((px - 18.0) / 60.0, 0.0, 1.0); var mine: bool = e.get("n", 0) == g.human_id and g.human_id != 0; var al: float = float(e["a"]) * far
-			if e.has("small"): al *= smoothstep(hi * 0.80, hi * 1.15, px / float(e["em"]) * float(e["small"]))             # as the large one goes
+			if e.has("small"): al *= smoothstep(hi * (1.16 if e["over"] else 0.80), hi * (1.36 if e["over"] else 1.15), px / float(e["em"]) * float(e["small"]))             # as the large one goes, or after it where both share the ground
 			_line(e, px, lo, hi * (1.0 if not e.has("small") else 9.0), al * (1.0 if hc else lerpf(0.97, 0.78, big)), own if mine else cream, 1.0 if flags or hc else lerpf(0.84, 0.62, big), vs)
 	if map.zoom > sw * 0.94 and not places.is_empty(): _draw_places(vs, cream, hc, smoothstep(sw * 0.94, sw * 1.04, map.zoom))
 	draw_set_transform(Vector2.ZERO)
