@@ -124,6 +124,7 @@ static func choose(kind: String, a: int, l: String, salt: int = 0, not_these: Di
 		if at.is_finite() and not d["w"].has("*"): 
 			var km := _km(at, d["p"]) if d.has("p") else 1000.0
 			s -= _away(km, strict) + (clampf((km - 250.0) / 60.0, 0.0, 8.0) if d.has("h") else 0.0)                                   # a nation's own hour is not its neighbour's: Paris does not hail the German emperor
+		if year != 0 and year < int(d.get("s", -9999)): s -= 14.0 if strict else 5.0
 		if year != 0 and d.has("n") and absi(int(d["n"]) - year) > (100 if a >= 2 else 500): s -= minf(3.5, 1.0 + (absi(int(d["n"]) - year) - 100) * 0.015)
 		if s > top + 0.01: top = s; best = [k]
 		elif absf(s - top) <= 0.01: best.append(k)

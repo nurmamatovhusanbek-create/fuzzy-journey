@@ -1,5 +1,6 @@
 # Where the pictures of gallery.txt are from, so that a province shows the nearest one of its land and not one from its other end.
-# name of the place, longitude, latitude | the pictures; key@year: what the scene looks like (dress, guns) belongs to that year, and it is a poor choice far from it; key! is a nation's own hour (the German empire proclaimed, Napoleon crowned), not for its neighbours
+# name of the place, longitude, latitude | the pictures; key@year: what the scene looks like (dress, guns) belongs to that year, and it is a poor choice far from it; key! is a nation's own hour (the German empire proclaimed, Napoleon crowned), not for its neighbours;
+# key>year: not before that year at all (riders on the prairie, where no horse lived until the Spaniards brought them)
 alps 8 46 | an_alps.0@-218 ko_suvorov.0@1799 eu_alps5 eu_switz5
 carthage 10.3 36.9 | an_carthage.0 an_carthage2.0 an_zama@-202
 rome 12.5 41.9 | ro_caesar.0 ro_pollice.0 ro_martyrs.0 ro_race.0 ro_marcus.0 at_emperor.0 at_emperor.1 at_geta.0 pa_pantheon.0 tu_rome.1 da_horatii.0 da_sabine.0 da_brutus.0 h_cannae raf.2 pa_gallery.0@1749 pa_fete.0@1747 me_italy5
@@ -131,10 +132,10 @@ tripoli -72 37 | na_tripoli@1804
 kentucky -86 37.5 | na_boone@1775 na_squatters ph_riveter@1942 ph_tanks@1942 ph_tankman@1942 ph_shiloh@1862
 missouri -91 38.7 | na_furs na_politician na_port na_raftsmen na_stump na_order11@1863 na_prairie
 mississippi -90 32.5 | na_ballplay ph_house
-iowa -91.5 41.7 | na_sauk na_medicine
-upperplains -101 46.5 | na_bufdance na_bulldance na_butte na_pipestone na_hut na_sioux bie.1 ph_senate
-plains -99 39 | na_bluffs na_chase ph_dust@1935 ph_dust2@1935 ph_express na_kansas5
-comancheria -99.5 33.5 | na_movecamp na_warparty na_lancing
+iowa -91.5 41.7 | na_sauk>1700 na_medicine
+upperplains -101 46.5 | na_bufdance na_bulldance na_butte>1700 na_hut>1700 bie.1 ph_senate
+plains -99 39 | na_bluffs>1700 na_chase>1700 ph_dust@1935 ph_dust2@1935 ph_express na_kansas5
+comancheria -99.5 33.5 | na_movecamp>1700 na_warparty>1700 na_lancing>1700
 rockies -106 40.5 | na_pikes bie.0 bie.2
 newmexico -106 36 | na_taos na_navajo
 arizona -112 36 | na_canyon na_arizona na_cliffs
@@ -187,3 +188,5 @@ mecca 39.8 21.4 | ar_mecca5
 jebba 4.8 9.2 | af_niger5
 khuvsgul 100.5 51 | st_khuvsgul
 wellington 175 -41 | oc_north5
+pipestone -96.3 44 | na_pipestone
+sioux -100 42.5 | na_sioux

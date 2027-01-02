@@ -544,7 +544,7 @@ na_bluffs|harvest,frontier|0,1,2|farwest||.55
 na_bufdance|faith,harvest,drought,court|0,1,2|farwest||.55
 na_bulldance|faith,court,triumph,learn|0,1,2|farwest||.55
 na_butte|plague,ruin,frontier,drought|0,1,2|farwest||.55
-na_pipestone|industry,frontier,trade|0,1,2|farwest||.6
+na_pipestone|industry,frontier,trade,harvest|0,1,2|farwest||.6
 na_movecamp|voyage,unrest,trade|1,2|farwest||.55
 na_warparty|war,frontier|1,2|farwest||.55
 na_lancing|war,burn|1,2|farwest||.55

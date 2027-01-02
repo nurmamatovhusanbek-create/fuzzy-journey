@@ -40,6 +40,7 @@ func _init() -> void:
 			if d.is_empty(): _check(false, "%s in %s has no picture" % [world.id[p], e]); continue
 			_check(not d["w"].has("*"), "%s in %s shows no land (%s)" % [world.id[p], e, k])
 			if e != "ancient" and not world.id[p].begins_with("ata"): _check(int((d["a"] as Array).min()) <= TBScenes.age(g.year), "%s in %s shows what came later (%s)" % [world.id[p], e, k])
+			_check(int(d.get("s", -9999)) <= g.year, "%s in %s shows %s, which was not before %d" % [world.id[p], e, k, int(d.get("s", 0))])
 			if d.has("p"): ds.append(TBScenes._km(Vector2(world.vlon[p], world.vlat[p]), d["p"]))
 		ds.sort(); _check(ds[ds.size() / 2] < 1600.0 and ds[-1] < 6800.0, "%s: the pictures come from near by (median %d km, farthest %d)" % [e, ds[ds.size() / 2], ds[-1]])
 	for q in [["Paris", 2.35, 48.85, 1914, ["h_empire", "wr_versailles.0", "wr_reichstag.0"]], ["Madrid", -3.7, 40.4, 1804, ["da_coronation.0", "da_eagles.0"]], ["Mecca", 39.8, 21.4, 1914, ["ai_const.0", "ai_const.1", "ar_istanbul5"]]]:
