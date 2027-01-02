@@ -54,7 +54,6 @@ echo "$out" | grep -q "ARMY_RULE OK" && echo "ok: army_rule" || { echo "FAIL: ar
 # alert cues: one cue per new alert, a game starts silent
 out=$(TB_NOANIM= timeout 120 "$XV" -a -s "-screen 0 1920x1080x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/alert_cues.gd 2>&1)
 echo "$out" | grep -q "ALERT_CUES OK" && echo "ok: alert_cues" || { echo "FAIL: alert_cues"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
-# the two-stage title: Play / Settings / How to play / Honours beside the turning globe, Play morphs into the second stage
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/lineage_ui.gd -- /tmp 2>&1)
 echo "$out" | grep -q "LINEAGE_UI OK" && echo "ok: tests/lineage_ui.gd" || { echo "FAIL: tests/lineage_ui.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/institutions_ui.gd -- /tmp 2>&1)
@@ -105,6 +104,16 @@ out=$(TB_NOANIM= timeout 250 "$XV" -a -s "-screen 0 1280x720x24" "$GODOT" --path
 echo "$out" | grep -q "HELD_LAND OK" && echo "ok: tests/held_land.gd" || { echo "FAIL: tests/held_land.gd"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/title_front.gd -- 1280 720 /tmp/tf/f 2>&1)
 echo "$out" | grep -q "TITLE_FRONT OK" && echo "ok: title_front" || { echo "FAIL: title_front"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+# the start: the loading screen, the hand-over to the title (wide window, then a phone held sideways)
+for sz in "1280 720" "844 390"; do
+  out=$(TB_NOANIM= timeout 120 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/boot.gd -- $sz 2>&1)
+  echo "$out" | grep -q "BOOT OK" && echo "ok: boot $sz" || { echo "FAIL: boot $sz"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
+done
+# names and arms on the turning globe never lie on one another
+for v in "1600 900 en" "1688 780 uz" "1280 720 ru"; do
+  out=$(TB_NOANIM= timeout 150 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/title_names.gd -- $v 2>&1)
+  echo "$out" | grep -q "TITLE_NAMES OK" && echo "ok: title_names $v" || { echo "FAIL: title_names $v"; echo "$out" | grep -E "looks|SCRIPT|^\[\"" | head -5; fail=1; }
+done
 out=$(TB_NOANIM= timeout 200 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/title_seamless.gd -- 1280 720 2>&1)
 echo "$out" | grep -q "TITLE_SEAMLESS OK" && echo "ok: title_seamless" || { echo "FAIL: title_seamless"; echo "$out" | grep -E "FAIL|SCRIPT" | head -5; fail=1; }
 # Undo through the interface (Ctrl+Z, the end of the turn closes the stack)

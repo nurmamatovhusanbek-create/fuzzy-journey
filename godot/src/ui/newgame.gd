@@ -29,7 +29,7 @@ static func facts(id: String, world: TBWorld) -> Dictionary:
 	elif world != null:
 		for i in world.P:
 			var k: int = world.prov_nat[i]
-			if k > 0 and world.nat_code[k] != "": counts[k] = int(counts.get(k, 0)) + 1
+			if k >= 0 and world.nat_code[k] != "": counts[k] = int(counts.get(k, 0)) + 1
 		for k in world.nat_code.size(): names.append([String(world.nat_name[k]), String(world.nat_code[k])])
 	var ks := counts.keys()
 	ks.sort_custom(func(a: int, b: int) -> bool: return counts[a] > counts[b] if counts[a] != counts[b] else a < b)
@@ -40,25 +40,30 @@ static func facts(id: String, world: TBWorld) -> Dictionary:
 		var nm: String = names[kk][0]
 		var low := nm.to_lower()
 		if low.contains("hunter") or low.contains("farmers") or low.contains("pastoral") or low.contains("cultures") or low.contains("minor"): continue
-		powers.append({"name": nm, "code": names[kk][1], "n": kk, "prov": counts[kk]})
-		if powers.size() >= 3: break
-	out["powers"] = powers
+		powers.append({"name": nm, "code": names[kk][1], "n": kk, "prov": counts[kk], "cell": kk - (0 if id == "modern" else 1)})
+	out["all"] = powers                      # every state of the age, the largest first
+	out["powers"] = powers.slice(0, 3)
 	out["count"] = counts.size()
 	_cache[id] = out
 	return out
 
 ## opts: world, era, difficulty, players, mp (bool: no players selector), on_next(era, diff, players), on_back, next_label
 ## the settings part of an era's detail: great powers, difficulty and players (shared by the dialog and the ring screen); S = {era, diff, players}
-static func fill_settings(det: VBoxContainer, id: String, S: Dictionary, world: TBWorld, mp: bool) -> void:
-	var f := facts(id, world)
-	var fw := TBPanel.flow(6); det.add_child(fw)
+static func fill_settings(det: VBoxContainer, id: String, S: Dictionary, world: TBWorld, mp: bool, powers: bool = true) -> void:
+	var f := facts(id, world) if powers else {"powers": [], "count": 0}
+	var fw := TBPanel.flow(6)
+	if powers: det.add_child(fw)
+	else: fw.queue_free()
 	for p in f["powers"]:
 		var code: String = p["code"]
 		fw.add_child(TBPanel.flag_tag(TBFlags.texture(code, TBGame.gen_wash(int(p["n"])), id), TBI18n.nation(String(p["name"]), id), str(int(p["prov"]))))
-	fw.add_child(K.chip(T.call("n_nations", {"n": f["count"] if int(f["count"]) > 0 else 250}), "globe", "neutral"))
-	det.add_child(K.hair())
+	if powers:
+		fw.add_child(K.chip(T.call("n_nations", {"n": f["count"] if int(f["count"]) > 0 else 250}), "globe", "neutral"))
+		det.add_child(K.hair())
 	det.add_child(TBPanel.section(T.call("difficulty")))
-	det.add_child(TBPanel.seg([["easy", T.call("easy")], ["normal", T.call("normal")], ["hard", T.call("hard")]], String(S["diff"]), func(v: String): S["diff"] = v))
+	det.add_child(TBPanel.seg([["easy", T.call("easy")], ["normal", T.call("normal")], ["hard", T.call("hard")]], String(S["diff"]), func(v: String):
+		S["diff"] = v
+		if S.has("changed"): (S["changed"] as Callable).call()))
 	if not mp:
 		det.add_child(TBPanel.section(T.call("hot_players")))
 		var hint := TBPanel.para(T.call("players_hint_1") if int(S["players"]) <= 1 else T.call("players_hint_n", {"n": S["players"]}), 13, K.DIM)

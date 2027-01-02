@@ -1,0 +1,54 @@
+{
+"modern": {
+"n": 251,
+"mark": "1be52fb3f1863df4"
+},
+"coldwar": {
+"n": 109,
+"mark": "8cb6b95bdb4bfa4b"
+},
+"ww2": {
+"n": 94,
+"mark": "9ef3ffebc75edf41"
+},
+"ww1": {
+"n": 94,
+"mark": "4cfb868235ececd0"
+},
+"victorian": {
+"n": 130,
+"mark": "2b01b0aacd74e86f"
+},
+"napoleonic": {
+"n": 94,
+"mark": "5a74e650d0d5cf5b"
+},
+"gunpowder": {
+"n": 109,
+"mark": "94d68d7a66cbc86f"
+},
+"discovery": {
+"n": 116,
+"mark": "67558a2a9063e097"
+},
+"timurid": {
+"n": 94,
+"mark": "eea3cf33f63df62a"
+},
+"mongol": {
+"n": 97,
+"mark": "dad37aa00e152f29"
+},
+"medieval": {
+"n": 122,
+"mark": "19149fd0afa91713"
+},
+"roman": {
+"n": 54,
+"mark": "228fe689974ed641"
+},
+"ancient": {
+"n": 79,
+"mark": "ca0fba0a3f4fe412"
+}
+}

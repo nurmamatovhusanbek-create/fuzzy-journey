@@ -19,13 +19,14 @@ func _init() -> void:
 	main.show_menu()
 	for i in 20: await process_frame
 	_check(main._title_wide, "the title is in the wide layout")
+	var era0: String = main._age_id
 	main._open_era_picker()
-	for i in 24: await process_frame
+	for i in 40: await process_frame
 	root.get_viewport().get_texture().get_image().save_png("%s/era_1_open.png" % out)
 	var hd: TBPanel.Handle = TBPanel.top(main._overlay)
 	_check(hd != null and hd.form == "page", "the ring screen is the top handle")
 	var orr: TBTitleParts.Orrery = main._bezel
-	_check(orr.interactive and orr.cur_era == "napoleonic", "the ring is interactive, Napoleonic at the top")
+	_check(orr.interactive and orr.cur_era == main.g.era_id and orr.cur_era == era0, "the ring is interactive, the age that stood on the title at the top")
 	# click another era
 	orr.era_clicked.emit("coldwar")
 	for i in 6: await process_frame
@@ -33,6 +34,26 @@ func _init() -> void:
 	for i in 20: await process_frame
 	_check(orr.cur_era == "coldwar", "clicking an era turns the ring to it")
 	root.get_viewport().get_texture().get_image().save_png("%s/era_3_coldwar.png" % out)
+	# its world comes over the globe; a country on it is named under the pointer and taken with a press
+	var until := Time.get_ticks_msec() + 15000
+	while (main.g.era_id != "coldwar" or main.map.labels.hold) and Time.get_ticks_msec() < until: await process_frame
+	_check(main.map.g.era_id == "coldwar" and main.map.flags.nations().size() > 60, "the globe carries the age of 1947 (%d countries)" % main.map.flags.nations().size())
+	var fr: int = main.g.nat_code.find("france"); if fr < 0: fr = main.g.nat_code.find("FRA")
+	orr.land_hovered.emit(main.g.capital_of[fr]); await process_frame
+	_check(main.map._outline_owner == fr and main.map.flags.hot == fr, "a country under the pointer is outlined")
+	root.get_viewport().get_texture().get_image().save_png("%s/era_3_hover.png" % out)
+	var gone: TBGame = main.g; orr.land_clicked.emit(main.g.capital_of[fr]); for i in 50: await process_frame
+	_check(main.mode == "pick" and main.g == gone and main._pick_flow.sel == fr, "pressing it opens the nation pick with it chosen, on the very world that stood there")
+	_check(is_equal_approx(main.map.modulate.a, 1.0) and main.map.centre_off.length() < 40.0, "the globe has come to the middle")
+	# every country of the age has its place in the rail, once
+	var flow = main._pick_flow; var got := {}; var twice := 0
+	for r in range(1, 6): for n in flow._of(r): twice += int(got.has(n)); got[n] = true
+	var all := 0
+	for n in range(1, main.g.N1): if main.g.alive[n] != 0 and n != main.g.rebel and not main.g.owned(n).is_empty(): all += 1
+	_check(got.size() == all and twice == 0, "the five parts of the world hold every country once (%d of %d)" % [got.size(), all])
+	flow.pop(); main._on_back(); for i in 40: await process_frame
+	_check(main.mode == "menu" and TBPanel.top(main._overlay) != null and main._bezel.cur_era == "coldwar" and main.g == gone, "Back closes the ring round the same world")
+	orr = main._bezel
 	# arrow key
 	var ev := InputEventKey.new(); ev.pressed = true; ev.keycode = KEY_RIGHT
 	Input.parse_input_event(ev)
@@ -43,7 +64,7 @@ func _init() -> void:
 	for i in 20: await process_frame
 	_check(TBPanel.top(main._overlay) == null and main.mode == "menu", "Back closes the ring screen")
 	orr = main._bezel
-	_check(not orr.interactive and main.map.offset_left == 0.0, "the title is restored (globe back in the middle)")
+	_check(not orr.interactive and main._front, "the title is restored")
 	root.get_viewport().get_texture().get_image().save_png("%s/era_4_back.png" % out)
 	# Pick a nation
 	main._open_era_picker()

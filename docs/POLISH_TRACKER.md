@@ -668,3 +668,15 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] New test `people`; `figures`, `scenes`, `places_ru`, `hist_names`, `realism`, `rulers` extended; each builder has `--check` in `tools/test_all.sh`.
 - Known: the source map gives China to the Mongol state in 1400, where the Ming ruled. That is a fact of the map and was left.
 - Pictures: `docs/screens/v22/`.
+
+### Round 23: the front door
+- [x] OWNER: "main loading menu and morph globe. The current version sucks because it has limited countries and does not open up the game that much", then: "on this globe make it use the modern world countries so all borders render".
+- [x] **One title** instead of two stages: the whole menu at the left, the globe of the modern world in the corner inside its ring (`TBAges.HOME`), 250 countries with borders, arms and names. Coming back from a game or from another age, today's world comes over the globe again.
+- [x] **Ages over the globe** (`src/ui/ages.gd`): a worker builds the thirteen starts, the globe carries the borders, colours, arms and names of one into the next (`TBMapView.turn_age`). The world that stands on the globe is the very game that is played.
+- [x] **Arms on the globe** (`src/render/globe_flags.gd`): one sheet for each age with a medal for every nation (`tools/flags/sheets.py`, `data/medals/`).
+- [x] **Names beside arms** (`map_labels.gd`): on this globe a name stands on its own land or not at all, its letters never run together at the edge, and no medal lies on it. Measured round the whole world in three languages (`title_names`): 72 looks, one touch, in the middle of a fade.
+- [x] **The ring of ages** (`era_ring.gd`): the country under the pointer is outlined and named; pressing it opens the nation pick with it chosen. **The nation pick** (`pick_flow.gd`) has a tab for the powers and one for each part of the world, with every country.
+- [x] **Loading screen** (`src/boot/`): the new main scene. Up at once, loads on threads, its year and advice leave before the menu comes up. The advice comes from the same lines as the Advisor's.
+- [x] **Icon and start picture** from the game's own globe (`tests/icon_globe.gd`, `tools/icon/build.py`).
+- [x] New tests `ages`, `boot`, `title_names`; `title_front`, `title_seamless`, `era_ring` and `advisor_note` rewritten for the new way in.
+- Pictures: `docs/screens/v23/`.

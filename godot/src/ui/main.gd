@@ -21,8 +21,7 @@ var _busy := false
 var _log_idx := 0
 var _spin := true
 var _spin_rate := 0.12                          # radians a second the title globe turns at
-const SPIN_STAGE1 := 0.035                      # the first stage's quiet turn (2 degrees a second)
-const SPIN_STAGE2 := 0.12
+const SPIN_STAGE1 := 0.035                      # the title's quiet turn (2 degrees a second)
 var _wars_seen := {}                              # wars (pairs of nations) whose first battle has already pulled the camera out: later battles of the same war leave the zoom alone
 var _title_col: Control = null                  # the wordmark and menu column of the title stage on screen (its entrance)
 var _no_intro := false                          # the morph from the first stage brings the second one in itself
@@ -45,7 +44,7 @@ func _ready() -> void:
 	_load_cfg()
 	TBI18n.load_lang(cfg["lang"])
 	_apply_a11y()
-	world = TBWorld.load_from("res://data")
+	world = TBAges.world0 if TBAges.world0 != null else TBWorld.load_from("res://data"); TBAges.world0 = null
 	map = TBMapView.new()
 	map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(map)
@@ -144,8 +143,7 @@ func _ready() -> void:
 	var touch_scroll := TBTouchScroll.new(); touch_scroll.root_ctl = self; add_child(touch_scroll)         # a finger drags every list
 	_apply_quality()
 	_new_demo_game()
-	if _scripted_run(): show_menu()
-	else: show_front()                                  # the first title stage; tests (script runs) start on the second one
+	show_menu()
 	panel.layout_for(size)
 	_offer_comfort.call_deferred()
 
@@ -303,8 +301,13 @@ func _apply_quality() -> void:
 	map.apply_a11y(cfg)
 
 # ---------------------------------------------------------------- screens
+## the first world on the title's globe: the age of your campaign or the one last chosen (the loading screen has already made it)
 func _new_demo_game() -> void:
-	g = TBGame.new(world, {}, {"seed": 1})
+	ages = TBAges.new(); ages.world = world; add_child(ages); ages.built.connect(_age_built)
+	TBDeeds.ensure(); TBDeeds.continent(world, 0)                            # read before any worker thread may ask for them
+	g = TBAges.first; TBAges.first = null
+	if g == null or g.world != world: g = TBAges.make(world, TBAges.HOME, {"seed": TBAges.seed_now(), "difficulty": String(cfg["difficulty"]), "aggression": int(cfg.get("aggression", 1))})
+	_age_id = g.era_id; TBFlags.cur_era = _age_id; ages.put(_age_id, g)
 	map.setup(g)
 	map.set_mode(0 if cfg["view"] == "globe" else 1)
 
@@ -333,6 +336,9 @@ var card: TBProvinceCard
 func _enter_game_visuals() -> void:
 	_counted_turn = g.turn if g != null else -1; _cheers.clear(); _cheer_turn = -1; _laurels.clear()
 	if mode != "pick": map.set_backdrop(null)
+	_front = false
+	if _morph != null: _morph.kill(); _morph = null
+	map.flags.shown = mode == "pick"; map.flags.most = 90; map.flags.room = 1.0; map.flags.hot = 0; map.flags.chosen = 0
 	map.grid_k = 1.0; map.calm = false; map.centre_off = Vector2.ZERO; map.modulate.a = 1.0           # the title's pose (corner, nothing to pick) ends here
 	_wars_seen = {}
 	if g != null and g.human_id > 0:                                    # wars already running when the game starts or loads have had their first battle
@@ -355,7 +361,6 @@ func _fit_title_globe() -> void:
 	var base: float = minf(vs.x, vs.y) * 0.44
 	var r_max: float = ((vs.y * 0.5 - tools_h - 10.0) / 1.103) if not portrait else minf((vs.x - 28.0) * 0.5 / 1.103, (vs.y - tools_h * 2.0 - 30.0) * 0.5 / 1.103)
 	if short: r_max = maxf(r_max, 120.0)
-	if _title_wide: r_max = vs.y * 0.264
 	map.zoom = clampf(r_max / base, 0.3, 1.0); map._push_view()
 
 const TP_ = preload("res://src/ui/title_parts.gd")
@@ -364,7 +369,7 @@ var _sel: TP_.SelFrame
 var _title_cur: Control
 
 func _title_layout(vs: Vector2) -> bool:
-	return vs.y <= vs.x and vs.y >= 640.0 and vs.x >= vs.y * 1.5
+	return vs.y >= 640.0 and vs.x >= vs.y * 1.3
 
 ## the title: layout B "Orrery" (docs/screens/title_mocks): the globe in its instrument ring, the wordmark and menu at the left, your campaign at the right.
 ## Portrait and short windows keep the old composition (everything inside the ring) with the same parts.
@@ -398,62 +403,9 @@ func _title_wordmark(v: VBoxContainer, wide: bool, short: bool, portrait: bool, 
 func _title_row(emblem: String, b: TP_.RowBtn) -> TP_.RowBtn:
 	b.emblem = emblem; return b
 
-func show_menu(reuse: TP_.Orrery = null) -> void:
-	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = SPIN_STAGE2; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
-	TBFx.apply(cfg)
-	map.outline_nation(-1)
-	_title_backdrop()
-	map.set_mode(0)                                           # the title is always the globe inside its ring, whatever view the game uses
-	if not TBLenses.dark_land:
-		TBLenses.dark_land = true
-		if map.lenses != null: map.lenses.refresh_nations(); map.repaint_all()
-	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
-	var portrait := vs.y > vs.x
-	var short: bool = vs.y < 480.0 and not portrait
-	var wide: bool = _title_layout(vs)
-	_title_wide = wide
-	var u: float = vs.y / 720.0 if wide else clampf(minf(vs.y / 800.0, (vs.x - 40.0) / 300.0), 0.7, 1.4)
-	map.grid_k = 0.38 if wide else 1.0
-	_fit_title_globe()
-	hud.visible = false; panel.visible = false; _clear_overlay(); map.labels.visible = false
-	var am := TBSave.meta("auto")
+## the menu of either title: one big card (Continue, or New game when there is no save) and the quiet rows; returns them in order
+func _title_rows(v: VBoxContainer, am: Dictionary, u: float, colw: float, side: int) -> Array:
 	var has_save: bool = not am.is_empty()
-	var orr: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()                # the morph from the first stage hands over its own ring: one ring, one globe, never a swap
-	orr.map = map; orr.wide = wide; orr.eras.clear(); orr.ring_k = -1.0; orr.era_a = 1.0
-	var order: Array = TBNewGame.ERAS.duplicate()
-	order.sort_custom(func(a: String, b: String) -> bool: return TBNewGame.ERA_YEAR[a] < TBNewGame.ERA_YEAR[b])
-	for id in order:
-		var yy: int = TBNewGame.ERA_YEAR[id]
-		orr.eras.append([id, TBI18n.year(yy, true), T.call("era_" + id)])
-	orr.cur_era = String(am.get("era", cfg.get("era", "modern"))) if has_save else String(cfg.get("era", "modern"))
-	orr.top_f = float(orr._era_index(orr.cur_era))
-	if reuse == null: _overlay.add_child(orr)
-	_bezel = orr
-	# layout: [ scrolling column (wordmark + menu) ] over [ tools row ]; the column scrolls instead of covering anything
-	var frame := VBoxContainer.new(); frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_constant_override("separation", 0)
-	frame.offset_left = 12; frame.offset_right = -12; frame.offset_top = 6; frame.offset_bottom = -6
-	_overlay.add_child(frame)
-	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.follow_focus = true; sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(sc)
-	var holder: Container
-	if wide:
-		var mc := MarginContainer.new(); mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mc.add_theme_constant_override("margin_left", int(44.0 * u)); mc.add_theme_constant_override("margin_top", int(56.0 * u))
-		holder = mc
-	else:
-		holder = CenterContainer.new(); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sc.resized.connect(_sync_title_holder.bind(sc, holder))      # centre vertically while it fits, scroll when it does not
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(holder)
-	var colw: float = 270.0 * u
-	var v := K.vbox(int(2 * u) if short else int(8 * u))
-	if wide: v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	holder.add_child(v); _title_col = v
-	_title_wordmark(v, wide, short, portrait, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (48.0 if wide else 14.0) * u); v.add_child(gap)
-	# the menu: one big card (Continue, or New game when there is no save) and quiet rows
 	var items: Array = []
 	var flash := func(cb: Callable) -> Callable:
 		return func():
@@ -485,39 +437,64 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	rows.append(_title_row("people", TP_.RowBtn.new(T.call("multiplayer"), u, flash.call(_multiplayer_entry), "", "" if TBRelease.multiplayer else T.call("coming_soon"))))
 	for r in rows: items.append(r); v.add_child(r)
 	for it in items:
-		it.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_CENTER
+		it.size_flags_horizontal = side
 		(it as Control).custom_minimum_size.x = colw
-	# the selection bracket, above the menu
+	return items
+
+## the one selection bracket over the menu, on the first entry that can be pressed
+func _title_bracket(items: Array, u: float) -> void:
 	_sel = TP_.SelFrame.new(u); _overlay.add_child(_sel)
-	for it in items:
-		it.chosen.connect(func(b: Control): _title_cur = b; _sel.go_to(Rect2(b.global_position, b.size)))
+	for it in items: it.chosen.connect(func(b: Control): _title_cur = b; _sel.go_to(Rect2(b.global_position, b.size)))
 	_title_cur = null
 	for it in items:
 		if not (it as Button).disabled: _title_cur = it; break
+
+## the title. A window lying on its side gets the living globe (show_front); an upright or very low one keeps everything inside the ring.
+func show_menu() -> void:
+	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
+	if _title_layout(vs): show_front(); return
+	mode = "menu"; _front = false; map.visible = true; _spin = true; _spin_rate = 0.12; map.modulate.a = 1.0; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
+	TBFx.apply(cfg)
+	map.outline_nation(-1)
+	_title_backdrop()
+	map.set_mode(0)                                           # the title is always the globe inside its ring, whatever view the game uses
+	if not TBLenses.dark_land:
+		TBLenses.dark_land = true
+		if map.lenses != null: map.lenses.refresh_nations(); map.repaint_all()
+	var portrait := vs.y > vs.x
+	var short: bool = vs.y < 480.0 and not portrait
+	_title_wide = false
+	var u: float = clampf(minf(vs.y / 800.0, (vs.x - 40.0) / 300.0), 0.7, 1.4)
+	map.grid_k = 1.0
+	_fit_title_globe()
+	hud.visible = false; panel.visible = false; _clear_overlay();
+	var am := TBSave.meta("auto")
+	var has_save: bool = not am.is_empty()
+	var orr := TP_.Orrery.new()
+	orr.map = map; orr.wide = false
+	_overlay.add_child(orr)
+	_bezel = orr
+	# layout: [ scrolling column (wordmark + menu) ] over [ tools row ]; the column scrolls instead of covering anything
+	var frame := VBoxContainer.new(); frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_constant_override("separation", 0)
+	frame.offset_left = 12; frame.offset_right = -12; frame.offset_top = 6; frame.offset_bottom = -6
+	_overlay.add_child(frame)
+	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true; sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(sc)
+	var holder := CenterContainer.new(); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc.resized.connect(_sync_title_holder.bind(sc, holder))      # centre vertically while it fits, scroll when it does not
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(holder)
+	var colw: float = 270.0 * u
+	var v := K.vbox(int(2 * u) if short else int(8 * u))
+	holder.add_child(v); _title_col = v
+	_title_wordmark(v, false, short, portrait, u, colw, vs)
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, 14.0 * u); v.add_child(gap)
+	var items: Array = _title_rows(v, am, u, colw, Control.SIZE_SHRINK_CENTER)
+	_title_bracket(items, u)
 	_title_sel_start.call_deferred()
 	_title_intro.call_deferred()
-	# F2: the Advisor's note under the menu (wide layout only; the era ring hides it with the rest of the column, Settings > Display switches it off)
-	if wide and bool(cfg.get("tips", true)):
-		var tip := TBAdvisorNote.new()
-		_overlay.add_child(tip)
-		tip.setup(u, colw, true)
-		tip.position.x = 12.0 + 44.0 * u; tip.bottom_y = vs.y - 36.0 * u; tip.position.y = tip.bottom_y - tip.size.y
-		tip.show_note()
-		_place_title_note.call_deferred(tip, items, u)
-	# your campaign (wide layout, with a save)
-	if wide and has_save:
-		var era_id2: String = String(am.get("era", ""))
-		var ft: Texture2D = null
-		if am.has("code"): ft = TBFlags.medal(String(am["code"]), era_id2) if TBFlags.medal(String(am["code"]), era_id2) != null else TBFlags.texture(String(am["code"]), int(am.get("color", 0x808080)), era_id2)
-		var yr2: int = int(am.get("year", 0))
-		var rname := ""
-		if am.has("rk") and String(am.get("rn", "")) != "": rname = "%s %s" % [T.call(String(am["rk"])), TBRulers.name_of(String(am["rn"]), int(am.get("rnum", 0)))]
-		var l2: Array = ["%s %d" % [T.call("turn"), int(am.get("turn", 0))]]
-		if yr2 != 0: l2.append(TBI18n.year(yr2))
-		if era_id2 != "" and TBI18n.has_key("era_" + era_id2): l2.append(T.call("era_" + era_id2))
-		var cp := TP_.Campaign.new(u, ft, TBI18n.nation(String(am.get("nation", "")), String(am.get("era", ""))), rname if rname != "" else String(l2.pop_front()), " · ".join(l2), T.call("title_campaign"), TBMenuCards.figures(am))
-		cp.size = cp.custom_minimum_size; cp.position = Vector2(vs.x - cp.size.x - 40.0 * u, vs.y * 0.5 - cp.size.y * 0.5)
-		_overlay.add_child(cp)
 	# tools row: Honours n/19, Settings, How to play, EN | RU | UZ (small text buttons, wraps in portrait)
 	var tools := HFlowContainer.new(); tools.alignment = FlowContainer.ALIGNMENT_CENTER; tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tools.add_theme_constant_override("h_separation", 6); tools.add_theme_constant_override("v_separation", 0)
@@ -528,9 +505,6 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	var ls := MP_.lang_switch(String(cfg["lang"]), func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_menu())
 	tools.add_child(ls)
 	frame.add_child(tools)
-	if wide:                                                                                       # back to the first stage
-		var back := MP_.ToolChip.new("back", T.call("back"), _front_back)
-		back.position = Vector2(12.0, 6.0); _overlay.add_child(back)
 	var vtxt := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges().trim_prefix("v")
 	var ver := K.label("v" + (vtxt if vtxt != "" else "dev"), 12, TBTokens.c("smoke"))
 	ver.set_anchors_preset(Control.PRESET_TOP_RIGHT); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -540,179 +514,188 @@ func show_menu(reuse: TP_.Orrery = null) -> void:
 	if TBPanel.wants_focus() and _title_cur != null:         # keyboard / gamepad cold start: the first enabled entry has focus (Up / Down / Enter / Space)
 		_title_cur.grab_focus.call_deferred()
 
-# ================================================================================================================================ the first title stage
-var _front := false                               # the first stage is up
+# ================================================================================================================================ the title
+var _front := false                               # the title with the living globe is up
 var _morph: Tween
+var ages: TBAges
+var _age_id := ""                                 # the age that stands on the title's globe
+var _age_want := ""                               # asked for, not built yet
+
+## where the title's globe and its ring stand: large in the corner beside the menu, whole in the middle of the thirteen ages, alone for the nation pick
+func _pose(kind: String) -> Dictionary:
+	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
+	var base: float = minf(vs.x, vs.y) * 0.44
+	match kind:
+		"front":
+			var c := Vector2(vs.x * 0.955, vs.y * 1.028); var r: float = minf(vs.y * 0.958, (c.x - vs.y * 0.5) / 1.2)
+			return {"zoom": r / base, "off": c - vs * 0.5, "lat": 0.21, "ring": 1.115, "head": -2.3, "ends": 0.0, "rate": SPIN_STAGE1, "grid": 0.38, "open": 0.0}
+		"ages":
+			var u: float = vs.y / 720.0; var x0: float = 480.0 * u; var r2: float = minf(vs.y * 0.335, (vs.x - x0) * 0.5 / 1.42)
+			return {"zoom": r2 / base, "off": Vector2((x0 + vs.x) * 0.5 - vs.x * 0.5, vs.y * 0.022), "lat": deg_to_rad(float(TBEraRing.VIEW[_age_id][1])), "lon": deg_to_rad(float(TBEraRing.VIEW[_age_id][0])), "ring": 1.16, "head": -PI * 0.5, "ends": 1.0, "rate": 0.0, "grid": 0.38, "open": 0.0}
+	return {"zoom": 1.02, "off": Vector2(0.0, -vs.y * 0.035) if map.mode == 0 else Vector2.ZERO, "lat": map.lat0, "ring": 1.16, "head": -PI * 0.5, "ends": 0.0, "rate": 0.0, "grid": 1.0, "open": 1.0}
+
+func _pose_now(orr: TP_.Orrery) -> Dictionary:
+	return {"lon": map.lon0, "zoom": map.zoom, "off": map.centre_off, "lat": map.lat0, "ring": orr.ring_k, "head": orr.head, "ends": orr.ends, "rate": _spin_rate, "grid": map.grid_k, "open": orr.open}
+
+func _pose_set(a: Dictionary, b: Dictionary, e: float, orr: TP_.Orrery) -> void:
+	if map._fly.is_empty(): map.zoom = float(a["zoom"]) * pow(float(b["zoom"]) / float(a["zoom"]), e)                   # a flight to a country carries its own height
+	map.centre_off = (a["off"] as Vector2).lerp(b["off"], e); map.grid_k = lerpf(a["grid"], b["grid"], e); _spin_rate = lerpf(a["rate"], b["rate"], e)
+	if map._fly.is_empty():
+		map.lat0 = lerpf(a["lat"], b["lat"], e)
+		if b.has("lon"): map.lon0 = wrapf(float(a["lon"]) + wrapf(float(b["lon"]) - float(a["lon"]), -PI, PI) * e, -PI, PI)
+	if is_instance_valid(orr):
+		orr.ring_k = lerpf(a["ring"], b["ring"], e); orr.head = lerpf(a["head"], b["head"], e); orr.ends = lerpf(a["ends"], b["ends"], e); orr.open = lerpf(a["open"], b["open"], e); orr.queue_redraw()
+	map._push_view()
+
+## ONE globe, ONE ring: they travel from where they stand to another place of the title on a single curve; nothing is swapped or blended
+func _pose_go(kind: String, secs: float, done: Callable = Callable()) -> void:
+	var orr: TP_.Orrery = _bezel as TP_.Orrery
+	var b := _pose(kind)
+	if _morph != null: _morph.kill(); _morph = null
+	if not TBFx.on(TBFx.LIGHT) or orr == null or not is_instance_valid(orr) or secs <= 0.0:
+		_pose_set(b, b, 1.0, orr)
+		if done.is_valid(): done.call()
+		return
+	var a := _pose_now(orr)
+	_morph = create_tween()
+	var ring: WeakRef = weakref(orr)                                                   # the ring may be cleared away on the road; the globe still goes to its place
+	_morph.tween_method(func(t: float): _pose_set(a, b, TBFx.smooth(t), ring.get_ref()), 0.0, 1.0, secs)
+	_morph.tween_callback(func():
+		_morph = null
+		if done.is_valid(): done.call())
 
 ## the way in: the globe fades up and spins fast, then slows to its quiet turn (nothing when effects are off)
 func _front_intro() -> void:
 	if not TBFx.on(TBFx.LIGHT) or not is_inside_tree() or _no_intro: return
-	map.modulate.a = 0.0; _spin_rate = SPIN_STAGE1 + 1.1
+	_spin_rate = SPIN_STAGE1 + 1.1
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(map, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not TBAges.booted:
+		map.modulate.a = 0.0; tw.tween_property(map, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "_spin_rate", SPIN_STAGE1, 2.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-## Stage 1: Play, Settings, How to play and Honours beside a big slowly turning globe in the lower right corner, with the golden era ring around it. Play morphs it into the second stage (show_menu).
+## The title: the whole menu at the left, and the world itself at the right, large in the corner inside its ring, living through the thirteen ages one after another with the borders,
+## names and arms of each. New game draws the globe back into the middle of the ring (TBEraRing), where every age and every country can be taken.
 func show_front(reuse: TP_.Orrery = null) -> void:
 	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
-	if not _title_layout(vs) or TBFx.level < TBFx.LIGHT and false: show_menu(); return        # a window the wide layout does not fit goes straight to the second stage
-	mode = "menu"; _front = true; _spin = true; _spin_rate = SPIN_STAGE1; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
+	if not _title_layout(vs): show_menu(); return
+	if _morph != null and reuse == null: _morph.kill(); _morph = null
+	mode = "menu"; _front = true; _title_wide = true; _spin = true; _spin_rate = SPIN_STAGE1; _pick_flow = null; K.serif = true; TBTokens.legacy = false; TBFrame.rounded = false; TBFrame.bezel = true; theme = K.theme()
 	TBFx.apply(cfg)
-	map.outline_nation(-1); map.visible = true; map.modulate.a = 1.0
+	map.outline_nation(-1); map.clear_highlight(); map.visible = true; map.modulate.a = 1.0
 	if not TBLenses.dark_land:
 		TBLenses.dark_land = true
 		if map.lenses != null: map.lenses.refresh_nations(); map.repaint_all()
-	hud.visible = false; panel.visible = false; _clear_overlay(); map.labels.visible = false
+	hud.visible = false; panel.visible = false; _clear_overlay()
 	var u: float = vs.y / 720.0
-	# the same live globe as the second stage and the game, only placed in the lower right corner and bigger, nothing on it to pick; the ring around it is the second stage's ring
 	_title_backdrop()
-	map.set_mode(0); map._fly = {}; map.calm = true; map.grid_k = 0.38
-	map.lat0 = 0.21; map.centre_off = Vector2(vs.x * 0.945 - vs.x * 0.5, vs.y * 1.028 - vs.y * 0.5)
-	map.zoom = vs.y * 0.958 / (minf(vs.x, vs.y) * 0.44)                      # the radius in the screen's own units (the same rule as _fit_title_globe), whether or not the map has been laid out yet
-	map._push_view()
-	var orr1: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()               # the morph back from the second stage hands over its ring
-	orr1.map = map; orr1.wide = true; orr1.ring_k = 1.2; orr1.era_a = 0.0
-	if reuse == null: _overlay.add_child(orr1)
-	_bezel = orr1
-	_front_intro()
-	var frame := VBoxContainer.new(); frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_constant_override("separation", 0)
-	frame.offset_left = 12; frame.offset_right = -12; frame.offset_top = 6; frame.offset_bottom = -6
-	_overlay.add_child(frame)
-	var holder := MarginContainer.new(); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_theme_constant_override("margin_left", int(44.0 * u)); holder.add_theme_constant_override("margin_top", int((56.0 if K.text_scale < 1.5 else 24.0) * u))
-	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_child(holder)
-	var colw: float = 270.0 * u
+	map.set_mode(0); map._fly = {}; map.calm = true
+	var am := TBSave.meta("auto")
+	var orr: TP_.Orrery = reuse if reuse != null else TP_.Orrery.new()               # coming back from the ages the ring and the globe are the ones that stood there
+	orr.map = map; orr.wide = true; orr.era_a = 1.0; orr.interactive = false; orr.mouse_filter = Control.MOUSE_FILTER_IGNORE; orr.dim = 1.0
+	if orr.eras.is_empty():
+		for id in TBAges.order(): orr.eras.append([id, TBI18n.year(int(TBNewGame.ERA_YEAR[id]), true), T.call("era_" + id), int(TBNewGame.ERA_YEAR[id])])
+	_overlay.add_child(orr)
+	_bezel = orr
+	_age_begin(am)
+	orr.set_era(_age_id, false); orr.note = _age_note()
+	if reuse == null:
+		var ps := _pose("front"); _pose_set(ps, ps, 1.0, orr)
+		_front_intro()
+	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(sc)
+	var colw: float = 270.0 * u; var left: float = 52.0 * u
+	var pad := MarginContainer.new(); pad.mouse_filter = Control.MOUSE_FILTER_IGNORE; sc.add_child(pad)                                     # room for the bracket and the frame of the card, which stand a little outside it
+	for m in ["margin_left", "margin_right", "margin_bottom"]: pad.add_theme_constant_override(m, int(12.0 * u))
+	pad.add_theme_constant_override("margin_top", int((50.0 if K.text_scale < 1.5 else 18.0) * u))
 	var v := K.vbox(int(8 * u)); v.custom_minimum_size.x = colw; v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	holder.add_child(v); _title_col = v
+	pad.add_child(v); _title_col = v
 	_title_wordmark(v, true, false, false, u, colw, vs)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (26.0 if K.text_scale < 1.5 else 12.0) * u); v.add_child(gap)
-	var items: Array = []
-	var flash := func(cb: Callable) -> Callable:
-		return func():
-			if _sel != null: _sel.flash()
-			cb.call()
-	var play := TP_.CardBtn.new(T.call("play"), "", null, "", u, flash.call(_front_play))
-	items.append(play); v.add_child(play)
-	var cg := Control.new(); cg.custom_minimum_size = Vector2(0, 14.0 * u); v.add_child(cg)
-	var rows: Array = []
-	rows.append(_title_row("gear", TP_.RowBtn.new(T.call("settings"), u, flash.call(func(): _open_menu_hub("settings")))))
-	rows.append(_title_row("book", TP_.RowBtn.new(T.call("tut_help"), u, flash.call(func(): _open_menu_hub("howto")))))
-	rows.append(_title_row("trophy", TP_.RowBtn.new(T.call("honours"), u, flash.call(func(): _open_menu_hub("honours")), "", "%d / %d" % [TBHonours.count(cfg), TBHonours.LIST.size()])))
-	for r in rows: items.append(r); v.add_child(r)
-	for it in items:
-		it.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		(it as Control).custom_minimum_size.x = colw
+	var gap := Control.new(); gap.custom_minimum_size = Vector2(0, (20.0 if K.text_scale < 1.5 else 8.0) * u); v.add_child(gap)
+	var items: Array = _title_rows(v, am, u, colw, Control.SIZE_SHRINK_BEGIN)
 	var deed := TBHall.today(cfg)
 	if not deed.is_empty() and K.text_scale < 1.4:
 		var dg := Control.new(); dg.custom_minimum_size = Vector2(0, 8.0 * u); v.add_child(dg)
 		v.add_child(TBHall.invite(deed, colw, u, func(): _open_menu_hub("honours")))
-	_sel = TP_.SelFrame.new(u); _overlay.add_child(_sel)
-	for it in items: it.chosen.connect(func(b: Control): _title_cur = b; _sel.go_to(Rect2(b.global_position, b.size)))
-	_title_cur = play
+	_title_bracket(items, u)
 	_title_sel_start.call_deferred()
 	_title_intro.call_deferred()
-	var spacer := Control.new(); spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL; frame.add_child(spacer)
-	var ls := MP_.lang_switch(String(cfg["lang"]), func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_front())
-	var tools := MarginContainer.new(); tools.mouse_filter = Control.MOUSE_FILTER_IGNORE; tools.add_theme_constant_override("margin_left", int(44.0 * u)); tools.add_theme_constant_override("margin_bottom", int((18.0 if K.text_scale < 1.5 else 4.0) * u))         # under the menu, on its left edge
-	ls.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	tools.add_child(ls); frame.add_child(tools)
+	# the tools along the foot of the screen: Honours, Settings, How to play, the language
+	var tools := HFlowContainer.new(); tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tools.add_theme_constant_override("h_separation", int(4.0 * u)); tools.add_theme_constant_override("v_separation", 0)
+	tools.add_child(MP_.ToolChip.new("trophy", "%s %d/%d" % [T.call("honours"), TBHonours.count(cfg), TBHonours.LIST.size()], func(): _open_menu_hub("honours")))
+	tools.add_child(MP_.ToolChip.new("gear", T.call("settings"), func(): _open_menu_hub("settings")))
+	tools.add_child(MP_.ToolChip.new("book", T.call("tut_help"), func(): _open_menu_hub("howto")))
+	var ls := MP_.lang_switch(String(cfg["lang"]), func(code: String): cfg["lang"] = code; _save_cfg(); TBI18n.load_lang(code); show_front()); ls.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tools.add_child(ls)
+	_overlay.add_child(tools)
+	var pf := _pose("front"); var ring_x: float = vs.x * 0.5 + (pf["off"] as Vector2).x - float(pf["zoom"]) * minf(vs.x, vs.y) * 0.44 * float(pf["ring"])           # the tools stay clear of the ring
+	var fit := func():
+		if not is_instance_valid(tools) or not is_instance_valid(sc): return
+		var tw: float = 0.0
+		for c in tools.get_children(): tw += (c as Control).get_combined_minimum_size().x + 4.0 * u
+		tools.size = Vector2(minf(tw + 4.0, ring_x - left - 6.0 * u), 0.0); tools.size.y = tools.get_combined_minimum_size().y
+		tools.position = Vector2(left - 6.0 * u, vs.y - 14.0 * u - tools.size.y)
+		sc.position = Vector2(left - 12.0 * u, 0.0); sc.size = Vector2(colw + 34.0 * u, tools.position.y - 2.0 * u)
+	fit.call(); _refit.call_deferred(fit, sc)
 	var vtxt := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges().trim_prefix("v")
 	var ver := K.label("v" + (vtxt if vtxt != "" else "dev"), 12, TBTokens.c("smoke"))
 	ver.set_anchors_preset(Control.PRESET_TOP_RIGHT); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.offset_right = -10; ver.offset_top = 6; ver.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.add_child(ver)
-	if TBPanel.wants_focus(): play.grab_focus.call_deferred()
+	if TBPanel.wants_focus() and _title_cur != null: _title_cur.grab_focus.call_deferred()
+
+# ---------------------------------------------------------------- the ages on the globe
+## the age the title opens with: the one of your campaign, the one last chosen, or for a first visit the oldest
+func _age_begin(am: Dictionary) -> void:
+	ages.set_opts(String(cfg["difficulty"]), int(cfg.get("aggression", 1)))
+	if _age_id != TBAges.HOME or g == null or g.era_id != _age_id or g.human_id != 0 or g.turn > 1:            # back from a game or another age: that map stands until today's world has been made, which then comes over it
+		_age_id = TBAges.HOME
+		if g == null or g.human_id != 0 or g.era_id != _age_id or g.turn > 1: _age_want = _age_id; ages.ask(_age_id, true)
+	map.flags.shown = g != null and g.human_id == 0; map.flags.most = 46; map.flags.room = 1.35
+	if g != null and g.human_id == 0: TBFlags.cur_era = g.era_id
+	ages.ask(TBAges.next_of(_age_id, -1))
+
+## lays a column out once more when its words have their size, unless the title has gone by then
+func _refit(fit: Callable, col: Control) -> void:
+	for i in 2:
+		await get_tree().process_frame
+		if not is_instance_valid(col) or col.is_queued_for_deletion(): return
+		fit.call()
+
+## how many countries share the world of this age: under its name on the title
+func _age_note() -> String: return T.call("n_nations", {"n": map.flags.nations().size()}) if map.flags != null and g != null and g.human_id == 0 else ""
+
+func _age_built(id: String) -> void:
+	if mode == "menu" and id == _age_want: _age_show(id)
+
+## another age comes over the globe; `at` is where it starts from (lon, lat)
+func _age_show(id: String, at: Vector2 = Vector2.INF, secs: float = -1.0) -> void:
+	var ng := ages.peek(id)
+	if ng == null: _age_want = id; ages.ask(id, true); return
+	_age_want = ""; _age_id = id
+	if ng == g: return
+	g = ng; TBFlags.cur_era = id
+	if at == Vector2.INF: at = Vector2(rad_to_deg(map.lon0) - 30.0, 46.0)
+	var turn: float = (secs if secs >= 0.0 else (2.4 if TBFx.on(TBFx.FULL) else 1.4)) if TBFx.on(TBFx.LIGHT) and K.motion_ok() else 0.0
+	map.labels.visible = true; map.flags.shown = true
+	map.turn_age(g, at.x, at.y, turn)
+	if is_instance_valid(_bezel) and _bezel is TP_.Orrery:
+		var orr: TP_.Orrery = _bezel; orr.set_era(id, turn > 0.0, turn * 0.8); orr.note = _age_note()
 
 ## the way into a title stage: the wordmark, the ornament, the tagline and every row come up one after another (0.45 s each, 70 ms apart); nothing when effects are off
 func _title_intro() -> void:
 	if _no_intro or not TBFx.on(TBFx.LIGHT) or _title_col == null or not is_instance_valid(_title_col): return
-	var i := 0
+	var i := 0; var there := TBAges.booted; TBAges.booted = false                   # the loading screen has the wordmark standing already
 	for c in _title_col.get_children():
+		if there and i == 0: i += 1; continue
 		if not (c is Control) or (c as Control).custom_minimum_size.y < 4.0 and not (c is Button): i += 1; continue
 		TBFx.tween(c, {"modulate:a": 1.0}, 0.45, TBFx.LIGHT, {"modulate:a": 0.0}, 0.08 + 0.07 * float(i))
 		i += 1
 
 ## the title runs at full frame rate while it moves (the project sleeps between frames to save the battery: a title that only redraws when asked would stand still)
 func _title_power() -> void:
-	var moving: bool = mode == "menu" and ((K.motion_ok() and (_front or _spin)) or _morph != null or _dive != null)
+	var moving: bool = mode == "menu" and ((K.motion_ok() and _spin) or _morph != null or _dive != null)
 	if OS.low_processor_usage_mode == moving: OS.low_processor_usage_mode = not moving
-
-## the old stage's nodes split in two: the wordmark parts (the first three of the column: name, ornament, tagline) that stay put, and everything else that fades
-func _morph_split(n: Node, col: Node, keep: Array, fade: Array) -> void:
-	if n == col:
-		var i := 0
-		for c in n.get_children():
-			if i < 3: keep.append(c)
-			else: fade.append(c)
-			i += 1
-	elif n.is_ancestor_of(col):
-		for c in n.get_children(): _morph_split(c, col, keep, fade)
-	else: fade.append(n)
-
-## Play (and Back, the same movement the other way): ONE movement, ONE globe. The live globe (the same one the second stage and the game use) leaves the corner and grows into the second
-## stage's ring on a single curve; its ring is the second stage's ring too (it only gains the era years at the end), so nothing is swapped or blended: there is no second picture to
-## match. The old rows fade as the new ones rise; the wordmark, which both stages carry in the same place, never leaves (the old one goes only when the new one is whole, pixel for
-## pixel). Linear time, each part eased on its own span.
-func _front_play() -> void: _title_morph(false)
-## the second stage backs out to the first: the globe goes home to the corner
-func _front_back() -> void: _title_morph(true)
-
-func _title_morph(to_front: bool) -> void:
-	if _front == to_front or _morph != null: return
-	var orr: TP_.Orrery = _bezel as TP_.Orrery
-	if not TBFx.on(TBFx.LIGHT) or orr == null or not is_instance_valid(orr):                 # no effects: a plain cut
-		if to_front: show_front()
-		else: _front = false; show_menu()
-		return
-	var ghost := Control.new(); ghost.set_anchors_preset(Control.PRESET_FULL_RECT); ghost.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(ghost)
-	var old_col: Control = _title_col
-	var ui: Array = []
-	for c in _overlay.get_children():
-		c.reparent(ghost)
-		if c == orr: continue
-		elif c is TP_.SelFrame: c.visible = false
-		else: ui.append(c)
-	var wm_keep: Array = []; var fade_old: Array = []
-	for n in ui: _morph_split(n, old_col, wm_keep, fade_old)
-	# where the title stands now ...
-	var z0: float = map.zoom; var o0: Vector2 = map.centre_off; var la0: float = map.lat0; var k0: float = orr.ring_scale(); var rate0: float = _spin_rate; var e0: float = orr.era_a
-	var lon_now: float = map.lon0
-	_no_intro = true
-	if to_front: show_front(orr)                                               # builds the other stage's words (the ring is handed over, the globe is the same one)
-	else: show_menu(orr)
-	_no_intro = false
-	# ... and where the other stage wants it
-	var z1: float = map.zoom; var o1: Vector2 = map.centre_off; var la1: float = map.lat0; var k1: float = orr.ring_scale(); var rate1: float = _spin_rate; var e1: float = orr.era_a
-	map.lon0 = lon_now; map.zoom = z0; map.centre_off = o0; map.lat0 = la0; _spin_rate = rate0; map._push_view()   # back to the pose the morph starts from
-	orr.ring_k = k0; orr.era_a = e0
-	_overlay.modulate.a = 0.0
-	var secs: float = 1.8 if TBFx.on(TBFx.FULL) else 1.1
-	var done := func():
-		map.zoom = z1; map.centre_off = o1; map.lat0 = la1; _spin_rate = rate1; map._push_view()
-		if is_instance_valid(orr):
-			orr.ring_k = (1.2 if to_front else -1.0); orr.era_a = e1
-			orr.reparent(_overlay); _overlay.move_child(orr, 0); orr.queue_redraw()
-		_overlay.modulate.a = 1.0
-		ghost.queue_free(); _morph = null
-		if _title_cur != null and is_instance_valid(_title_cur): _sel_restart()
-	_morph = create_tween()
-	_morph.tween_method(func(s: float):
-		var e: float = TBFx.smooth(s / 0.72)                                       # the globe: one eased curve over the first 72 %, then it simply rests in place
-		map.zoom = lerpf(z0, z1, e); map.centre_off = o0.lerp(o1, e); map.lat0 = lerpf(la0, la1, e)
-		_spin_rate = lerpf(rate0, rate1, e)
-		orr.ring_k = lerpf(k0, k1, e)
-		orr.era_a = lerpf(e0, e1, TBFx.smooth(((s - 0.55) / 0.40) if not to_front else (s / 0.30)))    # the era years come up once the ring is nearly home, and go as it leaves
-		map._push_view(); orr.queue_redraw()
-		var out: float = 1.0 - TBFx.smooth(s / 0.36)                                # the old rows go while the globe is already on its way
-		for n in fade_old:
-			if is_instance_valid(n): (n as CanvasItem).modulate.a = out
-		var wm_a: float = 1.0 if s < 0.8 else 0.0                                  # the wordmark: the old one stays until the new one is whole
-		for n in wm_keep:
-			if is_instance_valid(n): (n as CanvasItem).modulate.a = wm_a
-		_overlay.modulate.a = TBFx.smooth((s - 0.26) / 0.52), 0.0, 1.0, secs)      # the other stage's words rise as the old ones go, complete at 78 %
-	_morph.tween_callback(done)
 
 func _sel_restart() -> void: _title_sel_start.call_deferred()
 
@@ -743,7 +726,8 @@ func _title_continue() -> void:
 	_overlay.add_child(_dive_block); _dive_block.grab_focus()
 	var full: bool = TBFx.on(TBFx.FULL)
 	var lon_t: float = deg_to_rad(world.vlon[cap]); var lat_t: float = clampf(deg_to_rad(world.vlat[cap]), -1.45, 1.45)
-	var lon_0: float = map.lon0; var lat_0: float = map.lat0; var z_0: float = map.zoom; var gk_0: float = map.grid_k
+	var lon_0: float = map.lon0; var lat_0: float = map.lat0; var z_0: float = map.zoom; var gk_0: float = map.grid_k; var off_0: Vector2 = map.centre_off
+	ages.rest(); map.flags.shown = false                                    # nothing else may be built while the save is read
 	# the globe zoom whose scale at the capital equals the flat game's (Mercator stretches by 1/cos(lat))
 	var flat_z := 2.2
 	var z_end: float = 2.2
@@ -770,7 +754,7 @@ func _title_continue() -> void:
 				var e: float = TBFx.smooth((t - 0.04) / 0.96)
 				map.lon0 = lon_0 + wrapf(lon_t - lon_0, -PI, PI) * e
 				map.lat0 = lerpf(lat_0, lat_t, e)
-				map.zoom = z
+				map.zoom = z; map.centre_off = off_0 * (1.0 - TBFx.smooth(t / 0.62))
 				map.grid_k = lerpf(gk_0, 1.0, e)
 				map._push_view()
 			if t >= T_SWAP: st["z_s"] = z; _dive_swap(st)
@@ -846,7 +830,7 @@ func _title_backdrop(id: String = "title") -> void:
 	map.set_backdrop(pic, 1.0, float(pic.get_meta("y", 0.5)) if pic != null else 0.5)
 
 func _title_restore() -> void:
-	if mode != "menu" or _front or TBPanel.any_open(_overlay): return
+	if mode != "menu" or TBPanel.any_open(_overlay): return
 	_spin = true; _title_backdrop()
 	if is_instance_valid(_bezel): _bezel.dim = 1.0
 
@@ -961,14 +945,6 @@ func open_replay(on_close: Callable = Callable()) -> void:
 
 ## Saves / Settings / How to play / Honours in one panel; tab = "saves" | "settings" | "howto" | "honours"
 ## the note sits under the menu column; when the column (Continue card + four rows) reaches it, the note moves to the free corner at the right, under the campaign card
-func _place_title_note(tip: Control, items: Array, u: float) -> void:
-	if not is_instance_valid(tip) or items.is_empty(): return
-	var rows_bottom := 0.0
-	for it in items:
-		if is_instance_valid(it): rows_bottom = maxf(rows_bottom, (it as Control).get_global_rect().end.y)
-	if tip.position.y < rows_bottom + 10.0 * u:
-		tip.position.x = size.x - 40.0 * u - tip.size.x
-
 ## the title's Multiplayer row: the lobby when online play is on, else a plain note that it is coming
 func _multiplayer_entry() -> void:
 	if TBRelease.multiplayer: mp.open_menu(); return
@@ -1053,17 +1029,17 @@ func _rebuild_screens() -> void:
 		if selected >= 0: panel.rebuild()
 	elif mode == "menu":
 		var keep := TBPanel.top(_overlay)
-		if keep == null: show_front() if _front else show_menu()
+		if keep == null: show_menu()
 		else:
 			# title behind an open panel: rebuild the title parts only, keep the panel
 			var panels: Array = []
 			for c in _overlay.get_children():
 				if c.has_meta("tb_handle"): panels.append(c)
 			for c in panels: _overlay.remove_child(c)
-			if _front: show_front()
-			else: show_menu()
+			show_menu()
 			for c in panels: _overlay.add_child(c)
-			if is_instance_valid(_bezel) and not _front: _bezel.dim = 0.35
+			_spin = false
+			if is_instance_valid(_bezel): _bezel.dim = 0.35
 
 # ---------------------------------------------------------------- end of UI entry points
 
@@ -1122,34 +1098,68 @@ func _alive_count() -> int:
 	return c
 
 func _open_era_picker() -> void:
-	if mode != "menu": show_menu()
-	var on_next := func(era: String, diff: String, players: int):
-		cfg["era"] = era; cfg["players"] = players; _hot_n = players if players > 1 else 0; _hot_list = PackedInt32Array()
-		_begin_pick(era, diff)
-	if _title_wide and String(cfg.get("era_ui", "ring")) == "ring" and _bezel is TP_.Orrery and K.text_scale < 1.5:            # A3: the title's ring is the era picker
+	var vs: Vector2 = size if size.x > 2.0 else get_viewport_rect().size
+	var ring: bool = _title_layout(vs) and String(cfg.get("era_ui", "ring")) == "ring" and K.text_scale < 1.5            # the title's ring is the era picker
+	var era := String(cfg.get("era", "modern"))
+	if mode == "pick" and ring and map.mode == 0:                         # back from the nation pick: the ring closes round the globe that stands there
+		era = g.era_id; ages.put(era, g); map.flags.chosen = 0
+		var back := TP_.Orrery.new(); back.ring_k = 1.16; back.head = -PI * 0.5; back.ends = 1.0; back.open = 1.0
+		show_front(back)
+	elif mode != "menu": show_menu()
+	elif _front and ring: era = _age_id                                   # the ring opens at the age that stands on the globe
+	var on_next := func(id: String, diff: String, players: int, code: String = ""):
+		cfg["era"] = id; cfg["players"] = players; _hot_n = players if players > 1 else 0; _hot_list = PackedInt32Array()
+		_begin_pick(id, diff, code)
+	if ring and _title_wide and _bezel is TP_.Orrery:
 		var hide: Array = []
 		for c in _overlay.get_children():
-			if c != _bezel: hide.append(c)
-		_spin = false
-		var h := TBEraRing.open({"overlay": _overlay, "orrery": _bezel, "map": map, "world": world, "era": cfg.get("era", "modern"), "difficulty": cfg["difficulty"], "players": int(cfg.get("players", 1)),
-			"on_next": on_next, "on_back": show_menu, "hide": hide})
+			if c != _bezel and not c.is_queued_for_deletion(): hide.append(c)
+		_spin = false; _front = false; map.flags.most = 60; map.flags.room = 1.1
+		if not TBNewGame.ERA_YEAR.has(era): era = "modern"
+		_age_id = era; _pose_go("ages", 1.0)
+		var h := TBEraRing.open({"overlay": _overlay, "orrery": _bezel, "map": map, "world": world, "era": era, "difficulty": cfg["difficulty"], "players": int(cfg.get("players", 1)),
+			"on_next": on_next, "on_back": _ages_back, "hide": hide, "on_age": _ring_age, "on_rules": func(d: String): cfg["difficulty"] = d; ages.set_opts(d, int(cfg.get("aggression", 1)))})
 		h.root.tree_exited.connect(func(): if mode == "menu" and not TBPanel.any_open(_overlay): _title_restore())
 		return
 	TBModals.new_game(_overlay, {"world": world, "era": cfg.get("era", "modern"), "difficulty": cfg["difficulty"], "players": int(cfg.get("players", 1)),
 		"on_next": on_next, "on_back": show_menu})
 	_title_panel_opened(TBPanel.top(_overlay))
 
-func _begin_pick(era_id: String, difficulty: String) -> void:
+## the ring of ages: this age comes over the globe, starting from the part of the world it is remembered for, and the globe turns there
+func _ring_age(id: String) -> void:
+	_age_id = id; var v: Array = TBEraRing.VIEW[id]
+	if _morph != null: _pose_go("ages", 0.9)
+	else: map.fly_to(float(v[0]), float(v[1]), float(_pose("ages")["zoom"]))
+	_age_show(id, Vector2(v[0], v[1]), 1.3 if TBFx.on(TBFx.FULL) else 0.8)
+	ages.ask(TBAges.next_of(id)); ages.ask(TBAges.next_of(id, -1))
+
+## the globe goes home to its corner
+func _ages_back() -> void:
+	var orr: TP_.Orrery = _bezel as TP_.Orrery
+	if orr == null or not is_instance_valid(orr): show_menu(); return
+	_overlay.remove_child(orr); show_front(orr); _pose_go("front", 1.0)
+
+func _begin_pick(era_id: String, difficulty: String, code: String = "") -> void:
 	cfg["difficulty"] = difficulty; _save_cfg()
-	var era := TBWorld.load_era("res://data", era_id) if era_id != "modern" else {}
-	TBFlags.cur_era = String(era.get("id", "modern"))
-	g = TBGame.new(world, era, {"seed": (int(OS.get_environment("TB_SEED")) if OS.get_environment("TB_SEED") != "" else int(Time.get_unix_time_from_system()) & 0x7fffffff | 1), "difficulty": difficulty, "aggression": int(cfg.get("aggression", 1))})
-	TBLenses.dark_land = true
-	map.setup(g)
+	var orr: TP_.Orrery = _bezel as TP_.Orrery if mode == "menu" and _title_wide and is_instance_valid(_bezel) else null
+	if orr != null and (orr.ends < 0.5 or cfg["view"] != "globe"): orr = null                 # only the ring of ages opens into the pick
+	_age_want = ""
+	var ng := ages.game(era_id, difficulty, int(cfg.get("aggression", 1)))
+	TBFlags.cur_era = era_id; TBLenses.dark_land = true
+	var same: bool = ng == map.g; g = ng
+	if not same: map.setup(g)
+	var ps := _pose_now(orr) if orr != null else {}
 	mode = "pick"; _spin = false; _enter_game_visuals(); _title_backdrop(era_id)
 	TBLenses.dark_land = true
 	map.set_mode(0 if cfg["view"] == "globe" else 1)
+	if orr != null: orr.get_parent().remove_child(orr)
 	_show_pick()
+	if orr != null:                                                       # the ring opens and lets the globe out: it grows into the middle of the screen
+		_overlay.add_child(orr); _overlay.move_child(orr, 0); _bezel = orr
+		_pose_set(ps, ps, 1.0, orr); var gone: WeakRef = weakref(orr); _pose_go("pick", 0.9, func(): if gone.get_ref() != null: gone.get_ref().queue_free())
+	if code != "":
+		var n := g.nat_code.find(code)
+		if n > 0 and g.alive[n] != 0: _pick_nation_from_list(n)
 
 ## from a deed in the Hall straight into its age, with the first of its nations that is there laid out to be confirmed
 func _play_deed(era: String, tags: Array) -> void:
@@ -1948,6 +1958,7 @@ func _autosave() -> void:
 	TBSave.save(g, "auto")
 
 func _load_slot(slot: String) -> void:
+	ages.rest()
 	var ng := TBSave.load_game(world, slot)
 	if ng == null: return
 	_enter_loaded(ng, true)
@@ -1992,8 +2003,6 @@ func _on_back() -> void:
 	if has_method("_cancel_order_back") and bool(call("_cancel_order_back")): return
 	match mode:
 		"menu":
-			if not _front and _title_layout(get_viewport_rect().size) and _dive == null:
-				_front_back(); return                                   # the second stage backs out to the first
 			if _exit_armed: get_tree().quit(); return
 			_exit_armed = true
 			_title_toast(T.call("press_back_again"))
@@ -2045,7 +2054,9 @@ func _process(delta: float) -> void:
 	_music_t += delta
 	if _music_t >= 1.0: _music_t = 0.0; _music_tick()
 	_place_tip()
-	if map.labels != null and map.labels.visible != (mode != "menu"): map.labels.visible = mode != "menu"
+	if map.labels != null:
+		var named: bool = mode != "menu" or (g != null and g.human_id == 0 and _title_wide)            # the title names the countries of its ages, never the armies of a game that was left
+		if map.labels.visible != named: map.labels.visible = named
 	if mode == "menu" and _spin and K.spin_ok():           # Reduce motion: the title globe stays still
 		map.lon0 += delta * _spin_rate
 		map._push_view()
@@ -2069,6 +2080,7 @@ func _music_tick() -> void:
 
 # ---------------------------------------------------------------- multiplayer hooks (called by TBMpController)
 func enter_mp_game(game: TBGame, nation: int) -> void:
+	ages.rest()
 	TBFlags.cur_era = g_era(game)
 	g = game; mode = "game"; _enter_game_visuals(); _spin = false; _clear_overlay(); _log_idx = g.log.size()
 	TBLenses.dark_land = true

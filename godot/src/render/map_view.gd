@@ -92,6 +92,7 @@ var routes: TBMapRoutes
 var towns: TBMapTowns
 var wonders: TBMapWonders
 var fx: TBMapFx
+var flags: TBGlobeFlags              # the arms of the nations at their capitals: the title, the ring of ages and the nation pick
 ## global rectangles the interface covers (dock, seal, ribbon, panel): labels keep out of them
 var keepout_fn: Callable
 var stem_fn: Callable = Callable()            # () -> Array of global Rect2: the pointer of a card on the map; not one letter of a name may stand in it
@@ -117,7 +118,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 
-func setup(game: TBGame) -> void:
+func setup(game: TBGame, carry: bool = false) -> void:
 	g = game
 	world = game.world
 	if _rect == null:
@@ -171,6 +172,7 @@ func setup(game: TBGame) -> void:
 		wonders = TBMapWonders.new(); add_child(wonders); wonders.attach(self)
 		routes = TBMapRoutes.new(); add_child(routes); routes.attach(self)
 		labels = TBMapLabels.new(); add_child(labels); labels.attach(self)
+		flags = TBGlobeFlags.new(); add_child(flags); flags.attach(self)
 		fx = TBMapFx.new(); add_child(fx); fx.attach(self)
 		labels.set_meta("bake_rect", func() -> Rect2: return Rect2(Vector2.ZERO, size))
 		TBBake.attach(labels)
@@ -181,8 +183,8 @@ func setup(game: TBGame) -> void:
 		var vm := ShaderMaterial.new(); vm.shader = VIGNETTE
 		_vig.material = vm
 		add_child(_vig)
-	lenses = TBLenses.new(g)
-	labels.set_game(g)
+	lenses = TBLenses.new(g, lenses if carry and lenses != null else null)
+	labels.set_game(g); flags.set_game(g)
 	routes.set_game(g)
 	towns.set_game(g)
 	wonders.set_game(g)
@@ -190,8 +192,71 @@ func setup(game: TBGame) -> void:
 	repaint_all()
 	_push_view()
 
+# ---------------------------------------------------------------- the turning of an age
+## The title's globe passes from one age into the next without a cut: a front of light runs out from a place on the globe, and behind it each province belongs to who held it then, in
+## that country's colour. Names and flags of the old age fade where they stand and the new ones rise once the front has passed. `secs` <= 0 (effects off, reduced motion): a plain cut.
+const AGE_EDGE := 0.42                     # seconds a province takes to change once the front has reached it
+var _age := {}                             # {t, secs, at: when the front reaches each province, was: the palette before, now: after, order, i: the next to begin, run: under way}
+signal age_turned
+func turn_age(game: TBGame, lon_deg: float, lat_deg: float, secs: float) -> void:
+	if _mat == null or g == null or game.P != g.P or secs <= 0.0: setup(game, true); age_turned.emit(); return
+	if not _age.is_empty(): _pal = _age["now"]
+	_fade.clear()
+	if not _cq.is_empty(): _cq.clear(); _cq_push()
+	var was := _pal.duplicate()
+	g = game; world = game.world; TBVision.sync(g); _rel_changed()
+	lenses = TBLenses.new(g, lenses); lenses.prepare()
+	labels.hold = true; labels.turn_game(g); routes.set_game(g); towns.set_game(g); wonders.set_game(g); fx.set_game(g)
+	flags.turn_game(g)
+	for p in g.P: _write(p)
+	var o := Vector3(cos(deg_to_rad(lat_deg)) * sin(deg_to_rad(lon_deg)), sin(deg_to_rad(lat_deg)), cos(deg_to_rad(lat_deg)) * cos(deg_to_rad(lon_deg)))
+	var at := PackedFloat32Array(); at.resize(g.P); var order: Array = []
+	for p in g.P:
+		var a1: int = (p + 1) * 4; var a2: int = (PAL_W + p + 1) * 4
+		if _pal[a1] == was[a1] and _pal[a1 + 1] == was[a1 + 1] and _pal[a1 + 2] == was[a1 + 2] and _pal[a2] == was[a2] and _pal[a2 + 1] == was[a2 + 1] and _pal[a2 + 2] == was[a2 + 2]: continue
+		var la := deg_to_rad(world.vlat[p]); var lo := deg_to_rad(world.vlon[p])
+		var d: float = acos(clampf(o.dot(Vector3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo))), -1.0, 1.0)) / PI
+		at[p] = (d + 0.02 * float((p * 7919) % 13) / 13.0) * maxf(0.1, secs - AGE_EDGE); order.append(p)
+	order.sort_custom(func(a: int, b: int) -> bool: return at[a] < at[b])
+	_age = {"t": 0.0, "secs": secs, "at": at, "was": was, "now": _pal, "order": order, "i": 0, "run": PackedInt32Array(), "field": 0.0}
+	_pal = was.duplicate()
+	_realm_all = false; _realm_area = Rect2i()
+	_upload()
+
+func _age_step(delta: float) -> void:
+	_age["t"] += delta
+	var t: float = _age["t"]; var at: PackedFloat32Array = _age["at"]; var was: PackedByteArray = _age["was"]; var now: PackedByteArray = _age["now"]; var order: Array = _age["order"]; var i: int = _age["i"]
+	var run: PackedInt32Array = _age["run"]
+	while i < order.size() and at[order[i]] <= t: run.append(order[i]); i += 1
+	_age["i"] = i
+	var left := PackedInt32Array(); var gr := TBTokens.P_BRASS
+	for p in run:
+		var k: float = clampf((t - at[p]) / AGE_EDGE, 0.0, 1.0); var lit: float = sin(k * PI) * 0.34; var o: int = (p + 1) * 4; var s: PackedByteArray = was if k < 0.5 else now
+		for c in 3: _pal[o + c] = int(lerpf(lerpf(float(was[o + c]), float(now[o + c]), k), (gr.r if c == 0 else (gr.g if c == 1 else gr.b)) * 255.0, lit))
+		for row in [PAL_W, PAL_W * 2]:
+			var r: int = (int(row) + p + 1) * 4
+			for c in 4: _pal[r + c] = s[r + c]
+		if k < 1.0: left.append(p)
+	_age["run"] = left
+	if t > float(_age["secs"]) * 0.62 and labels.hold: labels.hold = false; labels.queue_redraw(); flags.hold = false
+	var over: bool = i >= order.size() and left.is_empty() and not labels.hold
+	if over: _pal = now; _age = {}
+	_age_field(over, delta)
+	_upload()
+	if over: age_turned.emit()
+
+## the glow along the frontiers follows the front a few times a second, then once more when all is at rest
+func _age_field(last: bool, delta: float) -> void:
+	if not last:
+		_age["field"] = float(_age["field"]) + delta
+		if quality < 2 or float(_age["field"]) < 0.2: return
+		_age["field"] = 0.0
+	_realm_all = true
+	if last: _draw_realm()
+
 # ---------------------------------------------------------------- palette
 func repaint_all() -> void:
+	_age = {}; labels.hold = false; flags.hold = false
 	_fade.clear()
 	if not _cq.is_empty(): _cq.clear(); _cq_push()
 	TBVision.sync(g)
@@ -524,6 +589,7 @@ func _push_view() -> void:
 		labels.hidden_while_dragging = quality == 0 and _pressed and _drag_moved >= 6.0
 		_labels_relayout()
 		labels.refresh_names()                                         # the names follow the camera every frame, whatever the layout's own pace
+	if flags != null: flags.moved()
 	view_changed.emit()
 
 
@@ -814,6 +880,7 @@ func _process(delta: float) -> void:
 		TBReliefTiles.want(_hi_list, delta, motion)
 		if TBReliefTiles.gen != _hi_gen: _hi_gen = TBReliefTiles.gen; _request_render()
 	if not _cq.is_empty(): _cq_step(delta)
+	if not _age.is_empty(): _age_step(delta)
 	if _lbl_pending and float(Time.get_ticks_msec() - _lbl_t) >= minf(140.0, labels.last_cost_ms * 3.0):
 		_lbl_pending = false; _lbl_t = Time.get_ticks_msec(); labels.queue_redraw()
 	if busy:
@@ -855,6 +922,8 @@ func _clamp_flat() -> void:
 # ---------------------------------------------------------------- picking
 ## screen position (control-local px) -> province index or -1
 func pick_at(pos: Vector2) -> int:
+	var fl: int = flags.at(pos) if flags != null else 0
+	if fl > 0 and g.capital_of[fl] >= 0: return g.capital_of[fl]          # the arms of a country stand for the country, even where they cover a neighbour
 	var ll := unproject(pos)
 	if ll == Vector2.INF: return -1
 	var u := fposmod(ll.x / TAU + 0.5, 1.0)

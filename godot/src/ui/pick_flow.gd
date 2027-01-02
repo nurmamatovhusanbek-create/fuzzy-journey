@@ -1,5 +1,5 @@
 ## Nation pick on the map (nation-pick.md stages 2-3): the map is the hero. Top: Back, the instruction slip with the three step pips, List.
-## Bottom: tier segmented + shortlist rail (Random first). A non-modal confirm card (ruler, size rank, army, tech, start difficulty) with the
+## Bottom: the great powers and then every country by part of the world, with its arms (Random first). A non-modal confirm card (ruler, size rank, army, tech, start difficulty) with the
 ## primary "Play as X"; tapping another nation swaps the card in place. The map stays live; Android Back closes the card first.
 class_name TBPickFlow
 extends Control
@@ -64,7 +64,9 @@ func setup(game: TBGame, map_view: TBMapView, hot_count: int, picked: PackedInt3
 	_rail = PanelContainer.new()
 	_rail.add_theme_stylebox_override("panel", _aoc_box(10, 8))
 	var rv := K.vbox(8); _rail.add_child(rv)
-	_tier_seg = TBPanel.seg([["powers", T.call("tier_powers")], ["regional", T.call("tier_regional")], ["minor", T.call("tier_minor")]], tier, func(id: String): tier = id; _fill_rail())
+	var tabs: Array = [["powers", T.call("tier_powers")]]                                  # the great powers, then every country of the world part by part
+	for r in range(1, 6): if not _of(r).is_empty(): tabs.append([str(r), T.call("reg_%d" % r)])
+	_tier_seg = TBPanel.seg(tabs, tier, func(id: String): tier = id; _fill_rail(); _look())
 	rv.add_child(_tier_seg); _tier_seg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size = Vector2(0, 74); sc.follow_focus = true
@@ -170,7 +172,7 @@ func _build_hover(n: int) -> void:
 
 func select_nation(n: int, fly: bool) -> void:
 	_hover_off()
-	sel = n
+	sel = n; map.flags.chosen = n; map.flags.queue_redraw()
 	var cap: int = g.capital_of[n]
 	if cap < 0:
 		var own := g.owned(n)
@@ -192,7 +194,7 @@ func select_nation(n: int, fly: bool) -> void:
 ## Back: dismiss the card first; returns true when it consumed the press
 func pop() -> bool:
 	if _card != null and _card.visible:
-		_card.visible = false; sel = -1
+		_card.visible = false; sel = -1; map.flags.chosen = 0; map.flags.queue_redraw()
 		_clear_map_highlight()
 		for c in _rail_row.get_children():
 			if c is RailChip: (c as RailChip).selected = false
@@ -214,11 +216,25 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_R and not TBPanel.any_open(get_parent()):
 		_random(); get_viewport().set_input_as_handled()
 
+const LOOK := {"1": [14.0, 50.0, 2.3], "2": [84.0, 34.0, 1.45], "3": [20.0, 4.0, 1.5], "4": [-82.0, 16.0, 1.15], "5": [145.0, -18.0, 1.7]}       # where each part of the world is best seen: lon, lat, height
+var _reg: Dictionary = {}
+func _of(r: int) -> Array:
+	if _reg.is_empty():
+		for k in 6: _reg[k] = []
+		for n in st["by_p"]:
+			var p: int = g.capital_of[n]
+			if p < 0:
+				var own := g.owned(n); p = own[0] if own.size() > 0 else -1
+			if p >= 0 and n != g.rebel: (_reg[TBDeeds.continent(g.world, p)] as Array).append(n)
+	return _reg[r]
 func _members() -> Array:
+	if tier != "powers": return _of(int(tier))
 	var out: Array = []
 	for n in st["by_p"]:
 		if TBNationsScreen.tier_of(int(st["rank_p"][n])) == tier: out.append(n)
 	return out
+func _look() -> void:
+	if LOOK.has(tier) and map.mode == 0 and not _card.visible: map.fly_to(LOOK[tier][0], LOOK[tier][1], LOOK[tier][2])
 
 func _random() -> void:
 	var cand: Array = []
@@ -232,6 +248,7 @@ class RailChip extends Button:
 	var title_text := ""
 	var sub := ""
 	var tex: Texture2D
+	var age := ""                              # the age whose sheet of arms holds the medal (cell n - 1)
 	var selected := false:
 		set(v): selected = v; queue_redraw()
 	var badge := ""
@@ -249,7 +266,7 @@ class RailChip extends Button:
 		TBBz.draw_notch(ci, size.x, size.y - 3.0, 0, maxf(ht, on), 0.0, false, 7.0)
 		if on > 0.0: TBBz.outline(ci, TBBz.scoop(0, 0, size.x, size.y - 3.0, 7.0, 0.5), TBTokens.with_a(TBTokens.c("brass_lt"), on), 2.0)
 		var cy: float = (size.y - 3.0) * 0.5
-		if tex != null: TBFlags.draw_flag_medal(self, tex, Vector2(31.0, cy), 42.0 + 3.0 * maxf(ht, on))
+		if age != "": TBGlobeFlags.draw_cell(self, age, n - 1, Vector2(31.0, cy), 42.0 + 3.0 * maxf(ht, on), maxf(ht, on))
 		else: TBBz.icon_medal(self, "globe", Vector2(31.0, cy), 42.0, ht)
 		var f := TBKit.titling(700); var fs := TBKit.fs(17)
 		var sz: int = TBKit.fs(14); var af := TBKit.alegreya(500); var h1: float = f.get_height(fs) * 0.86; var h2: float = af.get_height(sz) * 0.95; var y1: float = cy - (h1 + h2) * 0.5
@@ -286,15 +303,13 @@ func _fill_rail() -> void:
 	var rnd := RailChip.new(-1, T.call("random"), T.call("random_sub"), null, _random)
 	_rail_row.add_child(rnd)
 	var members := _members()
-	for i in mini(members.size(), 40):
+	for i in members.size():
 		var n: int = members[i]
-		var chip := RailChip.new(n, g.dname(n), "#%d · %d" % [int(st["rank_p"][n]), int(st["prov"][n])], TBFlags.medal_of(g, n) if TBFrame.bezel and not TBTokens.is_hc() else TBFlags.texture(g.nat_code[n], g.color[n]), func(): select_nation(n, true))
+		var chip := RailChip.new(n, g.dname(n), "#%d · %d" % [int(st["rank_p"][n]), int(st["prov"][n])], null if TBFrame.bezel and not TBTokens.is_hc() else TBFlags.texture(g.nat_code[n], g.color[n]), func(): select_nation(n, true))
+		if chip.tex == null: chip.age = g.era_id
 		if hot_list.has(n): chip.badge = "P%d" % (hot_list.find(n) + 1)
 		chip.selected = n == sel
 		_rail_row.add_child(chip)
-	if members.size() > 40:
-		var more := K.button(T.call("nations") + " ›", func(): list_requested.emit()); more.custom_minimum_size = Vector2(0, 64)
-		_rail_row.add_child(more)
 
 func _vp() -> Vector2:
 	return size if size.x > 2.0 else get_viewport_rect().size
@@ -432,7 +447,7 @@ func _layout() -> void:
 	else: _slip.position = Vector2(roundf((vs.x - _slip.size.x) * 0.5), 10.0)
 	_rail.reset_size()
 	var rail_w: float = vs.x - 24.0 - (0.0 if portrait or not _card.visible else 356.0)          # the whole width until a country is chosen and its card stands on the right
-	_tier_seg.custom_minimum_size.x = minf(480.0, rail_w - 40.0)
+	_tier_seg.custom_minimum_size.x = minf(maxf(480.0, _tier_seg.get_combined_minimum_size().x), rail_w - 40.0)
 	_rail.custom_minimum_size = Vector2(rail_w, 0); _rail.reset_size()
 	_rail.position = Vector2(12.0, vs.y - _rail.size.y - 12.0)
 	# the card is clamped to the viewport: the body scrolls, "Play as X" stays pinned. Portrait: between the slip and the rail, never over Back / Nations.

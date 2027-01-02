@@ -52,6 +52,7 @@ run "capitals stand where the historical capitals were" tests/capitals.gd
 run "districts: slots, job fill, demolish, AI builds" tests/districts.gd
 run "honours" tests/honours.gd
 run "ambitions, renown, golden ages and the deeds of history in every age" tests/objectives.gd
+run "the worlds of the thirteen ages behind the title, and the arms of every nation in them" tests/ages.gd
 run "the wonders of the world, who holds them and the task nobody is told about" tests/wonders.gd
 run "the pace: how often the player is stopped, and no court that asks again and again" tests/pace.gd
 run "a soldier, a tank and a flag for every nation of every age" tests/figures.gd
@@ -101,6 +102,7 @@ run "deep play (ww2, three players)" tests/deep_play.gd ww2 12 7 3
 echo "== layering: engine stays headless, no layer depends on one it must not (docs/ARCHITECTURE.md)"; node tools/check_layers.mjs || fail=1
 echo "== links: res paths, translation keys, language parity"; python3 tools/audit_links.py || fail=1
 echo "== deeds of history: the data is built from its source"; python3 tools/deeds/build.py --check || fail=1
+echo "== the sheets of arms match the flags and the nations"; python3 -I tools/flags/sheets.py --check || fail=1
 echo "== commanders of history: the data is built from its source"; python3 tools/commanders/build.py --check || fail=1
 echo "== names of provinces, countries and people: built from their sources, one rule"; python3 tools/names/build.py --check || fail=1; python3 tools/names/nations.py --check || fail=1; python3 tools/people/build.py --check || fail=1
 echo "== uzbek apostrophes (oʻ gʻ = U+02BB, tutuq = U+02BC)"; python3 tools/uz_normalize.py --check || fail=1

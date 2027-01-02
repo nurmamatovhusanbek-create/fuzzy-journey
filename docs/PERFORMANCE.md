@@ -21,6 +21,7 @@ Findings and what was done:
   moved: fixed.)
 * **First-run quality** is guessed from the hardware (software renderer: low; integrated GPU or <= 4 threads: medium; else high); the auto tier still steps down when frames
   stay slow.
+* **Start-up**: the loading screen (`src/boot/boot.gd`) names no class of the game, so it is drawn before the game is read: first frame after about 30 ms, then the main scene on loader threads and the first world on a worker. In the 4-core software-rendered test machine, run from source, the title stands at 4 to 5 s. An exported build has not been timed.
 * **Start-up in the editor** is dominated by compiling the GDScript sources and by the first import of the 21 MB of flag PNGs. An exported build uses compressed binary tokens
   (`script_export_mode=2` in export_presets.cfg) and the pre-built import cache: use **Project > Export** (Windows Desktop) and run the exe for the real feel.
 * End Turn: the AI turn runs on a worker thread; the rest of the hitch is the main-thread tail (repaint, HUD refresh, the autosave).

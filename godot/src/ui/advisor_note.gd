@@ -1,10 +1,10 @@
-## F2: the Advisor's note. One true line of the game's own advice (data/i18n advice_*) on a small Bezel plate: on the title, under the menu, a new line every 12 s;
-## in a game, above the lens bar while a turn takes more than a second to process. A shuffled bag, so no line comes twice before the others have been seen.
+## F2: the Advisor's note. One true line of the game's own advice (data/i18n advice_*) on a small Bezel plate above the lens bar
+## while a turn takes more than a second to process; the loading screen (src/boot/boot.gd) shows one of the same lines. A shuffled bag, so no line comes twice before the others have been seen.
 ## Fades with TBFx (Light and Full); with Effects Off or Reduce motion the lines swap and the plate appears at once. Switch: Settings > Display (cfg "tips").
 class_name TBAdvisorNote
 extends Control
 
-const KEYS := ["advice_turn", "advice_infamy", "advice_war", "advice_trade", "advice_ruler", "advice_decrees", "advice_merc", "advice_cap", "advice_colonize", "advice_attack", "advice_annals", "advice_minimap"]
+const KEYS := ["advice_flanks", "advice_cornered", "advice_tired", "advice_deeds", "advice_turn", "advice_infamy", "advice_war", "advice_trade", "advice_ruler", "advice_decrees", "advice_merc", "advice_cap", "advice_colonize", "advice_attack", "advice_annals", "advice_minimap"]
 const INTERVAL := 12.0
 var u := 1.0                       # layout unit: 1.0 = the desktop stage (a title scales it with the screen)
 var auto := false                  # rotates by itself (the title) / one line per showing (a game)

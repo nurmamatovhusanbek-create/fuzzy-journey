@@ -1,5 +1,10 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **A new front door**: one title with everything on it, and today's world beside the menu: some 250 countries, every border, their flags and names. You can turn the globe with the mouse or a finger.
+* **The ring of ages**: press New game and the globe moves into the middle of a ring of thirteen years. Each age comes over the globe with its own borders, arms and names, and a country pressed on the globe is the one you play.
+* **Every country is open**: the list beside the globe holds the great powers and, by part of the world, every other country of the age; before, it showed a handful.
+* **A loading screen** with the painting of the title, a year that runs from 218 BC to today as the game loads, and one piece of advice. It turns into the title without a cut.
+* **A new icon**, made from the game's own globe.
 * **Pictures that belong**: a province in New Mexico shows the prairie, one in Peru the Andes, one in Bengal the Ganges. About 360 more paintings, prints and photographs, and every event and deed takes its picture from its own part of the world and its own age. Each picture knows where on the map it is from, so a place shows the nearest one.
 * **Names that belong**: every ruler and commander bears a name of his own people, 72 of them, with given and family name. Countries and provinces follow one rule in English, Russian and Uzbek, and carry the names of their time: no Spanish names in Mexico before the Spaniards.
 * **The peoples of America and the Pacific** have their own soldiers, villages and temple cities on the map.

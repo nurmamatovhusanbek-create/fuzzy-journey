@@ -1,6 +1,6 @@
 extends SceneTree
-## Play on the first title stage is ONE globe moving, not two pictures swapped: the live globe is never hidden or blended (modulate stays 1), nothing on it is picked, its radius only
-## shrinks and its centre only comes nearer to the second stage's, the ring is the same object before and after, and no frame differs from the one before by more than the motion
+## New game on the title is ONE globe moving, not two pictures swapped: the live globe is never hidden or blended (modulate stays 1), nothing on it is picked, its radius only
+## shrinks and its centre only comes nearer to the middle of the ring of ages, the ring is the same object before and after, and no frame differs from the one before by more than the motion
 ## explains (a swap would show as a spike). Usage: -s tests/title_seamless.gd -- <w> <h>
 var fails := 0
 func _check(ok: bool, what: String) -> void:
@@ -31,7 +31,7 @@ func _run() -> void:
 	var ring0: Node = main._bezel
 	_check(ring0 is TBTitleParts.Orrery and mp.visible and mp.calm, "the first stage is the live globe with the ring")
 	var r0: float = mp.radius_px(); var c0: Vector2 = mp.view_centre()
-	main._front_play()
+	main._open_era_picker()
 	_check(main._morph != null, "Play starts the morph")
 	var rs: Array = []; var cs: Array = []; var ts: Array = []; var shots: Array = []; var ks: Array = []
 	var alpha_ok := true; var calm_ok := true
@@ -43,7 +43,7 @@ func _run() -> void:
 		rs.append(mp.radius_px()); cs.append(mp.view_centre()); ts.append(Time.get_ticks_msec() - t_start); ks.append((ring0 as TBTitleParts.Orrery).ring_scale())
 		shots.append(_small(root.get_viewport().get_texture().get_image()))
 		if mp.modulate.a < 0.999: alpha_ok = false
-		if not mp.calm or mp.hover != -1 or mp.selected != -1: calm_ok = false
+		if mp.hover != -1 or mp.selected != -1: calm_ok = false
 	await process_frame
 	_check(main._morph == null, "the morph ends")
 	_check(alpha_ok, "the live globe is never hidden or blended during the morph")
@@ -56,8 +56,8 @@ func _run() -> void:
 		if (cs[i] as Vector2).distance_to(c1) > (cs[i - 1] as Vector2).distance_to(c1) + 0.5: mono_c = false
 	_check(mono_r, "the radius only shrinks, frame after frame")
 	_check(mono_c, "the centre only comes nearer to where the second stage holds it")
-	_check(main._bezel == ring0 and ring0.get_parent() == main._overlay and ring0.era_a == 1.0, "the ring is the same object, now with the era years")
-	var nat: float = (ring0 as TBTitleParts.Orrery).native_scale()
+	_check(main._bezel == ring0 and ring0.get_parent() == main._overlay and ring0.ends == 1.0, "the ring is the same object, now with the years all round it")
+	var nat: float = float(main._pose("ages")["ring"])
 	_check(absf(float(ks[ks.size() - 1]) - nat) < 0.06, "the ring ends the morph at the size it keeps (%.3f, kept %.3f)" % [float(ks[ks.size() - 1]), nat])
 	# no swap: the change from one frame to the next, per millisecond, never leaps
 	var rates: Array = []
@@ -72,7 +72,7 @@ func _run() -> void:
 	_check(mx <= med * 6.0 + 0.02, "no frame leaps from the one before (max %.4f, median %.4f per ms)" % [mx, med])
 	# Back: the same movement the other way, and the first stage stands exactly as it did
 	await process_frame
-	main._front_back()
+	TBPanel.pop(main._overlay)
 	_check(main._morph != null, "Back starts the morph home")
 	var rb: Array = []
 	guard = 0
@@ -87,6 +87,6 @@ func _run() -> void:
 	for i in range(1, rb.size()):
 		if float(rb[i]) < float(rb[i - 1]) - 0.5: grow = false
 	_check(grow and absf(mp.radius_px() - r0) < 2.0 and mp.view_centre().distance_to(c0) < 2.0, "the globe went home to the corner (%.0f at %s, was %.0f at %s)" % [mp.radius_px(), str(mp.view_centre()), r0, str(c0)])
-	_check(main._bezel == ring0 and (ring0 as TBTitleParts.Orrery).era_a == 0.0 and (ring0 as TBTitleParts.Orrery).ring_k == 1.2, "the ring is the same object, without the era years")
+	_check(main._bezel == ring0 and (ring0 as TBTitleParts.Orrery).ends == 0.0 and not (ring0 as TBTitleParts.Orrery).interactive, "the ring is the same object, back in the corner")
 	print("TITLE_SEAMLESS OK" if fails == 0 else "TITLE_SEAMLESS FAIL %d" % fails)
 	quit(fails)

@@ -113,9 +113,17 @@ var _pal_idx := PackedInt32Array()      # nation -> palette index (-1 unassigned
 var _pal_cols: Array = []               # [rgb] palette used by the colouring (hues x light/dark + greys)
 var _de_cache := {}                     # mode -> PackedFloat32Array of pairwise distances
 
-func _init(game: TBGame) -> void:
+func _init(game: TBGame, before: TBLenses = null) -> void:
 	g = game
+	if before != null: _carry(before)
 	refresh_nations()
+
+## a country that was on the map before (the same arms in another age, another game) keeps its colour where its new neighbours allow it
+func _carry(b: TBLenses) -> void:
+	var was := {}
+	for n in range(1, b.g.N1): if n < b._dk_idx.size() and b._dk_idx[n] >= 0: was[b.g.nat_code[n]] = b._dk_idx[n]
+	_dk_idx.resize(g.N1); _dk_idx.fill(-1)
+	for n in range(1, g.N1): _dk_idx[n] = int(was.get(g.nat_code[n], -1))
 
 ## nation colours. Off: the historical colour lifted 18 %. Colour-vision modes: the adjacency-aware assignment. Returns true when any colour changed.
 func refresh_nations() -> bool:

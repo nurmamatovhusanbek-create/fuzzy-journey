@@ -140,14 +140,15 @@ func refresh_names() -> void:
 	if names != null and (not _nc.is_empty() or not _pc.is_empty()): names.queue_redraw()
 
 const GRACE_FRAMES := 12           # a name whose place is blocked for a moment keeps it this long before it fades (a passing collision is not a reason to blink)
+func _grace() -> int: return 2 if map != null and map.flags != null and map.flags.shown else GRACE_FRAMES            # (beside its arms a country is known without its name)
 func _fade_unseen(cache: Dictionary, seen: Dictionary, grace: bool = true) -> void:
-	var now := Engine.get_frames_drawn()
+	var now := Engine.get_process_frames()
 	for k in cache:
 		if seen.has(k): continue
 		var e: Dictionary = cache[k]
 		if grace and float(e["t"]) > 0.5 and TBKit.motion_ok():
 			if not e.has("miss"): e["miss"] = now
-			if now - int(e["miss"]) < GRACE_FRAMES: continue
+			if now - int(e["miss"]) < _grace(): continue
 		e["t"] = 0.0
 
 ## alphas toward their targets; true while any is still moving (the layer keeps redrawing)
@@ -162,7 +163,7 @@ func _step_names(delta: float) -> bool:
 			var t: float = e["t"]
 			var a: float = e["a"]
 			if t > 0.0 and e.has("miss"):                                                 # its grace runs out here too: when the camera has stopped, no further layout would ever end it
-				if Engine.get_frames_drawn() - int(e["miss"]) >= GRACE_FRAMES: t = 0.0; e["t"] = 0.0
+				if Engine.get_process_frames() - int(e["miss"]) >= _grace(): t = 0.0; e["t"] = 0.0
 				else: moving = true
 			if t > 0.0 and cache == _nc and _name_hidden_now(e): t = 0.0                  # between two layouts a name that the camera has carried under the HUD or to the globe's edge fades out at once
 			if a != t:
@@ -195,6 +196,16 @@ func _name_hidden_now(e: Dictionary) -> bool:
 	var lines: Array = e["lines"]
 	var r := Rect2(pos - Vector2((float(e["w"]) + float(e["gw"])) * 0.5, float(e["lh"]) * lines.size() * 0.5), Vector2(float(e["w"]) + float(e["gw"]), float(e["lh"]) * lines.size()))
 	return _blocked(r)
+
+## another age comes over the globe (TBMapView.turn_age): the old names fade where they stand, the new ones wait for `hold` to end
+var hold := false
+func turn_game(game: TBGame) -> void:
+	var gone := {}
+	for k in _nc:
+		var e: Dictionary = _nc[k]
+		if float(e["a"]) > 0.02: e["t"] = 0.0; e.erase("miss"); gone["x%d_%s" % [game.get_instance_id(), str(k)]] = e
+	set_game(game)
+	_nc = gone
 
 func set_game(game: TBGame) -> void:
 	g = game
@@ -784,7 +795,7 @@ func _sees(p: int, me: int) -> bool:
 var _chip_n: Array = []            # the boxes of the curved names placed so far
 ## Write a name along its land. The whole name if it fits at a readable size, else a shorter form; it may run a little off the screen or under a window, but it keeps off other names.
 func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, prev: Dictionary, mine: bool, rel: int, seen: Dictionary) -> bool:
-	var cv: Dictionary = _cv[bd]
+	var cv: Dictionary = _cv[bd]; var arms: bool = map.flags != null and map.flags.shown
 	var mid := _proj_vec(_on_curve(cv, 0.0))
 	if map.mode == 0 and (mid.z < 0.42 or _out_of_view(mid, _reach(cv))): return false             # a name wholly off the screen: no place along its line can bring it in
 	var tries: Array = []
@@ -856,6 +867,7 @@ func _place_curved(bd: int, key: int, txt: String, variants: Array, font: Font, 
 						chips.append(r)
 						for sq in _stem: if (sq as Rect2).intersects(r): clash = true
 						if clash: break
+						if arms and i > 0 and r.position.distance_squared_to((chips[i - 1] as Rect2).position) < cw * cw * 0.72: clash = true; break          # so near the edge of the globe that its letters would run together
 						if r.position.x < -9000.0: hid += 1
 						elif r.end.x < 24.0 or r.position.x > vw or r.end.y < 40.0 or r.position.y > vh or _blocked(r): hid += 1
 						if hid > 0: clash = true; break                                       # a name is read whole: no letter off the screen or under a window
@@ -990,6 +1002,7 @@ func _places_from(ci: int, steps: Array) -> Array:
 func _place_nation_names() -> void:
 	_cam_update()
 	_nl_rects.clear()
+	if hold: _fade_unseen(_nc, {}, false); return
 	phone = map.size.y < 560.0
 	ring_c = Vector2(-999.0, -999.0)
 	if map.selected >= 0 and g.human_id != 0:
@@ -1020,6 +1033,7 @@ func _place_nation_names() -> void:
 	var steps := [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6]
 	var all_ci: Array = range(steps.size() * 3)
 	var curved: bool = map.relief_look() and not strong_on
+	var arms: bool = map.flags != null and map.flags.shown                  # the globe of the title and of the ages: a country is known by its arms, so a name stands on its own land or not at all
 	_chip_n.clear()
 	for bd in order:
 		if shown >= 70: break
@@ -1067,9 +1081,9 @@ func _place_nation_names() -> void:
 			var limit: float = _nation_px(bd, cnt[bd]) * (0.75 if pref_vi == 1 else 0.9)                         # (and returns to one line only once there is clear room: no flicker at the edge)
 			if float(vinfo[0][2]) > limit: vorder.erase(1); vorder.push_front(1)
 		var roomy: bool = atlas and _nation_px(bd, cnt[bd]) > float(vinfo[vorder[0]][2]) * 1.3
-		for at_i in cis.size() * (2 if roomy else 1):                       # a country with room for its name: first a place where both its ends lie on its own land
+		for at_i in cis.size() * (2 if roomy and not arms else 1):                       # a country with room for its name: first a place where both its ends lie on its own land
 			if placed_ok: break
-			var ci: int = cis[at_i % cis.size()]; var strict: bool = roomy and at_i < cis.size()
+			var ci: int = cis[at_i % cis.size()]; var strict: bool = (roomy or arms) and at_i < cis.size()
 			var st: float = steps[ci / 3]
 			var ps: float = [0.0, 0.35, -0.35][ci % 3]
 			if (st != 0.0 or ps != 0.0) and (ext <= 0.001 or _ax_dir[bd] == Vector3.ZERO): continue
@@ -1082,13 +1096,14 @@ func _place_nation_names() -> void:
 			if map.mode == 0 and pr.z < 0.5: continue                      # near the globe's edge a name is squeezed to a sliver and faint: not worth drawing
 			if ci != 0:                                                     # a name that has to step aside stays on its own land
 				var ow := _owner_at(v)
-				if ow > 0 and ow != n: continue
+				if ow != n and (ow > 0 or arms): continue
 			if strict:
 				var hx: float = float(vinfo[vorder[0]][2]) * 0.36; var ends := true
 				var east: Vector3 = Vector3(_cam_v[2], 0.0, -_cam_v[3]) * (hx / maxf(_cam_v[4], 1.0)) if map.mode == 0 else Vector3(v.z, 0.0, -v.x) * (hx / maxf(map.flat_scale(), 1.0))
 				for sg in [-1.0, 1.0]:
 					var oe := _owner_at((v + east * float(sg)).normalized())
 					if oe > 0 and oe != n: ends = false
+					elif arms and oe != n and ci != 0: ends = false
 				if not ends: continue
 			var pos := Vector2(pr.x, pr.y)
 			for vi in vorder:
@@ -1445,6 +1460,7 @@ func _draw_layout() -> void:
 		_frame_rects.clear(); _order_box = Rect2()
 		_place_nation_names()
 		names.queue_redraw()
+		if map.flags != null: map.flags.names_laid()
 		return
 	var me := g.human_id
 	var psz := prov_px()
@@ -1620,6 +1636,7 @@ var _ko: Array = []
 var _stem: Array = []
 func _refresh_keepout() -> void:
 	_ko.clear(); _stem.clear()
+	if map.flags != null and map.flags.shown: _ko.append_array(map.flags.wall())               # a name goes round the arms of the great powers
 	if map.stem_fn.is_valid(): for q in map.stem_fn.call(): _stem.append(Rect2((q as Rect2).position - get_global_rect().position, (q as Rect2).size))
 	if not map.keepout_fn.is_valid(): return
 	var o := get_global_rect().position

@@ -1,5 +1,5 @@
 extends SceneTree
-## The first title stage: Play, Settings, How to play and Honours, the globe in the lower right with its ring, then the morph into the second stage. Usage: -s tests/title_front.gd -- <w> <h> <outprefix>
+## The title: one menu, today's world in the lower right with its ring, every country's border, names and arms, and today's world again after another age was looked at. Usage: -s tests/title_front.gd -- <w> <h> <outprefix>
 var fails := 0
 func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1; print("FAIL: ", what)
@@ -24,57 +24,48 @@ func _run() -> void:
 	main.cfg["fx"] = OS.get_environment("TB_FX") if OS.get_environment("TB_FX") != "" else "light"; main._apply_a11y()
 	main.show_front()
 	await _frames(20)
-	_check(main._front and main.mode == "menu", "the first stage is up")
+	_check(main._front and main.mode == "menu", "the title is up")
 	var btns: Array = []; _walk(main._overlay, btns, func(x): return (x is TBTitleParts.CardBtn or x is TBTitleParts.RowBtn) and (x as Button).is_visible_in_tree())
-	print("buttons: ", btns.size())
-	_check(btns.size() == 4, "four buttons: Play, Settings, How to play, Honours (%d)" % btns.size())
+	_check(btns.size() == (4 if not TBSave.meta("auto").is_empty() else 3), "New game, Multiplayer and a deed to try, and a row more when there is a game to go on with (%d)" % btns.size())
+	var chips: Array = []; _walk(main._overlay, chips, func(x): return x is TBMenuParts.ToolChip and (x as Button).is_visible_in_tree())
+	_check(chips.size() == 3, "Honours, Settings and How to play stand along the foot (%d)" % chips.size())
+	var vs: Vector2 = main.size
+	for c in btns + chips: _check((c as Control).get_global_rect().end.x < vs.x * 0.5 and Rect2(Vector2.ZERO, vs).encloses((c as Control).get_global_rect()), "'%s' is on screen, in the left half" % TBKit.a11y_text(c))
 	var mp: TBMapView = main.map
-	_check(mp.visible and mp.calm and mp.view_centre().x > w * 0.85 and mp.view_centre().y > h * 0.9, "the live globe stands in the lower right corner (%s)" % str(mp.view_centre()))
-	_check(mp.pick_at(Vector2(w * 0.8, h * 0.8)) >= -1 and mp.hover == -1, "nothing on it is hovered or picked")
+	_check(mp.visible and mp.calm and mp.view_centre().x > vs.x * 0.85 and mp.view_centre().y > vs.y * 0.9, "the live globe stands in the lower right corner (%s)" % str(mp.view_centre()))
+	_check(mp.hover == -1 and mp.calm, "nothing on it is hovered or picked")
 	root.get_viewport().get_texture().get_image().save_png(pre + "_1front.png")
 	var t0: float = mp.lon0
 	await _frames(40)
 	_check(mp.lon0 != t0 or not TBKit.motion_ok(), "the globe turns slowly (%.4f -> %.4f)" % [t0, mp.lon0])
-	# the morph
-	main._front_play()
-	_check(main._morph != null, "Play starts the morph")
-	var shots := [0.25, 0.5, 0.75]
-	var secs: float = 1.8 if TBFx.on(TBFx.FULL) else 1.1
-	for i in shots.size():
-		await create_timer(secs * (shots[i] - (shots[i - 1] if i > 0 else 0.0)) + 0.02).timeout
-		root.get_viewport().get_texture().get_image().save_png(pre + "_2morph%d.png" % (i + 1))
-	await create_timer(secs * 0.4).timeout
-	await _frames(10)
-	_check(main._morph == null and not main._front, "the morph ends on the second stage")
-	_check(is_equal_approx(main.map.modulate.a, 1.0) and is_equal_approx(main._overlay.modulate.a, 1.0), "the second stage is fully shown")
-	_check(main.map.centre_off == Vector2.ZERO and main.map.calm and main._bezel is TBTitleParts.Orrery and main._bezel.get_parent() == main._overlay and main._bezel.era_a == 1.0 and main._bezel.ring_k < 0.0, "the globe stands in the middle, the same ring carries the era years")
-	root.get_viewport().get_texture().get_image().save_png(pre + "_3stage2.png")
-	# Back is the same movement the other way
-	main._front_back()
-	_check(main._morph != null, "Back starts the morph home")
-	await create_timer(secs * 0.5).timeout
-	root.get_viewport().get_texture().get_image().save_png(pre + "_3back.png")
-	await create_timer(secs * 0.7).timeout
-	await _frames(10)
-	_check(main._front and main._morph == null, "Back ends on the first stage")
-	# Settings opens over the first stage
+	# the world of an age with its countries: names and arms
+	_check(mp.labels.visible and mp.flags.shown and mp.flags.nations().size() > 20, "the globe names its countries and shows their arms (%d)" % mp.flags.nations().size())
+	_check(main._bezel.note.contains(str(mp.flags.nations().size())), "the caption counts them (%s)" % main._bezel.note)
+	# it is today's world, all of it
+	var all := 0
+	for n in range(1, main.g.N1): all += int(main.g.alive[n] != 0 and n != main.g.rebel and not main.g.owned(n).is_empty())
+	_check(main.g.era_id == "modern" and all >= 240 and mp.flags.nations().size() >= all - 1, "the globe is the modern world with every country of it (%d of %d; one is an empty archipelago nobody can play)" % [mp.flags.nations().size(), all])
+	# back from another age: today's world comes over the globe again
+	main._open_era_picker(); await _frames(30); main._bezel.era_clicked.emit("medieval")
+	var guard := Time.get_ticks_msec()
+	while (main.g.era_id != "medieval" or mp.labels.hold) and Time.get_ticks_msec() - guard < 15000: await process_frame
+	_check(mp.g.era_id == "medieval", "another age stands on the globe of the ring")
+	root.get_viewport().get_texture().get_image().save_png(pre + "_2ring.png")
+	main._on_back(); guard = Time.get_ticks_msec()
+	while (main.g.era_id != "modern" or mp.labels.hold) and Time.get_ticks_msec() - guard < 15000: await process_frame
+	await _frames(20); _check(main._front and mp.g == main.g and main.g.era_id == "modern" and main._bezel.cur_era == "modern", "the title turns back to the modern world")
+	# Settings opens over the title
 	main.show_front(); await _frames(12)
 	main._open_menu_hub("settings"); await _frames(20)
-	_check(main._front and TBPanel.any_open(main._overlay), "Settings opens over the first stage")
+	_check(main._front and TBPanel.any_open(main._overlay), "Settings opens over the title")
 	root.get_viewport().get_texture().get_image().save_png(pre + "_4settings.png")
 	main._clear_overlay(); main.show_front(); await _frames(8)
 	for hub in ["honours", "howto"]:
 		main._open_menu_hub(hub); await _frames(20)
-		_check(main._front and TBPanel.any_open(main._overlay), "%s opens over the first stage" % hub)
+		_check(main._front and TBPanel.any_open(main._overlay), "%s opens over the title" % hub)
 		root.get_viewport().get_texture().get_image().save_png(pre + "_5" + hub + ".png")
 		main._on_back(); await _frames(8)
-		_check(main._front and not TBPanel.any_open(main._overlay), "Esc closes %s and stays on the first stage" % hub)
-	# Esc on the second stage backs out to the first
-	main.show_menu(); await _frames(20)
-	_check(not main._front, "the second stage is up")
-	main._on_back(); await _frames(12)
-	_check(main._front, "Esc on the second stage returns to the first")
-	main.show_front(); await _frames(10)
-	_check(main._front, "show_front returns to the first stage")
+		_check(main._front and not TBPanel.any_open(main._overlay), "Esc closes %s and stays on the title" % hub)
+	main._on_back(); _check(main._exit_armed and main._front, "Esc on the title asks once more before it quits")
 	print("TITLE_FRONT OK" if fails == 0 else "TITLE_FRONT FAIL %d" % fails)
 	quit(fails)
