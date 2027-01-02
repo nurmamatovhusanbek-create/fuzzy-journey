@@ -21,6 +21,7 @@ static func open(parent: Control, g: TBGame, enemy: int, on_cmd: Callable) -> TB
 	var col := K.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.body.add_child(col)
 	var chosen := {}
 	var ui := {}
+	K.let_go(h.body, ui)
 	if allies.is_empty():
 		col.add_child(K.para_bz("[i]%s[/i]" % T.call("call_none"), 15.0, 1.3))
 	for o in allies:

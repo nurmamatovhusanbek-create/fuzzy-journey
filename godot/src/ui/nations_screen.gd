@@ -227,6 +227,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 	var names_l := {}
 	var near: Dictionary = land_neighbours(g, me) if (me > 0 and not pick) else {}
 	var ui := {}                                                 # widgets shared between closures
+	K.let_go(h.body, ui)
 	# ---- header chip: the player's own standing
 	var body := h.body
 	var content := K.vbox(0); content.size_flags_vertical = Control.SIZE_EXPAND_FILL; content.size_flags_horizontal = Control.SIZE_EXPAND_FILL

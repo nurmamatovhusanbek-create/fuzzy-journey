@@ -940,6 +940,12 @@ static func wrappable(c: Control) -> Control:
 		(c as TBBz.TLabel).wrap_ok = true; c.custom_minimum_size.x = 40.0; c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER                    # room for two lines was asked for: a single one stands in its middle, level with what is beside it
 	return c
+## a dictionary shared between a window's closures holds the closures that hold it: it is emptied when the window's body is gone, or the window (and the game it shows) would never be freed
+static func let_go(body: Node, shared: Dictionary) -> void:
+	var id := body.get_instance_id()
+	body.tree_exited.connect(func() -> void: (func() -> void:
+		var b := instance_from_id(id) as Node
+		if b == null or not b.is_inside_tree(): shared.clear()).call_deferred())
 static func para_bz(markup: String, px: float = 17.0, lh: float = 1.4, color: Color = Color.TRANSPARENT) -> Control: return TBBzParts.Para.new(markup, px, lh, color if color.a > 0.0 else DIM)
 ## `.tbl` ledger: [[label, figure], ..., [label, figure, true]] (true = the sum row with a rule above it)
 static func tbl(rows: Array, auto_tone: bool = false) -> Control: return TBBzParts.Tbl.new(rows, auto_tone)

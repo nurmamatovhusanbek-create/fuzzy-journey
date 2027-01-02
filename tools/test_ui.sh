@@ -203,8 +203,10 @@ for cfg in "en 1280 800" "ru 1280 800" "uz 1280 800"; do
 done
 out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/ring_clear.gd -- 1280 800 2>&1)
 echo "$out" | grep -q "RING_CLEAR OK" && echo "ok: ring_clear" || { echo "FAIL: ring_clear"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
-out=$(TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/move_grid.gd -- 1280 800 1.0 2>&1)
-echo "$out" | grep -q "MOVE_GRID OK" && echo "ok: move_grid" || { echo "FAIL: move_grid"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
+for k in move attack; do
+  out=$(TB_KIND=$k TB_NOANIM=1 timeout 280 "$XV" -a -s "-screen 0 1700x1000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 -s tests/move_grid.gd -- 1280 800 1.0 2>&1)
+  echo "$out" | grep -q "MOVE_GRID OK" && echo "ok: move_grid $k" || { echo "FAIL: move_grid $k"; echo "$out" | grep -E "^FAIL|SCRIPT" | head -5; fail=1; }
+done
 for cfg in "1280 800 1.0 en" "844 390 1.0 ru"; do                                  # the three ways to attack, the commander's window, the last offer
   set -- $cfg
   out=$(TB_NOANIM=1 timeout 200 "$XV" -a -s "-screen 0 ${1}x${2}x24" "$GODOT" --path . --rendering-driver opengl3 -s tests/ui_battle.gd -- $1 $2 $3 $4 2>&1)

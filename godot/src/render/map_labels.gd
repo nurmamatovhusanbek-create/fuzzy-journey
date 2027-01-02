@@ -27,10 +27,10 @@ var last_shaft := 0.0        # visible shaft length of the current order arrow (
 var _order_box := Rect2()    # screen bounds of the arrow + label + source marker (the preview chip keeps out of it)
 const SHAFT_MIN := 30.0      # visible shaft between the two marker rims (px)
 
-func set_order(from: int, to: int, attack: bool, dashed: bool, label: String = "", hover: bool = false, via: PackedInt32Array = PackedInt32Array()) -> void:
+func set_order(from: int, to: int, attack: bool, dashed: bool, label: String = "", hover: bool = false, via: PackedInt32Array = PackedInt32Array(), sides: PackedInt32Array = PackedInt32Array()) -> void:
 	if _order.is_empty() or int(_order["from"]) != from or int(_order["to"]) != to:
 		_leave_order(); _order_t0 = Time.get_ticks_msec()                        # a new one runs out from the army, the one before it fades where it lay
-	_order = {"from": from, "to": to, "attack": attack, "dashed": dashed, "label": label, "hover": hover, "via": via}
+	_order = {"from": from, "to": to, "attack": attack, "dashed": dashed, "label": label, "hover": hover, "via": via, "sides": sides}
 	_path_key = ""
 	queue_redraw()
 
@@ -1980,6 +1980,8 @@ func _draw_order() -> void:
 	go = 1.0 - pow(1.0 - go, 3.0)
 	_order["s0"] = ta; _order["s1"] = s1
 	if g.army[ot] <= 0 or not _pl.has(ot): _ring(_path[n - 1], _arrow_col(attack), go)
+	if attack:
+		for q in _order.get("sides", PackedInt32Array()): _flank_arrow(int(q), ot, go)
 	_order_arrow(_path, _path_at, ta, s1, attack, go, minf(1.0, go * 2.5), weigh)
 	# bounds for the chip placement: the shaft, the head and the source marker
 	var bb := Rect2(_path[0], Vector2.ZERO).grow(26.0)
@@ -1988,6 +1990,17 @@ func _draw_order() -> void:
 	if String(_order["label"]) != "":
 		var mi: int = clampi(int(float(n) * clampf((ta + s1) * 0.5 / maxf(total, 1.0), 0.0, 1.0)), 1, n - 2)
 		_ol = {"at": _path[mi], "dir": (_path[mi + 1] - _path[mi - 1]).normalized(), "al": go}
+
+## a slim red stroke from an army that holds the enemy from another side (TBTactics.flanks): it does not march, its weight counts
+func _flank_arrow(from: int, to: int, go: float) -> void:
+	var p := _way_line(PackedInt32Array([from, to]))
+	if p.size() < 4: return
+	var n := p.size()
+	if _push_p == to:
+		for i in n: p[i] += _push_v * pow(float(i) / float(n - 1), 2.0)
+	var total := TBMapArrow.length(p); var s0 := _rim(from, (p[3] - p[0]).normalized()) * 0.72; var s1 := total - _rim(to, (p[n - 4] - p[n - 1]).normalized()) - 5.0
+	if s1 - s0 < 16.0: s0 = total * 0.3; s1 = total * 0.72                       # two marks side by side: a short stroke between them
+	TBMapArrow.draw(self, p, s0, lerpf(s0 + 8.0, s1, go), _arrow_col(true), {"w": _arrow_w() * 0.5, "al": minf(1.0, go * 2.0) * 0.85})
 
 ## where an order lands when no army stands there: a thin double ring that closes in
 func _ring(c: Vector2, col: Color, go: float = 1.0) -> void:

@@ -44,14 +44,14 @@ func _init() -> void:
 	var kindname: String = OS.get_environment("TB_KIND") if OS.get_environment("TB_KIND") != "" else "move"
 	var src := -1; var tgt := -1
 	for p in g.owned(me):
-		if g.army[p] < 30 or g.occupier[p] != 0: continue
+		if (g.army[p] < 30 and kindname == "move") or g.occupier[p] != 0: continue
 		for i in range(g.nb_off[p], g.nb_off[p + 1]):
 			var q: int = g.nb[i]
 			if g.nb_sea[i] != 0: continue
 			if kindname == "move" and g.owner[q] == me and g.occupier[q] == 0: src = p; tgt = q; break
 			if kindname == "attack" and g.owner[q] != 0 and g.owner[q] != me and g.owner[q] != g.rebel: src = p; tgt = q; break
 		if src >= 0: break
-	if kindname == "attack": g.set_rel(me, g.owner[tgt], TBData.REL_WAR)
+	if kindname == "attack": g.set_rel(me, g.owner[tgt], TBData.REL_WAR); g.army[src] = g.au(90.0); g.army[tgt] = maxi(g.army[tgt], g.au(20.0))
 	g.mp[me] = 30.0
 	main.flow.g = g
 	main.flow.arm(src)

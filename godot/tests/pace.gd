@@ -17,7 +17,7 @@ func _init() -> void:
 				if prop and bool(e.get("soft", false)): soft += 1; notes += 1
 				elif (not prop or e["id"] != "call") and not TBEvents.is_news(e): here += 1
 				if prop and not e["id"] in ["call", "ultimatum"]:
-					var k := "%d/%s" % [int(e["from"]), e["id"]]; var gap: int = TBDiplo.PEACE_AGAIN if e["id"] == "peace" else TBDiplo.ASK_AGAIN
+					var k := "%d/%s" % [int(e["from"]), e["id"]]; var gap: int = TBDiplo.PEACE_AGAIN if e["id"] in ["peace", "deal"] else TBDiplo.ASK_AGAIN
 					ok(g.turn - int(asked.get(k, -999)) >= gap, "%s: %s asks again after %d turns" % [name, k, g.turn - int(asked.get(k, -999))]); asked[k] = g.turn
 				g.apply({"cmd": "eventChoice", "n": n, "uid": e["uid"], "i": 1})
 			ok(here <= 2, "%s turn %d: %d windows at once" % [name, g.turn, here]); ok(soft <= 1, "%s turn %d: %d notices at once" % [name, g.turn, soft])

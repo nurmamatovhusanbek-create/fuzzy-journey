@@ -76,3 +76,16 @@ No invariant broke. Rebels are no longer a problem (0 rebel provinces at the end
 Tried and rejected: giving big AI realms the human's growing action points (half the human rate, `sqrt(provinces)`). Treasuries fell in some eras (victorian 70k -> 16k, mongol 32k -> 7k) but the Ottoman hoard stayed at 92k and Rome ran further away (386 -> 430 provinces, economic path at turn 130). The limit is not action points: the giants have nothing left that costs gold.
 
 Suggested next steps (design decisions): a real gold sink for large realms (upkeep that grows with realm size, or court / prestige projects), a cap on the Roman snowball (overextension: stability and levy cost by province count), decisive war goals for the AI (annex a nation, not one province), and a margin rule for the tech path.
+
+## Battles of position, commanders with a gift, terms from a winning enemy (round 21)
+60 turns of every age before and after, plus two scripted players over the same turns: one who takes what it can (conqueror) and one who only ends turns (passive).
+
+| What | Before | After |
+|---|---|---|
+| Nations alive at the end | | the same or a few more in every age |
+| Wars per 100 turns | | mostly 10 to 30 % fewer: a surrounded or beaten side comes to terms |
+| Conqueror, provinces at turn 60 | France 56, Timurids 165, Ming 59, Prussia 21, Germany (WW2) 38, Uzbekistan (modern) 29 | 48, 146, 52, 23, 38, 30 |
+| Passive, provinces at turn 60 | Germany (WW2) 22, Germany (Victorian) 21 | 20, 18; every other realm unchanged |
+| Windows with terms, passive player, 80 turns | 14 to 16 for the worst case | China 0, France 2, Prussia 1, Germany 3, Poland 6, Ottomans 9 |
+
+No rule was broken in any run. A stack alone no longer wins everything, so the strongest conquerors grow a little slower.

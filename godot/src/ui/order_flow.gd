@@ -332,7 +332,8 @@ func _sync_map() -> void:
 	map.dim_others = (mode == Mode.PREVIEW) or (src >= 0 and not targets.is_empty()) or explicit
 	if mode == Mode.PREVIEW and tgt >= 0:
 		var c := check(tgt)
-		map.labels.set_order(src, tgt, c["kind"] == "attack", true, _order_label(c, tgt), false, c.get("via", PackedInt32Array()))
+		var near: bool = c["kind"] == "attack" and (c.get("via", PackedInt32Array()) as PackedInt32Array).is_empty()
+		map.labels.set_order(src, tgt, c["kind"] == "attack", true, _order_label(c, tgt), false, c.get("via", PackedInt32Array()), _pv(tgt).get("sides", PackedInt32Array()) if near else PackedInt32Array())
 	elif _hover < 0 or mode != Mode.ARMED:
 		map.labels.clear_order()
 	map.focus_province = focus_p

@@ -1,7 +1,7 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
 * **Three ways to attack**: advance, storm or raid. The bar shows for each whether you win, what you lose and what he loses, and names the reasons: flanks, tired men, commanders, ground, walls, arms.
-* **Position wins battles**: armies that press the enemy from other sides add strength, and an army with no way out surrenders to the last man. An army that attacks again and again in one turn tires.
+* **Position wins battles**: armies that press the enemy from other sides add strength, slim red strokes on the map show which ones, and an army with no way out surrenders to the last man. An army that attacks again and again in one turn tires.
 * **Commanders with a character**: choose one of three, each with his own gift: one loses fewer men in a storm, one never goes hungry abroad, one lets nobody get away. Two of them are the real commanders of that country and time, 299 in all, from Hannibal and Shah Malik to Davout, Zhukov and Su Yu.
 * **Enemies who win want something for it**: they lay down terms, say when it is the last offer, and then take it. Losing a war is no longer the same as doing nothing.
 * **Fewer hopeless wars**: a small country no longer marches on an empire it cannot beat.

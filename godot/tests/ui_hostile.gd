@@ -94,4 +94,5 @@ func _init() -> void:
 	if main.mode == "game" and not main.g.over:
 		for k in 12: _key(KEY_ESCAPE); await process_frame; await process_frame
 	print("UI_HOSTILE ", "OK" if bad == 0 else "FAIL %d" % bad, " turns=", turns, " mode=", main.mode, " lang=", main.cfg["lang"])
+	await create_timer(1.5).timeout                                              # what was still waiting (a window closing, a reel) comes to its end first
 	quit(1 if bad > 0 else 0)

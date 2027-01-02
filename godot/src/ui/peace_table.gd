@@ -35,6 +35,7 @@ static func open(parent: Control, g: TBGame, enemy: int, opts: Dictionary = {}) 
 	var verdict := _line(""); verdict.add_theme_font_override("font", TBKit.body_b()); body.add_child(verdict)
 	var chosen: Label = null
 	var ui := {}                                                          # the two buttons and the land line, reached through a dictionary: a lambda copies plain variables when it is made
+	K.let_go(h.body, ui)
 	var refresh := func() -> void:
 		var cmd := {"cmd": "peaceDeal", "n": me, "t": enemy, "provs": st["provs"], "gold": st["gold"], "vassal": st["vassal"], "disarm": st["disarm"]}
 		var c := g.can(cmd)
