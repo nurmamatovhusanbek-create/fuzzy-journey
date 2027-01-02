@@ -550,7 +550,7 @@ na_warparty|war,frontier|1,2|farwest||.55
 na_lancing|war,burn|1,2|farwest||.55
 na_medicine|faith,learn,triumph|0,1,2|farwest,namerica||.55
 na_chase|harvest,triumph|1,2|farwest||.55
-na_sioux|court,trade,pact|0,1,2|farwest||.55
+na_sioux|court,trade,pact,harvest|0,1,2|farwest||.55
 na_hut|court,pact,learn|0,1,2|farwest||.55
 na_secotan|harvest,court,trade,faith|0,1|namerica||.5
 na_niagara|frontier,storm|0,1,2|namerica||.5
