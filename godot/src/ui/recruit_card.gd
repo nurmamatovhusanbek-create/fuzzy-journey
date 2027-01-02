@@ -16,6 +16,7 @@ var p := -1
 var kind := "recruit"                 # "recruit" | "hire" | "raise" (rules 5: the levy pool first, the rest hired) | "disband" (rules 5: men go home, half back to the levy pool)
 var picker: TBTroopPicker
 var _name: TBBz.TLabel
+var _man: Man
 var _price: Label
 var _split: Label
 var _army: Label
@@ -32,6 +33,7 @@ func _init() -> void:
 	for side in ["top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 10)
 	add_child(pad)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); row.alignment = BoxContainer.ALIGNMENT_CENTER; pad.add_child(row)
+	_man = Man.new(); row.add_child(_man)
 	var left := VBoxContainer.new(); left.add_theme_constant_override("separation", 1); left.custom_minimum_size.x = 250; left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_name = K.title("", 14, TBTokens.c("ink_0"), 0.12, 14.0 * 1.1) as TBBz.TLabel; _name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; left.add_child(_name)
 	_price = K.label("", 14, TBTokens.c("brass_lt")); _price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; left.add_child(_price)
@@ -44,6 +46,18 @@ func _init() -> void:
 	_cancel = _plate("close", false, func(): cancelled.emit())
 	for b in [_ok, _cancel]: (b as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_ok); row.add_child(_cancel)
+
+## the man who will serve: a soldier of this land and age stands on the bar, taller than it
+class Man extends Control:
+	const TALL := 138.0
+	var _c := -1; var _coat := Color.WHITE
+	func _init() -> void: custom_minimum_size = Vector2(78, 0); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func show_of(game: TBGame, n: int) -> void: _c = TBScenes.man_of(game, n); _coat = TBScenes.coat_of(game.color[n]); visible = not TBTokens.is_hc() and TBScenes.men() != null and n > 0; queue_redraw()
+	func dye(rgb: int) -> void:
+		var c := TBScenes.coat_of(rgb)
+		if c != _coat: _coat = c; queue_redraw()
+	func _draw() -> void:
+		if _c >= 0: TBScenes.draw_man(self, Rect2(size.x * 0.5 - TALL * 0.375, size.y + 4.0 - TALL, TALL * 0.75, TALL), _c, _coat)
 
 ## an icon-only notched plate (the kit's button would turn to its text-wrapping mode at large text and lose the icon): the same width for both, the glyph in the middle
 func _plate(glyph: String, primary: bool, cb: Callable) -> Button:
@@ -66,6 +80,7 @@ func open(game: TBGame, province: int, what: String = "recruit") -> void:
 	TBKit.a11y(_ok, verb, "button"); TBKit.a11y(_cancel, T.call("pv_cancel"), "button")
 	_ok.tooltip_text = verb; _cancel.tooltip_text = T.call("pv_cancel")
 	picker.tooltip_text = T.call("rc_ready", {"k": g.levy[p], "c": g.levy_cap(p)}) if (kind in ["recruit", "raise"]) else ""
+	_man.show_of(g, g.controller(p))
 	_on_amount(picker.value)
 	visible = true
 	reset_size()
@@ -115,6 +130,8 @@ func _confirm() -> void:
 ## docked at the bottom of the map, centred, above the lens bar (the map is free above it: the province stays in view)
 func place(_map: TBMapView, host: Control) -> void:
 	if g == null or p < 0 or not visible: return
+	var o: int = g.controller(p)
+	if _map != null and _map.lenses != null and _map.lenses.nat_rgb.size() > o: _man.dye(int(_map.lenses.nat_rgb[o]))          # the cloth of the country as the map paints it
 	custom_minimum_size.x = clampf(host.size.x - 48.0, 520.0, 920.0 if TBKit.text_scale < 1.4 else 1240.0)
 	reset_size()
 	var sz := size

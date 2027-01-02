@@ -83,9 +83,11 @@ def corners(cx, cy, w, d, rot):
     c, s = math.cos(rot), math.sin(rot)
     return [(cx + x * c - y * s, cy + x * s + y * c) for x, y in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
 
-def render(sc, scale, ground=None, seed=1):
+HOOK = None                               # tools/forge3d/towns.py: takes the models away to be lit in the studio
+def render(sc, scale, ground=None, seed=1, light=None):
+    if HOOK and light is None: return HOOK(sc, scale, ground, seed)
     W, H = CW * SS, CH * SS
-    col = np.zeros((H, W, 3), np.float32); zb = np.full((H, W), -1e9, np.float32); shade = np.zeros((H, W), bool)
+    col = np.zeros((H, W, 3), np.float32); zb = np.full((H, W), -1e9, np.float32); shade = np.zeros((H, W), bool); gl = np.zeros((H, W), bool)
     ox, oy = W / 2, H * FOOT; k = scale * SS * CW / 128; se, ce = math.sin(EL), math.cos(EL)
     pr = lambda p: (ox + p[0] * k, oy + p[1] * k * se - p[2] * k * ce, p[1] * ce + p[2] * se)
     def fill(P, put):
@@ -97,7 +99,7 @@ def render(sc, scale, ground=None, seed=1):
         X, Y = np.meshgrid(np.arange(xa, xb + 1) + 0.5, np.arange(ya, yb + 1) + 0.5)
         u = ((x1 - X) * (y2 - Y) - (x2 - X) * (y1 - Y)) / ar; v = ((x2 - X) * (y0 - Y) - (x0 - X) * (y2 - Y)) / ar; w = 1 - u - v
         put((slice(ya, yb + 1), slice(xa, xb + 1)), (u >= -1e-4) & (v >= -1e-4) & (w >= -1e-4), u * z0 + v * z1 + w * z2, (u, v, w))
-    for a, b, c, cl, glow, m in sc.t:                         # what falls on the ground from each piece
+    for a, b, c, cl, glow, m in sc.t if light is None else ():          # what falls on the ground from each piece
         sh = [pr((p[0] - L[0] / L[2] * p[2] * 0.8, p[1] - L[1] / L[2] * p[2] * 0.8, 0.0)) for p in (a, b, c)]
         def put(sl, ins, z, uvw): shade[sl] |= ins
         fill(sh, put)
@@ -107,20 +109,22 @@ def render(sc, scale, ground=None, seed=1):
         n = n / ln
         if n @ np.array([0, ce, se]) < 0: n = -n
         lit = 0.46 + 0.66 * max(0.0, float(n @ L)) + 0.12 * max(0.0, float(n[2]))
-        tint = np.array([1.06, 1.0, 0.91]) * lit + np.array([0.02, 0.03, 0.08]) * (1.1 - lit)
+        tint = np.array([1.06, 1.0, 0.91]) * lit + np.array([0.02, 0.03, 0.08]) * (1.1 - lit) if light is None else np.ones(3)
         def put(sl, ins, z, uvw):
             q = ins & (z > zb[sl])
             if not q.any(): return
             u, v, w = uvw; pz = u * a[2] + v * b[2] + w * c[2]; along = (u * a[1] + v * b[1] + w * c[1]) if abs(n[0]) > 0.75 else (u * a[0] + v * b[0] + w * c[0])
-            f, _ = surface(np.full(pz.shape, m), along, pz, np.full(pz.shape, abs(n[2]))); f = f * (0.80 + 0.20 * np.clip(pz / 0.45, 0, 1))          # darker where a wall meets the ground
-            cc = np.clip(cl * tint * f[..., None] + glow, 0, 1); zb[sl] = np.where(q, z, zb[sl]); col[sl] = np.where(q[..., None], cc, col[sl])
+            f, _ = surface(np.full(pz.shape, m), along, pz, np.full(pz.shape, abs(n[2]))); f = f * (0.80 + 0.20 * np.clip(pz / 0.45, 0, 1)) if light is None else f          # darker where a wall meets the ground
+            cc = np.clip(cl * tint * f[..., None] + glow, 0, 1); zb[sl] = np.where(q, z, zb[sl]); col[sl] = np.where(q[..., None], cc, col[sl]); gl[sl] = np.where(q, glow > 0, gl[sl])
         fill([pr(a), pr(b), pr(c)], put)
     solid = zb > -1e8; size = (CW, CH)
+    if light is not None: light = np.where(gl[..., None], light * .35 + np.array([1.04, 1.0, .92]) * .70, light); col = col * light;                 # cloth lets the sun through
+    if light is not None: shade = np.where(solid, 0, np.clip(1.06 - light.mean(-1), 0, 1))          # the studio's light on each point, and how dark the ground is
     rgb = np.asarray(Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)), np.float32) * solid[..., None]
     def small(arr): return np.asarray(Image.fromarray(arr.astype(np.float32)).resize(size, Image.BOX), np.float32)
     al = small(solid.astype(np.float32)); c3 = np.stack([small(rgb[..., i]) for i in range(3)], -1) / np.maximum(al, 1e-3)[..., None]
     rim = np.asarray(Image.fromarray((solid * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * SS + 1)).filter(ImageFilter.GaussianBlur(SS * 0.5)), np.float32) / 255
-    sh = np.asarray(Image.fromarray((shade * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(SS * 0.7)), np.float32) / 255 * 0.42
+    sh = np.asarray(Image.fromarray((shade * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(SS * (0.7 if light is None else 0.3))), np.float32) / 255 * (0.42 if light is None else 0.80)
     under = 1 - (1 - small(rim) * 0.70) * (1 - small(sh)); ink = np.array([14, 13, 16], np.float32); ga = np.zeros((CH, CW), np.float32); gc = np.zeros((CH, CW, 3), np.float32)
     if ground:                                              # trodden earth and gardens that the town stands on, thinning out into the land
         rx, ry, gcol = ground; Y, X = np.mgrid[0:CH, 0:CW]; ux = (X + 0.5 - CW / 2) / (rx * scale * CW / 128); uy = (Y + 0.5 - CH * FOOT) / (ry * scale * CW / 128 * se); rs = np.random.RandomState(seed)
@@ -377,63 +381,253 @@ def fort_model(level, age, st):
             for i in range(len(Q)): a, b = Q[i], Q[(i + 1) % len(Q)]; sc.quad((*a, z0), (*b, z0), (*b, z1), (*a, z1), c, 0.0, MASON); sc.tri((*a, z1), (*b, z1), (0, 0, z1), c)
         for i in range(4 + level): a = 2 * math.pi * i / (4 + level); sc.prism(1.0 * k * math.cos(a), 0.75 * k * math.sin(a), 0.7, 0.5, 0.62, 0.5, s1 if age == 2 else BRICK, None, 0, WALL); sc.gable(1.0 * k * math.cos(a), 0.75 * k * math.sin(a), 0.7, 0.5, 1.12, 0.35, SLATE if age == 3 else TILE, 0, s1)
         sc.prism(0, 0, 0.6, 0.6, 0.62, 1.2 * k, s1, None, 0, WALL); sc.prism(0, 0, 0.06, 0.06, 0.62 + 1.2 * k, 0.9, WOOD); sc.quad((0.03, 0, 1.4 * k + 1.0), (0.62, 0, 1.4 * k + 0.95), (0.62, 0, 1.4 * k + 0.6), (0.03, 0, 1.4 * k + 0.6), h("b03a2e"))
-    else:                                                      # bunkers, then a radar
-        C = h("8b9080")
-        for x, y, w in ((-1.7, 0.4, 1.3), (1.5, 0.7, 1.2), (0.2, -0.9, 1.4))[:2 + level]: sc.prism(x, y, w, w * 0.8, 0, 0.5, C); sc.dome(x, y, w * 0.42, 0.5, C, 0.6); sc.prism(x + w * 0.45, y + 0.25, w * 0.7, 0.1, 0.62, 0.1, GREY)
-        if age == 5: sc.turn(0.1, 0.5, [(0.2, 0), (0.12, 1.5)], h("c4c4bd"), 8); sc.dome(0.1, 0.5, 0.62 * k, 1.45, WHITE, 1.0)
-        else: sc.prism(0.1, 0.4, 0.8, 0.7, 0, 1.3, h("a09a88"), None, 0, WALL); sc.prism(0.1, 0.4, 0.05, 0.05, 1.3, 1.1, GREY)
-        if level: sc.prism(-0.2, 1.5, 2.6, 0.12, 0, 0.35, STONE)
+    else:                                                      # a base: a fence, casemates with their guns, barracks, a tower or a radar, and what stands ready
+        C = h("9a9c86") if age == 4 else h("a9ada2"); dark = h("23251f"); asphalt = h("77766e"); hull = h("6f7448") if st not in ("arab", "turan", "africa", "india") else h("b39a68"); X, Y = 2.75, 1.75
+        sc.prism(0, .05, 5.0, 1.0, 0, .02, asphalt); [sc.prism(-2.1 + i * .6, .05, .30, .05, .02, .01, h("d8d2b8")) for i in range(8)]
+        for x0, y0, x1, y1 in ((-X, -Y, X, -Y), (X, -Y, X, Y), (-X, Y, -.5, Y), (.5, Y, X, Y), (-X, -Y, -X, Y)):           # posts and wire
+            n = max(2, int(math.hypot(x1 - x0, y1 - y0) / .36))
+            for i in range(n + 1): sc.prism(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, .045, .045, 0, .36, h("c8c6b8"))
+            for z in (.14, .24, .33): dx, dy = (0, .012) if y0 == y1 else (.012, 0); sc.quad((x0, y0, z), (x1, y1, z), (x1 + dx, y1 + dy, z + .022), (x0 + dx, y0 + dy, z + .022), h("a8a698"))
+        for x, y in ((-X, -Y), (X, -Y), (-X, Y), (X, Y)):                                                                  # a watchtower at each corner
+            [sc.prism(x + a, y + b, .04, .04, 0, .85, h("6a6a5c")) for a in (-.13, .13) for b in (-.13, .13)]; sc.prism(x, y, .36, .36, .82, .22, C); sc.prism(x, y, .38, .38, .90, .08, dark); sc.hip(x, y, .42, .42, 1.04, .14, h("5c6048"))
+        for x, y, w in ((-1.72, 1.12, 1.15), (1.72, 1.12, 1.15), (-1.95, -.62, 1.0))[:2 + level]:                              # casemates: a slope of concrete, a slit, a gun
+            sc.taper(x, y, w, w * .72, 0, .46, .74, C); sc.prism(x, y, w * .84, w * .58, .46, .06, tuple(v * .9 for v in C)); sc.quad((x - w * .30, y + w * .345, .20), (x + w * .30, y + w * .345, .20), (x + w * .29, y + w * .325, .32), (x - w * .29, y + w * .325, .32), dark)
+            sc.cyl(x, y, .17, .52, .15, hull); sc.dome(x, y, .17, .67, hull, .5); sc.quad((x - .03, y + .10, .66), (x + .03, y + .10, .66), (x + .03, y + .62, .76), (x - .03, y + .62, .76), dark); sc.quad((x - .03, y + .10, .60), (x - .03, y + .10, .66), (x - .03, y + .62, .76), (x - .03, y + .62, .70), dark)
+        for i in range(2 + level): x = -.72 + i * .88; sc.prism(x, -1.15, .72, .95, 0, .42, h("b0a58a") if age == 4 else h("c2c5bd"), None, 0, WALL); sc.t += vault(x, -1.15, .76, 1.0, .42, .26, h("69704c") if age == 4 else h("7f8678"))      # barracks under round roofs
+        def lorry(x, y): sc.prism(x, y, .46, .24, .10, .07, dark); sc.prism(x - .07, y, .32, .25, .17, .20, hull); sc.prism(x + .18, y, .13, .23, .15, .17, tuple(v * 1.1 for v in hull)); sc.prism(x + .215, y, .07, .19, .25, .05, h("9fb4b8")); [sc.cyl(x + a, y + .12, .05, 0, .11, dark) for a in (-.16, .0, .17)]
+        lorry(-.95, .12); lorry(-.30, .12)
+        if age == 4: sc.prism(.55, .75, .46, .46, 0, 1.45, C, None, 0, WALL); sc.prism(.55, .75, .66, .66, 1.45, .28, h("9fc0c8")); sc.prism(.55, .75, .72, .72, 1.73, .07, C); sc.prism(.55, .75, .035, .035, 1.8, .75, h("c0402f"))
+        else:
+            sc.turn(.55, .72, [(.42, 0), (.38, .30), (.21, .34), (.16, 1.25), (.30, 1.32), (.30, 1.40)], h("d0d3cc"), 16); sc.turn(.55, .72, [(.50 * math.sin(t), 1.84 - .50 * math.cos(t)) for t in np.linspace(.55, math.pi, 12)], h("eceeea"), 20, 0, .05)
+        hx = 1.90; sc.turn(hx, -.45, [(.56, .02), (.56, .05), (0, .05)], h("5f605a"), 22); sc.turn(hx, -.45, [(.46, .052), (.40, .056)], WHITE, 22); [sc.prism(hx + a, -.45, .06, .36, .05, .012, WHITE) for a in (-.12, .12)]; sc.prism(hx, -.45, .20, .06, .05, .012, WHITE)
+        if level:                                              # what makes a great fort: missiles on their rails, aimed at the sky
+            for x in (-.25, .20):
+                sc.prism(x, 1.12, .30, .55, 0, .14, hull)
+                for a in (-.08, .08): sc.quad((x + a - .035, 1.36, .20), (x + a + .035, 1.36, .20), (x + a + .035, .86, .86), (x + a - .035, .86, .86), h("e4e2d6")); sc.cone(x + a, .84, .045, .84, .14, h("c0402f"))
     return sc
+def vault(x, y, w, d, z, hh, col, n=8):                          # a round roof along y
+    s = Scene(); P = [(x - w / 2 * math.cos(math.pi * i / n), z + hh * math.sin(math.pi * i / n)) for i in range(n + 1)]; a, b = y - d / 2, y + d / 2
+    for (x0, z0), (x1, z1) in zip(P, P[1:]): s.quad((x0, b, z0), (x1, b, z1), (x1, a, z1), (x0, a, z0), col, 0, TILES); s.tri((x0, b, z0), (x1, b, z1), (x, b, z), tuple(v * 1.15 for v in col))
+    return s.t
 def fort(level, age, st): return render(fort_model(level, age, st), 13.2 if level == 0 else 12.0, (3.4, 2.4, EARTHS[st]), 5)
 
+def loft(sc, rings, col, m=0, close=True):                          # skin over rings of points, each ring the same length
+    for A, B in zip(rings, rings[1:]):
+        n = len(A)
+        for i in range(n if close else n - 1): j = (i + 1) % n; sc.quad(A[i], A[j], B[j], B[i], col, 0.0, m)
+
 def ship(sc, x, y, k, age, st):
-    hull = h("6b4a30") if age < 3 else h("4a4f57")
-    P = [(-1.0, 0), (-0.75, 0.26), (0.6, 0.26), (1.05, 0), (0.6, -0.26), (-0.75, -0.26)]; Q = [(p[0] * 0.86, p[1] * 0.7) for p in P]; T3 = lambda p, z: (x + p[0] * k, y + p[1] * k, z * k)
-    for i in range(6): a, b, c, d = Q[i], Q[(i + 1) % 6], P[(i + 1) % 6], P[i]; sc.quad(T3(a, 0), T3(b, 0), T3(c, 0.42), T3(d, 0.42), hull); sc.tri(T3(d, 0.42), T3(c, 0.42), (x, y, 0.42 * k), h("a3835c"))
-    if age < 3:
-        for mx, mh in (((0.0, 1.7),) if age < 2 else ((-0.45, 1.5), (0.05, 2.0), (0.52, 1.5))):
-            sc.prism(x + mx * k, y, 0.05 * k, 0.05 * k, 0.4 * k, mh * k, WOOD); w = (0.62 if age < 2 else 0.4) * k; sail = h("e9dcc0") if st not in ("china", "japan") else h("c98a58"); X, Y = x + mx * k, y + 0.1 * k
-            if st in ("arab", "turan", "india", "africa"): sc.tri((X - w * 1.1, Y, 0.55 * k), (X + w * 1.2, Y, 0.6 * k), (X + w * 0.5, Y, (0.4 + mh) * k), sail, 0.2); continue
-            for z0, z1, f in (((0.55, 1.75, 1.0),) if age < 2 else ((0.55, 1.15, 1.0), (1.22, 1.75, 0.8))): z1 = min(z1, mh + 0.2); sc.quad((X - w * f, Y, z0 * k), (X + w * f, Y, z0 * k), (X + w * f * 0.85, Y - 0.06 * k, z1 * k), (X - w * f * 0.85, Y - 0.06 * k, z1 * k), sail, 0.2, TILES if st in ("china", "japan") else 0)
+    """a hull with a sheer and a deck, its rig or its engines true to the age; the bow points east"""
+    east = st in ("china", "japan", "seasia"); lateen = st in ("arab", "turan", "india", "africa"); iron = age >= 3
+    wood = h("7a5233") if not iron else (h("3e434c") if age == 3 else h("4b5661") if age == 4 else h("8e3a30")); rail = h("a87c4c") if not iron else h("d9d5c8"); deck = h("c09a66") if not iron else h("8a7f70")
+    T3 = lambda a, b, c: (x + a * k, y + b * k, c * k); N = 13; keel, side, top = [], [], []
+    for i in range(N):
+        t = i / (N - 1); a = -1.15 + 2.4 * t; full = (1 - max(0, (t - .52) / .48) ** 2.2) * (.66 + .34 * min(1, t / .22)) if not iron else (1 - max(0, (t - .80) / .20) ** 2) * (.78 + .22 * min(1, t / .1)); b = .32 * max(full, .02)
+        z = (.36 + .26 * abs(2 * t - .92) ** 2.4) if not iron else .40 + .10 * max(0, t - .8) * 5
+        keel.append((a * .88, b * .55, 0.0)); side.append((a * .97, b * 1.02, z * .55)); top.append((a, b, z))
+    for s in (1, -1):
+        R = [[T3(p[0], s * p[1], p[2]) for p in row] for row in (keel, side, top)]
+        loft(sc, R[:2], wood if not iron or age == 5 else h("8a3b30"), 0, False); loft(sc, R[1:], wood if age != 5 else h("2f4a5f"), TILES if not iron else 0, False)
+        loft(sc, [R[2], [T3(p[0], s * p[1], p[2] + .05) for p in top]], rail, 0, False)
+    sc.quad(T3(*keel[0]), T3(keel[0][0], -keel[0][1], 0), T3(top[0][0], -top[0][1], top[0][2]), T3(*top[0]), wood)
+    for p, q in zip(top, top[1:]): sc.quad(T3(p[0], p[1] * .94, p[2] - .05), T3(q[0], q[1] * .94, q[2] - .05), T3(q[0], -q[1] * .94, q[2] - .05), T3(p[0], -p[1] * .94, p[2] - .05), deck)
+    box = lambda a, b, w, d, z, hh, c, top=None, m=0: sc.prism(x + a * k, y + b * k, w * k, d * k, z * k, hh * k, c, top, 0, m)
+    def sail(mx, z0, z1, w, col, lean=0.0, n=5):                     # cloth with wind in it: the belly swells toward the eye
+        G = [[T3(mx + (u - .5) * w * (1 - .18 * v) + lean * v, .10 + .24 * math.sin(math.pi * (.12 + .76 * u)) * math.sin(math.pi * (.10 + .8 * v)), z0 + (z1 - z0) * v) for u in np.linspace(0, 1, n + 1)] for v in np.linspace(0, 1, n + 1)]
+        for r0 in range(n):
+            for c0 in range(n): f = .90 + .12 * math.sin(math.pi * (c0 + .5) / n); sc.quad(G[r0][c0], G[r0][c0 + 1], G[r0 + 1][c0 + 1], G[r0 + 1][c0], tuple(min(1, q * f) for q in col), .04, TILES if east else 0)
+        sc.prism(x + (mx + lean) * k, y + .10 * k, w * .86 * k, .035 * k, z1 * k, .035 * k, WOOD)
+    def mast(mx, hh, r=.028): sc.cyl(x + mx * k, y, r * k, .3 * k, (hh - .3) * k, h("6a4a2e"))
+    def flag(mx, z, c): sc.tri(T3(mx, 0, z), T3(mx, 0, z + .14), T3(mx - .34, .05, z + .09), c, .05)
+    cloth = h("c98a58") if east else h("ecdfc4"); red = h("b04a3a")
+    if age == 0:
+        mast(.1, 1.62); sail(.1, .62, 1.46, 1.15, cloth if east else h("e6d3ac")); flag(.1, 1.62, red)
+        for i in range(8): a = -.72 + i * .19; sc.quad(T3(a, .28, .30), T3(a + .035, .28, .30), T3(a - .05, .66, .02), T3(a - .09, .66, .02), h("d0aa74"))
+        box(-.95, 0, .28, .30, .48, .16, rail)
+    elif age < 3:
+        box(-.86, 0, .46, .46, .46, .20, h("8c6039"), deck, TILES); box(.86, 0, .30, .24, .52, .12, h("8c6039"), deck)
+        rig = [(.06, 1.95, 1.05)] if age == 1 else [(-.56, 1.55, .58), (.02, 2.05, .84), (.58, 1.70, .64)]
+        if age == 1 and (lateen or east): rig = [(-.42, 1.5, .62), (.24, 1.95, .92)]
+        for mx, mh, w in rig:
+            mast(mx, mh + .06)
+            if lateen:
+                P = [T3(mx - w * .85, .12, .70), T3(mx + w * .55, .12, .62), T3(mx + w * .18, .10, mh)]; M = T3(mx - w * .05, .40, .98)
+                for i in range(3): sc.tri(P[i], P[(i + 1) % 3], M, tuple(q * (1, .92, .96)[i] for q in cloth), .05)
+            elif age == 1 or east: sail(mx, .70, mh - .08, w, cloth, 0.0)
+            else: sail(mx, .70, .70 + (mh - .7) * .52, w, cloth); sail(mx, .76 + (mh - .7) * .52, mh - .05, w * .74, cloth)
+            flag(mx, mh + .04, red)
+        if age == 2: sc.quad(T3(1.15, 0, .60), T3(1.15, 0, .64), T3(1.62, 0, .86), T3(1.62, 0, .83), WOOD); sc.tri(T3(1.56, .02, .84), T3(.72, .02, 1.45), T3(.98, .05, .68), cloth, .05)
+    elif age < 5:
+        box(-.30, 0, .78, .40, .40, .20, WHITE, h("d8d2c2"), FLOORS); box(-.22, 0, .44, .32, .60, .16, WHITE, h("cfc8b6"), FLOORS)
+        for i in range(2 if age == 3 else 1): cx = -.42 + i * .30; sc.turn(x + cx * k, y, [(.085 * k, .76 * k), (.08 * k, 1.16 * k)], red if age == 3 else h("d8a040"), 12); sc.turn(x + cx * k, y, [(.084 * k, 1.16 * k), (.084 * k, 1.25 * k), (0, 1.25 * k)], h("2a2a2c"), 12)
+        for mx in (.55, -.92): sc.cyl(x + mx * k, y, .02 * k, .4 * k, .85 * k, h("c8a860"))
+        box(.62, 0, .36, .26, .44, .07, h("6a5a48"))
     else:
-        sc.prism(x - 0.35 * k, y, 0.6 * k, 0.34 * k, 0.42 * k, 0.4 * k, WHITE, None, 0, WALL); sc.cyl(x - 0.35 * k, y, 0.11 * k, 0.8 * k, 0.5 * k, h("b0402f") if age == 3 else h("d8d8d8"))
-        if age == 5: [sc.prism(x + (0.12 + i * 0.26) * k, y, 0.22 * k, 0.36 * k, 0.42 * k, 0.3 * k, [h("b0503a"), h("3f6f8f"), h("c9a24b")][i]) for i in range(3)]
+        box(-.88, 0, .24, .46, .42, .62, WHITE, h("e8e8e4"), FLOORS); box(-.88, 0, .30, .52, .98, .07, WHITE); box(-1.02, 0, .10, .14, 1.04, .22, h("c0503a")); rng = random.Random(int(x * 100) + 7)
+        for i in range(6):
+            for j in range(3):
+                for l in range(rng.choice([1, 2, 2, 3])): box(-.60 + i * .255, (j - 1) * .17, .235, .155, .42 + l * .14, .135, vary(rng, rng.choice([h("b0503a"), h("3f6f8f"), h("c9a24b"), h("5f7f5a"), h("d8d4c8")]), .06), None, TILES)
+
+def pier(sc, x0, y0, x1, y1, w, z=.24, col=None):                    # planks on piles, over the water
+    col = col or h("a07c50"); L0 = math.hypot(x1 - x0, y1 - y0); n = max(3, int(L0 / .17)); ux, uy = (x1 - x0) / L0, (y1 - y0) / L0; rng = random.Random(int(x0 * 90 + y1 * 70)); rot = math.atan2(uy, ux)
+    for i in range(n): t = (i + .5) * L0 / n; sc.prism(x0 + ux * t, y0 + uy * t, L0 / n * .90, w * rng.uniform(.97, 1.05), z - .05, .05, vary(rng, col, .12), None, rot)
+    for i in range(0, n + 1, 4):
+        for s in (-1, 1): t = i * L0 / n; sc.cyl(x0 + ux * t - uy * s * w * .46, y0 + uy * t + ux * s * w * .46, .045, 0, z + .09, h("5e452e"))
+
+def goods(sc, rng, x, y, z, n, sp=.5):                               # crates, barrels and sacks
+    for _ in range(n):
+        a, b = x + rng.uniform(-sp, sp), y + rng.uniform(-.14, .14); q = rng.random()
+        if q < .45: sc.prism(a, b, .17, .15, z, .15, vary(rng, h("b48a55")), None, rng.uniform(-.4, .4), TILES)
+        elif q < .8: sc.turn(a, b, [(.06, z), (.078, z + .09), (.06, z + .18), (0, z + .18)], vary(rng, h("8a5a34")), 10)
+        else: sc.dome(a, b, .09, z, vary(rng, h("d8c8a0")), .9)
 
 def port(age, st):
-    rng = random.Random(f"p{age}{st}"); sc = Scene(); C = WOOD if age < 3 else h("8f8c86")
-    sc.prism(-1.2, -0.2, 0.42, 3.0, 0, 0.18, C); sc.prism(1.0, -0.4, 0.42, 2.4, 0, 0.18, C); sc.prism(-0.1, -1.55, 4.4, 0.7, 0, 0.2, C)
-    for x in (-1.7, -0.5, 0.8): house(sc, rng, x, -1.75, 0.95, 0.7, 0.62, min(age, 3), st)
-    if age >= 3: sc.prism(1.75, -1.4, 0.12, 0.12, 0, 2.1, h("c9882f")); sc.prism(1.35, -1.2, 1.5, 0.1, 2.0, 0.1, h("c9882f"), None, 0.25)
-    else: sc.cyl(2.0, -1.5, 0.24, 0, 1.6, {"turan": BAKED, "arab": WHITE}.get(st, STONE), MASON); sc.cone(2.0, -1.5, 0.3, 1.6, 0.4, {"turan": TURQ, "china": GREY, "japan": GREY}.get(st, TILE))
-    ship(sc, -0.1, 0.35, 1.05, age, st); ship(sc, 2.0, 0.9, 0.7, age, st)
-    return render(sc, 13.0)
+    rng = random.Random(f"p{age}{st}"); sc = Scene(); new = age >= 3; quay = h("b5a688") if st not in ("turan", "arab", "africa") else h("c8a878"); z = .26
+    if new: quay = h("a9a69e")
+    sc.prism(0, -1.62, 5.1, 1.15, 0, z, quay, tuple(v * .93 for v in quay), 0, MASON)
+    if new: sc.prism(-1.35, -.35, .74, 1.7, 0, z, quay, tuple(v * .93 for v in quay), 0, MASON)
+    else: pier(sc, -1.35, -1.05, -1.35, 1.25, .46); pier(sc, 1.35, -1.05, 1.35, .55, .42)
+    s2 = st if st != "steppe" else "rus"; up = Scene(); age3 = min(age, 3)
+    for hx, w, hh in ((-2.0, .95, .62), (-.95, 1.0, .76), (.05, .9, .58), (.95, .9, .70))[:4 if not new else 2]: house(up, rng, hx, -1.80, w, .68, hh, age3, s2)
+    if new: up.prism(.55, -1.86, 1.7, .55, 0, .46, h("b9a88c") if age < 5 else h("c9ccca"), None, 0, WALL); up.gable(.55, -1.86, 1.7, .55, .46, .24, h("7a5a48") if age < 5 else h("7f8f98"), 0, h("b9a88c"))
+    if new:                                                      # the crane that lifts the cargo: a gantry on four legs, its arm over the water
+        for cx in ((-.25, 1.15) if age == 5 else (.75,)):
+            c = h("d0902c") if age < 5 else h("e0e2dc"); R = .30; top = 1.55
+            for a in (-R, R):
+                for b in (-1.32, -.80): up.prism(cx + a, b, .065, .065, 0, top, c)
+                up.prism(cx + a, -1.06, .05, .6, .55, .05, c)
+            up.prism(cx, -1.06, .74, .62, top, .09, c); up.prism(cx, -.62, .10, 2.3, top + .09, .10, c); up.prism(cx, -1.10, .07, .07, top, .75, c); up.prism(cx, -1.05, .26, .24, top + .10, .22, WHITE)
+            for e in (.48, -1.66): a, b = (cx, -1.10, top + .74), (cx, e, top + .2); up.quad((a[0] - .022, a[1], a[2]), (a[0] + .022, a[1], a[2]), (b[0] + .022, b[1], b[2]), (b[0] - .022, b[1], b[2]), h("55514a"))
+            up.prism(cx, .25, .018, .018, .62, top - .5, h("33312e")); up.prism(cx, .25, .24, .17, .48, .15, h("3f6f8f") if age == 5 else h("b48a55"))
+    else:                                                        # a wooden treadwheel crane and a light
+        up.prism(.52, -1.22, .10, .10, 0, .95, WOOD); up.quad((.49, -1.25, .85), (.55, -1.25, .85), (1.02, -.55, 1.30), (.96, -.55, 1.30), h("8a6238")); up.prism(.99, -.56, .016, .016, .55, .72, h("3a2c20")); up.prism(.99, -.56, .16, .14, .44, .14, h("b48a55"))
+    lx = 2.25; white = {"turan": BAKED, "africa": BAKED, "india": SANDS}.get(st, h("e6ddca") if age > 1 or st == "arab" else STONE); cap = {"turan": TURQ, "china": GREY, "japan": GREY, "arab": h("5f8f8a")}.get(st, h("b0503a"))
+    up.turn(lx, -1.62, [(.30, 0), (.27, .28), (.235, .30), (.17, 1.55), (.235, 1.58), (.235, 1.66), (.13, 1.66)], white, 16, MASON); up.turn(lx, -1.62, [(.12, 1.66), (.12, 1.90)], h("ffd98a"), 12); up.turn(lx, -1.62, [(.19, 1.88), (.10, 2.04), (0, 2.16)], cap, 14)
+    if new: up.turn(lx, -1.62, [(.222, .55), (.196, .92)], h("b0503a"), 16)
+    goods(up, rng, -1.0, -1.28, 0, 5); goods(up, rng, 1.4, -1.28, 0, 4, .35)
+    for a, b, c, cl, gl, m in up.t: q = np.array([0, 0, z]); sc.t.append((a + q, b + q, c + q, cl, gl, m))
+    ship(sc, .10, .20, 1.12 if age < 5 else 1.22, age, st)
+    if age < 3: ship(sc, 2.45, .72, .66, min(age, 1), st); rowboat(sc, -2.05, .55, .5, h("8a5a34")); rowboat(sc, -2.15, 1.10, .46, h("6f8a86"))
+    else: ship(sc, 2.3, 1.02, .62, 3, st); rowboat(sc, -2.3, .55, .5, h("c8c4b8"))
+    return render(sc, 12.4)
+
+def rowboat(sc, x, y, k, col):
+    P = [(x + a * k, y + b * k) for a, b in ((-.9, -.18), (-.9, .18), (-.2, .36), (.5, .27), (.98, 0), (.5, -.27), (-.2, -.36))]; c = (x, y); n = len(P)
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]; l = lambda p, f: (c[0] + (p[0] - c[0]) * f, c[1] + (p[1] - c[1]) * f); sc.quad((*l(a, .74), 0), (*l(b, .74), 0), (*b, .30 * k), (*a, .30 * k), col); sc.quad((*a, .30 * k), (*b, .30 * k), (*l(b, .84), .30 * k), (*l(a, .84), .30 * k), h("d0aa74")); sc.tri((*l(a, .84), .12 * k), (*l(b, .84), .12 * k), (*c, .12 * k), h("6a4a2e"))
+    for s in (-.3, .25): sc.prism(x + s * k, y, .12 * k, .52 * k, .20 * k, .03 * k, h("c09a66"))
 
 def work_model(age, st):
-    rng = random.Random(f"w{age}{st}"); sc = Scene(); hh = 0.9
-    if age < 3:
-        house(sc, rng, -0.8, 0, 1.6, 1.15, 0.85, age, st if st != "steppe" else "rus"); house(sc, rng, 1.0, 0.3, 1.2, 0.95, 0.7, age, st if st != "steppe" else "rus"); sc.turn(0.2, -0.6, [(0.32, 0), (0.2, 1.7), (0.26, 1.7), (0.0, 1.72)], BRICK if st not in ("turan", "arab", "africa") else BAKED, 12, MASON)
-        for i in range(3): sc.cyl(1.9, 0.9 - i * 0.35, 0.16, 0, 0.32, WOOD)
-    else:
-        for i in range(3): sc.prism(-1.3 + i * 1.15, 0, 1.12, 1.7, 0, hh, BRICK if age < 5 else h("b8bcbc"), None, 0, WALL); sc.gable(-1.3 + i * 1.15, 0, 1.7, 1.12, hh, 0.45, SLATE if age < 5 else h("8a9094"), math.pi / 2, h("cfe0e6"))
-        for i in range(2 if age < 5 else 1): smokestack(sc, 1.9 + 0.1 * i, -0.5 + i * 0.8, 1.05)
-        if age == 5: sc.turn(2.2, 0.6, [(0.62, 0), (0.42, 0.8), (0.5, 1.3)], WHITE)
+    rng = random.Random(f"w{age}{st}"); sc = Scene(); s2 = st if st != "steppe" else "rus"
+    if age < 3:                                                  # a yard of craftsmen: a long house, a furnace, an open forge, a saw pit, a cart
+        brick = BAKED if st in ("turan", "arab", "africa", "india") else BRICK if age else MUD; roof = {"turan": h("b58a58"), "arab": h("c0a070"), "africa": THATCH, "mesoam": THATCH, "seasia": THATCH, "china": GREY, "japan": h("5a5f66"), "rus": h("6d5a48"), "steppe": h("6d5a48")}.get(st, TILE if age else THATCH); rm = THATCHED if roof == THATCH else TILES
+        house(sc, rng, -1.45, -.75, 1.75, 1.05, .82, age, s2); house(sc, rng, 1.75, -.85, 1.15, .90, .66, age, s2)
+        sc.taper(.28, -.80, .74, .70, 0, .72, .62, brick, 0, MASON); sc.turn(.28, -.80, [(.22, .70), (.15, 1.95), (.20, 1.98), (.20, 2.08), (.0, 2.08)], brick, 14, MASON); sc.arch(.28, -.38, .32, 0, .36, h("2a1a14")); sc.arch(.28, -.37, .20, .02, .22, h("ff9a3c")); sc.t[-5:] = [(*t[:4], .25, 0) for t in sc.t[-5:]]          # the fire in its mouth
+        for a in (-1.55, -.45):
+            for b in (.28, .98): sc.cyl(a, b, .05, 0, .62 if b < .5 else .50, WOOD)
+        sc.quad((-1.72, 1.08, .48), (-.28, 1.08, .48), (-.28, .16, .70), (-1.72, .16, .70), roof, 0, rm); sc.quad((-1.72, 1.08, .44), (-.28, 1.08, .44), (-.28, 1.08, .49), (-1.72, 1.08, .49), WOOD)
+        sc.prism(-1.0, .68, .22, .16, 0, .16, WOOD); sc.prism(-1.0, .68, .30, .12, .16, .08, h("4a4d52"))
+        for l, n in ((0, 5), (1, 4), (2, 3)):                         # logs, piled
+            for i in range(n): y = .35 + (i + l * .5) * .17; sc.prism(1.25, y, .95, .13, l * .14, .13, vary(rng, h("94683e"), .10)); sc.prism(1.73, y, .015, .11, l * .14 + .01, .11, h("d8b480"))
+        cx, cy = 2.25, .75; sc.prism(cx, cy, .62, .38, .17, .16, h("9a7044"), h("6a4a2e"), 0, TILES); goods(sc, rng, cx, cy, .28, 4, .2)
+        for s in (-1, 1): sc.quad((cx - .17, cy + s * .22, .17), (cx, cy + s * .22, 0), (cx + .17, cy + s * .22, .17), (cx, cy + s * .22, .34), h("5a3e28")); sc.quad((cx - .12, cy + s * .225, .05), (cx + .12, cy + s * .225, .05), (cx + .12, cy + s * .225, .29), (cx - .12, cy + s * .225, .29), h("7a5636"))
+        goods(sc, rng, -2.25, .75, 0, 7, .30); goods(sc, rng, .2, .85, 0, 5, .30); garden(sc, rng, -2.75, -.25, 1.0, st)
+        return sc
+    wall = BRICK if age == 3 else h("b0705a") if age == 4 else h("c6cac8"); n = 4; w = .84                                      # the works: a hall with a saw-tooth roof of glass, chimneys, a yard with its railway
+    sc.prism(-.95, -.45, n * w, 1.45, 0, .78, wall, None, 0, WALL if age < 5 else FLOORS); glass = h("bfe0ea") if age == 5 else h("a8c4cc")
+    for i in range(n):
+        x0 = -.95 - n * w / 2 + i * w; x1 = x0 + w; a, b = .30, -1.20; sc.quad((x0, a, .78), (x0, b, .78), (x0, b, 1.20), (x0, a, 1.20), glass, .05); sc.quad((x0, a, 1.20), (x0, b, 1.20), (x1, b, .78), (x1, a, .78), SLATE if age < 5 else h("7f8f98"), 0, TILES)
+        sc.tri((x0, a, .78), (x1, a, .78), (x0, a, 1.20), wall)
+        for j in range(3): yy = b + (a - b) * (j + .5) / 3; sc.prism(x0 + .01, yy, .02, .03, .78, .42, h("4a4d52"))
+    sc.prism(-.95, .31, .62, .05, 0, .50, h("3a3f45")); sc.prism(-.95, .33, .78, .10, .50, .05, h("d8d4c8"))
+    sc.prism(1.35, -.70, 1.05, .95, 0, 1.05, wall if age < 5 else h("dfe2de"), h("8c8a86"), 0, FLOORS if age > 3 else WALL); sc.prism(1.35, -.70, 1.13, 1.03, 1.05, .07, h("d8d0bc") if age < 5 else WHITE)
+    def stack(x, y, k, c):
+        sc.turn(x, y, [(.21 * k, 0), (.19 * k, .30), (.12 * k, 2.35 * k), (.16 * k, 2.40 * k), (.16 * k, 2.52 * k)], c, 16, MASON); sc.turn(x, y, [(.16 * k, 2.52 * k), (.10 * k, 2.52 * k), (.10 * k, 2.42 * k), (0, 2.42 * k)], h("26231f"), 16)
+        if age > 3: sc.turn(x, y, [(.148 * k, 1.75 * k), (.136 * k, 2.02 * k)], h("c0402f"), 16); sc.turn(x, y, [(.16 * k, 1.48 * k), (.149 * k, 1.75 * k)], WHITE, 16)
+    if age < 5: stack(-2.2, -1.35, 1.0, BRICK if age == 3 else h("c8b8a4")); stack(-1.45, -1.40, .90, BRICK if age == 3 else h("c8b8a4"))
+    if age == 3: stack(.35, -1.35, .80, BRICK)
+    if age >= 4: sc.turn(2.45, -.85, [(.56, 0), (.44, .45), (.37, .90), (.40, 1.30), (.35, 1.30), (.33, 1.1), (0, 1.1)], h("dcdad2"), 22)
+    if age == 5:
+        for i in range(3):
+            for j in range(2): x, y = 1.0 + i * .36, -.92 + j * .40; sc.quad((x - .15, y + .14, 1.14), (x + .15, y + .14, 1.14), (x + .15, y - .14, 1.30), (x - .15, y - .14, 1.30), h("2f4f7a"))
+    for x in (1.15, 1.62, 2.09): sc.cyl(x, .20, .19, 0, .46, h("cfd2cf") if age > 3 else h("8a8f92"), MASON); sc.dome(x, .20, .19, .46, h("e0e2de") if age > 3 else h("9aa0a2"), .35)
+    for y in (.82, 1.02): sc.prism(0, y, 5.0, .03, .02, .05, h("6a6e74"))
+    for i in range(20): sc.prism(-2.4 + i * .253, .92, .07, .36, .02, .025, h("5a442f"))
+    if age == 3:                                                 # an engine with its wagons, or the lorries of a later day
+        sc.prism(1.55, .92, .55, .20, .12, .06, h("2a2c30")); sc.t += lying(1.50, .92, .11, .27, .44, h("2f4a3a")); sc.prism(1.90, .92, .20, .24, .14, .32, h("2f4a3a"), h("8a3b30")); sc.cyl(1.36, .92, .04, .34, .20, h("26262a"))
+    else: sc.prism(1.60, .92, .62, .22, .12, .24, h("d0902c") if age == 4 else h("3f6f8f")); sc.prism(1.98, .92, .10, .22, .12, .18, h("3a3f45"))
+    for i in range(3): x = .85 - i * .62; c = [h("7a4a34"), h("5a5f66"), h("7a4a34")][i]; sc.prism(x, .92, .52, .24, .12, .17, c, h("2a2826") if i < 2 else h("b48a55"), 0, TILES); [sc.cyl(x + q, 1.02, .05, .03, .07, h("26262a")) for q in (-.16, .16)]
+    for i in range(26): a = rng.uniform(0, 6.3); r = .34 * rng.random() ** .6; sc.dome(-2.25 + r * 1.2 * math.cos(a), .48 + r * .7 * math.sin(a), .12, max(0, .20 * (1 - r / .34)), vary(rng, h("3a3632") if age < 5 else h("b09a78"), .2), .9)
+    garden(sc, rng, 2.75, .25, 1.0, st); garden(sc, rng, -2.75, -.5, .9, st)
     return sc
-def work(age, st): return render(work_model(age, st), 13.5, (2.9, 1.9, EARTHS[st]), 3)
+
+def lying(x, y, r, z, l, col, n=12):                             # a drum on its side, along x
+    s = Scene(); P = [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    for i in range(n): a, b = P[i], P[(i + 1) % n]; s.quad((x - l / 2, *a), (x + l / 2, *a), (x + l / 2, *b), (x - l / 2, *b), col); s.tri((x + l / 2, *a), (x + l / 2, *b), (x + l / 2, y, z), col); s.tri((x - l / 2, *a), (x - l / 2, *b), (x - l / 2, y, z), col)
+    return s.t
+
+def work(age, st): return render(work_model(age, st), 13.0, (3.3, 2.5, EARTHS[st]), 3)
 
 def farm(age, st):
-    rng = random.Random(f"a{age}{st}"); sc = Scene(); wet = st in ("china", "japan", "seasia"); C = [h("7fa05a"), h("6f9a86"), h("8aa84e")] if wet else [h("c9a83f"), h("7f9440"), h("a88a3e")]
+    rng = random.Random(f"a{age}{st}"); sc = Scene(); wet = st in ("china", "japan", "seasia"); dry = st in ("arab", "turan", "africa", "mesoam"); s2 = st if st != "steppe" else "rus"
     if st == "steppe" and age < 3:                                # herds, not fields
-        [yurt(sc, rng, x, y, 0.5) for x, y in ((-1.2, -0.6), (0.2, -1.0))]
-        for i in range(16): x, y = rng.uniform(-2.2, 2.4), rng.uniform(0.1, 1.5); sc.prism(x, y, 0.26, 0.13, 0.08, 0.15, vary(rng, rng.choice([WHITE, h("6a4a34"), h("d8cdb4")]))); sc.prism(x + 0.16, y, 0.09, 0.09, 0.18, 0.12, h("4a3626"))
+        for x, y, r in ((-1.5, -.85, .56), (-.1, -1.15, .50), (1.0, -.75, .44)): yurt(sc, rng, x, y, r)
+        for i in range(9): a = i * .36 - .1; sc.cyl(1.75 + .78 * math.cos(a * 2), .35 + .55 * math.sin(a * 2), .03, 0, .24, WOOD)
+        for i in range(20):
+            x, y = rng.uniform(-2.5, 2.5), rng.uniform(-.1, 1.7); s = rng.choice([-1, 1]); q = rng.random()
+            if q < .7: c = vary(rng, rng.choice([WHITE, h("d8cdb4"), h("e4dcc8"), h("5a4636")])); sc.dome(x, y, .115, .07, c, .95); sc.dome(x + .07 * s, y, .085, .08, c, 1.0); sc.prism(x + .17 * s, y, .075, .06, .12, .08, h("3c2e26")); [sc.prism(x + a, y + b, .022, .022, 0, .10, h("3c2e26")) for a in (-.05, .09) for b in (-.04, .05)]
+            else: c = vary(rng, rng.choice([h("7a4a2c"), h("4a3426"), h("b08a5c")])); sc.prism(x, y, .32, .11, .20, .15, c); sc.quad((x + .12 * s, y - .03, .30), (x + .18 * s, y + .03, .30), (x + .28 * s, y + .03, .52), (x + .22 * s, y - .03, .52), c); sc.prism(x + .30 * s, y, .13, .06, .46, .07, c); [sc.prism(x + a, y + b, .03, .03, 0, .21, c) for a in (-.13, .13) for b in (-.035, .035)]
         return render(sc, 13.0)
-    for i, (x, y, w, d) in enumerate(((-1.6, 0.6, 2.3, 1.5), (1.1, 0.8, 2.3, 1.4), (1.6, -0.9, 1.9, 1.2))):
-        if wet: sc.prism(x, y, w, d, 0, 0.06, h("7a6a44"), h("5f8a8a")); w *= 0.94; d *= 0.92
-        n = 11
-        for j in range(n): sc.prism(x - w / 2 + (j + 0.5) * w / n, y, w / n * 0.62, d, 0, 0.14, vary(rng, C[i], 0.08))
-    s2 = st if st != "steppe" else "rus"; house(sc, rng, -1.0, -1.0, 1.25, 0.9, 0.7, min(age, 3), s2); house(sc, rng, 0.2, -1.2, 0.8, 0.7, 0.5, min(age, 3), s2); [garden(sc, rng, x, y, 1.0, st) for x, y in ((-2.6, -0.4), (2.8, -0.2), (0.0, -0.3))]
-    if 1 <= age < 4 and st in ("europe", "med"): sc.turn(-2.3, -0.9, [(0.42, 0), (0.28, 1.4), (0.0, 1.8)], PLASTER); [sc.quad((-2.3 - 0.06 * math.sin(a), -0.5, 1.35 + 0.06 * math.cos(a)), (-2.3 + 0.06 * math.sin(a), -0.5, 1.35 - 0.06 * math.cos(a)), (-2.3 + 1.0 * math.cos(a) + 0.10 * math.sin(a), -0.5, 1.35 + 1.0 * math.sin(a) - 0.10 * math.cos(a)), (-2.3 + 1.0 * math.cos(a) - 0.10 * math.sin(a), -0.5, 1.35 + 1.0 * math.sin(a) + 0.10 * math.cos(a)), WHITE, 0.1) for a in np.arange(0.4, 6.6, math.pi / 2)]
-    if age >= 4: sc.cyl(-2.1, -0.9, 0.42, 0, 1.5, h("c4c8c8")); sc.dome(-2.1, -0.9, 0.42, 1.5, h("dfe3e3"), 0.6)
-    return render(sc, 13.0)
+    def at(f, u, v): (x, y, w, d, r) = f; a, b = (u - .5) * w, (v - .5) * d; return x + a * math.cos(r) - b * math.sin(r), y + a * math.sin(r) + b * math.cos(r)
+    def soil(f, c, z=.03): sc.prism(f[0], f[1], f[2], f[3], 0, z, tuple(v * .8 for v in c), c, f[4])
+    def corn(f, c, cut=0.0):                                      # ripe grain: ragged rows that wave, part of it already reaped and standing in stooks
+        soil(f, tuple(v * .72 for v in c)); n, m = int(f[2] / .115), int(f[3] / .15)
+        for i in range(n):
+            for j in range(m):
+                u, v = (i + .5) / n, (j + .5) / m; x, y = at(f, u, v)
+                if u < cut:
+                    if i % 3 == 1 and j % 3 == 1: sc.cone(x, y, .10, .03, .26, vary(rng, h("dcb860"), .05))
+                    continue
+                hh = .17 + .035 * math.sin(i * .9 + j * .6) + rng.uniform(-.015, .015); sc.prism(x, y, f[2] / n * .80, f[3] / m * 1.02, .02, hh, tuple(q * .80 for q in c), vary(rng, c, .07), f[4])
+    def rows(f, c, n, r=.065):                                       # beds of green with the dark earth between
+        soil(f, h("6e5238")); m = int(f[2] / .17)
+        for j in range(n):
+            for i in range(m): x, y = at(f, (i + .5) / m, (j + .5) / n); sc.dome(x, y, r * rng.uniform(.9, 1.2), .03, vary(rng, c, .10), 1.15)
+    def orchard(f, c, n, m, fruit=None):
+        soil(f, h("7f8a4a"))
+        for i in range(n):
+            for j in range(m):
+                x, y = at(f, (i + .5) / n, (j + .5) / m); sc.prism(x, y, .05, .05, 0, .18, WOOD); sc.dome(x, y, .165, .14, vary(rng, c, .1), 1.15); sc.dome(x + .05, y + .05, .12, .16, tuple(min(1, q * 1.12) for q in c), 1.1)
+                if fruit: [sc.dome(x + .13 * math.cos(a), y + .13 * math.sin(a), .03, .24, fruit) for a in (.8, 1.9, 2.8)]
+    def paddy(f, c, grown):
+        bank = h("8a7648"); soil(f, bank, .09); x, y, w, d, r = f; sc.prism(x, y, w - .14, d - .14, .03, .065, bank, h("6f9aa0"), r); n, m = int(w / .17), int(d / .17)
+        if grown:
+            for i in range(n):
+                for j in range(m): a, b = at(f, .06 + .88 * (i + .5) / n, .06 + .88 * (j + .5) / m); sc.cone(a, b, .05, .09, .13, vary(rng, c, .1))
+    def fence(x0, y0, x1, y1):
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0) / .30)); P = [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
+        for a in P: sc.prism(*a, .035, .035, 0, .20, h("7a5a3c"))
+        for a, b in zip(P, P[1:]): [sc.quad((*a, z), (*b, z), (*b, z + .03), (*a, z + .03), h("94714a")) for z in (.08, .15)]
+    A, B, C = (-1.55, .78, 2.15, 1.45, .07), (1.12, 1.02, 2.5, 1.10, -.05), (1.95, -.45, 1.75, 1.15, -.10)
+    if wet: paddy(A, h("86b04c"), True); paddy(B, h("9ab852"), True); paddy(C, h("86b04c"), False)
+    else:
+        corn(A, h("d8ae48") if not dry else h("cfa24a"), .30); rows(B, h("6f9440") if st != "mesoam" else h("7f9a3c"), 6)
+        {"med": lambda: orchard(C, h("7d8c5a"), 4, 3), "turan": lambda: orchard(C, h("5f8240"), 4, 3, h("d88a3c")), "arab": lambda: orchard(C, h("5f8240"), 4, 3, h("d88a3c")), "europe": lambda: orchard(C, h("5f8240"), 4, 3, h("c0402f"))}.get(st, lambda: corn(C, h("b8a040")))()
+    yd = h("b09468"); sc.prism(-.55, -1.05, 2.9, 1.0, 0, .02, yd, yd, .03)                                              # the yard, with its houses and ricks
+    house(sc, rng, -.95, -1.15, 1.25, .85, .68, min(age, 3), s2); house(sc, rng, .22, -1.28, .85, .70, .50, min(age, 3), s2)
+    if not wet: fence(-2.62, .02, -.52, .16); fence(.05, -.62, .98, -.68)
+    for x, y, r in ((-1.75, -.62, .22), (.78, -.95, .18)): sc.turn(x, y, [(r * .82, 0), (r, r * .9), (r * .55, r * 1.8), (0, r * 2.2)], vary(rng, h("d0aa54"), .05), 12, THATCHED)
+    for x, y, k in ((-2.75, -.35, 1.15), (.98, -1.45, 1.05), (-.15, -.35, .8), (2.85, .28, .9)): garden(sc, rng, x, y, k, st)
+    if 1 <= age < 4 and st in ("europe", "med"):                 # the windmill: a tower, a cap that turns, four latticed sails
+        mx, my = -2.35, -1.15; sc.turn(mx, my, [(.44, 0), (.30, 1.25)], h("e2d8c4"), 16, MASON); sc.turn(mx, my, [(.36, 1.25), (.27, 1.48), (0, 1.66)], h("7a4a34") if st == "europe" else TILE, 16); sc.prism(mx, my + .36, .05, .22, 1.32, .05, WOOD)
+        for a in np.arange(.45, 6.6, math.pi / 2):
+            ca, sa = math.cos(a), math.sin(a); Q = lambda u, v, e=0.0: (mx + u * ca - v * sa, my + .48 + e, 1.35 + u * sa + v * ca); sc.quad(Q(0, -.022), Q(1.06, -.022), Q(1.06, .022), Q(0, .022), h("6a4a2e")); sc.quad(Q(.24, .022, -.01), Q(1.04, .022, -.01), Q(1.04, .24, -.01), Q(.24, .24, -.01), h("ece2cc"), .05)
+            for u in (.24, .44, .64, .84, 1.02): sc.quad(Q(u, .02, .01), Q(u + .022, .02, .01), Q(u + .022, .24, .01), Q(u, .24, .01), h("8a6238"))
+    if age >= 4:
+        for x, k in ((-2.30, 1.0), (-1.90, .82)): sc.cyl(x, -1.25, .24 * k, 0, 1.25 * k, h("c4c8c8"), MASON); sc.dome(x, -1.25, .24 * k, 1.25 * k, h("dfe3e3"), .7)
+        if wet: return render(sc, 12.6)
+        x, y = A[0] - .25, A[1] - .1; sc.prism(x, y, .34, .20, .14, .14, h("b8402c")); sc.prism(x - .10, y, .14, .18, .28, .15, h("2f3a40"), h("b8402c")); [sc.prism(x + a, y + b, r, .05, 0, r, h("26262a")) for a, r in ((-.11, .22), (.13, .14)) for b in (-.12, .12)]
+    return render(sc, 12.6)
 
 def cell(c, age, st):
     if c[0] == "t": return town(int(c[1]) - 1, age, st)

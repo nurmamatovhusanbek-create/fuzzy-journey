@@ -1132,7 +1132,7 @@ func _open_era_picker() -> void:
 func _begin_pick(era_id: String, difficulty: String) -> void:
 	cfg["difficulty"] = difficulty; _save_cfg()
 	var era := TBWorld.load_era("res://data", era_id) if era_id != "modern" else {}
-	TBFlags.cur_era = String(era.get("id", ""))
+	TBFlags.cur_era = String(era.get("id", "modern"))
 	g = TBGame.new(world, era, {"seed": (int(OS.get_environment("TB_SEED")) if OS.get_environment("TB_SEED") != "" else int(Time.get_unix_time_from_system()) & 0x7fffffff | 1), "difficulty": difficulty, "aggression": int(cfg.get("aggression", 1))})
 	TBLenses.dark_land = true
 	map.setup(g)
@@ -1178,7 +1178,7 @@ func _pick_nation_from_list(n: int) -> void:
 
 const HOT_COLORS := [0xC63A4A, 0x3A7AC6, 0x3AA66A, 0xC6A23A]
 
-static func g_era(game: TBGame) -> String: return game.era_id if game != null and game.era_id != "modern" else ""
+static func g_era(game: TBGame) -> String: return game.era_id if game != null else ""
 
 func _start_game(n: int) -> void:
 	_undo.clear()

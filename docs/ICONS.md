@@ -6,7 +6,10 @@ Every icon of the game is one of 74 emblems: solid silhouettes of period objects
 
 ## The things (`tools/forge3d`)
 * `kit3d.py` is the bench: materials, solids, one studio light from the upper left. `objects.py` has one function per emblem name. `icons.py` renders 256 px pictures to `godot/assets/objects/<id>.png`; `chrome.py` renders the metalwork to `godot/assets/objects/ui/`.
-* Needs Blender as a Python package: `uv venv -p 3.13 bl && uv pip install -p bl/bin/python bpy numpy pillow`, then `bl/bin/python tools/forge3d/icons.py host flag` (no names: all of them). About 4 s a picture on a processor.
+* Needs Blender as a Python package: `uv venv -p 3.13 bl && uv pip install -p bl/bin/python bpy numpy pillow scikit-image`, then `bl/bin/python tools/forge3d/icons.py host flag` (no names: all of them). About 4 s a picture on a processor.
+* Round forms that flow into each other (the skull) are carved with `tools/forge3d/sculpt.py`: `Clay` joins and cuts solids softly, then makes one mesh.
+* **Figures on the map**: `bl/bin/python tools/forge3d/soldiers.py render DIR [names]`, then `soldiers.py sheet DIR` writes `godot/data/soldiers.pic` (body and coat apart, so that the game can dye the coat). Tanks are in `tanks.py`.
+* **Towns and buildings**: models in `tools/gen_towns.py`, light and output in `tools/forge3d/towns.py [ages]`. `ROWS=0,4 ONLY=7,9 OUT=dir` makes only those styles and columns for a look; several ages can be made side by side with `THREADS=1`.
 * `TBForge.thing(ci, id, centre, size, tint)` draws one; `TBEmblem.draw` and `TBBz.icon_medal` choose it by themselves when it exists. A new emblem without a model simply stays flat.
 * No two ids share a model, and each must be told apart at 24 px: check on a contact sheet at that size before installing. `icons.py` bakes a thin dark edge round the silhouette, and `TBForge.tex` lifts contrast a little at 56 px and below.
 * Cutters in `kit3d.cut()` may be several ("a|b|c"); `group()` turns all of them with the object. Use meshes as cutters, never curves: booleans ignore them.

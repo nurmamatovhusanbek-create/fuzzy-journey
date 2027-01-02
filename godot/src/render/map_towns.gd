@@ -1,5 +1,5 @@
 ## Towns on the map: once the provinces are wide enough to read, each carries a small model of its town, as large as its people are many and built in the manner of its age (six) and of its land (twelve ways of building);
-## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.pic (tools/gen_towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
+## forts, harbours (on the real shore), workshops and farms stand beside it. The pictures come from data/towns_<age>.pic (models tools/gen_towns.py, light tools/forge3d/towns.py); only the one of the game's own age is in memory. Drawn only when the camera, the game or a building changes.
 ## They belong to the close view: they are gone before a country the size of France fits the screen, and a map mode shows only the ones it is about (SHOWS).
 class_name TBMapTowns
 extends Control
@@ -190,7 +190,7 @@ func _draw() -> void:
 		if f > 0 and what & FORTS: out.append(_built(p, FORT1 + mini(f, 2) - 1, row, _beside(p, pos, Vector2(-w * 0.52 - bw * 0.16, bw * 0.02 - 6.0)), bw, la))
 		if px < 24.0 or not (what & WORKS): continue
 		if g.bl(p, D.B_WORKSHOP) > 0: out.append(_built(p, WORK, row, _beside(p, pos, Vector2(w * 0.55 + bw * 0.14, -bw * 0.20)), bw * 0.82, la))
-		if g.bl(p, D.B_FARM) > 0: out.append(_built(p, FARM, row, _beside(p, pos, Vector2(w * 0.40, bw * 0.46 + 14.0)), bw * 0.78, la))
+		if g.bl(p, D.B_FARM) > 0: out.append(_built(p, FARM, row, _beside(p, pos, Vector2(w * 0.46, maxf(bw * 0.46 + 14.0, w / CELL.x * float(REACH[int(e[0])]) + 18.0 + bw * 0.36))), bw * 0.88, la))
 		if g.bl(p, D.B_PORT) > 0:
 			var v: Variant = _coast(p)
 			if v != null:
@@ -199,7 +199,12 @@ func _draw() -> void:
 					var pt := map.project(rad_to_deg(atan2(u.x, u.z)), rad_to_deg(asin(u.y))); at = Vector2(pt.x, pt.y)
 				else:
 					var z0 := u.x * sl + u.z * cl; at = Vector2(c.x + R * (u.x * cl - u.z * sl), c.y - R * (u.y * c0 - z0 * s0))
-				out.append(_built(p, PORT, row, at + Vector2(0, bw * 0.10), bw * 0.92, la))
+				at.y += bw * 0.10
+				if absf(at.x - pos.x) < (w + bw) * 0.36:                          # a shore close by: the harbour lies out on the water, clear of the town and of the name under it
+					var foot: float = w / CELL.x * float(REACH[int(e[0])])
+					if at.y > pos.y: at.y = maxf(at.y, pos.y + foot + 16.0 + bw * 0.44)
+					else: at.y = minf(at.y, pos.y - 9.0 - w * 0.24)
+				out.append(_built(p, PORT, row, at, bw * 0.92, la))
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	var ls := hash(low.keys())
 	if ls != _low_sig: _low_sig = ls; map.names_again.call_deferred()

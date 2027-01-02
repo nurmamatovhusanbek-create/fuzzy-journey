@@ -1,5 +1,9 @@
 # Unreleased (branch claude/dazzling-dirac-a815yo): a living world on a new map
 
+* **Armies are modelled figures**: 22 kinds of soldier, from the legionary and the Jaguar warrior to the samurai, the grenadier and the rifleman of today, each in the colour of its country. Armies of the world wars and after bring tanks: Renault FT, T-34, Sherman, Tiger, Abrams, T-90, Leopard 2, in real paint.
+* **Towns, harbours and farms** stand in real light with real shadows. Ships have hulls and wind in their sails, harbours have cranes and container ships in their time, farms have orchards, rice fields, ricks and herds.
+* **Real flags in the present day**: every country of the modern game flies its own flag.
+* **The skull** is carved anew.
 * **A calmer pace**: about half as many windows open by themselves. Small offers and news of the world are notices at the edge, a court that was answered does not ask the same again for a long time, and there is one thing to decide at a time.
 * **Every icon modelled again**: no two alike, clear when small, in quieter metal; the skull has a proper face.
 * **History tree**: every step of every age has its own fitting thing, branch names read on any painting, and no step is left without its picture.

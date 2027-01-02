@@ -369,7 +369,7 @@ After (`docs/screens/flags/after.png`, big flag + the 192x128 game PNG + the 48x
 * **Effects** (`map_fx.gd`, `TBMapFx`): arrows, musket smoke or shells where armies meet, depending on the year; a banner where land is taken; fires at a fallen capital and in a rising; a red wave when war is declared, a line of light for peace, alliance and marriage; dust on land and a wake at sea behind marches. At most a few at a time; they end by themselves.
 * **Scenes** (`src/ui/scenes.gd`, `TBScenes`; pictures by `tools/gen_scenes.py`): 17 kinds of scene for five ages, six of them in three ways of building: 133 pictures, 2.5 MB. Each is a small 3-D scene made in Python (land, buildings, people, ships, sun, shadows, water, fire, smoke), then finished with a brush filter. Every one of the 253 events has its picture; so do the battle report, the declaration of war, victory and defeat, and the 13 ages of the New Game screen. The last ten stay in memory. High contrast, phones, low windows and the largest text keep the plain layout.
 * **Speed** (software drawing, ms for a full redraw at zoom 1 / 3.2 / 9): high 52 / 93 / 95 (before 86 / 194 / 451); medium 40 / 70 / 68 (39 / 65 / 68); low 25 / 34 / 33 (18 / 23 / 24).
-* **Remaking the pictures**: `python3 tools/gen_relief.py`, `tools/gen_towns.py` (20 s), `tools/gen_scenes.py [folder] [names]` (about 6 minutes for all, seconds for one); they need numpy, scipy and Pillow. All of it is made by these scripts from public-domain Natural Earth data; no outside pictures.
+* **Remaking the pictures**: `python3 tools/gen_relief.py`, `tools/forge3d/towns.py` (Blender, a few minutes an age; `gen_towns.py` holds the models), `tools/gen_scenes.py [folder] [names]` (about 6 minutes for all, seconds for one); they need numpy, scipy and Pillow. All of it is made by these scripts from public-domain Natural Earth data; no outside pictures.
 * Pictures (before left, after right): `docs/screens/graphics/`.
 
 ## 5. Work queue (top = next). Every step: build behind `TBFx`, run its tests, update sections 3 and 4, commit + push, then take the next row.
@@ -492,7 +492,7 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **HUD** (`hud.gd`, `hud_parts.gd`): two margins like a map sheet's; no plates, no coins; map modes are words on the bottom scale, each cell as wide as its word; the shade under the screens' names is its own control, no larger than itself (the cached pictures of the HUD's parts would cut a larger one).
 * **Windows** (`panel.gd`, `modals.gd`, `event_band.gd`, `battle_parts.gd`): flat sheets, the limb under the title, the title names the event, the scene leads, one brass button.
 * **Map** (`globe.gdshader`, `lenses.gd`): printer's inks, ink sea, no glow; the five-star standing shows only in the Diplomatic view on the painted map.
-* **Drawings**: `tools/gen_towns.py` (six atlases, one per age, twelve ways of building), `tools/gen_scenes.py` (522 scenes); graded when loaded (`TBScenes.named`).
+* **Drawings**: `tools/gen_towns.py`, lit by `tools/forge3d/towns.py` (six atlases, one per age, twelve ways of building), `tools/gen_scenes.py` (522 scenes); graded when loaded (`TBScenes.named`).
 * **Faults found on the way**: the rows of "call allies" ran into each other at large text; the Goals button did not close its window; icons vanished on the black margins in high contrast light; battle names were pale on cream there; the top margin did not grow with 150 % text.
 * **Tune**: the inks in `TBLenses.PAL`, own land `DARK_OWN`, the materials in `ui_tokens.gd`, the strength of the side shade in `TBHud.TopShade`.
 
@@ -529,7 +529,7 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 * **Portraits** (`tools/art/portraits.json`, `build_portraits.py`, `TBPortrait.likeness`): the face centred, one grade, the light on the face. Shown only while the ruler the age begins with lives; an heir gets the cameo. Without a free portrait (cameo): Antiochus III, Touman, Roosevelt, Chiang and some others.
 * **Behind the globe** (`map_view.set_backdrop`, `globe.gdshader` `backdrop*`): one full-screen picture at most, darkened round the globe and at the edges, cross-faded in 0.6 s. `TBScenes.ERA_ART` names them.
 * **Window heads** (`panel.gd` `HeadBand.art`, option `"art"`): from 760 px of height, text below 130 %, never in high contrast.
-* **Army figures** (`tools/art/build_soldiers.py`, `data/soldiers.pic`, `map_labels.gd` `_draw_figure`): two draws each, close view only, painted map only, text below 130 %.
+* **Army figures** (`tools/forge3d/soldiers.py`, `data/soldiers.pic`, `map_labels.gd` `_draw_figure`): two draws each, close view only, painted map only, text below 130 %.
 * **`.pic`**: WebP or PNG that the game reads itself. Under its own name Godot imports each into an uncompressed copy (364 MB of cache) and ships both.
 * **Province window**: `TBScenes.of_province` (a court in a capital, ships on a coast, a frontier in the mountains, fields elsewhere); a window at the side has a strip of 106 instead of 178, from 880 px of height.
 * **Low screens**: the portraits before a war shrink (136, 112, 72) so that nothing scrolls. `K.narrow()` (under 560 wide): one column, a row's button under its text. Phones are locked to landscape, so upright phones are not looked after further.
@@ -616,3 +616,12 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] Russian: a country's name always stands in the nominative (put it after a colon, or after "державы / державой"). Keep to this in new strings.
 - [x] New tests: `pace`, `ui_pace`.
 - Pictures: `docs/screens/v17/`.
+
+### Round 18: the drawings become models
+- [x] Skull carved as one form (`tools/forge3d/sculpt.py`: soft joins and cuts in clay, then a mesh). OWNER: "Skull still is not that good bro."
+- [x] Soldiers: 22 modelled men by age and part of the world (`tools/forge3d/soldiers.py`), the coat in the country's colour; drab uniforms from 1915 on, with a little of that colour.
+- [x] Tanks (`tools/forge3d/tanks.py`) in their own paint: Renault FT from 1917; T-34-85, Sherman, Tiger from 1937; Abrams, T-90, Leopard 2 from 1980. An army of two figures or more brings one. OWNER asked for T-34 and Abrams as models and for better colours.
+- [x] A soldier of the country stands on the bar where you raise troops.
+- [x] Towns, forts, harbours, farms lit in the studio (`tools/forge3d/towns.py`): real shadows, sky light. Ships, harbours and farms modelled anew.
+- [x] The present day shows the real flags of all its countries (they were in the files but never asked for: `TBFlags.cur_era` was empty in that age).
+- Pictures: `docs/screens/v18/`.

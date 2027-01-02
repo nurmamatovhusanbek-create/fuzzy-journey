@@ -95,21 +95,44 @@ def general():
 def star_(): ext(star(5, 1.0, .46), .26, "gold", bev=.12); return (4, -16, 0)
 @thing
 def skull():
-    # seen almost from the front: a high dome, deep round sockets under a brow, a cleft nose, cheekbones, two even rows of teeth
-    dome = [((0, .44, -.12), (.72, .58, .74)), ((0, .36, .16), (.66, .50, .50)), ((0, .14, .24), (.60, .36, .42))]
-    brow = [((s * .28, .31, .58), (.27, .08, .13)) for s in (-1, 1)] + [((0, .26, .60), (.12, .09, .10))]
-    cheek = [((s * .44, -.14, .42), (.19, .10, .20)) for s in (-1, 1)] + [((s * (.53 + .03 * k), -.11 + .05 * k, .34 - .14 * k), (.10, .085, .13)) for k in range(3) for s in (-1, 1)] + [((s * .55, -.02, .10), (.08, .08, .20)) for s in (-1, 1)]
-    face = [((0, -.14, .44), (.36, .32, .28)), ((0, -.40, .44), (.37, .17, .28)), ((0, .06, .64), (.075, .16, .08))]
-    o = blob(dome + brow + cheek + face, "bone", .022, 7)
-    for s in (-1, 1): cut_(o, sph((s * .275, .08, .80), .235, "black", (1.10, 1.02, 1.7), (0, 0, s * -18))); sph((s * .275, .07, .46), .26, "black", (1.0, .96, .5))
-    for s in (-1, 1): cut_(o, sph((s * .058, -.235, .78), .105, "black", (.74, 1.45, 2.2), (0, 0, s * 22))); sph((s * .058, -.235, .56), .11, "black", (.76, 1.42, .5), (0, 0, s * 22))
-    jaw = [((0, -.93, .46), (.27, .10, .16)), ((0, -.82, .48), (.31, .08, .16))]
-    for s in (-1, 1): jaw += [((s * (.27 + .20 * t), -.88 + .56 * t ** 1.6, .42 - .34 * t), (.10, .12, .13)) for t in [k / 14 for k in range(15)]]
-    blob(jaw, "bone", .022, 6)
-    for i in range(6):
-        x = -.27 + .108 * i; z = .70 - x * x * 1.7; a = -x * 100
-        box((x, -.545, z), (.098, .16, .10), "bone", .035, (4, -a, 0)); box((x * .95, -.715, z - .02), (.092, .15, .10), "bone", .035, (-4, -a, 0))
-    blob([((0, -.63, .42), (.36, .15, .18))], "black", .03, 2); return (4, -12, 0)
+    # one sculpted body, 1 = ten centimetres: the crown 1.1 above the middle of the face, the chin 1.1 below
+    import numpy as np
+    from sculpt import Clay
+    c = Clay(True)
+    c.ell((0, .40, -.06), (.74, .60, .84)); c.ell((0, .42, .34), (.61, .46, .50), k=.22)
+    c.ell((.92, .22, .36), (.25, .36, .30), k=.20, cut=True)                                                                              # the hollow of the temple
+    c.ell((0, -.06, .50), (.44, .34, .34), k=.16); c.ell((0, -.42, .54), (.34, .28, .28), k=.12)                                                 # the face between the sockets, the upper jaw
+    c.path([(.06, .25, .84), (.24, .315, .82), (.44, .28, .72), (.545, .15, .60)], [.055, .060, .058, .052], k=.16)                                  # the brow
+    c.path([(.545, .16, .60), (.56, -.06, .60), (.52, -.20, .65)], [.05, .055, .07], k=.09); c.path([(.17, -.15, .80), (.33, -.215, .78), (.50, -.20, .68)], [.05, .055, .065], k=.10)      # the outer and the lower rim
+    c.ell((.50, -.215, .645), (.17, .085, .12), k=.10, rot=(0, 30, -30)); c.path([(.56, -.22, .58), (.67, -.18, .32), (.64, -.13, .0)], [.06, .05, .06], k=.06, flat=("x", .7))            # the cheekbone and its arch
+    c.path([(0, .20, .86), (0, .02, .93), (0, -.10, 1.0)], [.07, .068, .05], k=.06)                                                              # the bridge of the nose
+    c.ell((.42, -.52, .68), (.15, .20, .20), k=.07, cut=True)                                                                                # under the cheekbone
+    def socket(P):
+        q = P - np.array((.312, .050, .0)); a = math.radians(-9); x = q[..., 0] * math.cos(a) + q[..., 1] * math.sin(a); y = -q[..., 0] * math.sin(a) + q[..., 1] * math.cos(a)
+        t = np.clip((q[..., 2] - .18) / .62, 0, 1.25); w = .40 + .60 * t ** .7; x = x + .15 * (1 - t); r = ((np.abs(x) / (.245 * w)) ** 2.7 + (np.abs(y) / (.222 * w)) ** 2.7) ** (1 / 2.7); return np.maximum((r - 1) * .20 * w, .18 - q[..., 2])
+    c.fn(socket, (.02, -.22, .15), (.60, .32, 1.1), k=.035, cut=True)
+    c.ell((.53, .04, .40), (.05, .24, .20), k=.06, rot=(0, -14, 0)); c.ell((.60, -.02, -.10), (.10, .22, .26), k=.14)                                   # the thin wall behind the socket; the bone of the ear
+    def nose(P):
+        x, y = np.abs(P[..., 0]), P[..., 1]; w = np.interp(y, (-.47, -.43, -.36, -.28, -.18, -.06, -.03), (.0, .085, .135, .132, .092, .045, 0)); w = np.where(y < -.36, np.maximum(w - .035 * np.clip(1 - x / .03, 0, 1), 0), w)
+        return np.maximum(np.maximum(x - w, np.maximum(-.465 - y, y + .03)) * .75, .42 - P[..., 2])
+    c.fn(nose, (0, -.47, .40), (.13, -.03, 1.15), k=.02, cut=True)
+    arch = lambda t, r=1.0, z=0: (.315 * r * math.sin(t), .505 + z + .30 * r * math.cos(t))                                                       # the row of the teeth, seen from above
+    ts = [math.radians(a) for a in (0, 22, 44, 66, 88)]
+    c.path([(arch(t)[0], -.585, arch(t)[1]) for t in ts], .075, k=.06)
+    for i in range(5): x, z = arch(math.radians((i + .5) * 18), 1.10); c.cap((x, -.50, z), (x, -.62, z), .036, .044, k=.03)                       # the roots show through the bone
+    bone = c.mesh("ivory", .0135, lambda P, d: d + .004 * np.sin(P[..., 0] * 17 + 2 * P[..., 1]) * np.sin(P[..., 1] * 13) * np.sin(P[..., 2] * 15))
+    j = Clay(True); j.path([(arch(t, .97)[0], -.945, arch(t, .97)[1] - .01) for t in ts], .07, k=.05)
+    j.path([(0, -1.06, .775), (.13, -1.075, .75), (.34, -1.02, .53), (.45, -.95, .24), (.49, -.84, .08)], [.085, .095, .09, .095, .095], k=.07); j.ell((.07, -1.10, .83), (.11, .055, .05), k=.06)
+    j.path([(.49, -.86, .07), (.525, -.52, .03), (.56, -.28, .0)], [.17, .16, .13], k=.07, flat=("x", .5))
+    for i in range(5): x, z = arch(math.radians((i + .5) * 18), 1.06); j.cap((x, -.93, z), (x, -1.0, z), .042, .03, k=.03)
+    j.mesh("ivory", .0135)
+    for lo, hi, r, n in ((-.775, -.62, 1.05, 5), (-.925, -.785, 1.0, 5)):
+        t = Clay(True)
+        for i in range(n):
+            a = math.radians((i + .5) * 18 + 0); x, z = arch(a, r); w = (.050, .044, .046, .045, .043)[i]; up = hi > -.7
+            b = .5 * (hi - lo); t.cap((x, lo + w * .8 if up else hi - w * .8, z), (x, hi if up else lo, z - .012), w * .98, w * .78, 0, flat=("z", .8)); t.box((x, (lo + .035 if up else hi - .035), z), (w * .98, .035, .034), .018, .03, (0, math.degrees(a), 0))
+        t.mesh("tooth", .009)
+    d = Clay(True); d.ell((0, -.70, .40), (.30, .30, .34)); d.ell((0, -.46, .02), (.58, .50, .36), k=.1); d.ell((.24, .05, .30), (.17, .15, .10)); d.ell((0, -.25, .50), (.12, .2, .10)); d.mesh("black", .03); return (4, -14, 0)
 def cut_(o, t): return cut(o, t, True)
 @thing
 def warning():

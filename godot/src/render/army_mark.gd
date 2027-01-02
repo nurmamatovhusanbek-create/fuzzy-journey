@@ -4,9 +4,10 @@ class_name TBArmyMark
 
 const H := 26.0                     # the plaque
 const FLAG_W := 29.0
-const FIG := 55.0                   # how high a man stands
+const FIG := 76.0                   # how high a figure's cell is; the man fills RISE of it
+const RISE := 0.88
 const CUT := 4.5                    # the hollow corners, as the windows have them
-const SIDE := 16.0                  # how far the two at the sides stand from the one in the middle
+const SIDE := 19.0                  # how far the two at the sides stand from the one in the middle
 const MEN := [1500, 12000]          # from this many on: a second man, a third
 
 static var _shape := {}             # "w|h|cut" -> [outline, closed outline]
@@ -58,7 +59,7 @@ static func draw(ci: CanvasItem, f: Font, at: Vector2, d: Dictionary) -> void:
 	var k: float = d["k"]; var al: float = d["al"]; var w: float = d["w"]; var h: float = H * k
 	var pop: float = float(d.get("pop", 1.0))
 	stand(ci, at, pop)
-	if int(d.get("men", 0)) > 0: _men(ci, int(d["men"]), int(d["column"]), d["coat"], float(d.get("up", 1.0)), al, k, h)
+	if int(d.get("men", 0)) > 0: _men(ci, int(d["men"]), int(d["column"]), d["coat"], float(d.get("up", 1.0)), al, k, h, int(d.get("tank", -1)))
 	plate(ci, w, h, d["rim"], al, k, float(d.get("lit", 0.0)))
 	var x: float = -w * 0.5
 	if d.get("flag") != null:
@@ -103,10 +104,10 @@ static func _shadow(rid: RID, c: Vector2, r: Vector2, al: float) -> void:
 	RenderingServer.canvas_item_add_triangle_array(rid, ix, v, cs)
 
 ## the men: one in front, a second and a third at his sides a step behind. They come up from behind the plaque one after another
-static func _men(ci: CanvasItem, n: int, column: int, coat: Color, up: float, al: float, k: float, h: float) -> void:
-	var tex: Texture2D = TBScenes.men()
-	if tex == null: return
-	var slots: Array = [[0.0, 1.0]] if n == 1 else ([[10.0, 0.90], [-7.0, 1.0]] if n == 2 else [[-SIDE - 2.0, 0.88], [SIDE + 2.0, 0.88], [0.0, 1.0]])
+static func _men(ci: CanvasItem, n: int, column: int, coat: Color, up: float, al: float, k: float, h: float, tank: int = -1) -> void:
+	if TBScenes.men() == null: return
+	var slots: Array = [[0.0, 1.0]] if n == 1 else ([[13.0, 0.90], [-8.0, 1.0]] if n == 2 else [[-SIDE - 2.0, 0.88], [SIDE + 2.0, 0.88], [0.0, 1.0]])
+	if n == 2 and tank >= 0: slots = [[-8.0, 0.90], [13.0, 1.0]]
 	var foot: float = -h * 0.5 + 2.5 * k
 	_shadow(ci.get_canvas_item(), Vector2(0.0, foot - 1.0 * k), Vector2((13.0 + 10.0 * float(n)) * k, 5.5 * k), 0.5 * al * up)
 	for i in slots.size():
@@ -114,7 +115,8 @@ static func _men(ci: CanvasItem, n: int, column: int, coat: Color, up: float, al
 		var u: float = clampf(up * 1.5 - (0.5 * float(slots.size() - 1 - i) / maxf(1.0, float(slots.size() - 1)) if slots.size() > 1 else 0.0), 0.0, 1.0); u = 1.0 - pow(1.0 - u, 3.0)
 		if u <= 0.01: continue
 		var fh: float = FIG * k * float(s[1]); var rise: float = (1.0 - u) * 16.0 * k
-		var r := Rect2(float(s[0]) * k - fh * 0.375, foot - fh - (1.5 * k if back else 0.0) + rise, fh * 0.75, fh); var src := Rect2(column * 96.0, 0.0, 96.0, 128.0)
-		var tone: Color = Color(0.80, 0.80, 0.84) if back else Color.WHITE
-		ci.draw_texture_rect_region(tex, r, src, Color(tone, al * u)); src.position.y = 128.0
-		ci.draw_texture_rect_region(tex, r, src, Color(coat * tone, al * u))
+		var r := Rect2(float(s[0]) * k - fh * 0.375, foot - fh - (1.5 * k if back else 0.0) + rise, fh * 0.75, fh)
+		var tone: Color = Color(0.88, 0.88, 0.92) if back else Color.WHITE
+		if back and i == 0 and tank >= 0:                                                                                    # an armoured age: a tank for the man on the left, as wide as two
+			var tw: float = fh * 1.02; var tr := Rect2(float(s[0]) * k - tw * 0.62, foot - tw * 4.0 / 3.0 + rise, tw, tw * 4.0 / 3.0); TBScenes.draw_man(ci, tr, tank, coat, Color(tone, al * u)); continue
+		TBScenes.draw_man(ci, r, column, coat, Color(tone, al * u))

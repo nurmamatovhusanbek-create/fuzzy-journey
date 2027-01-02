@@ -133,23 +133,60 @@ static func province_key(g: TBGame, p: int) -> String:
 	elif p < g.world.terr.size() and g.world.terr[p] == 2: kind = "frontier"
 	return choose(kind, a, TBMapTowns.STYLES[TBMapTowns.style(g.world.vlon[p], g.world.vlat[p], a)], p)
 
-## a shade over the picture from one alpha to another, top to bottom
-## the sheet of soldiers (data/soldiers.pic): eight columns by age and arms, above what keeps its colour, below the coat in grey
+## the sheet of soldiers (data/soldiers.pic, modelled by tools/forge3d/soldiers.py): eight columns; for each row of figures two rows of cells, the whole man and then only his coat in grey
+const MAN := Vector2(192, 256)
+const MEN_DRAB := Vector2i(20, 21)          # helmet, modern
+const TANKS := 22                            # from this column on
+static var MEN: Array = ["legionary", "celt", "parthian", "han", "african", "indian", "jaguar", "knight", "rus", "sipahi", "mongol", "ming", "samurai", "musketeer", "pikeman", "strelets", "janissary", "grenadier", "rifleman", "fezman", "helmet", "modern", "renault_ft", "t34", "sherman", "tiger", "abrams", "t90", "leopard"]
+## who fights for a land, by age; the columns are TBMapTowns.STYLES: europe med rus arab turan india china japan seasia africa mesoam steppe
+static var FIGHTS: Array = [
+	["celt", "legionary", "celt", "parthian", "parthian", "indian", "han", "han", "han", "african", "jaguar", "parthian"],
+	["knight", "knight", "rus", "sipahi", "sipahi", "indian", "ming", "samurai", "ming", "african", "jaguar", "mongol"],
+	["musketeer", "musketeer", "strelets", "janissary", "sipahi", "indian", "ming", "samurai", "ming", "african", "musketeer", "mongol"],
+	["rifleman", "rifleman", "rifleman", "fezman", "fezman", "fezman", "rifleman", "rifleman", "rifleman", "fezman", "rifleman", "rifleman"]]
 static var _men: Texture2D; static var _men_none := false
 static func men() -> Texture2D:
 	if _men == null and not _men_none:
 		var img := Image.new(); var raw := FileAccess.get_file_as_bytes("res://data/soldiers.pic")
-		if raw.is_empty() or img.load_png_from_buffer(raw) != OK: _men_none = true; return null
-		img.generate_mipmaps(); _men = ImageTexture.create_from_image(img)
+		if raw.is_empty() or img.load_webp_from_buffer(raw) != OK: _men_none = true; return null
+		img.convert(Image.FORMAT_RGBA8); img.generate_mipmaps(); _men = ImageTexture.create_from_image(img)
 	return _men
 static func man_of(g: TBGame, o: int) -> int:
-	var w: String = way(g, o)
-	match age(g.year):
-		0: return 0 if w in ["med", "europe", "africa", "arab"] else 3
-		1, 2: return 2 if w in ["arab", "turan", "india", "africa"] else (3 if w in ["china", "japan", "seasia", "steppe", "mesoam"] else (1 if g.start_year < 1600 else 4))
-		3: return 5
-		4: return 6
-	return 7
+	var w: int = maxi(0, TBMapTowns.STYLES.find(way(g, o))); var y: int = g.year; var a: int = age(y)
+	if y >= 1980: return MEN.find("modern")
+	if y >= 1915: return MEN.find("helmet")
+	var who: String = FIGHTS[mini(a, 3)][w]
+	if a == 2:
+		if who == "musketeer" and y < 1550 and w == 10: who = "jaguar"
+		elif who == "musketeer" and y < 1620: who = "pikeman"
+		elif who == "strelets" and y >= 1700: who = "musketeer"
+		if who == "musketeer" and y >= 1790: who = "grenadier"
+	return MEN.find(who)
+## the tank that stands behind the men of a land when there are many, or -1: the types that fought there, by where its capital lies
+static func tank_of(g: TBGame, o: int) -> int:
+	var y: int = g.year
+	if y < 1917: return -1
+	if y < 1937: return MEN.find("renault_ft")
+	var p: int = g.capital_of[o]; var lon: float = g.world.vlon[p] if p > 0 and p < g.world.vlon.size() else 0.0; var w: String = way(g, o)
+	var west: bool = lon < -30.0 or (lon < 5.5 and lon > -20.0) or (lon > 110.0 and g.world.vlat[p] < -11.0)
+	if y < 1980:
+		if west or w == "japan": return MEN.find("sherman")
+		return MEN.find("tiger") if y < 1950 and w in ["europe", "med"] and lon < 17.0 else MEN.find("t34")
+	if lon < -30.0 and g.world.vlat[p] > 24.0 or (west and lon > 110.0) or w == "arab": return MEN.find("abrams")
+	return MEN.find("leopard") if w in ["europe", "med", "japan"] else MEN.find("t90")
+## one figure in a rectangle (three wide to four high), its coat in the country's colour
+static func draw_man(ci: CanvasItem, r: Rect2, c: int, coat: Color, tone: Color = Color.WHITE) -> void:
+	var tex := men()
+	if tex == null: return
+	if c == MEN_DRAB[0] or c == MEN_DRAB[1]: coat = TBTokens.P_DRAB.lerp(coat, 0.30)              # from 1915 on a man in the field does not want to be seen: the colour is only a cast
+	var src := Rect2(Vector2(c % 8, (c / 8) * 2) * MAN, MAN)
+	ci.draw_texture_rect_region(tex, r, src, tone); src.position.y += MAN.y
+	ci.draw_texture_rect_region(tex, r, src, coat * tone)
+## a country's cloth: its colour, bright enough to be seen on a small figure
+static func coat_of(rgb: int) -> Color:
+	var c := Color.hex((rgb << 8) | 0xFF); c.s = minf(0.66, c.s * 0.95); c.v = clampf(c.v * 1.15, 0.50, 0.84)                    # dyed wool, not paint
+	return c
+## a shade over the picture from one alpha to another, top to bottom
 static func shade(ci: CanvasItem, r: Rect2, col: Color, a0: float, a1: float) -> void:
 	var c0 := TBTokens.with_a(col, a0); var c1 := TBTokens.with_a(col, a1)
 	ci.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([c0, c0, c1, c1]))

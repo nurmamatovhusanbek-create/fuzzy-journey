@@ -1653,7 +1653,7 @@ func _mark_w(p: int, n: int) -> float:
 	var signs: int = (1 if g.capital[p] != 0 else 0) + (1 if rel == 1 or rel == 3 else 0)
 	return TBArmyMark.width(TBKit.body_b(), TBKit.fmt(n), _mark_fs(), o != 0, signs, amk())
 ## how far the men rise above the plaque (px)
-func _men_h() -> float: return (TBArmyMark.FIG - 2.0) * amk() if figures() else 0.0
+func _men_h() -> float: return (TBArmyMark.FIG * TBArmyMark.RISE - 2.0) * amk() if figures() else 0.0
 
 func _ensure_star() -> void:
 	if not _star_poly.is_empty(): return
@@ -1785,18 +1785,21 @@ func _draw_marker(p: int, pos: Vector2, st: Dictionary, al: float, nfont: Font, 
 	if g.capital[p] != 0: _capital_mark(base + Vector2((-bw * 0.5 - 8.0) * sc, -bh * 0.5 * sc), al, own)
 	_floater(p, pos, st, o, me, nfont)
 
-## the figure of the age that stands on an army's plaque close up (data/soldiers.pic, tools/art/build_soldiers.py): eight columns, above what keeps its colour, below the coat in the country's
+## the figure of the age that stands on an army's plaque close up (data/soldiers.pic, tools/forge3d/soldiers.py)
 var _fig_of := {}                         # nation -> column, for this game
-var _fig_g: TBGame
+var _fig_g: TBGame; var _fig_y := 0
 func figures() -> bool: return map != null and map.atlas_look() and TBKit.text_scale < 1.3
 func _figure(o: int) -> int:
-	if _fig_g != g: _fig_g = g; _fig_of.clear()
+	if _fig_g != g or _fig_y != g.year: _fig_g = g; _fig_y = g.year; _fig_of.clear(); _tank_of.clear()
 	if not _fig_of.has(o): _fig_of[o] = TBScenes.man_of(g, o)
 	return _fig_of[o]
+var _tank_of := {}
+func _tank(o: int) -> int:
+	if not _tank_of.has(o): _tank_of[o] = TBScenes.tank_of(g, o)
+	return _tank_of[o]
 func _coat(o: int) -> Color:
 	var rgb: int = int(map.lenses.nat_rgb[o]) if map.lenses != null and map.lenses.nat_rgb.size() > o else g.color[o]
-	var c := Color.hex((rgb << 8) | 0xFF); c.s = minf(1.0, c.s * 1.15); c.v = clampf(c.v * 1.25, 0.55, 0.95)
-	return c
+	return TBScenes.coat_of(rgb)
 static func rim_of(own: bool, war: bool, ally: bool) -> Color:
 	return TBTokens.P_BRASS if own else (TBTokens.P_RED if war else (TBTokens.P_SLATE if ally else TBTokens.P_EDGE))
 ## what TBArmyMark needs to draw an army of nation `o`: also for one on the march
@@ -1804,7 +1807,7 @@ func _mark(o: int, txt: String, signs: Array, rim: Color, al: float, men: int) -
 	var f: Font = TBKit.body_b(); var fs := _mark_fs(); var k := amk()
 	if texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return {"txt": txt, "fs": fs, "w": TBArmyMark.width(f, txt, fs, o != 0, signs.size(), k), "flag": TBFlags.texture(g.nat_code[o], g.color[o]) if o != 0 else null, "rim": rim, "al": al, "k": k, "signs": signs,
-		"men": men if o != 0 and figures() else 0, "column": _figure(o) if o != 0 else 0, "coat": _coat(o) if o != 0 else Color.WHITE}
+		"men": men if o != 0 and figures() else 0, "column": _figure(o) if o != 0 else 0, "tank": _tank(o) if o != 0 else -1, "coat": _coat(o) if o != 0 else Color.WHITE}
 
 var _coming := {}                         # province -> 0..1: an army is on its way there (add_glide); the mark that waits for it shows itself as it arrives
 func _draw_mark(p: int, pos: Vector2, st: Dictionary, al: float, o: int, own: bool, war: bool, ally: bool, hot: bool, txt: String, near: bool) -> void:

@@ -30,6 +30,7 @@ const LEGACY := {
 ## ==== TIER 1 · THE PALETTE (docs/DESIGN_SYSTEM.md) =================================================================================
 ## Rule one of the game's look: the world is the only thing in colour. The interface is the instrument it is read with, made of the End Turn dial's own materials:
 ## black ground, bone lettering, one brass, one red. Nothing else. A new colour is never added for a new thing; it takes one of these roles.
+const P_DRAB := Color("8C865E")        # field cloth: what soldiers wear once they have to hide
 const P_NIGHT := Color("0C0B09")       # wells, tracks, the space behind everything
 const P_GROUND := Color("161411")      # every surface
 const P_RAISED := Color("221F1A")      # a control standing on a surface
