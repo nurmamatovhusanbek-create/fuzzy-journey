@@ -219,7 +219,7 @@ static func lens_glyph(lens: String) -> String:
 		"routes": return "routes"
 		"economic": return "coins"
 		"military": return "swords"
-		"wars": return "skull"
+		"wars": return "front"
 		"stability": return "scales"
 		"population": return "men"
 		"growth": return "men"

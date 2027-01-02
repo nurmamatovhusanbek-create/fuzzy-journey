@@ -87,7 +87,7 @@
  },
  {
   "id": "tim_death_timur",
-  "icon": "skull",
+  "icon": "grave",
   "scope": "country",
   "trigger": {
    "year": 1405,

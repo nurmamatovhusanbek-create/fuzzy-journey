@@ -575,7 +575,7 @@
  },
  {
   "id": "rom_antonine_plague",
-  "icon": "skull",
+  "icon": "plague",
   "scope": "world",
   "trigger": {
    "year": 165,

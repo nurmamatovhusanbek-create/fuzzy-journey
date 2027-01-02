@@ -19,7 +19,7 @@ static var RANKS: Array = [0, 50, 150, 350, 700, 1200, 2000, 3200, 5000]
 
 ## id, sign, weight, cabinet, what has to be reached (0 = something that happens, read from the log)
 static var LIST: Array = [
-	["first_blood", "attack", 1, "war", 0], ["storm_capital", "fortress", 1, "war", 0], ["never_kneel", "fortify", 1, "war", 0], ["ultimatum_win", "scales", 1, "war", 0], ["infamous", "skull", 1, "war", 0],
+	["first_blood", "attack", 1, "war", 0], ["storm_capital", "fortress", 1, "war", 0], ["never_kneel", "fortify", 1, "war", 0], ["ultimatum_win", "scales", 1, "war", 0], ["infamous", "infamy", 1, "war", 0],
 	["giant_slayer", "attack", 2, "war", 0], ["three_fronts", "wars", 2, "war", 3], ["five_star", "general_star", 2, "war", 5], ["taken_100", "flag", 2, "war", 100], ["taken_1000", "flag", 3, "war", 1000], ["phoenix", "lamp", 3, "war", 0],
 	["decreed", "scroll", 1, "realm", 1], ["unifier", "terrain", 1, "realm", 0], ["new_name", "crown", 1, "realm", 0], ["empire_30", "flag", 1, "realm", 30], ["empire_60", "watchtower", 2, "realm", 60], ["acorn", "farm", 2, "realm", 0],
 	["regions_3", "terrain", 2, "realm", 3], ["empire_100", "nations", 3, "realm", 100], ["names_5", "crown", 3, "realm", 5], ["one_city", "fortify", 3, "realm", 80], ["mosaic", "nations", 3, "realm", 28],

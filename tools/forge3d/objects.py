@@ -93,46 +93,88 @@ def general():
     ext(star(8, .74, .50, 90), .10, "gold", (0, -.40, 0), .035); ext(star(5, .56, .25), .14, "steel", (0, -.40, .08), .045); sph((0, -.40, .16), .13, "ruby"); return (0, -14, 0)
 @thing
 def star_(): ext(star(5, 1.0, .46), .26, "gold", bev=.12); return (4, -16, 0)
+# what goes wrong: a war, a defeat, a sickness, the fallen, a broken word, a rising
+def _arrow(tip, d, L=1.0, k=1.0, col="red"):
+    """an arrow that stands in something at `tip` and points back along `d`"""
+    d = Vector(d).normalized(); e = Vector(tip) + d * L; tube([tip, tuple(e)], .034 * k, "straw", straight=True); q = d.to_track_quat("Y", "Z")
+    for i in range(3):
+        o = sheet(lambda u, v: ((.03 + .19 * u * min(1, v * 3.2)) * k, (L - .46 * k) + .42 * k * v + .07 * k * u, 0), col if i else "cloth", 5, 8, .022); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = q @ Euler((0, math.radians(90 + 120 * i), 0)).to_quaternion(); o.location = tip
+    o = lathe([(0, L + .02), (.045 * k, L), (.045 * k, L - .07), (0, L - .07)], "bone", seg=20); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = q; o.location = tip
 @thing
-def skull():
-    # one sculpted body, 1 = ten centimetres: the crown 1.1 above the middle of the face, the chin 1.1 below
-    import numpy as np
+def front():
+    # a round shield that has held: planks under red paint, a hewn rim, three arrows in it
+    dome = lambda r: .20 * (1 - (r / .9) ** 2)
+    def face(k0, k1, a0, a1, m, lift=0.0, R=.90): sheet(lambda u, v: ((k0 + (k1 - k0) * u) * math.cos(math.radians(a0 + (a1 - a0) * v)), (k0 + (k1 - k0) * u) * math.sin(math.radians(a0 + (a1 - a0) * v)), dome(k0 + (k1 - k0) * u) + lift), m, 14, 24, .05)
+    for i in range(4): face(.10, .86, 45 + 90 * i, 135 + 90 * i, "red" if i % 2 == 0 else "cloth")
+    for i in range(1, 8):                                                                                                                  # the joints of the planks
+        x = -.86 + i * .215; h = math.sqrt(max(.84 ** 2 - x * x, 0)); tube([(x, -h + 2 * h * t, dome(math.hypot(x, -h + 2 * h * t)) + .024) for t in (0, .25, .5, .75, 1)], .010, "black")
+    rim = torus((0, 0, 0), .88, .085, "steel"); 
+    for i in range(12): a = math.radians(15 + 30 * i); sph((.88 * math.cos(a), .88 * math.sin(a), .075), .042, "gold")
+    lathe([(0, .30), (.13, .27), (.22, .17), (.25, .05), (.34, .03), (.35, 0), (0, 0)], "steel", (0, 0, .17), (90, 0, 0))
+    for i in range(6): a = math.radians(60 * i); sph((.30 * math.cos(a), .30 * math.sin(a), .215), .030, "gold")
+    _arrow((.36, .40, .12), (.55, .62, .62), 1.02, 1.15); _arrow((-.42, .30, .12), (-.10, .80, .62), .98, 1.15); _arrow((.40, -.34, .12), (.86, .16, .62), .96, 1.15)
+    return (4, -12, 0)
+@thing
+def broken():
+    # a sword snapped in two
+    zig = [(-.125, 0), (.125, 0), (.120, .78), (.055, .66), (.015, .84), (-.045, .70), (-.118, .92)]; tip = [(-.118, .06), (-.045, -.15), (.012, .02), (.055, -.16), (.118, -.02), (.110, .46), (0, .80), (-.110, .46)]
+    g = [ext(zig, .11, "steel", bev=.03), box((0, .32, .05), (.045, .56, .03), "iron", .008), tube([(-.42, .05, 0), (-.20, -.02, 0), (0, 0, 0), (.20, -.02, 0), (.42, .05, 0)], .080, "gold", [1.25, .9, 1.15, .9, 1.25]), cyl((0, -.26, 0), .078, .42, "leather", bev=.01), sph((0, -.54, 0), .140, "gold", (1, 1, .8))] + [torus((0, -.13 - .12 * i, 0), .078, .018, "gold", (90, 0, 0)) for i in range(3)]
+    group(g, (-.40, -.42, 0), (0, 0, -32), 1.16)
+    group([ext(tip, .11, "steel", bev=.03), box((0, .16, .05), (.045, .32, .03), "iron", .008)], (.46, .48, .10), (0, 0, -52), 1.24)
+    return (0, -10, 0)
+@thing
+def plague():
+    # the beaked mask of a plague doctor under a wide black hat
     from sculpt import Clay
-    c = Clay(True)
-    c.ell((0, .40, -.06), (.74, .60, .84)); c.ell((0, .42, .34), (.61, .46, .50), k=.22)
-    c.ell((.92, .22, .36), (.25, .36, .30), k=.20, cut=True)                                                                              # the hollow of the temple
-    c.ell((0, -.06, .50), (.44, .34, .34), k=.16); c.ell((0, -.42, .54), (.34, .28, .28), k=.12)                                                 # the face between the sockets, the upper jaw
-    c.path([(.06, .25, .84), (.24, .315, .82), (.44, .28, .72), (.545, .15, .60)], [.055, .060, .058, .052], k=.16)                                  # the brow
-    c.path([(.545, .16, .60), (.56, -.06, .60), (.52, -.20, .65)], [.05, .055, .07], k=.09); c.path([(.17, -.15, .80), (.33, -.215, .78), (.50, -.20, .68)], [.05, .055, .065], k=.10)      # the outer and the lower rim
-    c.ell((.50, -.215, .645), (.17, .085, .12), k=.10, rot=(0, 30, -30)); c.path([(.56, -.22, .58), (.67, -.18, .32), (.64, -.13, .0)], [.06, .05, .06], k=.06, flat=("x", .7))            # the cheekbone and its arch
-    c.path([(0, .20, .86), (0, .02, .93), (0, -.10, 1.0)], [.07, .068, .05], k=.06)                                                              # the bridge of the nose
-    c.ell((.42, -.52, .68), (.15, .20, .20), k=.07, cut=True)                                                                                # under the cheekbone
-    def socket(P):
-        q = P - np.array((.312, .050, .0)); a = math.radians(-9); x = q[..., 0] * math.cos(a) + q[..., 1] * math.sin(a); y = -q[..., 0] * math.sin(a) + q[..., 1] * math.cos(a)
-        t = np.clip((q[..., 2] - .18) / .62, 0, 1.25); w = .40 + .60 * t ** .7; x = x + .15 * (1 - t); r = ((np.abs(x) / (.245 * w)) ** 2.7 + (np.abs(y) / (.222 * w)) ** 2.7) ** (1 / 2.7); return np.maximum((r - 1) * .20 * w, .18 - q[..., 2])
-    c.fn(socket, (.02, -.22, .15), (.60, .32, 1.1), k=.035, cut=True)
-    c.ell((.53, .04, .40), (.05, .24, .20), k=.06, rot=(0, -14, 0)); c.ell((.60, -.02, -.10), (.10, .22, .26), k=.14)                                   # the thin wall behind the socket; the bone of the ear
-    def nose(P):
-        x, y = np.abs(P[..., 0]), P[..., 1]; w = np.interp(y, (-.47, -.43, -.36, -.28, -.18, -.06, -.03), (.0, .085, .135, .132, .092, .045, 0)); w = np.where(y < -.36, np.maximum(w - .035 * np.clip(1 - x / .03, 0, 1), 0), w)
-        return np.maximum(np.maximum(x - w, np.maximum(-.465 - y, y + .03)) * .75, .42 - P[..., 2])
-    c.fn(nose, (0, -.47, .40), (.13, -.03, 1.15), k=.02, cut=True)
-    arch = lambda t, r=1.0, z=0: (.315 * r * math.sin(t), .505 + z + .30 * r * math.cos(t))                                                       # the row of the teeth, seen from above
-    ts = [math.radians(a) for a in (0, 22, 44, 66, 88)]
-    c.path([(arch(t)[0], -.585, arch(t)[1]) for t in ts], .075, k=.06)
-    for i in range(5): x, z = arch(math.radians((i + .5) * 18), 1.10); c.cap((x, -.50, z), (x, -.62, z), .036, .044, k=.03)                       # the roots show through the bone
-    bone = c.mesh("ivory", .0135, lambda P, d: d + .004 * np.sin(P[..., 0] * 17 + 2 * P[..., 1]) * np.sin(P[..., 1] * 13) * np.sin(P[..., 2] * 15))
-    j = Clay(True); j.path([(arch(t, .97)[0], -.945, arch(t, .97)[1] - .01) for t in ts], .07, k=.05)
-    j.path([(0, -1.06, .775), (.13, -1.075, .75), (.34, -1.02, .53), (.45, -.95, .24), (.49, -.84, .08)], [.085, .095, .09, .095, .095], k=.07); j.ell((.07, -1.10, .83), (.11, .055, .05), k=.06)
-    j.path([(.49, -.86, .07), (.525, -.52, .03), (.56, -.28, .0)], [.17, .16, .13], k=.07, flat=("x", .5))
-    for i in range(5): x, z = arch(math.radians((i + .5) * 18), 1.06); j.cap((x, -.93, z), (x, -1.0, z), .042, .03, k=.03)
-    j.mesh("ivory", .0135)
-    for lo, hi, r, n in ((-.775, -.62, 1.05, 5), (-.925, -.785, 1.0, 5)):
-        t = Clay(True)
-        for i in range(n):
-            a = math.radians((i + .5) * 18 + 0); x, z = arch(a, r); w = (.050, .044, .046, .045, .043)[i]; up = hi > -.7
-            b = .5 * (hi - lo); t.cap((x, lo + w * .8 if up else hi - w * .8, z), (x, hi if up else lo, z - .012), w * .98, w * .78, 0, flat=("z", .8)); t.box((x, (lo + .035 if up else hi - .035), z), (w * .98, .035, .034), .018, .03, (0, math.degrees(a), 0))
-        t.mesh("tooth", .009)
-    d = Clay(True); d.ell((0, -.70, .40), (.30, .30, .34)); d.ell((0, -.46, .02), (.58, .50, .36), k=.1); d.ell((.24, .05, .30), (.17, .15, .10)); d.ell((0, -.25, .50), (.12, .2, .10)); d.mesh("black", .03); return (4, -14, 0)
+    c = Clay(True); c.ell((0, .02, .04), (.47, .58, .46)); c.ell((0, -.16, .30), (.38, .36, .26), k=.16)
+    c.path([(0, -.10, .40), (0, -.17, .90), (0, -.33, 1.42), (0, -.60, 1.92)], [.34, .25, .145, .022], k=.16); c.mesh("hide", .016)
+    h = Clay(True); h.ell((0, .02, -.10), (.53, .64, .42)); h.ell((0, -.60, -.08), (.42, .36, .38), k=.16); h.ell((0, -1.0, -.06), (.74, .36, .50), k=.12); h.box((0, -1.42, 0), (2, .44, 2), 0, 0, cut=True); h.mesh("felt", .03)                      # the hood and the shoulders of the coat
+    for s in (-1, 1):                                                                                                                      # round eyes of dark glass in brass
+        group([torus((0, 0, 0), .185, .058, "gold"), sph((0, 0, -.06), .185, "glassy", (1, 1, .55)), sph((-.06, .07, .055), .034, "snow", (1, 1, .4))], (s * .305, .155, .60), (-4, s * 40, 0))
+    for s in (-1, 1): tube([(s * .30, -.02, .66), (s * .23, -.12, .90), (s * .135, -.28, 1.40), (s * .04, -.55, 1.82)], .016, "leather")                                        # a seam along the beak
+    torus((0, -.155, .80), .262, .030, "leather", (-10, 0, 0)); torus((0, -.29, 1.32), .178, .026, "gold", (-16, 0, 0))
+    lathe([(0, .56), (.38, .54), (.44, .48), (.49, .10), (.54, .02), (.90, -.06), (1.00, -.03), (1.01, .0), (.90, -.01), (.56, .10), (0, .06)], "felt", (0, .53, -.08), (5, 0, 0)); lathe([(.505, .05), (.535, .05), (.515, .20), (.49, .20)], "red", (0, .53, -.08), (5, 0, 0))
+    return (6, -42, 0)
+@thing
+def grave():
+    # where a soldier fell: the sword in the earth, the helmet on it
+    blob([((0, -1.02, 0), (.78, .20, .46)), ((.30, -.98, .10), (.40, .20, .34)), ((-.34, -1.0, .06), (.36, .17, .32))], "earth", .035, 5, .09)
+    random.seed(5)
+    for i in range(9): a = random.uniform(0, TAU_); r = random.uniform(.45, .78); sph((r * math.cos(a), -.96 + random.uniform(0, .04), abs(.5 * r * math.sin(a)) + .1), random.uniform(.04, .08), "rock", (1.2, .8, 1))
+    for x, z, h, l in ((-.58, .22, .26, -.10), (-.50, .28, .34, .03), (-.42, .24, .24, .12), (.60, .20, .30, .10), (.52, .28, .22, -.04)): tube([(x, -1.0, z), (x + l * .4, -1.0 + h * .6, z), (x + l, -1.0 + h, z)], .030, "green", [1, .8, .15])
+    ext([(-.135, 0), (.135, 0), (.115, -1.1), (-.115, -1.1)], .10, "steel", (0, .06, 0), .035); box((0, -.46, .045), (.04, 1.0, .03), "iron", .008)
+    tube([(-.66, .00, 0), (-.30, .07, 0), (0, .06, 0), (.30, .07, 0), (.66, .00, 0)], .090, "gold", [1.3, .9, 1.15, .9, 1.3]); cyl((0, .34, 0), .08, .50, "leather", bev=.01)
+    g = [lathe([(0, .62), (.10, .60), (.30, .48), (.44, .26), (.50, 0), (.52, -.14), (.47, -.14), (.42, .0), (.34, .22), (0, .48)], "steel", scale=(1, 1, 1.1)), torus((0, -.10, 0), .515, .050, "gold", (90, 0, 0)), sph((0, .64, 0), .065, "gold")]; g[1].scale = (1, 1.1, 1)
+    g += [tube([(.50 * math.cos(t) * math.cos(a), .60 * math.sin(t) + .01, .55 * math.cos(t) * math.sin(a)) for t in [math.pi / 2 * k / 6 for k in range(7)]], .026, "gold") for a in [math.pi / 4 + math.pi / 2 * i for i in range(4)]]
+    g += [ext([(-.055, .0), (.055, 0), (.075, -.40), (0, -.46), (-.075, -.40)], .05, "steel", (0, -.08, .56), .015)]
+    group(g, (.06, .56, 0), (-4, 0, -17), .86); return (8, -20, 0)
+TAU_ = 2 * math.pi
+@thing
+def infamy():
+    # a treaty run through with a dagger
+    def leaf(u, v): x = -.74 + 1.48 * u; y = .60 - 1.16 * v; return (x, y, .07 * math.sin(x * 3.0 + 1.2) + .10 * (abs(y) ** 2) - .05 * max(0, .4 - math.hypot(x, y)) * 2)
+    o = sheet(leaf, "paper", 40, 40, .03); rip = ext([(-.10, 1.1), (.13, 1.1), (.05, .62), (.12, .50), (-.01, .36), (.05, .20), (-.05, .36), (-.06, .52), (-.14, .64)], 1.2, "paper", bev=.001); cut(o, _solid(rip), True)
+    for i, (x0, x1) in enumerate(((-.58, -.16), (.18, .60), (-.58, -.12), (.14, .52), (-.58, -.20), (-.58, -.10))):
+        y = (.36, .36, .18, .18, .00, -.18)[i]; sheet(lambda u, v: (x0 + (x1 - x0) * u, y + .045 * v, leaf((x0 + (x1 - x0) * u + .74) / 1.48, (.60 - y) / 1.16)[2] + .026), "leather", 12, 1, .010)
+    lathe([(0, .10), (.17, .10), (.20, .13), (.26, .10), (.27, 0), (0, 0)], "wax", (-.46, -.40, .08), (90, 0, 0)); ext(star(5, .11, .05), .03, "wax", (-.46, -.40, .20), .008)
+    g = [ext([(-.14, 0), (.14, 0), (.115, -1.10), (0, -1.55), (-.115, -1.10)], .10, "steel", (0, 0, 0), .045), box((0, -.50, .045), (.035, .90, .03), "iron", .008), tube([(-.36, -.07, 0), (-.18, .02, 0), (0, .03, 0), (.18, .02, 0), (.36, -.07, 0)], .075, "gold", [1.3, .9, 1.15, .9, 1.3]), cyl((0, .28, 0), .080, .44, "black", bev=.02), sph((0, .58, 0), .135, "gold"), sph((0, .58, .11), .060, "ruby")] + [torus((0, .14 + .13 * i, 0), .080, .018, "gold", (90, 0, 0)) for i in range(3)]
+    group(g, (-.02, .44, .36), (30, 0, 28), 1.22); return (2, -14, 4)
+def _solid(o):
+    """a curve turned into a mesh, so that it can cut"""
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = _addm(me, "paper"); n.location, n.rotation_euler, n.scale = o.location, o.rotation_euler, o.scale; PARTS.remove(o); bpy.data.objects.remove(o); return n
+@thing
+def torch():
+    from sculpt import Clay
+    g = [lathe([(0, -.86), (.11, -.86), (.13, -.80), (.10, -.62), (.14, .0), (.12, .06), (0, .06)], "wood"), lathe([(.13, -.06), (.17, -.04), (.25, .16), (.27, .18), (.27, .24), (.23, .24), (.12, .0)], "iron"), torus((0, .20, 0), .262, .036, "gold", (90, 0, 0)), torus((0, -.10, 0), .135, .036, "gold", (90, 0, 0)), lathe([(0, .34), (.14, .32), (.22, .20), (.18, .06), (0, .04)], "earth")]
+    g += [torus((0, -.24 - .085 * i, 0), .130 - .006 * i, .024, "leather", (90, 0, 0)) for i in range(5)]
+    def fire(m, pts, vox):
+        c = Clay()
+        for P, R, k in pts: c.path(P, R, k=k)
+        c.mesh(m, vox)
+    fire("flame", [([(0, .30, 0), (-.03, .62, 0), (.06, 1.0, 0), (-.05, 1.36, 0), (.05, 1.62, 0)], [.25, .36, .27, .13, .012], .1), ([(-.16, .40, .05), (-.34, .72, .04), (-.30, .98, 0), (-.40, 1.20, 0)], [.18, .15, .09, .01], .08), ([(.16, .40, .02), (.34, .66, .02), (.34, .94, 0), (.44, 1.14, 0)], [.18, .16, .09, .01], .08)], .018)
+    fire("flame2", [([(0, .32, .17), (-.03, .58, .20), (.05, .86, .16), (-.02, 1.12, .10), (.02, 1.26, .07)], [.17, .22, .16, .08, .01], .08), ([(-.10, .42, .18), (-.20, .66, .17), (-.20, .86, .10)], [.11, .09, .01], .06), ([(.12, .42, .18), (.22, .60, .17), (.24, .80, .10)], [.11, .09, .01], .06)], .016)
+    fire("flame3", [([(0, .34, .30), (0, .52, .34), (.03, .70, .29), (0, .88, .22)], [.10, .125, .08, .01], .05)], .014)
+    group(list(PARTS), rot=(0, 0, 14)); return (0, 0, 0)
 def cut_(o, t): return cut(o, t, True)
 @thing
 def warning():

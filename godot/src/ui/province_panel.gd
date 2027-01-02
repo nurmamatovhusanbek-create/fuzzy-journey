@@ -262,10 +262,12 @@ func rebuild() -> void:
 	_body.add_child(_build_stats(subj, cs))
 	var chips := _build_chips(subj, cs)
 	if chips.get_child_count() > 0: _body.add_child(chips)
+	else: chips.free()                                                          # an empty row is not kept: it would stay in memory for ever
 	var order_mode := _order_mode()
 	var src := _source_for(cs) if order_mode != "war" else -1
 	var share_row: Control = _build_share_row(subj, cs, src)
 	if share_row.get_child_count() > 0: _body.add_child(share_row)
+	else: share_row.free()
 	var footer_ctl: Control = null
 	match order_mode:
 		"preview", "war":
@@ -275,6 +277,7 @@ func rebuild() -> void:
 		_:
 			var vr := _build_verb_rows(subj, cs, src)
 			if vr["rows"].get_child_count() > 0: _body.add_child(vr["rows"])
+			else: (vr["rows"] as Node).free()
 			footer_ctl = vr["primary"]
 	if _cost != null: _body.add_child(_cost)
 	var det := _details_row()

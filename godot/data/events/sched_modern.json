@@ -221,7 +221,7 @@
  },
  {
   "id": "h_mod_pandemic",
-  "icon": "skull",
+  "icon": "plague",
   "scope": "world",
   "trigger": {
    "year": 2031,

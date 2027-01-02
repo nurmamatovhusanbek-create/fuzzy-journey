@@ -205,7 +205,7 @@ static func open(parent: Control, g: TBGame, opts: Dictionary = {}) -> TBPanel.H
 		[T.call("doctrine"), T.call("doc_" + TBDoctrine.IDS[g.doctrine[me]]) if g.doctrine[me] != 0 else T.call("doc_none_short"), 0],
 		[T.call("spy_guard"), T.call("spy_guard_v", {"p": int(roundf(TBSpy.guard(g, me) * 100.0)), "t": TBSpy.towers(g, me)}), 0]], 3))
 	var inf: float = g.infamy[me]                                                                 # the peg is where the neighbours band together
-	body.add_child(_pad(TBIns.Bar.new("warn", T.call("infamy"), "%.0f%s" % [inf, ("  " + T.call("coalition")) if g.coalition[me] != 0 else ""], clampf(inf / 100.0, 0.0, 1.0), TBIns.red()), 6.0))
+	body.add_child(_pad(TBIns.Bar.new("infamy", T.call("infamy"), "%.0f%s" % [inf, ("  " + T.call("coalition")) if g.coalition[me] != 0 else ""], clampf(inf / 100.0, 0.0, 1.0), TBIns.red()), 6.0))
 	# ---- how near each victory is
 	var prog: Dictionary = TBTurn.victory_progress(g, me)
 	var wins: Array = TBTurn.win_ids(g).duplicate()

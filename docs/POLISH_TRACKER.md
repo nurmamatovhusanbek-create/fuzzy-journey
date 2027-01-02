@@ -635,3 +635,13 @@ tune Light / Full from them; lit-space audit; leader portraits; flags for more e
 - [x] New test `wonders`; `ui_goals` and five pages in `ui_overflow` extended.
 - Pictures: `docs/screens/v19/` (`wonders_all`, `wonders_map`, `wonders_windows`).
 - [x] Found on the way: the "one card a turn" memory outlived a game, so an achievement on the same turn of the next game lost its card.
+
+### Round 20: no skull, smooth borders everywhere
+- [x] OWNER: "get rid of skull emoji and seek alternatives". Six things in its place, each where its meaning fits (`docs/ICONS.md`); modelled (`tools/forge3d/objects.py`) and drawn flat (`tools/emblems/emblems.svg`). Event and deed data switched, old saves mapped.
+- [x] The low quality tier drew borders and coasts as stair steps and no province lines. It now uses the same edge as the medium tier (`edges_near`); measured in software rendering: 39.6 ms before, 38.1 ms after at zoom 12.
+- [x] An army in the province of a wonder stands beside the building (`TBMapWonders.side`), past the second one too.
+- [x] The war question shows the crossed swords twice instead of three times; grudge and infamy have different signs.
+- [x] Peace terms: every demand has its sign, in every language (the sign is named, no longer guessed from the words).
+- [x] Estates: loyalty bars use the width of the row. Goal tracker: a long name takes a second line instead of losing its end.
+- [x] Found on the way: the province card built rows that turned out empty and never freed them (about 60 interface objects in 110 random actions, growing with play). Freed; the leak check of `ui_hostile` with `--verbose` shows none left.
+- Pictures: `docs/screens/v20/` (`signs`, `borders_low_before_after`, `paris_army_beside`, `war_question`).

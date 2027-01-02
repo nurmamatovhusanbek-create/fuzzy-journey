@@ -1,7 +1,7 @@
 [
  {
   "id": "black_death_1347",
-  "icon": "skull",
+  "icon": "plague",
   "scope": "world",
   "trigger": {
    "year": 1347,
@@ -78,7 +78,7 @@
  },
  {
   "id": "spanish_flu_1918",
-  "icon": "skull",
+  "icon": "plague",
   "scope": "world",
   "trigger": {
    "year": 1918,
@@ -226,7 +226,7 @@
  },
  {
   "id": "covid_2020",
-  "icon": "skull",
+  "icon": "plague",
   "scope": "world",
   "trigger": {
    "year": 2020,

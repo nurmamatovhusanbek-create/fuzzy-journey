@@ -2,7 +2,7 @@
 class_name TBDeedPics
 extends RefCounted
 
-static var KIND: Dictionary = {"fortress": "war", "host": "war", "attack": "war", "skull": "war", "recruit": "war", "port": "voyage", "routes": "trade", "colonize": "voyage", "settle": "frontier", "trade": "trade", "coin": "trade", "market": "trade", "tax": "trade", "treasury": "trade",
+static var KIND: Dictionary = {"fortress": "war", "host": "war", "attack": "war", "torch": "war", "recruit": "war", "port": "voyage", "routes": "trade", "colonize": "voyage", "settle": "frontier", "trade": "trade", "coin": "trade", "market": "trade", "tax": "trade", "treasury": "trade",
 	"library": "learn", "lamp": "learn", "research": "learn", "annals": "learn", "workshop": "industry", "build": "industry", "farm": "harvest", "peace": "pact", "pact": "pact", "crown": "court", "decrees": "court", "spy": "court", "council": "court", "terrain": "frontier", "flag": "triumph", "star": "triumph", "bell": "triumph", "happy": "harvest", "heart": "harvest"}
 static var OF: Dictionary = {
 	"wonders": "an_syracuse.0", "carthage_must": "an_zama", "hannibal": "an_alps.0", "mare_nostrum": "ro_race.0", "barcid_spain": "an_carthage.0", "masinissa": "an_zama", "library": "raf.2", "kandake": "br_hist.0", "macedon_again": "ver.0", "zhang_qian": "h_caravan", "huo_qubing": "ph_peking", "chandragupta": "in_bhoja", "incense": "cl_embark.0",

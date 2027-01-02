@@ -258,7 +258,7 @@ static var WORDS: Array = [
 	["treaty", "pact"], ["pact", "pact"], ["conference", "pact"], ["accord", "pact"], ["embassy", "pact"], ["union of", "pact"], ["telegram", "pact"], ["hendaye", "pact"], ["third way", "pact"], ["blocs", "pact"], ["kurultai", "pact"], ["runnymede", "pact"],
 	["financial", "trade"], ["depression", "drought"], ["debt", "trade"], ["banking", "trade"], ["greying", "harvest"], ["land law", "harvest"], ["serfs", "harvest"], ["slave trade", "trade"], ["emperor travels", "triumph"], ["hundred days", "triumph"], ["thousand", "triumph"],
 	["coronation", "court"], ["succession", "court"], ["reforms", "court"], ["constitution", "court"], ["restoration", "court"], ["death of", "court"], ["dies", "court"], ["council", "court"]]
-static var ICON: Dictionary = {"coins": "trade", "swords": "war", "skull": "plague", "men": "triumph", "scroll": "court", "book": "learn", "shield": "frontier", "dove": "pact", "warning": "war", "flask": "learn", "crown": "court", "eye": "learn",
+static var ICON: Dictionary = {"coins": "trade", "swords": "war", "plague": "plague", "grave": "ruin", "torch": "unrest", "men": "triumph", "scroll": "court", "book": "learn", "shield": "frontier", "dove": "pact", "warning": "war", "flask": "learn", "crown": "court", "eye": "learn",
 	"scales": "court", "star": "court", "anchor": "voyage", "globe": "war", "flag": "triumph"}
 static var CATS: Dictionary = {"trade": "trade", "economy": "trade", "military": "war", "crisis": "plague", "enlightenment": "learn", "diplomacy": "pact", "disaster": "storm", "golden age": "court", "domestic": "court"}
 

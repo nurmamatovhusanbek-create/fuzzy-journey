@@ -5,9 +5,11 @@
 * **Armies are modelled figures**: 22 kinds of soldier, from the legionary and the Jaguar warrior to the samurai, the grenadier and the rifleman of today, each in the colour of its country. Armies of the world wars and after bring tanks: Renault FT, T-34, Sherman, Tiger, Abrams, T-90, Leopard 2, in real paint.
 * **Towns, harbours and farms** stand in real light with real shadows. Ships have hulls and wind in their sails, harbours have cranes and container ships in their time, farms have orchards, rice fields, ricks and herds.
 * **Real flags in the present day**: every country of the modern game flies its own flag.
-* **The skull** is carved anew.
+* **No more skull**: defeat is a snapped sword, disease the plague doctor's mask, the fallen a helmet on a planted sword, infamy a dagger through a treaty, riots a torch, and the map of wars a shield full of arrows.
+* **Smooth borders on every machine**: the lowest quality now draws coasts, borders and province lines as cleanly as the others, at the same speed.
+* **Armies stand beside a wonder**, not in front of it.
 * **A calmer pace**: about half as many windows open by themselves. Small offers and news of the world are notices at the edge, a court that was answered does not ask the same again for a long time, and there is one thing to decide at a time.
-* **Every icon modelled again**: no two alike, clear when small, in quieter metal; the skull has a proper face.
+* **Every icon modelled again**: no two alike, clear when small, in quieter metal.
 * **History tree**: every step of every age has its own fitting thing, branch names read on any painting, and no step is left without its picture.
 * **Russian**: names of countries stand in the right form in every sentence (55 lines rewritten).
 * **Ambitions**: the council puts three goals before you, one steady, one bold, one glorious, drawn from how your realm stands. Choose one; its reward is on the card. Missing its date costs nothing but the chance.

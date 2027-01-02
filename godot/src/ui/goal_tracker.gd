@@ -17,7 +17,16 @@ class Row extends P.Hit:
 	func d() -> float: return 38.0 if low else 46.0
 	func zh() -> float: return TBKit.fsf(15.0)
 	func zs() -> float: return TBKit.fsf(13.0)
-	func high() -> float: return ceilf(maxf(d() + 4.0, zh() * 1.25 + zs() * 1.3 + 6.0))
+	func high() -> float: return ceilf(maxf(d() + 4.0, zh() * (1.25 if _second == "" else 2.3) + zs() * 1.3 + 6.0))
+	## a long name takes a second line (both about the same length) instead of losing its end
+	var _first := ""; var _second := ""
+	func _split(room: float) -> void:
+		_first = head; _second = ""; var z := roundi(zh())
+		if P.tw(TBIns.fb(), head, z) <= room: return
+		var best := INF; var ws := head.split(" ", false)
+		for i in range(1, ws.size()):
+			var x := " ".join(ws.slice(0, i)); var y := " ".join(ws.slice(i)); var w: float = maxf(P.tw(TBIns.fb(), x, z), P.tw(TBIns.fb(), y, z))
+			if w < best: best = w; _first = x; _second = y
 	## takes its new state; a goal that has come nearer lets its bar run there and its medal shine once
 	func put(s: Dictionary) -> void:
 		var same: bool = key == String(s["key"]); var was := f
@@ -32,8 +41,10 @@ class Row extends P.Hit:
 		GP.medal(self, Vector2(26.0, cy), d(), icon, tier, lit, 0.5 * _glow + 0.12 * h)
 		var ink: Color = TBTokens.P_BONE if not hc else TBTokens.c("ink_0"); var dim: Color = TBTokens.P_DIM if not hc else TBTokens.c("ink_1"); var room: float = size.x - x0 - 8.0
 		if not hc: dim = ink.lerp(dim, 0.45)
-		var y1: float = cy - zs() * 0.62; var y2: float = cy + zh() * 0.66
-		TBIns.say(ci, TBIns.fb(), x0, y1, P.fit(TBIns.fb(), head, roundi(zh()), room), zh(), ink.lerp(TBTokens.P_BRASS_HI, 0.0 if hc else 0.6 * h))
+		var two: float = 0.0 if _second == "" else zh() * 0.55
+		var y1: float = cy - zs() * 0.62 - two; var y2: float = cy + zh() * 0.66 + two; var ih: Color = ink.lerp(TBTokens.P_BRASS_HI, 0.0 if hc else 0.6 * h)
+		TBIns.say(ci, TBIns.fb(), x0, y1, P.fit(TBIns.fb(), _first, roundi(zh()), room), zh(), ih)
+		if _second != "": TBIns.say(ci, TBIns.fb(), x0, y1 + zh() * 1.1, P.fit(TBIns.fb(), _second, roundi(zh()), room), zh(), ih)
 		var xr: float = size.x - 8.0
 		if fig != "": xr -= TBIns.say(ci, TBIns.fb(), xr, y2, fig, zs(), ink, 1.0) + 9.0
 		if f >= 0.0: TBIns.tube(ci, Rect2(x0, roundf(y2 - 2.5), maxf(20.0, xr - x0), 5.0), maxf(0.0, _f), TBIns.gold())
@@ -89,7 +100,7 @@ func _fit() -> void:
 	for r in [a, b]:
 		var rr: Row = r
 		if not rr.visible: continue
-		rr.position = Vector2(5.0, y); rr.size = Vector2(wide - 10.0, rr.high()); y += rr.size.y + 2.0
+		rr._split(wide - 10.0 - 57.0 - 8.0); rr.position = Vector2(5.0, y); rr.size = Vector2(wide - 10.0, rr.high()); y += rr.size.y + 2.0
 	size = Vector2(wide, y + 3.0 if y > 6.0 else 0.0)
 	queue_redraw()
 

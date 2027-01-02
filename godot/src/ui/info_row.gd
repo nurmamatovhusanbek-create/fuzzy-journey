@@ -46,10 +46,10 @@ class IconCell extends Control:
 class Meters extends Control:
 	var items: Array
 	func _init(m: Array) -> void:
-		items = m; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		items = m; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var h := 5.0
 		for it in items: h += (9.0 if bool(it.get("thick", false)) else 4.0) + 5.0
-		custom_minimum_size = Vector2(180 if K.narrow() else 300, h)
+		custom_minimum_size = Vector2(180 if K.narrow() else 240, h)
 	var _k := 1.0                                              # the bars fill from the left when the page opens
 	func _ready() -> void: TBFx.run(self, 0.55, func(k: float): _k = 1.0 - pow(1.0 - k, 3.0); queue_redraw())
 	func _draw() -> void:

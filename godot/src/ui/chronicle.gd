@@ -141,9 +141,9 @@ static func text(g: TBGame, e: Dictionary) -> String:
 	return ""
 
 ## icon of an event entry as a TBGlyph id (data icons are glyph ids; old emoji values are mapped so nothing renders as tofu); "" for other entries
-const EMOJI_GLYPH := {"⚔": "swords", "🗡": "swords", "🪖": "men", "💥": "swords", "🏹": "swords", "☢": "warning", "⚡": "warning", "🔥": "warning", "🌊": "warning", "⛈": "warning", "❄": "warning", "🥶": "warning", "☄": "warning",
+const EMOJI_GLYPH := {"⚔": "swords", "🗡": "swords", "🪖": "men", "💥": "swords", "🏹": "swords", "☢": "warning", "⚡": "warning", "🔥": "torch", "🌊": "warning", "⛈": "warning", "❄": "warning", "🥶": "warning", "☄": "warning",
 	"👑": "crown", "⚜": "crown", "🏛": "crown", "🏰": "crown", "🌹": "crown", "🕊": "dove", "🤝": "dove", "☮": "dove", "📜": "scroll", "📨": "scroll", "🗺": "scroll", "📚": "book", "🎓": "book",
-	"☠": "skull", "⚰": "skull", "🦠": "skull", "🤒": "skull", "💰": "coins", "💸": "coins", "💵": "coins", "💎": "coins", "🏦": "coins", "🛡": "shield", "🧱": "shield", "⛓": "shield",
+	"skull": "grave", "☠": "grave", "⚰": "grave", "🦠": "plague", "🤒": "plague", "💰": "coins", "💸": "coins", "💵": "coins", "💎": "coins", "🏦": "coins", "🛡": "shield", "🧱": "shield", "⛓": "shield",
 	"🚩": "flag", "🏴": "flag", "🇮🇹": "flag", "🇫🇷": "flag", "🇪🇸": "flag", "🇩🇪": "flag", "🇺🇸": "flag", "🇮🇳": "flag", "🇨🇳": "flag", "🌍": "globe", "🌏": "globe", "⚓": "globe", "🚢": "globe", "⛵": "globe"}
 
 static func glyph(e: Dictionary) -> String:

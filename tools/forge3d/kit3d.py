@@ -25,10 +25,10 @@ SPEC = {
     "steel": ("AEB8C2", "F4F8FC", "39424C", 1, .24, .06, 9), "iron": ("5B5F66", "AAB2BC", "1B1D21", 1, .46, .18, 6), "dark": ("2A2622", "6A5A44", "0C0A08", .85, .45, .16, 6),
     "red": ("7C1C17", "C4553F", "2E0706", 0, .62, .22, 9), "wax": ("8E1712", "DE4C38", "3A0505", 0, .24, .14, 4), "blue": ("24416A", "6A8DB8", "0B1830", 0, .60, .22, 9), "green": ("44602E", "93AC5E", "16260E", 0, .6, .25, 8),
     "bone": ("D6C8A6", "FFF8E2", "5E4A30", 0, .5, .3, 6), "paper": ("D8BF8C", "FBEBC4", "6E5028", 0, .75, .2, 5), "marble": ("D9D3C6", "FFFFFF", "7C7264", 0, .36, .06, 4), "stone": ("9A9082", "D8D0C0", "453E35", 0, .8, .45, 9),
-    "wood": ("62391C", "A8713F", "200F05", 0, .55, .4, 5), "leather": ("57261A", "9A5A3C", "1C0904", 0, .5, .3, 10), "glass": ("BFE0EA", "FFFFFF", "6AA0B4", 0, .05, 0, 4), "black": ("0C0A09", "2A2420", "000000", 0, .5, 0, 5),
+    "wood": ("62391C", "A8713F", "200F05", 0, .55, .4, 5), "leather": ("57261A", "9A5A3C", "1C0904", 0, .5, .3, 10), "glassy": ("16242A", "7FA6B0", "05090B", 0, .05, 0, 4), "glass": ("BFE0EA", "FFFFFF", "6AA0B4", 0, .05, 0, 4), "black": ("0C0A09", "2A2420", "000000", 0, .5, 0, 5),
     "ivory": ("DCCFAE", "FFFAEA", "2E1C0E", 0, .42, .12, 5), "tooth": ("E3D5B2", "FFFBEA", "5A3E22", 0, .30, .05, 6),
     "snow": ("EEF3F8", "FFFFFF", "8FA3BC", 0, .6, .2, 6), "rock": ("6E675E", "B2A894", "2A2622", 0, .85, .6, 6), "straw": ("CE9830", "FFDF88", "5E3A0C", 0, .5, .2, 8), "sea": ("1B4A6E", "5594BC", "08203A", 0, .24, .08, 6), "skin": ("B98862", "E8BE98", "5A3520", 0, .6, .08, 6),
-    "fire": ("F08A1E", "FFE08A", "B8340A", 0, .5, .1, 4), "sand": ("E2B15A", "FFE3A0", "9A6A24", 0, .8, .1, 9), "pane": ("CFE4EA", "FFFFFF", "9FC0CC", 0, .04, 0, 4), "azure": ("1E7FA8", "7ED0EC", "0C3E58", 0, .12, 0, 4), "enamel": ("9C1620", "E0505A", "4A060C", 0, .16, .0, 4),
+    "fire": ("F08A1E", "FFE08A", "B8340A", 0, .5, .1, 4), "flame": ("D9480F", "F28A22", "9C2208", 0, .5, .06, 4), "flame2": ("F7A51E", "FFD45A", "DE6A10", 0, .5, .06, 4), "flame3": ("FFE58C", "FFF6CF", "F8B437", 0, .5, 0, 4), "hide": ("94683E", "D2A876", "3A2110", 0, .48, .25, 8), "felt": ("3D404A", "8E93A0", "14151A", 0, .75, .3, 8), "earth": ("4E3A26", "8C6E4A", "1E140B", 0, .9, .6, 6), "sand": ("E2B15A", "FFE3A0", "9A6A24", 0, .8, .1, 9), "pane": ("CFE4EA", "FFFFFF", "9FC0CC", 0, .04, 0, 4), "azure": ("1E7FA8", "7ED0EC", "0C3E58", 0, .12, 0, 4), "enamel": ("9C1620", "E0505A", "4A060C", 0, .16, .0, 4),
     "cloth": ("C2B08C", "F2E6C8", "5E4B2E", 0, .85, .25, 9), "emerald": ("0E7A4A", "5CE0A0", "04301C", 0, .08, 0, 4), "ruby": ("B0101C", "FF6A70", "42040A", 0, .08, 0, 4), "sapphire": ("1746B0", "78A8FF", "061A4C", 0, .08, 0, 4),
 }
 def mat(name):
@@ -56,6 +56,7 @@ def mat(name):
     if name == "glass": b.inputs["Transmission Weight"].default_value = .8; b.inputs["IOR"].default_value = 1.2
     if name == "pane": b.inputs["Alpha"].default_value = .13                                                         # glass one sees through: what is inside keeps its colour
     if name in ("sand", "azure"): L.new(mx.outputs[2], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .45                       # behind glass, lit as if the glass were not there
+    if name.startswith("flame"): L.new(mt.outputs[2], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .62
     if name == "fire": L.new(mt.outputs[2], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.1
     MATS[name] = m; return m
 

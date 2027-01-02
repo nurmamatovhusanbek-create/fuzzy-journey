@@ -15,6 +15,7 @@ static var _tex: Texture2D = null; static var _task := -1; static var _img: Imag
 
 var map: TBMapView
 var g: TBGame
+var side := {}                           # province -> how far to the right of its middle the wonder reaches, and where its foot is: the army stands beside it
 var low := {}                            # province -> how far below its middle the wonder reaches (the name and the army stand under it)
 var rects: Array = []                    # [-1, Rect2]: where the names of other provinces do not go
 var hot := -1                            # the wonder under the pointer
@@ -114,7 +115,7 @@ func _hot(i: int) -> void:
 
 func _draw() -> void:
 	var al := fade(); var tex := atlas()
-	_shown.clear(); low.clear(); rects.clear()
+	_shown.clear(); low.clear(); side.clear(); rects.clear()
 	if al <= 0.0 or tex == null: return
 	draws += 1
 	var near: float = 1.0 - _far(); var w0: float = lerpf(40.0, 112.0, smoothstep(0.15, 1.0, near)); var built: bool = map.lenses != null and map.lenses.mode == "buildings"
@@ -149,6 +150,10 @@ func _draw() -> void:
 		var body := Rect2(r.position.x + w * 0.16, r.position.y + w * 0.22, w * 0.68, w * 0.74); rects.append([-1, body])
 		var p: int = spot[i]; var mid := _middle(p)
 		if p >= 0 and body.grow_individual(16.0, 8.0, 16.0, 22.0).has_point(mid): low[p] = maxf(float(low.get(p, 0.0)), body.end.y - mid.y + 1.0)
+		if p >= 0 and body.grow_individual(34.0, 8.0, 34.0, 60.0).has_point(mid): var sd: Vector2 = side.get(p, Vector2(-9999, -9999)); side[p] = Vector2(maxf(sd.x, body.end.x - mid.x), maxf(sd.y, body.end.y - mid.y))
+	for e in put:                                                                                          # a second wonder of that province: the army goes past it too
+		var p: int = spot[int(e[0])]
+		if side.has(p) and float(e[3]) >= 0.5: side[p].x = maxf(float(side[p].x), (e[1] as Vector2).x + float(e[2]) * 0.34 - _middle(p).x)
 	var ls := hash([low.keys(), rects.size()])
 	if ls != _low_sig: _low_sig = ls; map.names_again.call_deferred()
 

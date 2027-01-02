@@ -43,7 +43,12 @@ armory
 settings
 clock
 crown
-skull
+front
+broken
+plague
+grave
+infamy
+torch
 heart
 warning
 info

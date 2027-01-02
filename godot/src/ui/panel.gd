@@ -715,8 +715,8 @@ static func _announce_header(h: Handle, outer: VBoxContainer, title_text: String
 	var lead := Control.new(); lead.custom_minimum_size = Vector2(btn_px, btn_px); lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(lead)
 	var cc := CenterContainer.new(); cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var med := K.ring_icon(glyph_id if glyph_id != "" else "info", med_px)
-	cc.add_child(med); top.add_child(cc)
+	if not bool(opts.get("no_medal", false)): cc.add_child(K.ring_icon(glyph_id if glyph_id != "" else "info", med_px))            # no_medal: the window shows its sign further down
+	top.add_child(cc)
 	if h.dismissable and not bool(opts.get("no_close", false)):
 		var xb := K.IconBtn.new("close", func(): pop_handle(h), btn_px)
 		K.a11y(xb, T.call("close"), "button")
@@ -1285,6 +1285,7 @@ class Card extends PanelContainer:
 					var fr: Control = TBKit.fx_row(String(c2[0]), String(c2[2]) if c2.size() > 2 else "neutral"); fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; fxv.add_child(fr)
 				else: rest.append(c2)
 			if fxv.get_child_count() > 0: col.add_child(fxv)
+			else: fxv.free()
 			for c3 in cf.get_children(): c3.queue_free()
 			for c4 in rest:
 				var cc4: Control = TBKit.chip(String(c4[0]), String(c4[1]) if c4.size() > 1 else "", String(c4[2]) if c4.size() > 2 else "neutral")

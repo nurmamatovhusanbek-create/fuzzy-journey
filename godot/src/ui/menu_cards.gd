@@ -109,7 +109,7 @@ static func save_card(o: Dictionary) -> TBBzParts.RowBox:
 	return box
 
 # ================================================================================================================================ how to play
-const TOPIC_ICON := {"scale": "people", "mass": "spread", "works": "build", "undo": "back", "aims": "attack", "infamy": "warning", "cb": "terms", "ultimatum": "envoys", "generals": "general", "battle": "wars", "supply": "supply",
+const TOPIC_ICON := {"scale": "people", "mass": "spread", "works": "build", "undo": "back", "aims": "attack", "infamy": "infamy", "cb": "terms", "ultimatum": "envoys", "generals": "general", "battle": "wars", "supply": "supply",
 	"rulers": "crown", "doctrine": "council", "trade": "trade", "realms": "flag", "history": "path", "victory": "goals", "projects": "develop", "colonies": "colonize", "standing": "star", "agents": "spy"}
 
 ## the text of a topic as its sentences: the first one says what it is, the others are points under it. A full stop inside a figure or before a small letter does not end a sentence.

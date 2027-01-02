@@ -1,13 +1,14 @@
 # Icons: the engraved plate set (1.6.1)
 
-Every icon of the game is one of 74 emblems: solid silhouettes of period objects (a standard for the host, a sealed letter for envoys, an armillary sphere for nations, a scroll with a wax seal for decrees, an olive branch for peace, an anchor for the port) with the engraving cut into them. Direction A of the mocks, calmer: flat matte, softer cuts, rounded edges, one margin.
+Every icon of the game is one of 79 emblems: solid silhouettes of period objects (a standard for the host, a sealed letter for envoys, an armillary sphere for nations, a scroll with a wax seal for decrees, an olive branch for peace, an anchor for the port) with the engraving cut into them. Direction A of the mocks, calmer: flat matte, softer cuts, rounded edges, one margin.
 
 **Since V12 an icon of 19 units and more is a thing, not a sign**: a small model (coins, a scroll with its seal, a banner, an anvil) rendered from `tools/forge3d/objects.py`. The flat signs below remain for small sizes, for dark ink on brass, for controls (close, back, plus, menu ...), for high contrast and for the older icon styles.
 
 ## The things (`tools/forge3d`)
 * `kit3d.py` is the bench: materials, solids, one studio light from the upper left. `objects.py` has one function per emblem name. `icons.py` renders 256 px pictures to `godot/assets/objects/<id>.png`; `chrome.py` renders the metalwork to `godot/assets/objects/ui/`.
 * Needs Blender as a Python package: `uv venv -p 3.13 bl && uv pip install -p bl/bin/python bpy numpy pillow scikit-image`, then `bl/bin/python tools/forge3d/icons.py host flag` (no names: all of them). About 4 s a picture on a processor.
-* Round forms that flow into each other (the skull) are carved with `tools/forge3d/sculpt.py`: `Clay` joins and cuts solids softly, then makes one mesh.
+* There is no skull (owner's wish). What it stood for has six things of its own: `front` (a shield full of arrows: the Wars map), `broken` (a snapped sword: defeat), `plague` (the plague doctor's mask), `grave` (a helmet on a planted sword: losses, a death), `infamy` (a dagger through a treaty), `torch` (riots, night raids, a grudge). Old saves that name `skull` get `grave`.
+* Round forms that flow into each other can be carved with `tools/forge3d/sculpt.py`: `Clay` joins and cuts solids softly, then makes one mesh.
 * **Figures on the map**: `bl/bin/python tools/forge3d/soldiers.py render DIR [names]`, then `soldiers.py sheet DIR` writes `godot/data/soldiers.pic` (body and coat apart, so that the game can dye the coat). Tanks are in `tanks.py`.
 * **Towns and buildings**: models in `tools/gen_towns.py`, light and output in `tools/forge3d/towns.py [ages]`. `ROWS=0,4 ONLY=7,9 OUT=dir` makes only those styles and columns for a look; several ages can be made side by side with `THREADS=1`.
 * `TBForge.thing(ci, id, centre, size, tint)` draws one; `TBEmblem.draw` and `TBBz.icon_medal` choose it by themselves when it exists. A new emblem without a model simply stays flat.

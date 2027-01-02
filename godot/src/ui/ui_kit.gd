@@ -1592,7 +1592,7 @@ static func gains(items: Array, small: bool = false) -> Control:
 	var out: Array = []
 	for it in items:
 		var sp := fx_split(String(it[0])); var tn: String = String(it[2]) if it.size() > 2 else "neutral"
-		out.append([sp[0] if sp[0] != "" else String(it[0]), sp[1], 1 if tn == "pos" else (-1 if tn in ["neg", "warn"] else 0), ""])
+		out.append([sp[0] if sp[0] != "" else String(it[0]), sp[1], 1 if tn == "pos" else (-1 if tn in ["neg", "warn"] else 0), String(it[3]) if it.size() > 3 else ""])          # a fourth entry names the sign; without it the words decide
 	return TBIns.Gains.new(out, small)
 static func fx_row(txt: String, tone: String) -> Control:
 	if _fig_re == null:

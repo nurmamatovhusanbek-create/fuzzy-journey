@@ -157,7 +157,7 @@ func build() -> void:
 		_wire(c, _tip_chip.bind(key)); c.pressed.connect(_pin_chip.bind(key))
 		add_child(c); _chips[key] = c
 	_war = P.Chip.new(); _war.glyph = "swords"; _war.glyph_col = TBTokens.BZ_BAD; _war.caption = T.call("hud_wars"); _war.set_a11y(T.call("hud_wars")); _wire(_war, _tip_chip.bind("wars")); _war.pressed.connect(func(): tapped.emit(); wars_pressed.emit()); add_child(_war)
-	_inf = P.Chip.new(); _inf.glyph = "skull"; _inf.glyph_col = TBTokens.BZ_BAD; _inf.caption = T.call("infamy"); _inf.set_a11y(T.call("infamy")); _wire(_inf, _tip_chip.bind("infamy")); _inf.pressed.connect(_pin_chip.bind("infamy")); add_child(_inf)
+	_inf = P.Chip.new(); _inf.glyph = "infamy"; _inf.glyph_col = TBTokens.BZ_BAD; _inf.caption = T.call("infamy"); _inf.set_a11y(T.call("infamy")); _wire(_inf, _tip_chip.bind("infamy")); _inf.pressed.connect(_pin_chip.bind("infamy")); add_child(_inf)
 	_more_chip = P.Chip.new(); _more_chip.glyph = "dots"; _more_chip.set_a11y(T.call("tk_more")); _more_chip.pressed.connect(_open_more_chips); add_child(_more_chip)
 	_menu_btn = P.IconBtn.new(); _menu_btn.glyph = "gear"; _menu_btn.show_label = false; _menu_btn.framed = true; _menu_btn.icon_px = 22.0
 	_menu_btn.set_a11y(T.call("tk_menu")); _menu_btn.pressed.connect(func(): tapped.emit(); _open_menu(_menu_btn, false)); _wire(_menu_btn, _tip_text.bind(T.call("tk_menu"), "")); add_child(_menu_btn)

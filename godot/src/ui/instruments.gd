@@ -456,12 +456,12 @@ class Studs extends Control:
 # =====================================================================================================================================================
 ## the emblem that stands for what a caption names ("Gold", "Army upkeep", "People (the capital)"), found by the caption itself so that it works in every language; "" = none
 const SIGNS := {"gold": "gold", "fx_gold": "gold", "bud_taxes": "tax", "budget_tax": "tax", "trade": "trade", "cap_trade": "trade", "bud_provinces": "flag", "lands": "flag", "realm_upkeep": "army", "realm_admin": "council", "total_army": "army", "cap_army": "army",
-	"army": "army", "tech": "research", "research": "research", "stability": "scales", "happiness": "happy", "manpower": "people", "hud_cap_man": "people", "govt": "council", "dp": "envoys", "mp": "move", "infamy": "warn", "doctrine": "scroll",
-	"spy_guard": "spy", "general": "general", "levy": "recruit", "dev": "develop", "econ": "coins", "terrain": "terrain", "supply": "supply", "ins_defense": "shield", "invest_econ": "invest", "invest_dev": "develop", "attrition": "skull",
-	"grudge": "skull", "war_fx_env": "envoys", "war_fx_grudge": "skull", "war_fx_inf": "warn", "war_score": "war", "cb": "scroll", "aim_label": "goals", "acc_cost": "envoys", "acc_chance": "scales", "income_net": "gold", "realm_people": "people",
+	"army": "army", "tech": "research", "research": "research", "stability": "scales", "happiness": "happy", "manpower": "people", "hud_cap_man": "people", "govt": "council", "dp": "envoys", "mp": "move", "infamy": "infamy", "doctrine": "scroll",
+	"spy_guard": "spy", "general": "general", "levy": "recruit", "dev": "develop", "econ": "coins", "terrain": "terrain", "supply": "supply", "ins_defense": "shield", "invest_econ": "invest", "invest_dev": "develop", "attrition": "grave",
+	"grudge": "torch", "war_fx_env": "envoys", "war_fx_grudge": "torch", "war_fx_inf": "infamy", "war_score": "war", "cb": "scroll", "aim_label": "goals", "acc_cost": "envoys", "acc_chance": "scales", "income_net": "gold", "realm_people": "people",
 	"vc_domination": "nations", "vc_conquest": "war", "vc_economic": "coins", "vc_technological": "research", "vc_diplomatic": "pact", "vc_diplomatic_a": "pact", "supply_line": "routes", "invest_limit": "warn", "resistance": "warn",
 	"br_hold_you": "army", "br_hold_foe": "army", "br_left": "army", "br_claimed": "flag", "ev_defy_war": "war", "tag_province": "flag",
-	"fx_mp": "move", "fx_dp": "envoys", "fx_stability": "scales", "fx_happy": "happy", "fx_infamy": "warn", "fx_intel": "spy", "fx_army_pct": "army", "fx_army": "army", "fx_pop_pct": "people", "fx_pop": "people", "fx_dev": "develop",
+	"fx_mp": "move", "fx_dp": "envoys", "fx_stability": "scales", "fx_happy": "happy", "fx_infamy": "infamy", "fx_intel": "spy", "fx_army_pct": "army", "fx_army": "army", "fx_pop_pct": "people", "fx_pop": "people", "fx_dev": "develop",
 	"fx_combat": "attack", "rtr_pious_d": "scales", "rtr_beloved_d": "happy"}
 static var _signs := {}; static var _signs_l := ""
 static func sign_of(caption: String) -> String:
@@ -477,13 +477,14 @@ static func sign_of(caption: String) -> String:
 	for cut in [" (", " · ", ":"]:
 		var i := c.find(cut)
 		if i > 0: c = c.substr(0, i)
-	return String(_signs.get(c.strip_edges(), ""))
+	return String(_signs.get(c.replace("%", "").strip_edges(), ""))
 
 ## what an event effect touches, from its words: the longest caption that occurs in them
 static func sign_in(text: String) -> String:
 	var s := sign_of(text)
 	if s != "": return s
-	var t := text.to_lower(); var best := 0
+	var t := text.to_lower(); var best := 0; var br := t.find(" (")
+	if br > 0: t = t.substr(0, br)                                              # the words in brackets say where, not what
 	for k in _signs:
 		if String(k).length() > best and String(k).length() > 3 and t.contains(k): best = String(k).length(); s = _signs[k]
 	return s

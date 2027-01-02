@@ -647,7 +647,7 @@ static func war_confirm(parent: Control, g: TBGame, n: int, on_yes: Callable) ->
 	var me: int = g.human_id
 	var phone: bool = K.is_phone(parent)
 	var low: bool = parent.size.y < 820.0
-	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"art": TBScenes.head("war", g, 12), "w": 540.0 if phone else (620.0 if low else 520.0)})
+	var h := TBPanel.open(parent, TBPanel.Kind.DIALOG, T.call("confirm_war_t", {"a": g.dname(n)}), "war", {"no_medal": true, "art": TBScenes.head("war", g, 12), "w": 540.0 if phone else (620.0 if low else 520.0)})
 	if h.bz: h.card.add_theme_stylebox_override("panel", TBBz.plate_box(12.0, true, TBWarParts.rust()))
 	var cbk := TBDiplo.cb(g, me, n)
 	var dp: int = int(D.DP_WAR)
@@ -767,10 +767,10 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		box.add_child(bars); _gap(box, 10)
 		var rib := TBBattleParts.Ribbon.new(gg, win, T.call("br_victory" if win else "br_defeat"))
 		box.add_child(rib); _gap(box, 10)
-		var facts: Array = [[T.call("br_hold_you" if win else "br_hold_foe", {"p": r["name"]}), K.fmt(float(r["left"])), 1 if win else -1]]          # what the day left behind, as facts: who stands there, what it did to the war
+		var facts: Array = [[T.call("br_hold_you" if win else "br_hold_foe", {"p": r["name"]}), K.fmt(float(r["left"])), 1 if win else -1, "army"]]          # what the day left behind, as facts: who stands there, what it did to the war
 		var ws: int = gg.war_score[int(r["me_n"]) * gg.N1 + int(r["foe_n"])]
 		if ws != 0: facts.append([T.call("war_score"), ("+%d %%" % ws) if ws > 0 else "%d %%" % ws, signi(ws)])
-		if r["claimed"]: facts.append([T.call("br_claimed"), "+1", 1])
+		if r["claimed"]: facts.append([T.call("br_claimed"), "+1", 1, "flag"])
 		box.add_child(TBIns.Gains.new(facts))
 		if win and not r["claimed"]: _gap(box, 6); box.add_child(TBPanel.para(T.call("br_held"), 14, K.DIM))
 		bars.t = 0.0; rib.t = 0.0
@@ -783,7 +783,7 @@ static func battle_report(parent: Control, r: Dictionary) -> TBPanel.Handle:
 		return h
 	var tone: Color = TBTokens.BZ_GOOD if win else TBTokens.BZ_BAD
 	var top := K.hbox(16); top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(EventMedal.new("crown" if win else "skull", tone, 84.0, 36.0))
+	top.add_child(EventMedal.new("crown" if win else "broken", tone, 84.0, 36.0))
 	var tc := K.vbox(3); tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var kk := K.caps(T.call("br_victory" if win else "br_defeat"), 11, tone); (kk as TBBz.TLabel).wrap_ok = true; kk.custom_minimum_size.x = 40; kk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tc.add_child(kk)
@@ -807,16 +807,16 @@ static func scene_high(parent: Control, want: float) -> float:
 ## what signing a peace costs the one who is asked: every demand of the other side, named
 static func deal_chips(g: TBGame, e: Dictionary) -> Array:
 	var d: Dictionary = e.get("deal", {})
-	var out: Array = [[T.call("deal_war_over"), "flag", "pos"]]
+	var out: Array = [[T.call("deal_war_over"), "flag", "pos", "peace"]]
 	var lost: Array = d.get("provs", [])
-	if g != null and lost.size() == 1: out.append([T.call("ev_yield_lost", {"p": TBI18n.place_short(g.pname(int(lost[0])))}), "tri_down", "neg"])
+	if g != null and lost.size() == 1: out.append([T.call("ev_yield_lost", {"p": TBI18n.place_short(g.pname(int(lost[0])))}), "tri_down", "neg", "flag"])
 	elif g != null and lost.size() > 1:
 		var names: Array = []
 		for p in lost.slice(0, 3): names.append(TBI18n.place_short(g.pname(int(p))))
-		out.append([T.call("deal_lose_n", {"k": lost.size(), "p": ", ".join(names) + ("…" if lost.size() > 3 else "")}), "tri_down", "neg"])
-	if int(e.get("gold", 0)) > 0: out.append([T.call("deal_gold", {"g": K.fmt(float(e["gold"]))}), "coin", "neg"])
-	if int(d.get("vassal", 0)) != 0: out.append([T.call("deal_vassal"), "crown", "neg"])
-	if int(d.get("disarm", 0)) != 0: out.append([T.call("deal_disarm"), "army", "neg"])
+		out.append([T.call("deal_lose_n", {"k": lost.size(), "p": ", ".join(names) + ("…" if lost.size() > 3 else "")}), "tri_down", "neg", "flag"])
+	if int(e.get("gold", 0)) > 0: out.append([T.call("deal_gold", {"g": K.fmt(float(e["gold"]))}), "coin", "neg", "gold"])
+	if int(d.get("vassal", 0)) != 0: out.append([T.call("deal_vassal"), "crown", "neg", "crown"])
+	if int(d.get("disarm", 0)) != 0: out.append([T.call("deal_disarm"), "army", "neg", "army"])
 	return out
 
 static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g: TBGame = null, on_defer: Callable = Callable()) -> TBPanel.Handle:
@@ -850,10 +850,10 @@ static func event_prompt(parent: Control, e: Dictionary, on_choose: Callable, g:
 			var mine: int = int(TBDiplo.power(g, g.human_id))
 			var theirs: int = int(TBDiplo.power(g, from_n))
 			after = TBEventBand.Versus.new(theirs, mine, T.call("strength_theirs"), T.call("strength_yours"))
-		var yes_chips: Array = [[T.call("ev_yield_lost", {"p": place}), "tri_down", "neg"]] if ult and place != "" else []
-		var no_chips: Array = [[T.call("ev_defy_war", {"a": from_name}), "swords", "neg"]] if ult else []
+		var yes_chips: Array = [[T.call("ev_yield_lost", {"p": place}), "tri_down", "neg", "flag"]] if ult and place != "" else []
+		var no_chips: Array = [[T.call("ev_defy_war", {"a": from_name}), "swords", "neg", "war"]] if ult else []
 		if e["id"] in ["peace", "deal"]:
-			yes_chips = deal_chips(g, e); no_chips = [[T.call("deal_war_on"), "swords", "neg"]]
+			yes_chips = deal_chips(g, e); no_chips = [[T.call("deal_war_on"), "swords", "neg", "war"]]
 		choices.append(["flag" if ult else "check", T.call("mp_yield") if ult else T.call("mp_accept"), yes_chips, 0])
 		choices.append(["war" if ult else "close", T.call("mp_defy") if ult else T.call("mp_decline"), no_chips, 1])
 	else:
@@ -938,7 +938,7 @@ static func game_over(parent: Control, g: TBGame, on_menu: Callable) -> TBPanel.
 	var sp := TBFrame.plate(TBTokens.c("wax"), TBTokens.c("wax_rim"), 6, 1, 0, 0, false, 2)
 	stamp.draw.connect(func():
 		stamp.draw_style_box(sp, Rect2(Vector2.ZERO, stamp.size))
-		TBGlyph.draw(stamp, "trophy" if won else "skull", (stamp.size * 0.5).round(), 28.0 if short else 36.0, TBTokens.c("on_wax")))
+		TBGlyph.draw(stamp, "trophy" if won else "broken", (stamp.size * 0.5).round(), 28.0 if short else 36.0, TBTokens.c("on_wax")))
 	lcol.add_child(stamp)
 	var head := K.title(T.call("go_won") if won else T.call("go_lost"), 28 if short else 34, TBTokens.c("brass_ink") if won else TBTokens.c("neg"))
 	lcol.add_child(head)

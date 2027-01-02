@@ -1522,7 +1522,8 @@ func _draw_layout() -> void:
 		if map.mode == 0:
 			limb = smoothstep(0.2, 0.55, pr.z)                         # nothing near the horizon
 		elif pr.x < -24 or pr.y < -24 or pr.x > map.size.x + 24 or pr.y > map.size.y + 24: continue
-		if towns_low.has(p) and p != sel: pr.y += float(towns_low[p]) + (36.0 if map.wonders.low.has(p) else 15.0) if want else -float(towns_low[p]) - 26.0       # close in, the army stands before its town (clear of a wonder) and the star of a capital over it
+		if want and map.wonders.side.has(p): pr.x += float(map.wonders.side[p].x) + 30.0 * amk(); pr.y += float(map.wonders.side[p].y) - 2.0        # a wonder keeps its place: the army stands beside it, on the same ground
+		elif towns_low.has(p) and p != sel: pr.y += float(towns_low[p]) + 15.0 if want else -float(towns_low[p]) - 26.0       # close in, the army stands before its town and the star of a capital over it
 		if p == _push_p: pr.x += _push_v.x; pr.y += _push_v.y
 		elif p == _push_sp: pr.x += _push_sv.x; pr.y += _push_sv.y
 		var shown_before := _pl.has(p) and float(_pl[p]["t"]) > 0.5

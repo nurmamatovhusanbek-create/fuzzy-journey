@@ -35,7 +35,7 @@ uniform float lines_d2 = 0.0326;
 uniform float px_scale = 1.0;    // render resolution / logical resolution (patterns and strokes are in logical px)
 uniform int outline_owner = -1;   // nation whose outer border is outlined in brass (the selected province's owner), others untouched
 uniform int hi_owner = -1;       // nation lit on the pick screen (others dim), -1 none
-uniform int quality = 2;         // 0 low (no province borders), 1 medium, 2 high
+uniform int quality = 2;         // 0 low, 1 medium, 2 high
 uniform float dim_others = 0.0;   // 1 while orders are armed: land that is not a target (or the selection) recedes
 uniform int atlas = 0;            // 1 = Atlas Ledger look (in game): sea-900 + graticule + coastal glow, fill-darkened nation borders, signal stroke on the player's land
 uniform int signal_owner = -1;    // the player's nation (inner 2 px stroke in the accent colour)
@@ -542,7 +542,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 	float lod = log2(max(tpp * 8192.0 / id_size.x, 1e-4));                // mip level of an 8192 wide picture
 	float sw = ms * px_scale;                                             // stroke unit in buffer px
 	Edge e;
-	if (quality >= 1 && tpp < 0.8) e = edges_near(t, dtx, dty);
+	if (tpp < 0.8) e = edges_near(t, dtx, dty);
 	else e = edges_far(t, dtx, dty, max(1.25, 1.35 * sw));
 	int id = e.id; int own = owner_of(id); float fl = flags_of(id);
 	bool data = relief_wash < 0.5;                                        // a data lens: the colour is the information
@@ -669,7 +669,7 @@ vec3 painted(vec2 p, vec2 lp, float ms, float lon, float lat, vec3 n, vec2 t) {
 	vec3 INK = vec3(0.024, 0.030, 0.042);
 	float far_ink = mix(1.0, 0.74, smoothstep(0.8, 2.0, tpp * tpp_k));
 	if (id != 0) {
-		if (quality >= 1) col *= 1.0 - 0.42 * lines_k * line(e.prov, 0.45 * sw) - 0.13 * lines_k * line(e.prov, 1.5 * sw);
+		col *= 1.0 - 0.42 * lines_k * line(e.prov, 0.45 * sw) - 0.13 * lines_k * line(e.prov, 1.5 * sw);
 		if (e.nat < 90.0) col *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 4.2 * sw, e.nat));                      // a soft shadow under the frontier
 	}
 	col = mix(col, INK, far_ink * max(line(e.nat, mix(0.72, 1.05, close) * sw), 0.92 * line(e.coast, mix(0.62, 0.80, close) * sw)));
